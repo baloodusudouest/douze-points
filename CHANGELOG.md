@@ -14,6 +14,7 @@ Demande de Julien du 04/12/2026, dossier validé (deux portes, revue adverse, co
 - **Connexion** : fiche « Home Assistant » ; « Vérifier » fait un vrai envoi (phase « essai », ignorée par Home
   Assistant qui le dit sur son témoin).
 - Tests : `tests/test_lumieres_115.py` (16, dont deux après la revue adverse du code : suspense sans régie, scène jamais perdue quand le fil d'envoi s'arrête), `test_fiches_connexion.py` et `test_ecrans.py` adaptés. Journal de `httpx` limité aux avertissements : l'adresse du webhook n'est jamais écrite.
+- `requirements.txt` : `opentelemetry-api==1.45.0` épinglé (la 1.46.0, tirée par FastAPI, faisait échouer toutes les routes en 500 sur GitHub, CI du 04/12/2026).
 - **Jamais essayé sur la vraie installation** (le package Home Assistant v1.3, lui, a été répété dans le salon par
   `dp_demo`, sans Douze points). Bac à sable pas mis à jour.
 
