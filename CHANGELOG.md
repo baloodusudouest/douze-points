@@ -1,5 +1,22 @@
 # Journal des versions
 
+## 1.15.0 — 4 décembre 2026 (les lumières du salon suivent le dévoilement)
+
+Demande de Julien du 04/12/2026, dossier validé (deux portes, revue adverse, conseil) : `docs/ajout-1.15.0.md`.
+- **Lumières du salon** : pendant le dévoilement, à chaque changement d'étape, l'état complet de la scène part au
+  webhook de Home Assistant (contrat 1 : phase attente / classement / suspense / vainqueur, pays en tête, couleurs et
+  sens de son drapeau). Jamais un prénom, une note ni un commentaire. Envoi par un seul fil, file de longueur 1,
+  délai 2 s : aucune route n'attend Home Assistant ; éteint ou lent, il ne coûte rien au dévoilement.
+- `app/drapeaux.json` : couleurs (1 à 3) et sens des drapeaux de 73 pays, repli rose / bleu / violet.
+- **Réglages › Home Assistant** : interrupteur « Lumières du salon pendant le dévoilement » (oui par défaut ; rien ne
+  part sans l'adresse du webhook) ; textes corrigés (l'adresse sert maintenant ; la notification « tous ont envoyé »
+  n'est toujours pas branchée).
+- **Connexion** : fiche « Home Assistant » ; « Vérifier » fait un vrai envoi (phase « essai », ignorée par Home
+  Assistant qui le dit sur son témoin).
+- Tests : `tests/test_lumieres_115.py` (16, dont deux après la revue adverse du code : suspense sans régie, scène jamais perdue quand le fil d'envoi s'arrête), `test_fiches_connexion.py` et `test_ecrans.py` adaptés. Journal de `httpx` limité aux avertissements : l'adresse du webhook n'est jamais écrite.
+- **Jamais essayé sur la vraie installation** (le package Home Assistant v1.3, lui, a été répété dans le salon par
+  `dp_demo`, sans Douze points). Bac à sable pas mis à jour.
+
 ## 1.14.2 — 23 novembre 2026 (listes déroulantes lisibles en sombre)
 
 - **Listes déroulantes illisibles sur PC** (constaté par Julien dans Dîme, 23/11/2026) : la liste ouverte d'un `<select>` gardait un fond blanc tout en reprenant le texte crème de l'appli. `frontend/src/app.css` reprend le bloc du socle 0.12.2 (« Listes déroulantes (socle 0.12.2) ») : choix aux couleurs des menus, titres de groupe en gras, choix désactivés en gris.

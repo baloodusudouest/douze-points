@@ -1,9 +1,22 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 22/11/2026, version 1.14.0.
+À lire en premier. Mis à jour le 04/12/2026, version 1.15.0.
 
 ## Où on en est
 
+- **1.15.0 (04/12/2026)** : lumières du salon pendant le dévoilement (`docs/ajout-1.15.0.md`).
+  - `app/lumieres.py` : `drapeau(code)` (table `app/drapeaux.json`, repli `REPLI`), `totaux_au_pas`, `leader_au_pas`
+    (même tri que `Devoilement.svelte` ; podium = `classement[0]`), `scene(d, code_de, compte_ms, maintenant)`,
+    `Lumieres` (signaler sous verrou, version, `debut_ts` en mémoire, `oublier`, un seul fil, file de longueur 1,
+    `envois` sans adresse, `attendre` pour les tests).
+  - `main.py`, section « 1.15 » : `LUMIERES`, `_signaler_lumieres(s, d)` (GET `/devoilement`, `/invite/…/devoilement`),
+    `_signaler_lumieres_soiree(id)` (après `devoiler` et `POST /pas`) ; réglage `lumieres_salon` ; fiche Connexion
+    `home-assistant` (`_essai_home_assistant`).
+  - Côté Home Assistant : package privé `douze_points_lumieres.yaml` (coffre). Contrat 1 : ne changer un champ qu'en
+    passant au contrat 2 des deux côtés.
+  - **Jamais essayé sur la vraie installation.** À faire : répétition de bout en bout (une soirée du Bac à sable contre
+    la vraie Home Assistant, en automatique, écran verrouillé une fois) ; 1.16 : jalon du dernier point envoyé par la
+    télé, après mesure. Bac à sable pas mis à jour.
 - **1.14.0 (22/11/2026)** : `faits` (pays dont le public est passé) dans `Devoilement.svelte` et `Spectacle.svelte`
   (classe `fait` sur le total, rond rose) ; `points.TRANCHES` en liens de parenté (Jumeaux, Frères ou sœurs, Cousins,
   Cousins éloignés). **Jamais essayé sur la vraie installation.**

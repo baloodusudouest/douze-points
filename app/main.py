@@ -34,7 +34,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from . import __version__, carnet, ecran, immich, maison, resultat
+from . import __version__, carnet, ecran, immich, lumieres, maison, resultat
 from .auth import COMMUN, DUREE, Sessions, en_https
 from .base import base, fichier, lecture, preparer, sauvegarder
 from .config import APPLI, Config, charger
@@ -96,7 +96,10 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "sons": True, "volume_sons": 70,
                     # 1.12 : notre pays (code à deux lettres) : noté, commenté, classé, mais sans points (choix de Julien,
                     # 21/11/2026) ; vide : aucun pays exclu
-                    "notre_pays": "FR"}
+                    "notre_pays": "FR",
+                    # 1.15 : les lumières du salon suivent le dévoilement (webhook de Home Assistant), oui par défaut ;
+                    # rien ne part sans l'adresse du webhook
+                    "lumieres_salon": True}
 DUREES = {"duree_depart": (2, 600), "duree_jury": (2, 600), "duree_public": (2, 120), "duree_revelation": (5, 300),
           "duree_podium": (2, 600), "duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
@@ -207,6 +210,25 @@ SERVICES.ajouter(
           "tags « Douze points » (et « Jumeaux de vote » pour les duos).",
     regle=lambda: immich.regle(cfg()), reglage="DOUZE_POINTS_IMMICH_URL et DOUZE_POINTS_IMMICH_CLE",
     essai=_essai_immich)
+
+
+def _essai_home_assistant():
+    """1.15 : un vrai envoi depuis le conteneur, avec une phase « essai » que Home Assistant ignore ; son témoin
+    (« Ignorée … : phase « essai » inconnue ») et son compteur de scènes reçues prouvent que l'envoi est arrivé
+    (le webhook répond 200 même quand il refuse : la réponse seule ne prouve rien)."""
+    url = str(_reglage_auto("ha_webhook") or "")
+    code = lumieres.poster_httpx(url, {"type": "douze_points", "contrat": lumieres.CONTRAT, "phase": "essai"})
+    return 200 <= code < 300, (f"Home Assistant a répondu {code}. Regarde le témoin du salon : il doit dire "
+                               "« Ignorée … phase « essai » inconnue ».")
+
+
+SERVICES.ajouter(
+    "home-assistant", "Home Assistant",
+    lit="Rien.",
+    ecrit="Pendant le dévoilement, si « Lumières du salon » est oui : le pays en tête et les couleurs de son drapeau, "
+          "à chaque étape, jusqu'au vainqueur. Jamais un prénom, une note ni un commentaire.",
+    regle=lambda: bool(_reglage_auto("ha_webhook")), reglage="Réglages › Home Assistant (adresse du webhook)",
+    essai=_essai_home_assistant)
 # Monté APRÈS la garde : le dernier middleware ajouté passe en premier.
 maison.monter_services(app, SERVICES, lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies))
 
@@ -553,6 +575,10 @@ def changer_reglages(cx, corps: dict) -> dict:
         if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v) or not 0 <= v <= 100:
             raise HTTPException(400, "Le volume des sons va de 0 à 100.")
         propres["volume_sons"] = int(v)
+    if "lumieres_salon" in corps:                         # 1.15 : lumières du salon pendant le dévoilement
+        if not isinstance(corps["lumieres_salon"], bool):
+            raise HTTPException(400, "Les lumières du salon sont oui ou non (vrai ou faux).")
+        propres["lumieres_salon"] = corps["lumieres_salon"]
     if "notre_pays" in corps:                             # 1.12 : notre pays, sans points
         v = corps["notre_pays"]
         if v is None:
@@ -1184,6 +1210,8 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
             raise HTTPException(409, "Le dévoilement est déjà lancé.")
         journal(cx, "devoilement_lance", str(soiree_id),
                 {"force": forcer, "retenus": len(retenus), "ecartes": len(ecartes)})
+    LUMIERES.oublier(soiree_id)               # 1.15 : un nouveau dévoilement, un nouveau debut_ts
+    _signaler_lumieres_soiree(soiree_id)
     return {"ok": True}
 
 
@@ -1217,6 +1245,38 @@ def _devoilement(cx, s) -> dict:
     d["marche"] = _marche(d)
     d["pas"], d["auto"] = _pas_auto(s, d["marche"], horloge())
     return d
+
+
+# ================================================================ 1.15 : les lumières du salon
+# Dossier 1.15.0 (Ultron et conseil du 04/12/2026) : à chaque changement du pas effectif, l'état complet de la scène
+# part au webhook de Home Assistant (app/lumieres.py). Les relectures (télé, régie, téléphones) appellent
+# `_signaler_lumieres` avec le dévoilement déjà lu : la comparaison est en mémoire, l'envoi dans un autre fil ; jamais
+# d'appel réseau dans une route, jamais pendant une connexion à la base.
+LUMIERES = lumieres.Lumieres()            # remplacé dans les tests (faux Home Assistant)
+
+
+def _signaler_lumieres(s, d: dict) -> None:
+    if not _reglage_auto("lumieres_salon"):
+        return
+    url = str(_reglage_auto("ha_webhook") or "")
+    if not url:
+        return
+    try:
+        LUMIERES.signaler(s["id"], lumieres.scene(d, code_de, int(COMPTE_REBOURS * 1000), horloge()), url)
+    except Exception:                       # les lumières ne doivent jamais casser le dévoilement
+        logging.getLogger("douze_points").exception("Lumières du salon : scène non calculée")
+
+
+def _signaler_lumieres_soiree(soiree_id: int) -> None:
+    """Après une écriture (dévoiler, pas) : relit le dévoilement et signale la scène."""
+    if not _reglage_auto("lumieres_salon") or not _reglage_auto("ha_webhook"):
+        return
+    with lecture(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        if s["etat"] != "devoilement":
+            return
+        d = _devoilement(cx, s)
+    _signaler_lumieres(s, d)
 
 
 # ================================================================ 1.8 : les points du public sans cliquer
@@ -1335,7 +1395,9 @@ def devoilement(soiree_id: int):
         s = _soiree(cx, soiree_id)
         if s["etat"] not in ("devoilement", "devoilee", "archivee"):
             raise HTTPException(409, "Le dévoilement n'a pas commencé.")
-        return _devoilement(cx, s)
+        d = _devoilement(cx, s)
+    _signaler_lumieres(s, d)                  # 1.15 : hors de la connexion à la base
+    return d
 
 
 ACTIONS_PAS = ("suivant", "revenir", "pause", "reprendre", "aller")
@@ -1383,6 +1445,7 @@ def pas(soiree_id: int, corps: dict = Body(...)):
                    (nouveau, t, 1 if pause else 0, t, soiree_id))
         s = _soiree(cx, soiree_id)
         p, auto = _pas_auto(s, m, t)
+    _signaler_lumieres_soiree(soiree_id)      # 1.15 : après l'écriture, hors de la transaction
     return {"ok": True, "pas": p, "auto": auto}
 
 
@@ -2221,6 +2284,7 @@ def invite_devoilement(jeton: str, request: Request):
             raise HTTPException(409, "Le dévoilement n'a pas commencé.")
         d = _devoilement(cx, s)
         p = _moi(cx, s, request, exiger=False)
+    _signaler_lumieres(s, d)                  # 1.15 : les téléphones relisent aussi (télé éteinte : ça suit)
     m = d["marche"]
     moi = next((i for i in d["invites"] if p and i["id"] == p["id"]), None)
     pas = m["fin"] if s["etat"] == "devoilee" else max(0, min(d["pas"], m["fin"]))

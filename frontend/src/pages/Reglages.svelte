@@ -30,8 +30,16 @@
     sonsActifs = r.sons ?? true
     volumeSons = r.volume_sons ?? 70
     notrePays = r.notre_pays ?? 'FR'
+    lumieres = r.lumieres_salon ?? true
     sons.regler(r)
     charges = true
+  }
+  // 1.15 : les lumières du salon suivent le dévoilement (webhook de Home Assistant)
+  let lumieres = $state(true)
+  let lumieresErreur = $state('')
+  async function reglerLumieres(v) {
+    lumieresErreur = ''
+    try { prendre(await api.put('/api/reglages', { lumieres_salon: v })) } catch (x) { lumieresErreur = x.message; prendre(await api.get('/api/reglages')) }
   }
   // 1.12 : notre pays, noté et classé mais sans points (vide : aucun)
   let notrePays = $state('FR')
@@ -124,7 +132,7 @@
     webhookErreur = ''
     try {
       prendre(await api.put('/api/reglages', { ha_webhook: webhook }))
-      webhookMessage = webhook ? 'Adresse enregistrée (rien n\'est encore envoyé).' : 'Adresse effacée : pas de notification.'
+      webhookMessage = webhook ? 'Adresse enregistrée.' : 'Adresse effacée : rien n\'est envoyé à Home Assistant.'
     } catch (x) { webhookErreur = x.message }
   }
 
@@ -132,7 +140,7 @@
   const NOMS = { pas_note: 'Pas de la note', ha_webhook: 'Webhook de Home Assistant', devoilement_auto: 'Dévoilement automatique',
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
-    duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons',
+    duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
@@ -306,8 +314,8 @@
 </section>
 
 <section class="mt-4 rounded-2xl border bg-card p-5">
-  <h2 class="text-lg font-semibold">Notification Home Assistant <span class="text-sm font-normal text-muted-foreground">(pas encore active)</span></h2>
-  <p class="mt-1 text-sm text-muted-foreground">Pas encore branchée : rien n'est envoyé à Home Assistant. L'adresse du webhook est gardée pour le jour où elle le sera (prévenir ton téléphone quand tous les invités ont envoyé). En attendant, c'est la régie qui montre que tout le monde a envoyé. L'adresse n'est jamais copiée dans les sauvegardes.</p>
+  <h2 class="text-lg font-semibold">Home Assistant</h2>
+  <p class="mt-1 text-sm text-muted-foreground">L'adresse du webhook de Home Assistant (adresse du réseau de la maison, pas celle de l'extérieur). Elle n'est jamais copiée dans les sauvegardes. La notification « tous les invités ont envoyé » n'est pas encore branchée : c'est la régie qui le montre.</p>
   <form class="mt-3 flex flex-wrap gap-2" onsubmit={enregistrerWebhook}>
     <input class="saisie min-w-0 flex-1" type="text" inputmode="url" bind:value={webhook} placeholder="http://…/api/webhook/…" maxlength="300"
       aria-label="Adresse du webhook de Home Assistant" autocomplete="off" spellcheck="false" disabled={!charges} />
@@ -315,6 +323,17 @@
   </form>
   {#if webhookErreur}<p class="mt-2 text-sm text-destructive" role="alert">{webhookErreur}</p>{/if}
   {#if webhookMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{webhookMessage}</p>{/if}
+  <!-- 1.15 : les lumières du salon pendant le dévoilement -->
+  <div class="mt-5 border-t pt-4" role="group" aria-label="Lumières du salon">
+    <div class="flex flex-wrap items-center gap-3">
+      <h3 class="mr-auto font-semibold">Lumières du salon pendant le dévoilement</h3>
+      <button class="interrupteur" role="switch" aria-checked={lumieres} aria-label="Lumières du salon pendant le dévoilement" disabled={!charges}
+              onclick={() => reglerLumieres(!lumieres)}><i></i></button>
+    </div>
+    <p class="mt-1 text-sm text-muted-foreground">À chaque étape, Home Assistant reçoit le pays en tête et les couleurs de son drapeau (jamais un prénom, une note ni un commentaire) : le salon le suit, jusqu'au vainqueur. Rien ne part sans l'adresse du webhook. Si Home Assistant ne répond pas, le dévoilement continue sans lumières.</p>
+    {#if !webhook && charges}<p class="mt-2 text-sm text-muted-foreground" role="status">Pas d'adresse : rien n'est envoyé.</p>{/if}
+    {#if lumieresErreur}<p class="mt-2 text-sm text-destructive" role="alert">{lumieresErreur}</p>{/if}
+  </div>
 </section>
 
 <section class="mt-4 rounded-2xl border bg-card p-5">
