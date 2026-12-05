@@ -73,11 +73,15 @@ def test_toutes_les_adresses_invite_sont_couvertes():
             if getattr(r, "path", "").startswith("/invite/") and "GET" in getattr(r, "methods", ())}
     # image/{sorte} ne rend qu'un fichier image déposé par l'hôte (tests/test_images.py)
     # api/devoilement rend le dévoilement au pas près : fouillé à part (tests/test_devoilement_telephones.py)
-    assert lues == {"api/" + adresse for adresse in LECTURES} | {"image/{sorte}", "api/devoilement"}
+    # 1.19 : api/portrait/{id} ne rend qu'une image (photo de « Qui es-tu ? », choix de Julien du 05/12/2026 ;
+    # tests/test_arrivee_119.py)
+    assert lues == {"api/" + adresse for adresse in LECTURES} | {"image/{sorte}", "api/devoilement",
+                                                                 "api/portrait/{participation_id}"}
     ecritures = {r.path.rsplit("/", 1)[1] for r in main.app.routes
                  if getattr(r, "path", "").startswith("/invite/") and "GET" not in getattr(r, "methods", ())}
     # 1.6 : photo ne rend que le compte des photos (tests/test_photos_16.py)
-    assert ecritures == {"prenom", "note", "classement", "envoyer", "modifier", "photo"}
+    # 1.19 : arrivee ne rend que {"ok", "photo": "album" | "prise"} (tests/test_arrivee_119.py)
+    assert ecritures == {"prenom", "note", "classement", "envoyer", "modifier", "photo", "arrivee"}
 
 
 def test_les_ecritures_ne_rendent_que_sa_propre_copie(client, soiree):

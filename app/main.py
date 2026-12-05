@@ -383,12 +383,15 @@ def _ecrire_ordre(cx, participation_id: int, ordre: list[int]) -> None:
 def _participants(cx, soiree_id: int) -> list[dict]:
     """Qui est attendu, arrivé, a envoyé : jamais de note."""
     lignes = cx.execute(
-        "SELECT p.id, i.prenom, i.jury, p.etat, p.jeton_telephone IS NOT NULL AS pris, p.papier, "
+        "SELECT p.id, i.prenom, i.jury, p.etat, p.jeton_telephone IS NOT NULL AS pris, p.papier, p.carte_le, "
         "(SELECT COUNT(*) FROM note n WHERE n.participation_id=p.id) AS notees "
         "FROM participation p JOIN invite i ON i.id=p.invite_id WHERE p.soiree_id=? ORDER BY i.prenom COLLATE NOCASE",
         (soiree_id,))
     return [{"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]), "etat": r["etat"], "pris": bool(r["pris"]),
-             "notees": r["notees"], "papier": bool(r["papier"])} for r in lignes]      # 1.17 : grille papier
+             "notees": r["notees"], "papier": bool(r["papier"]),       # 1.17 : grille papier
+             # 1.19 : arrivé = photo de sa carte choisie sur son téléphone (ou déjà des notes, une grille papier, un envoi)
+             "arrive": bool(r["carte_le"]) or r["notees"] > 0 or bool(r["papier"]) or r["etat"] == "envoye"}
+            for r in lignes]
 
 
 def _images(s) -> dict:
@@ -668,19 +671,33 @@ def _portrait_de(carnet_id: str) -> tuple[bytes, str] | None:
     return trouve
 
 
-@app.get("/api/soirees/{soiree_id}/invites/{participation_id}/portrait")
-def portrait_invite(soiree_id: int, participation_id: int):
-    """1.16 : la photo de la carte d'arrivée (écran du QR code de l'hôte seulement : sous /api/, donc derrière la
-    session ; aucune porte invité ne la sert). 404 : pas de portrait, la carte montre l'initiale."""
+def _reponse_portrait(soiree_id: int, participation_id: int):
+    """La photo de la carte d'un invité : la photo prise à l'arrivée (1.19, vignette gardée sur le NAS), sinon le
+    portrait d'Immich de sa personne de carnet ; 404 sinon (la carte montre l'initiale)."""
     with lecture(cfg().data) as cx:
         r = cx.execute("SELECT i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
                        "WHERE p.id=? AND p.soiree_id=?", (participation_id, soiree_id)).fetchone()
-    if not r or not r["carnet_id"] or not carnet.regle(cfg()) or not immich.regle(cfg()):
+        prise = cx.execute("SELECT ecran FROM photo WHERE soiree_id=? AND participation_id=? AND arrivee=1 "
+                           "AND ecran IS NOT NULL ORDER BY id DESC LIMIT 1", (soiree_id, participation_id)).fetchone()
+    if not r:
+        raise HTTPException(404, "Pas de portrait.")
+    if prise:
+        chemin = cfg().data / "photos" / str(soiree_id) / prise["ecran"]
+        if chemin.is_file():
+            return FileResponse(chemin, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+    if not r["carnet_id"] or not carnet.regle(cfg()) or not immich.regle(cfg()):
         raise HTTPException(404, "Pas de portrait.")
     trouve = _portrait_de(str(r["carnet_id"]))
     if not trouve:
         raise HTTPException(404, "Pas de portrait.")
     return Response(trouve[0], media_type=trouve[1])
+
+
+@app.get("/api/soirees/{soiree_id}/invites/{participation_id}/portrait")
+def portrait_invite(soiree_id: int, participation_id: int):
+    """1.16 : la photo de la carte d'arrivée, pour l'écran du QR code de l'hôte (session). 1.19 : la photo prise à
+    l'arrivée passe devant le portrait d'Immich ; les téléphones ont leur propre porte (`invite_portrait`)."""
+    return _reponse_portrait(soiree_id, participation_id)
 
 
 def _type_son(contenu: bytes) -> str | None:
@@ -2353,7 +2370,8 @@ def _ma_copie(cx, s, p, chansons: list[dict]) -> dict:
     prenom = cx.execute("SELECT prenom FROM invite WHERE id=?", (p["invite_id"],)).fetchone()["prenom"]
     return {"id": p["id"], "prenom": prenom, "etat": p["etat"], "classement_main": bool(p["classement_main"]),
             "notes": notes, "classement": _ordre(cx, p, chansons),
-            "chanson_ajoutee": bool(p["chanson_ajoutee"])}       # 1.18 : bandeau « une chanson a été ajoutée »
+            "chanson_ajoutee": bool(p["chanson_ajoutee"]),       # 1.18 : bandeau « une chanson a été ajoutée »
+            "carte": bool(p["carte_le"])}                         # 1.19 : la photo de sa carte est choisie
 
 
 @app.get("/invite/{jeton}/api/etat")
@@ -2371,7 +2389,8 @@ def invite_etat(jeton: str, request: Request):
                      "hors_points": c["id"] in hors} for c in brutes]
         p = _moi(cx, s, request, exiger=False)
         return {**etat, "chansons": chansons, "chanson_en_cours": s["chanson_en_cours"],
-                "invites": [{"id": g["id"], "prenom": g["prenom"], "pris": g["pris"], "envoye": g["etat"] == "envoye"}
+                "invites": [{"id": g["id"], "prenom": g["prenom"], "pris": g["pris"], "envoye": g["etat"] == "envoye",
+                             "jury": g["jury"]}           # 1.19 : anneau or (jury) ou argent (public) sur « Qui es-tu ? »
                             for g in _participants(cx, s["id"]) if g["etat"] != "ecarte" and not g["papier"]],
                 "moi": _ma_copie(cx, s, p, chansons) if p else None,
                 "photos": _photos_compte(cx, s["id"], p["id"] if p else None)}
@@ -2402,7 +2421,7 @@ def invite_prenom(jeton: str, request: Request, corps: dict = Body(...)):
         if ancien:
             if cx.execute("SELECT 1 FROM note WHERE participation_id=?", (ancien["id"],)).fetchone():
                 raise HTTPException(409, "Tu as déjà noté sous un autre prénom : demande à l'hôte.")
-            cx.execute("UPDATE participation SET jeton_telephone=NULL, etat='attendu', arrive_le=NULL WHERE id=?",
+            cx.execute("UPDATE participation SET jeton_telephone=NULL, etat='attendu', arrive_le=NULL, carte_le=NULL WHERE id=?",
                        (ancien["id"],))
         nouveau = secrets.token_urlsafe(24)
         # 1.3.1 : deux téléphones sur le même prénom au même instant : seul le premier l'obtient
@@ -2589,6 +2608,7 @@ PHOTO_MAX = 25 * 1024 * 1024
 PHOTOS_PAR_INVITE = 150                 # plafond par invité et par soirée
 TACHE_IMMICH, PERIODE_IMMICH = "envoi-immich", 600
 TAG_SOIREE, TAG_DUO, TAG_APERO = "Douze points", "Jumeaux de vote", "Apéro"
+TAG_ARRIVEE = "Arrivée"                 # 1.19 : la photo prise à l'arrivée (Gazette peut la reprendre)
 MARQUES_HEIF = (b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"heif", b"mif1", b"msf1")
 _VERROU_IMMICH = threading.Lock()       # un seul envoi à la fois : jamais deux albums pour une soirée
 
@@ -2628,7 +2648,7 @@ def _jumeaux(cx, s) -> dict:
 
 def _photos_compte(cx, soiree_id: int, participation_id: int | None) -> dict:
     """Ce que voit un téléphone : l'icône est-elle là, combien de photos ce soir, combien des siennes. Jamais d'image."""
-    n = cx.execute("SELECT COUNT(*), SUM(participation_id=?) FROM photo WHERE soiree_id=? AND apero=0",
+    n = cx.execute("SELECT COUNT(*), SUM(participation_id=?) FROM photo WHERE soiree_id=? AND apero=0 AND arrivee=0",
                    (participation_id or -1, soiree_id)).fetchone()
     return {"actives": immich.regle(cfg()), "soiree": n[0] or 0, "miennes": int(n[1] or 0), "plafond": PHOTOS_PAR_INVITE}
 
@@ -2652,6 +2672,8 @@ def _description(cx, s, ph) -> str:
         return f"Douze points – {s['nom']} – photo apéro"
     prenom = lambda pid: (cx.execute("SELECT i.prenom FROM participation p JOIN invite i ON i.id=p.invite_id "
                                      "WHERE p.id=?", (pid,)).fetchone() or {"prenom": "?"})["prenom"]
+    if ph["arrivee"]:                     # 1.19 : la photo de la carte, prise à l'arrivée
+        return f"Douze points – {s['nom']} – arrivée de {prenom(ph['participation_id'])}"
     if ph["duo_participation_id"]:
         j = _jumeaux(cx, s)
         cle = "-".join(str(x) for x in sorted((ph["participation_id"], ph["duo_participation_id"])))
@@ -2660,6 +2682,85 @@ def _description(cx, s, ph) -> str:
         return (f"Douze points – {s['nom']} – jumeaux de vote : {prenom(ph['participation_id'])} et "
                 f"{prenom(ph['duo_participation_id'])}{tranche}")
     return f"Douze points – {s['nom']} – photo de {prenom(ph['participation_id'])}"
+
+
+async def _recevoir_photo(request: Request, soiree_id: int, vide_permis: bool = False):
+    """La photo envoyée par un téléphone, écrite sur le disque au fil de la réception (le serveur ne se fige pas).
+    Rend (dossier, nom du fichier, (extension, type), taille) ; (dossier, None, None, 0) si le corps est vide et que
+    c'est permis (1.19 : arrivée avec la photo de l'album)."""
+    dossier = cfg().data / "photos" / str(soiree_id)
+    dossier.mkdir(parents=True, exist_ok=True)
+    provisoire = dossier / f".{uuid.uuid4().hex}.part"
+    taille, debut = 0, b""
+    try:
+        with open(provisoire, "wb") as f:
+            async for morceau in request.stream():
+                taille += len(morceau)
+                if taille > PHOTO_MAX:
+                    raise HTTPException(413, "Photo trop lourde (25 Mo au plus).")
+                if len(debut) < 16:
+                    debut += morceau[:16 - len(debut)]
+                f.write(morceau)
+        if not taille and vide_permis:
+            provisoire.unlink(missing_ok=True)
+            return dossier, None, None, 0
+        forme = _format_photo(debut)
+        if not taille or not forme:
+            raise HTTPException(415, "Ce fichier n'est pas une photo (JPEG, PNG, WebP ou HEIC).")
+        nom = f"{uuid.uuid4().hex}.{forme[0]}"
+        provisoire.rename(dossier / nom)
+    except BaseException:
+        provisoire.unlink(missing_ok=True)
+        raise
+    return dossier, nom, forme, taille
+
+
+@app.put("/invite/{jeton}/api/arrivee")
+async def invite_arrivee(jeton: str, request: Request):
+    """1.19 : l'invité a choisi la photo de sa carte. Corps vide : la photo de l'album (le portrait d'Immich relié à
+    carnet). Corps = une photo prise sur le téléphone (JPEG, PNG, WebP, HEIC ; 25 Mo au plus) : elle devient la photo
+    de sa carte pour cette soirée (vignette gardée pour la télé) et part dans l'album Immich de la soirée avec le tag
+    « Arrivée » (gardée et renvoyée si Immich ne répond pas ; jamais envoyée si Immich n'est pas réglé).
+    Marque l'invité « arrivé » : c'est ce qui fait sortir sa carte du sachet sur l'écran du QR code."""
+    with base(cfg().data) as cx:
+        s = _porte(cx, jeton)
+        if s["etat"] not in ("brouillon", "ouverte"):
+            raise HTTPException(409, "La soirée est passée au dévoilement.")
+        p = _moi(cx, s, request)
+    dossier, nom, forme, taille = await _recevoir_photo(request, s["id"], vide_permis=True)
+    nom_ecran = None
+    if nom:
+        nom_ecran = f"{nom.rsplit('.', 1)[0]}.ecran.jpg"
+        if not await asyncio.to_thread(ecran.vignette, dossier / nom, dossier / nom_ecran):
+            (dossier / nom).unlink(missing_ok=True)
+            raise HTTPException(415, "Cette photo ne se lit pas : reprends-la.")
+    try:
+        with base(cfg().data) as cx:
+            if nom:
+                cx.execute("INSERT INTO photo(soiree_id, participation_id, fichier, type, taille, recue_le, ecran, arrivee) "
+                           "VALUES(?,?,?,?,?,?,?,1)", (s["id"], p["id"], nom, forme[1], taille, maintenant(), nom_ecran))
+            cx.execute("UPDATE participation SET carte_le=? WHERE id=?", (maintenant(), p["id"]))
+            journal(cx, "arrivee", str(s["id"]), {"participation": p["id"], "photo": "prise" if nom else "album"})
+    except BaseException:
+        if nom:
+            (dossier / nom).unlink(missing_ok=True)
+            (dossier / nom_ecran).unlink(missing_ok=True)
+        raise
+    if nom:
+        asyncio.get_running_loop().run_in_executor(None, _envoyer_photos_sans_erreur)
+    return {"ok": True, "photo": "prise" if nom else "album"}
+
+
+@app.get("/invite/{jeton}/api/portrait/{participation_id}")
+def invite_portrait(jeton: str, participation_id: int):
+    """1.19 : la photo d'un invité sur « Qui es-tu ? » (choix de Julien du 05/12/2026 : les téléphones de la soirée voient
+    les photos de tous les invités ; le lien des invités ne marche que sur le Wi-Fi de la maison). La photo prise à
+    l'arrivée si elle existe, sinon le portrait d'Immich relié à carnet ; 404 : l'initiale."""
+    with lecture(cfg().data) as cx:
+        s = _porte(cx, jeton)
+        if s["etat"] not in ("brouillon", "ouverte"):
+            raise HTTPException(404, "Pas de portrait.")
+    return _reponse_portrait(s["id"], participation_id)
 
 
 @app.put("/invite/{jeton}/api/photo")
@@ -2687,27 +2788,7 @@ async def invite_photo(jeton: str, request: Request):
             par = _jumeaux(cx, s)["par_invite"]
             if duo == p["id"] or not (par.get(p["id"]) == duo or par.get(duo) == p["id"]):
                 raise HTTPException(422, "Ce duo n'existe pas.")
-    dossier = cfg().data / "photos" / str(s["id"])
-    dossier.mkdir(parents=True, exist_ok=True)
-    provisoire = dossier / f".{uuid.uuid4().hex}.part"
-    taille, debut = 0, b""
-    try:
-        with open(provisoire, "wb") as f:
-            async for morceau in request.stream():
-                taille += len(morceau)
-                if taille > PHOTO_MAX:
-                    raise HTTPException(413, "Photo trop lourde (25 Mo au plus).")
-                if len(debut) < 16:
-                    debut += morceau[:16 - len(debut)]
-                f.write(morceau)
-        forme = _format_photo(debut)
-        if not taille or not forme:
-            raise HTTPException(415, "Ce fichier n'est pas une photo (JPEG, PNG, WebP ou HEIC).")
-        nom = f"{uuid.uuid4().hex}.{forme[0]}"
-        provisoire.rename(dossier / nom)
-    except BaseException:
-        provisoire.unlink(missing_ok=True)
-        raise
+    dossier, nom, forme, taille = await _recevoir_photo(request, s["id"])
     # 1.8 : un selfie de duo gagne sa vignette d'écran (JPEG réduit) pour la télé
     nom_ecran = None
     if duo and await asyncio.to_thread(ecran.vignette, dossier / nom, dossier / f"{nom.rsplit('.', 1)[0]}.ecran.jpg"):
@@ -2793,6 +2874,8 @@ def _envoyer_une(photo_id: int) -> None:
             immich.taguer(c, TAG_DUO, [asset])
         if ph["apero"]:
             immich.taguer(c, TAG_APERO, [asset])
+        if ph["arrivee"]:
+            immich.taguer(c, TAG_ARRIVEE, [asset])
         with base(c.data) as cx:
             _etape(cx, ph, "taguee")
     with base(c.data) as cx:

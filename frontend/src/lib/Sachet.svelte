@@ -1,106 +1,104 @@
 <script>
   // 1.16 : l'ouverture du sachet, sur l'écran du QR code quand des invités arrivent (et dans Réglages › Sons pour
-  // l'essayer). 1.16.1 : même durée que la vidéo de référence (13 s) et même découpage :
-  //   0 – 3 s     le carrousel de sachets au « 12 » file, ralentit et s'arrête
-  //   3 – 4 s     le sachet du milieu s'avance, brille par le haut et se déchire
-  //   4 – 6,5 s   les cartes jaillissent côté dos, dans des rayons, et pivotent doucement
-  //   6,5 – 7 s   elles se retournent sur la face (photo, prénom, Jury ou Public)
-  //   7 – 10 s    elles tiennent, un reflet holographique passe deux fois
-  //   10 – 11 s   éclat de lumière, les cartes s'effacent
-  //   11 – 13 s   écran de fin : « Bienvenue … », le titre de la soirée, le 12
-  // 1.16.1 : carte or pour le jury, argent pour le public (cadre, fond et dos).
-  // 1.17 : `qr` (adresse du QR code des invités) : affiché en bas à droite pendant toute l'animation, HORS de l'élément
-  // animé (aucune animation, opacité ni transformation sur lui) pour qu'on puisse le scanner ; cartes et écran de fin
-  // laissent ce coin libre.
-  // Plusieurs arrivées : un seul sachet, cartes en éventail (6 par rang, deux rangs au plus).
-  // Seulement des transformations et de l'opacité, une seule couche de flou (recopie AirPlay). Mouvements réduits :
-  // cartes et écran de fin en fondu, sans carrousel.
-  // cartes : [{ id, prenom, jury, portrait }] (portrait : adresse de la photo, ou null ; 404 → l'initiale).
+  // l'essayer). 1.19 : refaite d'après la vidéo de référence, image par image (essai 2 validé par Julien le 05/12/2026) :
+  //   0 – 2,6 s    la bande de sachets, tous pareils, file et ralentit (deux « fantômes » au lieu d'un flou : AirPlay)
+  //   2,6 – 3,3 s  il n'en reste qu'un, il s'avance
+  //   3,3 – 3,9 s  trait de lumière sur le haut ; la languette se soulève et la déchirure court de DROITE à GAUCHE
+  //                (choix de Julien ; la vidéo va de gauche à droite), la lumière grossit dans l'ouverture
+  //   3,9 – 4,6 s  gerbe de rayons, la carte sort côté dos, le sachet tombe
+  //   4,6 – 6,3 s  dos de la carte sur les lasers, elle pivote · 6,3 – 6,8 s retournement · 6,8 – 9,9 s tenue, reflets
+  //   9,9 – 11,2 s le fond s'efface sur l'album Panini, la carte vole se coller dans sa case (`cibles`)
+  //   10,8 – 13 s  « Bienvenue … » sur l'album
+  // Face : photo pleine carte (prise à l'arrivée ou portrait d'Immich ; sinon l'initiale), prénom, Jury (or) ou
+  // Public (argent). Seulement des transformations et de l'opacité, une seule couche floue (la lueur).
+  // `qr` : le QR des invités en bas à droite, HORS de l'élément animé (net et immobile pour être scanné).
+  // `cibles` : { id: { x, y, l, r } } centre de chaque case par rapport au centre de l'écran (px), largeur de la case,
+  // inclinaison ; sans cible (essai dans les Réglages), la carte se pose au centre et s'efface. `onpose(ids)` : les
+  // cartes touchent leurs cases ; `onfini()` : fin de l'animation.
   import { onMount, onDestroy } from 'svelte'
   import Logo from '$lib/Logo.svelte'
   import * as sons from '$lib/sons.js'
-  let { cartes = [], titre = '', qr = null, onfini = () => {}, forcerSon = false } = $props()
+  let { cartes = [], titre = '', qr = null, cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
 
   const DUREE = 13000                      // la vidéo de référence dure 13,05 s
+  const POSE = 0.866                       // la carte touche sa case à 86,6 % (11,26 s)
   const DECALAGE = 90                      // ms entre deux cartes d'un même sachet
-  const PAR_RANG = 6
   let photos = $state({})                  // id → true (chargée) / false (pas de photo)
-  let qrCasse = $state(false)              // QR introuvable (adresse des invités pas connue) : pas de cadre blanc vide
-  let minuterie
+  let qrCasse = $state(false)
+  let minuteries = []
 
   const n = $derived(Math.max(1, cartes.length))
-  const colonnes = $derived(Math.min(PAR_RANG, n))
-  const rangs = $derived(Math.ceil(n / PAR_RANG))
-  // largeur d'une carte : la hauteur de l'écran d'abord, puis la largeur partagée entre les colonnes
-  const utile = $derived(qr ? 54 : 84)     // vw disponibles : le QR prend le coin bas droit (et son pendant à gauche)
-  const largeur = $derived(rangs > 1 ? `min(19vh, ${utile / colonnes}vw)` : `min(${n === 1 ? 40 : 30}vh, ${utile / colonnes}vw)`)
   const bienvenue = $derived(
-    cartes.length <= 1 ? `Bienvenue ${cartes[0]?.prenom ?? ''}`
-      : `Bienvenue ${cartes.slice(0, -1).map((c) => c.prenom).join(', ')} et ${cartes.at(-1).prenom}`)
-
+    cartes.length <= 1 ? `Bienvenue ${cartes[0]?.prenom ?? ''} !`
+      : `Bienvenue ${cartes.slice(0, -1).map((c) => c.prenom).join(', ')} et ${cartes.at(-1).prenom} !`)
+  // plusieurs cartes : réduites, côte à côte, sans dépasser la largeur de l'écran
+  const reduc = $derived(n === 1 ? 1 : Math.min(0.72, 2.6 / n))
+  function ecart(j) {
+    if (n === 1) return '0px'
+    const pas = Math.min(innerHeight * 0.5 * reduc * 1.1, (innerWidth * 0.9) / n)
+    return `${(j - (n - 1) / 2) * pas}px`
+  }
+  function vol(c) {
+    const t = cibles[c.id], largeur = innerHeight * 0.5          // la carte fait 50 vh de large
+    if (!t) return '--vx: 0px; --vy: 0px; --vs: 0.3; --vr: 0deg'
+    return `--vx: ${t.x}px; --vy: ${t.y}px; --vs: ${t.l / largeur}; --vr: ${t.r || 0}deg`
+  }
   function initiale(p) { return (p || '?').trim().charAt(0).toUpperCase() || '?' }
   function teinte(p) { let h = 0; for (const c of p || '') h = (h * 31 + c.charCodeAt(0)) % 360; return h }
 
   onMount(() => {
     sons.jouer('ouverture', forcerSon ? { force: true } : {})
-    minuterie = setTimeout(() => onfini(), DUREE + DECALAGE * (n - 1))
+    minuteries.push(setTimeout(() => onpose(cartes.map((c) => c.id)), DUREE * POSE + DECALAGE * (n - 1)))
+    minuteries.push(setTimeout(() => onfini(), DUREE + DECALAGE * (n - 1)))
   })
-  onDestroy(() => clearTimeout(minuterie))
+  onDestroy(() => minuteries.forEach(clearTimeout))
 </script>
 
-<div class="voile" class:avec-qr={qr} role="status" aria-live="polite" aria-label={bienvenue}
-     data-sachet style="--largeur: {largeur}">
-  <div class="rayons" aria-hidden="true"></div>
+<div class="sc" role="status" aria-live="polite" aria-label={bienvenue} data-sachet>
+  <div class="fond" aria-hidden="true"></div>
+  <div class="trainees" aria-hidden="true"></div>
+  <div class="nuit" aria-hidden="true"></div>
+  <div class="lasers" aria-hidden="true"></div>
 
-  <!-- le carrousel : quatre sachets autour de celui qui va s'ouvrir -->
-  <div class="carrousel" aria-hidden="true">
-    {#each [-2, -1, 1, 2] as k (k)}
-      <div class="sachet cote" style="--k: {k}"><div class="alu"><span class="logo"><Logo /></span></div></div>
-    {/each}
-  </div>
+  {#each ['fantome f2', 'fantome f1', ''] as f (f)}
+    <div class="bande {f}" aria-hidden="true">
+      {#each [-3, -2, -1, 1, 2, 3] as k (k)}
+        <div class="paquet cote" style="--k: {k}"><div class="alu"><div class="contenu"><span class="gros12"><Logo /></span><b>Douze points</b><small>{titre}</small></div></div></div>
+      {/each}
+      <div class="paquet {f ? 'cote' : 'milieu'}" style="--k: 0">
+        <div class="alu"><div class="contenu"><span class="gros12"><Logo /></span><b>Douze points</b><small>{titre}</small></div></div>
+        {#if !f}<div class="lueur"></div><div class="ouvert"></div><div class="trait"></div><div class="languette"></div>{/if}
+      </div>
+    </div>
+  {/each}
+  <div class="gerbe" aria-hidden="true"></div>
 
-  <!-- le sachet qui s'ouvre : la bande du haut part, le corps descend -->
-  <div class="sachet principal" aria-hidden="true">
-    <div class="alu corps"><span class="logo"><Logo /></span><span class="marque">Douze points</span></div>
-    <div class="alu bande"></div>
-    <div class="lueur"></div>
-  </div>
-
-  <div class="cartes" style="grid-template-columns: repeat({colonnes}, var(--largeur))">
-    {#each cartes as c, i (c.id)}
-      <!-- .carte porte l'opacité et la montée, .tourne le retournement : une opacité sur l'élément en 3D l'aplatit -->
-      <div class="carte" class:jury={c.jury} style="--i: {i}; --teinte: {teinte(c.prenom)}" data-carte={c.prenom}
-           data-role={c.jury ? 'jury' : 'public'}>
-        <div class="tourne">
-          <div class="dos" aria-hidden="true"><span class="logo"><Logo /></span></div>
-          <div class="face">
-            <div class="photo">
-              {#if c.portrait && photos[c.id] !== false}
-                <img src={c.portrait} alt="" class:vue={photos[c.id] === true}
-                     onload={() => (photos[c.id] = true)} onerror={() => (photos[c.id] = false)} />
-              {/if}
-              {#if photos[c.id] !== true}<span class="initiale">{initiale(c.prenom)}</span>{/if}
-            </div>
-            <p class="prenom">{c.prenom}</p>
-            <p class="pastille">{c.jury ? 'Jury' : 'Public'}</p>
-            <span class="reflet" aria-hidden="true"></span>
+  {#each cartes as c, j (c.id)}
+    <!-- .carte : opacité, montée, vol vers la case ; .tourne : le retournement (une opacité sur l'élément 3D l'aplatit) -->
+    <div class="carte" class:jury={c.jury} data-carte={c.prenom} data-role={c.jury ? 'jury' : 'public'}
+         style="--teinte: {teinte(c.prenom)}; --sz: {reduc}; --ex: {ecart(j)}; --dl: {j * DECALAGE}ms; {vol(c)}">
+      <div class="tourne">
+        <div class="dos" aria-hidden="true"><div class="int"><span class="logo-dos"><Logo /></span><i>DOUZE POINTS</i></div><span class="reflet"></span></div>
+        <div class="face">
+          <div class="photo">
+            {#if c.portrait && photos[c.id] !== false}
+              <img src={c.portrait} alt="" class:vue={photos[c.id] === true}
+                   onload={() => (photos[c.id] = true)} onerror={() => (photos[c.id] = false)} />
+            {/if}
+            {#if photos[c.id] !== true}<span class="initiale">{initiale(c.prenom)}</span>{/if}
           </div>
+          <div class="degrade"></div>
+          <div class="coin-haut"><span>{titre}</span><span class="logo-coin"><Logo /></span></div>
+          <div class="bas"><p class="prenom">{c.prenom}</p><p class="pastille">{c.jury ? 'Jury' : 'Public'}</p></div>
+          <span class="reflet" aria-hidden="true"></span>
         </div>
       </div>
-    {/each}
-  </div>
-  <div class="eclat" aria-hidden="true"></div>
-
-  <!-- l'écran de fin -->
-  <div class="fin" data-fin>
-    <div class="vagues" aria-hidden="true"></div>
-    <p class="bienvenue">{bienvenue}</p>
-    {#if titre}<p class="titre">{titre}</p>{/if}
-    <span class="logo-fin" aria-hidden="true"><Logo /></span>
-  </div>
+    </div>
+  {/each}
+  <div class="bienvenue" data-bienvenue><span>{bienvenue}</span></div>
 </div>
 {#if qr && !qrCasse}
-  <!-- 1.17 : frère du voile, jamais dedans : rien ne l'anime, il reste net et immobile pour être scanné -->
+  <!-- 1.17 : frère de l'animation, jamais dedans : rien ne l'anime, il reste net et immobile pour être scanné -->
   <div class="qr-arrivee" data-qr-arrivee>
     <img src={qr} alt="QR code des invités, pendant l'arrivée" onerror={() => (qrCasse = true)} />
     <span>Scanne pour noter</span>
@@ -108,232 +106,131 @@
 {/if}
 
 <style>
-  .voile {
-    --t: 13s;
-    /* argent : le public */
-    --cadre: conic-gradient(from 210deg, #ffffff, #c9ced6, #8c939e, #eef1f5, #a9b0ba, #f7f8fa, #ffffff);
-    --fond: linear-gradient(170deg, #f4f6f9, #d8dde5 50%, #eef1f5);
-    --dos: linear-gradient(160deg, #2e333a, #8f97a3 48%, #2a2e35);
-    --encre: #1b2028;
-    --pastille: linear-gradient(135deg, #eef1f5, #a9b0ba);
-    --halo: rgba(220, 226, 236, 0.45);
-    position: fixed; inset: 0; z-index: 45; overflow: hidden;
-    display: grid; place-items: center;
-    background: radial-gradient(ellipse at 50% 55%, #1d1a3f 0%, #120f22 55%, #0b0913 100%);
-    perspective: 1400px;
-    animation: voile var(--t) linear both;
-  }
-  .rayons {
-    position: absolute; inset: -50%;
-    background: repeating-conic-gradient(from 0deg at 50% 50%,
-      rgba(229, 85, 159, 0.22) 0deg 2deg, transparent 2deg 9deg, rgba(122, 162, 227, 0.2) 9deg 10.5deg, transparent 10.5deg 17deg);
-    mask-image: radial-gradient(circle at 50% 50%, transparent 8%, #000 30%, transparent 70%);
-    animation: rayons var(--t) linear both;
-  }
-
-  /* ---------------------------------------------------------------- les sachets */
-  .sachet { position: absolute; width: calc(var(--largeur) * 1.05); aspect-ratio: 5 / 7.4; transform-style: preserve-3d; }
-  .alu {
-    position: absolute; inset: 0; border-radius: 4% / 3%;
+  /* 13 s : 1 % = 130 ms. Les tailles suivent la hauteur de l'écran (vh) : la télé est en paysage. */
+  .sc { --t: 13s; position: fixed; inset: 0; z-index: 45; overflow: hidden; perspective: 160vh; pointer-events: none; }
+  .fond { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, #1b1d5c 0%, #0c0d34 45%, #05061a 100%); animation: fond var(--t) linear both; }
+  @keyframes fond { 0% { opacity: 0 } 1.5% { opacity: 1 } 76% { opacity: 1 } 83%, 100% { opacity: 0 } }
+  .trainees { position: absolute; inset: -40%; animation: trainees var(--t) linear both;
+    background: repeating-conic-gradient(from 3deg at 50% 50%, rgba(255,90,150,.55) 0 .7deg, transparent .7deg 5deg, rgba(255,255,255,.35) 5deg 5.4deg, transparent 5.4deg 9deg, rgba(120,140,255,.35) 9deg 9.6deg, transparent 9.6deg 14deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 10%, #000 28%, #000 55%, transparent 75%); mask-image: radial-gradient(circle at 50% 50%, transparent 10%, #000 28%, #000 55%, transparent 75%); }
+  @keyframes trainees { 0% { opacity: 0; transform: scale(1.1) } 2% { opacity: 1 } 20% { opacity: 1; transform: scale(1) } 25%, 100% { opacity: 0; transform: scale(.95) } }
+  .nuit { position: absolute; inset: 0; opacity: 0; animation: nuit var(--t) linear both; background: radial-gradient(ellipse at 50% 22%, rgba(229,85,159,.5), rgba(90,20,120,.35) 30%, #05040b 70%); }
+  @keyframes nuit { 0%, 23% { opacity: 0 } 26% { opacity: 1 } 32% { opacity: 1 } 36%, 100% { opacity: 0 } }
+  .lasers { position: absolute; inset: 0; opacity: 0; animation: lasers var(--t) linear both;
     background:
-      linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.7) 32%, transparent 44%),
-      linear-gradient(160deg, rgba(255, 120, 200, 0.28), rgba(120, 200, 255, 0.28) 35%, rgba(180, 255, 200, 0.22) 60%, rgba(255, 200, 120, 0.25)),
-      linear-gradient(100deg, #b9bec6, #eef0f3 18%, #a7aeb8 34%, #f3f4f6 50%, #9fa6b0 66%, #e9ebee 82%, #b4bac2);
-    box-shadow: 0 1.5vh 4vh rgba(0, 0, 0, 0.45);
-    display: grid; place-items: center; align-content: center; gap: 4%;
-    overflow: hidden;
-  }
-  /* les bords sertis du haut et du bas */
-  .alu::before, .alu::after {
-    content: ''; position: absolute; left: 0; right: 0; height: 6%;
-    background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 2px, rgba(255, 255, 255, 0.35) 2px 5px);
-  }
-  .alu::before { top: 0; }
-  .alu::after { bottom: 0; }
-  .logo { font-size: calc(var(--largeur) * 0.42); line-height: 1; filter: drop-shadow(0 0 0.6vh rgba(229, 85, 159, 0.6)); }
-  .sachet .logo :global(g) { stroke: #2b1b3d; }
-  .marque { font-size: calc(var(--largeur) * 0.09); font-weight: 700; letter-spacing: 0.02em; color: #2b1b3d; }
+      radial-gradient(ellipse 70% 40% at 50% -5%, transparent 55%, rgba(255,80,180,.35) 60%, rgba(80,200,255,.35) 64%, rgba(120,255,160,.3) 68%, transparent 74%),
+      repeating-conic-gradient(from -50deg at 50% 112%, transparent 0 3deg, rgba(255,70,170,.55) 3deg 3.5deg, transparent 3.5deg 7deg, rgba(90,190,255,.55) 7deg 7.5deg, transparent 7.5deg 10deg, rgba(150,255,170,.5) 10deg 10.4deg, transparent 10.4deg 14deg, rgba(255,230,120,.45) 14deg 14.4deg, transparent 14.4deg 18deg),
+      radial-gradient(ellipse at 50% 60%, #1a1c6a 0%, #0b0c33 55%, #04051a 100%); }
+  @keyframes lasers { 0%, 33% { opacity: 0 } 37% { opacity: 1 } 76% { opacity: 1 } 82%, 100% { opacity: 0 } }
 
-  .carrousel { position: absolute; display: grid; place-items: center; transform-style: preserve-3d; animation: carrousel var(--t) both; }
-  .cote {
-    transform: translateX(calc(var(--k) * var(--largeur) * 1.25)) translateZ(-120px) rotateY(calc(var(--k) * -18deg)) scale(0.82);
-    opacity: 0.85;
-  }
-  .principal { animation: principal var(--t) both; }
-  .principal .corps { animation: corps var(--t) both; }
-  .principal .alu { box-shadow: none; }
-  .bande {
-    inset: 0 0 auto 0; height: 18%;
-    clip-path: polygon(0 0, 100% 0, 100% 80%, 94% 100%, 88% 80%, 82% 100%, 76% 80%, 70% 100%, 64% 80%, 58% 100%, 52% 80%,
-                       46% 100%, 40% 80%, 34% 100%, 28% 80%, 22% 100%, 16% 80%, 10% 100%, 4% 80%, 0 100%);
-    border-radius: 4% 4% 0 0 / 15% 15% 0 0;
-    transform-origin: 85% 100%;
-    animation: bande var(--t) both;
-  }
-  .lueur {
-    position: absolute; left: -20%; right: -20%; top: -10%; height: 40%;
-    background: radial-gradient(ellipse at 50% 60%, rgba(255, 255, 255, 0.95), rgba(255, 180, 230, 0.5) 35%, transparent 70%);
-    filter: blur(1.2vh);                   /* la seule couche floue */
-    opacity: 0; animation: lueur var(--t) both;
-  }
+  /* la bande de sachets */
+  .bande { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; animation: bande var(--t) both; }
+  @keyframes bande { 0% { transform: translateX(290vh); animation-timing-function: cubic-bezier(.08,.55,.2,1) } 20%, 100% { transform: translateX(0) } }
+  .bande.fantome { opacity: .22; animation: bande var(--t) both, fantome var(--t) linear both; }
+  .bande.f1 { animation-delay: 90ms, 0s } .bande.f2 { opacity: .1; animation-delay: 180ms, 0s }
+  @keyframes fantome { 0%, 17% { visibility: visible } 19%, 100% { visibility: hidden } }
+  .paquet { position: absolute; width: 44.4vh; height: 66.7vh; left: -22.2vh; top: -33.3vh; transform-style: preserve-3d; }
+  .paquet.cote { transform: translateX(calc(var(--k) * 45.8vh)) rotateY(calc(var(--k) * -6deg)); animation: cote var(--t) both; }
+  @keyframes cote { 0%, 20% { opacity: 1; translate: 0 0 } 22.5% { opacity: 1 } 25%, 100% { opacity: 0; translate: calc(var(--k) * 6.7vh) 0 } }
+  .paquet.milieu { animation: milieu var(--t) both; }
+  @keyframes milieu { 0%, 21% { transform: none } 25.5% { transform: scale(1.12) translateY(4.4vh) } 30.2% { transform: scale(1.14) translateY(4.4vh) } 36%, 100% { transform: scale(1.14) translateY(91vh) } }
+  .alu { position: absolute; inset: 0; border-radius: 2.4vh / 1.8vh; overflow: hidden;
+    background: linear-gradient(115deg, transparent 18%, rgba(255,255,255,.75) 30%, transparent 42%), linear-gradient(160deg, rgba(255,120,200,.28), rgba(120,200,255,.3) 35%, rgba(180,255,200,.22) 60%, rgba(255,200,120,.28)), linear-gradient(100deg, #aeb4bd, #f1f2f5 16%, #9ea6b1 32%, #f6f7f9 50%, #98a0ab 66%, #eceef1 82%, #a9b0b9);
+    box-shadow: 0 3.3vh 6.7vh rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.4); }
+  .alu::before, .alu::after { content: ''; position: absolute; left: 0; right: 0; height: 3.3vh; background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, rgba(255,255,255,.45) 3px 7px); }
+  .alu::before { top: 0 } .alu::after { bottom: 0 }
+  .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: #251a39; text-align: center; padding: 0 2vh; }
+  .gros12 { font-size: 18vh; line-height: 1; }
+  .contenu :global(g) { stroke: #2b1b3d; }
+  .contenu b { font-size: 3.8vh; } .contenu small { font-size: 2vh; font-weight: 600; opacity: .8; }
 
-  /* ---------------------------------------------------------------- les cartes */
-  .cartes { position: relative; display: grid; gap: 2vh 1.6vw; justify-content: center; transform-style: preserve-3d; }
-  .carte {
-    position: relative; width: var(--largeur); aspect-ratio: 5 / 7; perspective: 1200px;
-    animation: carte var(--t) both; animation-delay: calc(var(--i) * 90ms);
+  /* la déchirure (3,3 – 3,9 s), de DROITE à GAUCHE */
+  .trait { position: absolute; left: -45%; right: -45%; top: 2.9vh; height: .7vh; z-index: 4; border-radius: 50%; opacity: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,140,230,.9) 20%, #fff 50%, rgba(255,140,230,.9) 80%, transparent); box-shadow: 0 0 2.4vh .9vh rgba(255,150,230,.7); animation: trait var(--t) both; }
+  @keyframes trait { 0%, 25.4% { opacity: 0; transform: scaleX(.2) } 26.4% { opacity: 1; transform: scaleX(1) } 29.8% { opacity: 1 } 31%, 100% { opacity: 0 } }
+  .ouvert { position: absolute; left: 0; right: 0; top: 1.6vh; height: 3.3vh; z-index: 3; border-radius: 40%;
+    background: linear-gradient(#fff, rgba(255,170,240,.85)); box-shadow: 0 0 3.8vh 1.6vh rgba(255,140,230,.8), 0 -1.1vh 4.4vh 1.1vh rgba(200,100,255,.6); animation: ouvert var(--t) both; }
+  @keyframes ouvert { 0%, 26.6% { clip-path: inset(0 0 0 100%); opacity: 1 } 29.8% { clip-path: inset(0 0 0 0); opacity: 1 } 33%, 100% { clip-path: inset(0 0 0 0); opacity: 0 } }
+  .languette { position: absolute; top: 2vh; left: 0; width: 2.4vh; height: 25.5vh; margin: -25.5vh 0 0 -1.2vh; z-index: 5; transform-origin: 50% 100%; opacity: 0;
+    background: linear-gradient(90deg, #9ea6b1, #f6f7f9 40%, #c9ced6 60%, #98a0ab); border-radius: .4vh .4vh 0 0; box-shadow: 0 0 1.3vh rgba(255,170,240,.8); animation: languette var(--t) both; }
+  .languette::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2.9vh; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 3px, rgba(255,255,255,.45) 3px 7px); }
+  @keyframes languette {
+    0%, 26.4% { opacity: 0; transform: translateX(44.4vh) rotate(35deg) scaleY(.1) }
+    26.8% { opacity: 1; transform: translateX(43.3vh) rotate(35deg) scaleY(.35) }
+    29.8% { opacity: 1; transform: translateX(0) rotate(28deg) scaleY(1) }
+    31.5%, 100% { opacity: 0; transform: translate(-15.6vh, -28.9vh) rotate(10deg) scaleY(1) }
   }
-  /* or : le jury */
-  .carte.jury {
-    --cadre: conic-gradient(from 210deg, #fff4bf, #e9bb4c, #a8721b, #ffe28f, #c58f2b, #fff0b0, #fff4bf);
-    --fond: linear-gradient(170deg, #fdf5dc, #efd796 50%, #fbeec6);
-    --dos: linear-gradient(160deg, #4a3109, #c9922e 48%, #3e2807);
-    --encre: #2c1d04;
-    --pastille: linear-gradient(135deg, #ffe28f, #c58f2b);
-    --halo: rgba(255, 210, 110, 0.5);
+  .lueur { position: absolute; left: -40%; right: -40%; top: -55%; height: 80%; z-index: 1; opacity: 0; filter: blur(1.4vh);
+    background: radial-gradient(ellipse at 50% 72%, #fff 0%, rgba(255,170,240,.9) 16%, rgba(200,90,255,.45) 36%, transparent 64%); animation: lueur var(--t) both; }
+  @keyframes lueur { 0%, 26.4% { opacity: 0 } 28.5% { opacity: .55 } 30.2% { opacity: 1 } 34% { opacity: .3 } 37%, 100% { opacity: 0 } }
+  .gerbe { position: absolute; left: 50%; top: 24%; width: 245vh; height: 245vh; margin: -122.5vh 0 0 -122.5vh; opacity: 0;
+    background: repeating-conic-gradient(from 0deg, #ff4fa3 0 1.2deg, transparent 1.2deg 3deg, #ffd25a 3deg 3.8deg, transparent 3.8deg 5.5deg, #5ad1ff 5.5deg 6.6deg, transparent 6.6deg 8.4deg, #8cff8a 8.4deg 9.2deg, transparent 9.2deg 11deg, #b48cff 11deg 12deg, transparent 12deg 14deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.9) 20%, transparent 52%); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.9) 20%, transparent 52%); animation: gerbe var(--t) both; }
+  @keyframes gerbe { 0%, 29.8% { opacity: 0; transform: scale(.25) } 31% { opacity: 1 } 35% { opacity: .9; transform: scale(1) rotate(8deg) } 39%, 100% { opacity: 0; transform: scale(1.3) rotate(14deg) } }
+
+  /* la carte : argent (public) par défaut, or pour le jury */
+  .carte { --cadre: conic-gradient(from 210deg, #fff, #c9ced6, #8c939e, #eef1f5, #a9b0ba, #f7f8fa, #fff); --dos: linear-gradient(155deg, #23272f, #808a98 45%, #1c1f25);
+    --halo: rgba(200,210,230,.4); --pastille: linear-gradient(135deg,#f3f5f8,#a9b0ba); --encre: #1b2028;
+    position: absolute; left: 50%; top: 50%; width: 50vh; height: 71.1vh; margin: -35.55vh 0 0 -25vh; perspective: 155vh; z-index: 5;
+    animation: carte var(--t) both; animation-delay: var(--dl, 0ms); }
+  .carte.jury { --cadre: conic-gradient(from 210deg, #fff4bf, #e9bb4c, #a8721b, #ffe28f, #c58f2b, #fff0b0, #fff4bf); --dos: linear-gradient(155deg, #3f2a07, #b5832a 45%, #2e1f05);
+    --halo: rgba(255,200,90,.45); --pastille: linear-gradient(135deg,#ffe28f,#c58f2b); --encre: #2c1d04; }
+  @keyframes carte {
+    0%, 30% { opacity: 0; transform: translate(var(--ex), 36.7vh) scale(calc(var(--sz) * .6)) }
+    31% { opacity: 1 }
+    36% { transform: translate(var(--ex), -2.2vh) scale(var(--sz)); animation-timing-function: ease-out }
+    38% { transform: translate(var(--ex), 0) scale(var(--sz)) }
+    76% { transform: translate(var(--ex), 0) scale(var(--sz)) rotate(0); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.25,1) }
+    86% { transform: translate(var(--vx), var(--vy)) scale(var(--vs)) rotate(var(--vr)); opacity: 1 }
+    86.6%, 100% { transform: translate(var(--vx), var(--vy)) scale(var(--vs)) rotate(var(--vr)); opacity: 0 }
   }
-  .tourne {
-    position: absolute; inset: 0; transform-style: preserve-3d;
-    animation: tourne var(--t) both; animation-delay: calc(var(--i) * 90ms);
+  .tourne { position: absolute; inset: 0; transform-style: preserve-3d; animation: tourne var(--t) both; animation-delay: var(--dl, 0ms); }
+  @keyframes tourne {
+    0%, 37% { transform: rotateY(180deg) } 41% { transform: rotateY(198deg) rotateX(3deg) } 44.5% { transform: rotateY(156deg) rotateX(-4deg) } 47.5% { transform: rotateY(185deg) rotateX(2deg) }
+    48.5% { transform: rotateY(180deg); animation-timing-function: cubic-bezier(.55,0,.2,1) } 52.5% { transform: rotateY(0) }
+    58% { transform: rotateY(-6deg) rotateX(2deg) } 65% { transform: rotateY(5deg) rotateX(-2deg) } 72% { transform: rotateY(-3deg) } 76%, 100% { transform: rotateY(0) }
   }
-  .dos, .face {
-    position: absolute; inset: 0; border-radius: 6% / 4.3%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-    padding: 4%;
-    background: var(--cadre);
-    box-shadow: 0 2vh 5vh rgba(0, 0, 0, 0.5), 0 0 3.5vh var(--halo);
-  }
-  .dos { transform: rotateY(180deg); display: grid; place-items: center; }
-  .dos::before {
-    content: ''; position: absolute; inset: 4%; border-radius: 4.5% / 3.2%;
-    background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 1vh, transparent 1vh 2.2vh), var(--dos);
-  }
-  .dos .logo { position: relative; }
-  .face { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
-  .face::before { content: ''; position: absolute; inset: 4%; border-radius: 4.5% / 3.2%; background: var(--fond); }
-  .photo {
-    position: relative; margin-top: 7%; width: 74%; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
-    display: grid; place-items: center;
-    background: hsl(var(--teinte) 45% 40%);
-    box-shadow: 0 0 0 0.5vh rgba(255, 255, 255, 0.85), 0 0.8vh 2vh rgba(0, 0, 0, 0.25);
-  }
-  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.2s; }
+  .face, .dos { position: absolute; inset: 0; border-radius: 2.4vh; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden;
+    padding: .8vh; background: var(--cadre); box-shadow: 0 2.8vh 6.7vh rgba(0,0,0,.55), 0 0 4.4vh var(--halo); }
+  .dos { transform: rotateY(180deg); }
+  .dos .int { position: absolute; inset: .8vh; border-radius: 1.8vh; display: grid; place-items: center;
+    background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,.18) 30%, transparent 40%), repeating-linear-gradient(120deg, rgba(255,255,255,.05) 0 1.6vh, transparent 1.6vh 3.3vh), var(--dos); }
+  .logo-dos { font-size: 20vh; line-height: 1; }
+  .dos i { position: absolute; bottom: 15.6vh; font-style: normal; font-weight: 800; letter-spacing: .25em; font-size: 1.8vh; color: rgba(255,255,255,.75); }
+  .face::after, .dos::after { content: ''; position: absolute; inset: 0; border-radius: 2.4vh; pointer-events: none; padding: .35vh;
+    background: conic-gradient(from 0deg, #ff6fb5, #ffd36f, #8cff9e, #6fd8ff, #a78bff, #ff6fb5);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .8; }
+  .photo { position: absolute; inset: .8vh; border-radius: 1.8vh; overflow: hidden; background: #2a2f47; }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
   .photo img.vue { opacity: 1; }
-  .initiale { font-size: calc(var(--largeur) * 0.36); font-weight: 300; color: #fff; line-height: 1; }
-  .prenom {
-    position: relative; margin-top: 7%; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: calc(var(--largeur) * 0.13); font-weight: 800; color: var(--encre); line-height: 1.1;
-  }
-  .pastille {
-    position: relative; margin-top: 4%; padding: 0.25em 0.9em; border-radius: 999px;
-    font-size: calc(var(--largeur) * 0.075); font-weight: 800; color: var(--encre); background: var(--pastille);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-  }
-  .reflet {
-    position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay;
-    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.8) 45%, rgba(255, 140, 220, 0.4) 52%, transparent 65%);
-    background-size: 250% 100%; animation: reflet var(--t) both;
-  }
-  .eclat {
-    position: absolute; width: 140vmax; aspect-ratio: 1; pointer-events: none;
-    background: repeating-conic-gradient(rgba(255, 255, 255, 0.55) 0deg 1.2deg, transparent 1.2deg 7deg);
-    mask-image: radial-gradient(circle, #000 0%, transparent 55%);
-    opacity: 0; animation: eclat var(--t) both;
-  }
+  .initiale { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26vh; font-weight: 200; color: rgba(255,255,255,.92);
+    background: radial-gradient(circle at 50% 35%, hsl(var(--teinte) 50% 52%), hsl(var(--teinte) 50% 28%)); }
+  .degrade { position: absolute; inset: auto .8vh .8vh .8vh; height: 52%; border-radius: 0 0 1.8vh 1.8vh; background: linear-gradient(transparent, rgba(8,6,16,.88) 62%); }
+  .coin-haut { position: absolute; left: 2.4vh; right: 2.4vh; top: 2vh; display: flex; justify-content: space-between; align-items: flex-start; gap: 1vh;
+    font-size: 1.6vh; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .logo-coin { font-size: 5.5vh; line-height: 1; }
+  .bas { position: absolute; left: 0; right: 0; bottom: 4.4vh; text-align: center; padding: 0 2vh; }
+  .prenom { font-size: 6.9vh; font-weight: 900; color: #fff; text-shadow: 0 .3vh 1.3vh rgba(0,0,0,.6); line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pastille { display: inline-block; margin-top: 1.3vh; padding: .6vh 2vh; border-radius: 999px; font-size: 2.3vh; font-weight: 900; color: var(--encre); background: var(--pastille); }
+  .reflet { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; background-size: 260% 100%; animation: reflet var(--t) both;
+    background-image: linear-gradient(112deg, transparent 32%, rgba(255,255,255,.85) 44%, rgba(255,120,220,.5) 50%, rgba(120,220,255,.45) 55%, transparent 66%); }
+  @keyframes reflet { 0%, 38% { background-position: 130% 0 } 46% { background-position: -40% 0 } 54% { background-position: 130% 0 } 63% { background-position: -40% 0 } 64% { background-position: 130% 0 } 72%, 100% { background-position: -40% 0 } }
 
-  /* ---------------------------------------------------------------- l'écran de fin */
-  .fin {
-    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2.5vh; text-align: center; padding: 0 6vw; opacity: 0; animation: fin var(--t) both;
-  }
-  .vagues {
-    position: absolute; inset: -20%;
-    background:
-      radial-gradient(60% 40% at 20% 30%, rgba(201, 146, 46, 0.55), transparent 70%),
-      radial-gradient(55% 45% at 80% 70%, rgba(229, 85, 159, 0.6), transparent 70%),
-      repeating-radial-gradient(circle at 10% 110%, rgba(255, 255, 255, 0.06) 0 2vh, transparent 2vh 5vh),
-      linear-gradient(120deg, #1d3b34, #3a1f5c 45%, #6a1f4f);
-    animation: vagues var(--t) linear both;
-  }
-  .bienvenue { position: relative; font-size: clamp(1.4rem, 6vh, 4.5rem); font-weight: 800; color: #fff; line-height: 1.1; }
-  .titre { position: relative; font-size: clamp(1rem, 3.4vh, 2.2rem); font-weight: 500; color: rgba(255, 255, 255, 0.85); }
-  .avec-qr .fin { padding: 0 calc(min(26vh, 20vw) + 8vmin); }
-  .qr-arrivee {
-    position: fixed; right: 3vmin; bottom: 3vmin; z-index: 46; width: min(26vh, 20vw);
+  /* « Bienvenue … » sur l'album, après le collage (à gauche du QR) */
+  .bienvenue { position: absolute; left: 4vw; right: calc(min(26vh, 20vw) + 8vmin); bottom: 4vh; z-index: 6; text-align: center; opacity: 0; animation: bienvenue var(--t) both; }
+  .bienvenue span { display: inline-block; padding: 1.6vh 3.8vh; border-radius: 999px; font-size: 4.4vh; font-weight: 900; color: #fff;
+    background: linear-gradient(100deg, #24206b, #4d2a8a 45%, #c23c86); box-shadow: 0 1.1vh 3.3vh rgba(60,20,60,.35), 0 0 0 .45vh #f2c94c; }
+  @keyframes bienvenue { 0%, 85% { opacity: 0; transform: translateY(3.3vh) scale(.9) } 88% { opacity: 1; transform: translateY(0) scale(1.04) } 90% { transform: scale(1) } 97% { opacity: 1 } 100% { opacity: 0 } }
+
+  .qr-arrivee { position: fixed; right: 3vmin; bottom: 3vmin; z-index: 46; width: min(26vh, 20vw);
     padding: calc(min(26vh, 20vw) * 0.07); border-radius: 1.4vmin; background: #fff;
-    display: flex; flex-direction: column; align-items: center; gap: 0.6vh;
-    box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.45);
-  }
+    display: flex; flex-direction: column; align-items: center; gap: 0.6vh; box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.45); }
   .qr-arrivee img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
   .qr-arrivee span { font-size: clamp(0.7rem, 2vh, 1.1rem); font-weight: 700; color: #120f22; }
-  .logo-fin { position: relative; font-size: 16vh; line-height: 1; filter: drop-shadow(0 0 1.5vh rgba(229, 85, 159, 0.7)); }
-
-  /* ---------------------------------------------------------------- le temps (13 s : 1 % = 130 ms) */
-  @keyframes voile { 0% { opacity: 0; } 2% { opacity: 1; } 98% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes rayons {
-    0% { transform: rotate(0deg) scale(1.2); opacity: 0.8; }
-    30% { transform: rotate(30deg) scale(1.15); opacity: 0.8; }
-    33% { opacity: 1; transform: rotate(36deg) scale(1.3); }
-    84% { opacity: 0.9; }
-    86%, 100% { transform: rotate(70deg) scale(1); opacity: 0; }
-  }
-  @keyframes carrousel {
-    0% { transform: translateX(260vw); animation-timing-function: cubic-bezier(0.1, 0.6, 0.25, 1); }
-    21% { transform: translateX(0); opacity: 1; }
-    24% { transform: translateX(0); opacity: 1; }
-    28%, 100% { transform: translateX(0) scale(0.9); opacity: 0; }
-  }
-  @keyframes principal {
-    0% { transform: translateX(260vw); animation-timing-function: cubic-bezier(0.1, 0.6, 0.25, 1); }
-    21% { transform: translateX(0) scale(1); }
-    23% { transform: translateX(0) scale(1); }
-    27% { transform: translateZ(80px) scale(1.12); }
-    31% { transform: translateZ(80px) scale(1.12); }
-    38%, 100% { transform: translateY(20vh) translateZ(80px) scale(1.12); }
-  }
-  @keyframes corps { 0%, 31% { opacity: 1; } 36%, 100% { opacity: 0; } }
-  @keyframes bande {
-    0%, 27% { transform: none; opacity: 1; }
-    29.5% { transform: translate(15%, -60%) rotate(14deg); opacity: 1; }
-    33%, 100% { transform: translate(40%, -220%) rotate(30deg); opacity: 0; }
-  }
-  @keyframes lueur { 0%, 24% { opacity: 0; } 27% { opacity: 0.8; } 30% { opacity: 1; } 36% { opacity: 0.4; } 40%, 100% { opacity: 0; } }
-  @keyframes carte {
-    0%, 30% { opacity: 0; transform: translateY(18vh) scale(0.5); }
-    31% { opacity: 1; }
-    35% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: ease-out; }
-    76% { opacity: 1; transform: scale(1); }
-    79% { opacity: 1; transform: scale(1.08); }
-    84%, 100% { opacity: 0; transform: scale(1.25); }
-  }
-  @keyframes tourne {
-    0%, 35% { transform: rotateY(180deg) rotateX(0deg); }
-    42% { transform: rotateY(160deg) rotateX(4deg); }
-    47% { transform: rotateY(200deg) rotateX(-3deg); }
-    50% { transform: rotateY(180deg); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
-    54% { transform: rotateY(0deg); }
-    62% { transform: rotateY(-7deg) rotateX(2deg); }
-    70% { transform: rotateY(6deg) rotateX(-2deg); }
-    76%, 100% { transform: rotateY(0deg); }
-  }
-  @keyframes reflet {
-    0%, 55% { background-position: 120% 0; }
-    63% { background-position: -40% 0; }
-    64% { background-position: 120% 0; }
-    72%, 100% { background-position: -40% 0; }
-  }
-  @keyframes eclat {
-    0%, 75% { opacity: 0; transform: scale(0.4) rotate(0deg); }
-    78% { opacity: 1; }
-    86%, 100% { opacity: 0; transform: scale(1.4) rotate(14deg); }
-  }
-  @keyframes fin { 0%, 83% { opacity: 0; transform: scale(1.04); } 86%, 100% { opacity: 1; transform: scale(1); } }
-  @keyframes vagues { 0%, 83% { transform: translateX(0) rotate(0deg); } 100% { transform: translateX(-4%) rotate(3deg); } }
 
   @media (prefers-reduced-motion: reduce) {
-    .carrousel, .principal, .eclat, .rayons { display: none; }
-    .carte { animation: fondu var(--t) both; }
-    .dos { display: none; }
+    .bande, .gerbe, .trainees, .lasers { display: none; }
     .tourne { animation: none; transform: none; }
-    @keyframes fondu { 0% { opacity: 0; } 5%, 80% { opacity: 1; } 84%, 100% { opacity: 0; } }
+    .dos { display: none; }
   }
 </style>

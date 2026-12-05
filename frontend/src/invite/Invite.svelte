@@ -18,6 +18,7 @@
   import Photo from './Photo.svelte'
   import Jumeaux from './Jumeaux.svelte'
   import SaisieGrille from './SaisieGrille.svelte'
+  import QuiEsTu from './QuiEsTu.svelte'
   let { jeton } = $props()
 
   const CLE = 'douze-points:' + jeton
@@ -141,6 +142,27 @@
     if (!d) return
     tel = d.jeton_telephone
     try { saisie ? sessionStorage.setItem(CLE_SAISIE, tel) : localStorage.setItem(CLE, tel) } catch { /* voir plus haut */ }
+    await lire()
+  }
+
+  // 1.19 : « C'est moi » : le prénom (si pas encore pris), puis la photo de la carte (corps vide : celle de l'album).
+  // C'est l'envoi de la photo qui fait sortir la carte du sachet sur la télé.
+  async function arriver({ invite, photo }) {
+    occupe++
+    try {
+      if (!e?.moi) {
+        const d = await appel('POST', 'prenom', { participation_id: invite.id })
+        tel = d.jeton_telephone
+        try { saisie ? sessionStorage.setItem(CLE_SAISIE, tel) : localStorage.setItem(CLE, tel) } catch { /* voir plus haut */ }
+      }
+      const r = await fetch(`/invite/${jeton}/api/arrivee`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/octet-stream', 'X-Telephone': tel }, body: photo || undefined,
+      })
+      if (!r.ok) {
+        let d = null; try { d = await r.json() } catch { /* sans contenu */ }
+        throw new Error(d?.detail || `Le serveur a répondu ${r.status}.`)
+      }
+    } finally { occupe-- }
     await lire()
   }
 
@@ -333,14 +355,23 @@
       {:else}<p class="text-sm text-muted-foreground">Lecture des résultats…</p>{/if}
 
     {:else if !e.moi}
-      <h2 class="text-xl font-light">Qui es-tu ?</h2>
-      <ul class="mt-4 grid grid-cols-2 gap-2">
-        {#each e.invites as p (p.id)}
-          <li><button class="prenom" disabled={p.pris} onclick={() => choisir(p)}>{p.prenom}{#if p.pris}<span class="block text-xs font-normal">déjà là</span>{/if}</button></li>
-        {/each}
-      </ul>
-      <p class="mt-4 text-sm text-muted-foreground">Ton prénom est grisé alors que ce n'est pas toi ? Demande à l'hôte de le libérer.</p>
+      {#if e.etat === 'ouverte'}
+        <!-- 1.19 : photos, puis choix de la photo de la carte -->
+        <QuiEsTu {jeton} invites={e.invites} onchoisi={arriver} />
+      {:else}
+        <h2 class="text-xl font-light">Qui es-tu ?</h2>
+        <ul class="mt-4 grid grid-cols-2 gap-2">
+          {#each e.invites as p (p.id)}
+            <li><button class="prenom" disabled={p.pris} onclick={() => choisir(p)}>{p.prenom}{#if p.pris}<span class="block text-xs font-normal">déjà là</span>{/if}</button></li>
+          {/each}
+        </ul>
+        <p class="mt-4 text-sm text-muted-foreground">Ton prénom est grisé alors que ce n'est pas toi ? Demande à l'hôte de le libérer.</p>
+      {/if}
       {#if estHote && regie}<div class="mt-6">{@render carteDevoiler()}</div>{/if}
+
+    {:else if e.etat === 'ouverte' && !saisie && !e.moi.carte && !nbNotees}
+      <!-- 1.19 : prénom pris, photo de la carte pas encore choisie (page rechargée entre les deux) -->
+      <QuiEsTu {jeton} invites={e.invites} moi={{ id: e.moi.id, prenom: e.moi.prenom }} seulementPhoto onchoisi={arriver} />
 
     {:else}
       {#if nbNotees === 0 && !saisie}

@@ -321,7 +321,8 @@ const FABRIQUES = {
 // 1.16 : l'ouverture du sachet. 1.16.1 : calée sur l'animation de lib/Sachet.svelte (13 s, comme la vidéo de
 // référence) : souffles du carrousel qui ralentit (0 – 3 s), froissement de l'aluminium et déchirure (3,3 – 3,9 s),
 // scintillement qui monte avec les cartes (4 – 4,8 s), nappe pendant qu'elles pivotent (4,5 – 6,5 s), accord de ré
-// majeur au retournement (6,6 s), paillettes (7 – 9,8 s), éclat (10 s), accord de fin (11 – 13 s).
+// majeur au retournement (6,6 s), paillettes (7 – 9,8 s). 1.19 : vol vers l'album (9,9 – 11,2 s), « clac » de la carte
+// collée (11,25 s), accord du « Bienvenue » (11,3 – 13 s).
 // Son original, aucun échantillon.
 FABRIQUES.ouverture = function ouverture(dest, t) {
   const souffle = (debut, duree, de, a, niveau) => {
@@ -360,10 +361,11 @@ FABRIQUES.ouverture = function ouverture(dest, t) {
   for (let i = 0; i < 22; i++)                                        // les paillettes
     note(dest, t + 7 + Math.random() * 2.8, freq(PENTA[Math.floor(Math.random() * PENTA.length)] + 24),
          0.4, { niveau: 0.03, attaque: 0.003 })
-  souffle(9.8, 0.7, 800, 6000, 0.28)                                  // l'éclat
-  ;[0, 4, 7, 12].forEach((s) => note(dest, t + 10, freq(s + 12), 1.0, { type: 'triangle', niveau: 0.07, attaque: 0.01 }))
-  ;[-12, 0, 4, 7, 11, 14].forEach((s) =>                              // l'écran de fin
-    note(dest, t + 11, freq(s), 2.0, { type: 'triangle', niveau: s < 0 ? 0.12 : 0.06, attaque: 0.05 }))
+  souffle(9.9, 1.3, 600, 4500, 0.22)                                  // 1.19 : le vol vers l'album
+  note(dest, t + 11.25, freq(-12), 0.25, { niveau: 0.2, attaque: 0.002 })   // la carte se colle dans sa case
+  souffle(11.25, 0.12, 2500, 900, 0.18)
+  ;[-12, 0, 4, 7, 11, 14].forEach((s) =>                              // « Bienvenue … »
+    note(dest, t + 11.3, freq(s), 1.7, { type: 'triangle', niveau: s < 0 ? 0.12 : 0.06, attaque: 0.04 }))
   return 13
 }
 

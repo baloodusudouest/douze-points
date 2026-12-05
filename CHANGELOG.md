@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.19.0 — 6 décembre 2026 (l'arrivée comme la vidéo, album Panini, « Qui es-tu ? » en photos)
+
+Demandes de Julien du 05/12/2026 : `docs/ajout-1.19.0.md`.
+- **Sachet refait d'après la vidéo** : sachets tous pareils, déchirure du haut **de droite à gauche**, la carte vole
+  se coller dans sa case de l'album, « Bienvenue … ».
+- **Album Panini** sur l'écran du QR code, à partir de la première arrivée ; QR toujours en bas à droite.
+- **« Qui es-tu ? » avec les photos** ; un prénom touché : photo de l'album ou photo prise. La photo prise devient la
+  carte et part dans l'album Immich de la soirée (tags « Douze points » et « Arrivée »), gardée si Immich ne répond pas.
+- L'arrivée, c'est la photo choisie (plus seulement le prénom).
+- La normalisation des sons passe en 1.20.0, le calage du suspense des lumières en 1.21.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.18.0 — 5 décembre 2026 (modifier une soirée)
 
 Demande de Julien du 05/12/2026 au soir : `docs/ajout-1.18.0.md`.

@@ -81,6 +81,10 @@ def preparer(data: Path) -> None:
             cx.execute("ALTER TABLE invite ADD COLUMN carnet_id TEXT")
         if "personne_id" not in {r["name"] for r in cx.execute("PRAGMA table_info(invite)")}:   # 1.5 : identifiant maison
             cx.execute("ALTER TABLE invite ADD COLUMN personne_id TEXT")
+        # 1.19 : l'invité a fini d'arriver (photo de sa carte choisie : celle de l'album ou une photo prise)
+        # (`arrive_le`, plus ancien, est rempli dès que le prénom est pris : on ne change pas son sens)
+        if "carte_le" not in {r["name"] for r in cx.execute("PRAGMA table_info(participation)")}:
+            cx.execute("ALTER TABLE participation ADD COLUMN carte_le TEXT")
         # 1.18 : une chanson a été ajoutée pendant la soirée après l'envoi de cet invité (bandeau sur son téléphone)
         if "chanson_ajoutee" not in {r["name"] for r in cx.execute("PRAGMA table_info(participation)")}:
             cx.execute("ALTER TABLE participation ADD COLUMN chanson_ajoutee INTEGER NOT NULL DEFAULT 0")
@@ -110,6 +114,9 @@ def preparer(data: Path) -> None:
         # 1.9 : clôture (résultat officiel complet), rang officiel et qualifiés d'une demi, photo apéro, journal figé
         if "apero" not in {r["name"] for r in cx.execute("PRAGMA table_info(photo)")}:
             cx.execute("ALTER TABLE photo ADD COLUMN apero INTEGER NOT NULL DEFAULT 0")
+        # 1.19 : la photo prise à l'arrivée (photo de la carte, envoyée dans l'album Immich avec le tag « Arrivée »)
+        if "arrivee" not in {r["name"] for r in cx.execute("PRAGMA table_info(photo)")}:
+            cx.execute("ALTER TABLE photo ADD COLUMN arrivee INTEGER NOT NULL DEFAULT 0")
         colonnes = {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}
         if "apero" not in colonnes:
             cx.execute("ALTER TABLE soiree ADD COLUMN apero TEXT")

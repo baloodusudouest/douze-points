@@ -1,14 +1,22 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 05/12/2026, version 1.18.0.
+À lire en premier. Mis à jour le 06/12/2026, version 1.19.0.
 
 ## Où on en est
+
+- **1.19.0 (06/12/2026)** : `docs/ajout-1.19.0.md`. `lib/Sachet.svelte` refait (props `cibles` { id: { x, y, l, r } }
+  par rapport au centre de l'écran, `onpose(ids)` à 86,6 %, `[data-bienvenue]`, plus de `[data-fin]`) ;
+  `lib/AlbumPanini.svelte` (`gens`, `colles`, `pose`, `bind:cases`, `data-case`, `data-r`, snippet `droite`) ;
+  `Accueil.svelte` : `album` passe à vrai à la première arrivée, `suivant` async (`lancement`, `tick`, `mesurer`),
+  `poser`, arrivée = `g.arrive`. `invite/QuiEsTu.svelte` + `arriver` dans `Invite.svelte`. Serveur : colonnes
+  `participation.carte_le`, `photo.arrivee` ; `invite_arrivee`, `invite_portrait`, `_reponse_portrait`,
+  `_recevoir_photo`, `TAG_ARRIVEE`. Prochaine : 1.20.0 normalisation des sons (dossier
+  `claude/douze-points-1.19.0-dossier.md` du projet, renuméroté 1.20.0, pas lancé). Bac à sable pas mis à jour.
 
 - **1.18.0 (05/12/2026)** : `docs/ajout-1.18.0.md`. Section « 1.18 : modifier une soirée » de `main.py` (`MODIFIABLE`,
   `soiree_modifier`, `chanson_ajouter`, `chanson_notes`, `chanson_retirer`, `soiree_ordre`, `_renumeroter`) ; colonne
   `participation.chanson_ajoutee` (remise à 0 par `invite_envoyer`, rendue par `_ma_copie`). `pages/ModifierSoiree.svelte`,
   crayon dans `Soiree.svelte`, bandeau `[data-chanson-ajoutee]` dans `invite/Invite.svelte`, `api.del`.
-  Prochaine : 1.19.0 normalisation des sons (dossier `claude/douze-points-1.19.0-dossier.md`, pas lancé).
   Dette : `test_une_soiree_entiere` parfois rouge au compte à rebours du dernier vote (cascade sur les suivants).
 - **1.17.0 (05/12/2026)** : `docs/ajout-1.17.0.md`. `Sachet.svelte` prop `qr` (bloc `.qr-arrivee` frère du voile,
   `qrCasse`) ; `Accueil.svelte` : `la` et `presents` comptent `papier`. `Soiree.svelte` : snippet `formulaireAjout`

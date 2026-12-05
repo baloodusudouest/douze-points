@@ -313,6 +313,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.get_by_role("link", name="Passer à la notation").click()
     p.get_by_role("heading", name="Qui es-tu ?").wait_for()
     p.get_by_role("button", name="Célestine").click()
+    p.get_by_role("dialog", name="La photo de ta carte").get_by_role("button", name="C'est moi").click()     # 1.19
     p.get_by_role("button", name="Les invités").click()
     p.get_by_role("list", name="Avancement des invités").wait_for()
     p.get_by_text("0 classements envoyés sur 4").wait_for()
@@ -392,7 +393,17 @@ def test_une_soiree_entiere(serveur, navigateur):
     # ---------------- l'invité : prénom, notes, classement, envoi
     t.get_by_role("heading", name="Qui es-tu ?").wait_for(timeout=10000)      # la page s'ouvre toute seule
     invite.verifier("tel-2-prenom")
+    # 1.19 : photos sur « Qui es-tu ? » (initiale sans Immich) ; le prénom touché ouvre le choix de la photo de la carte
+    assert t.locator("[data-qui='Aglaé'] .ini").inner_text() == "A"
     t.get_by_role("button", name="Aglaé").click()
+    feuille = t.get_by_role("dialog", name="La photo de ta carte")
+    feuille.get_by_text("Sans photo").wait_for()
+    assert feuille.locator("[data-source='album']").get_attribute("aria-pressed") == "true"
+    t.locator("[data-appareil]").set_input_files(image_de_demo("600x800", "selfie"))      # « Prendre une photo »
+    feuille.get_by_text("Ta photo").wait_for()
+    assert feuille.locator("[data-source='prise']").get_attribute("aria-pressed") == "true"
+    invite.verifier("tel-2-photo-carte")
+    feuille.get_by_role("button", name="C'est moi").click()
     t.get_by_text("Note chaque chanson sur 20").wait_for()
     invite.verifier("tel-3-chansons")
     t.get_by_role("button", name="France").click()
@@ -845,8 +856,8 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         assert p.locator("[data-carte='Camille']").get_attribute("data-role") == "public"
         p.wait_for_timeout(7600)                              # 1.16.1 : la face est montrée de 7 à 10 s
         ecran.verifier(f"{nom}-19-essai-arrivee")
-        p.wait_for_timeout(4000)                              # écran de fin (11 – 13 s)
-        assert "Bienvenue Camille" in p.locator("[data-fin]").inner_text()
+        p.wait_for_timeout(4000)                              # 1.19 : « Bienvenue … » (10,8 – 13 s)
+        assert "Bienvenue Camille" in p.locator("[data-bienvenue]").inner_text()
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
         p.get_by_role("button", name="Revenir au son de l'appli : Fanfare du gagnant").click()
         p.get_by_text("Fanfare du gagnant : de nouveau le son de l'appli.").wait_for()
@@ -1019,7 +1030,9 @@ def test_grille_papier_saisie_libelle_et_affinites(serveur, navigateur):
 def test_sachet_a_l_arrivee_116(serveur, navigateur):
     """1.16 : sur l'écran du QR code, une arrivée ouvre un sachet et sa carte (photo de carnet + Immich, sinon
     l'initiale) ; deux arrivées dans la même lecture partagent un sachet ; ceux déjà là ne sont pas salués ;
-    « tout le monde est là » attend la fin de l'animation. Sur PC et sur iPhone en paysage."""
+    « tout le monde est là » attend la fin de l'animation. 1.19 : l'arrivée, c'est la photo choisie sur le téléphone ;
+    l'écran reste jusqu'à la première arrivée, puis la page Panini le remplace et chaque carte vole se coller dans sa
+    case. Sur PC et sur iPhone en paysage."""
     ecran = Ecran(navigateur, PC)
     ecran.contexte.add_init_script(FAUX_AUDIO)
     p = ecran.page
@@ -1040,7 +1053,11 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         part = {g["prenom"].split()[0]: g["id"] for g in gens}
         assert r.post(f"{serveur}/api/soirees/{sid}/ouvrir").ok
         jeton = r.get(f"{serveur}/api/soirees/{sid}").json()["jeton_invite"]
-        entrer = lambda x: httpx.post(f"{serveur}/invite/{jeton}/api/prenom", json={"participation_id": part[x]})
+        def entrer(x):                                        # 1.19 : prénom, puis « photo de l'album »
+            tel = httpx.post(f"{serveur}/invite/{jeton}/api/prenom", json={"participation_id": part[x]})
+            assert tel.status_code == 200
+            return httpx.put(f"{serveur}/invite/{jeton}/api/arrivee", content=b"",
+                             headers={"X-Telephone": tel.json()["jeton_telephone"]})
         assert entrer("Ondine").status_code == 200             # déjà là au chargement : pas salué
         # une photo pour Prosper : le portrait passe par la route de l'hôte (faux Immich derrière)
         p.route(f"**/api/soirees/{sid}/invites/{part['Prosper']}/portrait",
@@ -1057,6 +1074,12 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         entrer("Prosper"), entrer("Quentine")                 # deux arrivées dans la même lecture
         p.locator("[data-sachet]").wait_for(timeout=6000)
         assert p.locator("[data-carte]").count() == 2
+        # 1.19 : la page Panini a remplacé l'écran ; Ondine (déjà là) est collée, les deux autres cases attendent
+        album = p.locator("[data-album]")
+        album.wait_for()
+        assert album.locator("[data-case].pleine").count() == 1
+        assert album.locator(f"[data-case='{part['Ondine']}'].pleine").count() == 1
+        assert "1 / 3" in album.locator("[data-compte]").inner_text()
         # 1.17 : le QR code reste en bas à droite, net et immobile, pendant toute l'animation
         qr = p.locator("[data-qr-arrivee]")
         boite = qr.bounding_box()
@@ -1079,13 +1102,25 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         assert "tous_la" not in sons_demandes(p)              # attend la fin de l'animation
         ecran.verifier(f"{nom}-116-sachet")
         p.wait_for_timeout(3800)
-        assert qr.bounding_box() == boite                     # toujours là pendant l'écran de fin
-        fin = p.locator("[data-fin]").inner_text()
-        assert "Bienvenue Prosper" in fin and "Quentine" in fin and f"Arrivées {nom}" in fin
+        assert qr.bounding_box() == boite                     # toujours là pendant le vol et le « Bienvenue »
+        fin = p.locator("[data-bienvenue]").inner_text()
+        assert "Bienvenue Prosper" in fin and "Quentine" in fin
+        # 1.19 : les deux cartes sont collées dans leurs cases
+        album.locator(f"[data-case='{part['Prosper']}'].pleine").wait_for()
+        album.locator(f"[data-case='{part['Quentine']}'].pleine").wait_for()
+        ecran.verifier(f"{nom}-119-vol")
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
         p.wait_for_function("(window.__DOUZE_POINTS_SONS || []).includes('tous_la')", timeout=2000)
-        ecran.verifier(f"{nom}-116-apres")
-        p.get_by_role("button", name="Fermer").click()
+        assert "3 / 3" in album.locator("[data-compte]").inner_text()
+        assert album.locator(f"[data-case='{part['Prosper']}'] img").evaluate("i => i.complete && i.naturalWidth > 0")
+        # le QR de l'album, à la place de celui du sachet, en bas à droite
+        qa = album.get_by_alt_text("QR code des invités (album)").bounding_box()
+        assert qa["x"] + qa["width"] > vue["width"] * 0.75 and qa["y"] + qa["height"] > vue["height"] * 0.7
+        for c in album.locator("[data-case]").all():          # aucune case sous le QR
+            b = c.bounding_box()
+            assert b["x"] + b["width"] <= qa["x"] or b["y"] + b["height"] <= qa["y"]
+        ecran.verifier(f"{nom}-119-album")
+        album.get_by_role("button", name="Fermer").click()
     ecran.contexte.close()
 
 

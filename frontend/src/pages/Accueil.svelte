@@ -13,6 +13,8 @@
   import BoutonSon from '$lib/BoutonSon.svelte'
   import * as sons from '$lib/sons.js'
   import Sachet from '$lib/Sachet.svelte'
+  import AlbumPanini from '$lib/AlbumPanini.svelte'
+  import { tick } from 'svelte'
   let { soiree, onferme, onrejouer } = $props()
 
   // 1.9 : quand tous les invités attendus ont choisi leur prénom, le mode d'emploi s'affiche (30 s par défaut,
@@ -45,9 +47,45 @@
   let courant = $state(null)        // { n, cartes } en cours
   let numero = 0
   const portrait = (g) => `/api/soirees/${soiree.id}/invites/${g.id}/portrait`
-  function suivant() {
-    courant = file.length ? { n: ++numero, cartes: file[0] } : null
+  // 1.19 : la page Panini (lib/AlbumPanini.svelte) remplace cet écran à la première arrivée (décision de Julien,
+  // 05/12/2026 : « mettre l'écran actuel, et quand quelqu'un se rajoute, passer à l'écran du Panini ») ; chaque carte
+  // du sachet vole se coller dans sa case. `colles` : cartes déjà collées ; `pose` : celles qui viennent de l'être.
+  let album = $state(false)
+  let gensAlbum = $state([])
+  let colles = $state(new Set())
+  let pose = $state([])
+  let cases = $state({})
+  let cibles = $state({})
+  let minutePose
+  // centre de chaque case par rapport au centre de l'écran, sa largeur et son inclinaison (pour le vol de la carte)
+  function mesurer(cartes) {
+    const sortie = {}
+    for (const c of cartes) {
+      const el = cases[c.id]
+      if (!el) continue
+      const r = el.getBoundingClientRect()
+      sortie[c.id] = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - innerHeight / 2, l: el.offsetWidth, r: Number(el.dataset.r) || 0 }
+    }
+    return sortie
+  }
+  function poser(ids) {
+    colles = new Set([...colles, ...ids])
+    pose = ids
+    clearTimeout(minutePose)
+    minutePose = setTimeout(() => (pose = []), 1200)
+  }
+  let lancement = false
+  async function suivant() {
+    const cartes = file[0]
     file = file.slice(1)
+    if (cartes) {
+      album = true
+      lancement = true
+      await tick()                                     // les cases existent : on sait où faire voler les cartes
+      cibles = mesurer(cartes)
+      courant = { n: ++numero, cartes }
+      lancement = false
+    } else courant = null
     if (!courant && tousLaAttend) { tousLaAttend = false; sons.jouer('tous_la') }
   }
   // 1.16.1 : tout ce qui arrive pendant une animation rejoint le même sachet suivant (12 cartes au plus par sachet)
@@ -59,14 +97,16 @@
       if (dernier && dernier.length < CARTES_MAX) dernier.push(carte)
       else groupes.push([carte])
     }
+    const attendait = !courant && !lancement && !file.length
     file = groupes
-    if (!courant) suivant()
+    if (attendait) suivant()
   }
   function sonsDesArrivees(gens) {
-    const la = gens.filter((g) => g.pris || g.etat === 'envoye' || g.papier)      // 1.17 : grille papier = arrivé
+    const la = gens.filter((g) => g.arrive)      // 1.19 : arrivé = photo choisie, une note, la grille papier ou envoyé (serveur)
     const tous = gens.length > 0 && la.length === gens.length
     if (salues === null) {
       salues = new Set(la.map((g) => g.id))
+      colles = new Set(salues)                       // déjà là au chargement : déjà collés dans l'album
       tousLaJoue = tous
     } else {
       const arrives = la.filter((g) => !salues.has(g.id))
@@ -74,7 +114,7 @@
       if (arrives.length) annoncer(arrives)
       if (tous && !tousLaJoue) {
         tousLaJoue = true
-        if (courant) tousLaAttend = true
+        if (courant || lancement) tousLaAttend = true          // 1.19 : le sachet se prépare (mesure des cases)
         else sons.jouer('tous_la')
       }
     }
@@ -87,11 +127,12 @@
       chansons = d.chansons.map(normaliser)
       const gens = d.participants.filter((g) => g.etat !== 'ecarte')
       attendus = gens.length
-      presents = gens.filter((g) => g.pris || g.etat === 'envoye' || g.papier).length      // 1.17 : grille papier = là
+      presents = gens.filter((g) => g.arrive).length
+      gensAlbum = gens
       sonsDesArrivees(gens)
       let vu = false
       try { vu = !!sessionStorage.getItem(CLE_VU) } catch { /* rien */ }
-      if (d.etat === 'ouverte' && attendus && presents === attendus && !vu && !modeEmploi && !courant && !file.length) montrerMode()
+      if (d.etat === 'ouverte' && attendus && presents === attendus && !vu && !modeEmploi && !courant && !lancement && !file.length) montrerMode()
     } catch { /* plus tard */ }
   }
   onMount(async () => {
@@ -99,7 +140,7 @@
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)
   })
-  onDestroy(() => { clearInterval(minuterieEtat); clearTimeout(minuteMode); sons.arreter('attente') })
+  onDestroy(() => { clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); sons.arreter('attente') })
 
   const qr = `/api/soirees/${soiree.id}/qr.svg`
   const image = (sorte) => (soiree.images[sorte] ? `/api/soirees/${soiree.id}/image/${sorte}?v=${soiree.images[sorte]}` : null)
@@ -229,8 +270,18 @@
     <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
     {#if message}<p class="basis-full text-center text-xs text-muted-foreground" role="status">{message}</p>{/if}
   </div>
+{#if album}
+  <AlbumPanini gens={gensAlbum} {colles} {pose} titre={soiree.nom} qr={soiree.lien ? qr : null} soireeId={soiree.id} bind:cases>
+    {#snippet droite()}
+      <BoutonSon />
+      <Button variant="outline" size="sm" onclick={montrerMode}>Mode d'emploi</Button>
+      <Button variant="outline" size="sm" onclick={() => (album = false)}>Écran du QR code</Button>
+      <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
+    {/snippet}
+  </AlbumPanini>
+{/if}
 {#if courant}
-  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} {qr} onfini={suivant} />{/key}
+  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} />{/key}
 {/if}
 {#if modeEmploi}
   <button class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></button>
