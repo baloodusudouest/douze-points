@@ -1,5 +1,22 @@
 # Journal des versions
 
+## 1.16.0 — 5 décembre 2026 (l'ouverture du sachet à chaque arrivée)
+
+Demande de Julien du 05/12/2026 (d'après une vidéo de cartes à collectionner), choix en boîtes à choix : `docs/ajout-1.16.0.md`.
+- **Écran du QR code** : quand un invité choisit son prénom, un sachet métallisé au « 12 » file dans un carrousel,
+  s'ouvre, et sa carte sort, se retourne et le montre : photo, prénom, Jury ou Public (4 s). Remplace le carillon.
+  Plusieurs arrivées ensemble : un seul sachet, les cartes en éventail ; une arrivée pendant l'animation attend.
+  « Tout le monde est là » et le mode d'emploi attendent la fin. Mouvements réduits : simple fondu.
+- **Photo de la carte** : le portrait d'Immich de la personne de carnet (carnet ≥ 3.8 donne `immich_id`), lu par
+  Douze points avec sa clé (permission facultative `person.read`), gardé une heure en mémoire, servi à la seule session
+  de l'hôte ; sinon une grande initiale. L'identifiant Immich ne quitte jamais le serveur.
+- **Son « Ouverture du sachet »** fabriqué par l'appli, remplaçable dans Réglages › Sons, et bouton « Essayer l'arrivée ».
+- **Connexion** : fiches carnet et Immich complétées ; « person.read manquante » dit dans le message sans rendre la
+  fiche rouge.
+- Tests : `tests/test_portrait_116.py`, `test_ecrans.py` (sachet à l'arrivée, essai dans Réglages, 10 sons), `test_sons_111.py`.
+- Le calage du suspense des lumières, annoncé pour la 1.16, passe en 1.17.
+- **Jamais essayé sur la vraie installation.** Bac à sable pas mis à jour (choix de Julien : plus tard).
+
 ## 1.15.0 — 4 décembre 2026 (les lumières du salon suivent le dévoilement)
 
 Demande de Julien du 04/12/2026, dossier validé (deux portes, revue adverse, conseil) : `docs/ajout-1.15.0.md`.

@@ -819,8 +819,8 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
 
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, les 9 sons, écouter, remplacer, revenir
         sons = p.get_by_role("list", name="Les sons")
-        sons.locator("li").nth(8).wait_for()
-        assert sons.locator("li").count() == 9
+        sons.locator("li").nth(9).wait_for()
+        assert sons.locator("li").count() == 10          # 1.16 : « Ouverture du sachet »
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
@@ -837,6 +837,13 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         sons.get_by_text("Fichier de l'hôte").wait_for()
         assert httpx.get(f"{serveur}/api/sons").status_code == 401                # derrière la session
         ecran.verifier(f"{nom}-19-sons")
+        # 1.16 : « Essayer l'arrivée » : le sachet s'ouvre sur l'appareil avec un invité inventé, puis s'efface
+        p.get_by_role("button", name="Essayer l'arrivée").click()
+        p.locator("[data-carte='Camille']").wait_for()
+        assert "ouverture" in sons_demandes(p)
+        p.wait_for_timeout(2900)
+        ecran.verifier(f"{nom}-19-essai-arrivee")
+        p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
         p.get_by_role("button", name="Revenir au son de l'appli : Fanfare du gagnant").click()
         p.get_by_text("Fanfare du gagnant : de nouveau le son de l'appli.").wait_for()
         assert sons.get_by_text("Fichier de l'hôte").count() == 0
@@ -1003,3 +1010,57 @@ def test_grille_papier_saisie_libelle_et_affinites(serveur, navigateur):
     # ménage : la soirée de test disparaît
     assert api.delete(f"{serveur}/api/soirees/{soiree}", data={"confirmation": True}).ok
     regie.contexte.close()
+
+
+def test_sachet_a_l_arrivee_116(serveur, navigateur):
+    """1.16 : sur l'écran du QR code, une arrivée ouvre un sachet et sa carte (photo de carnet + Immich, sinon
+    l'initiale) ; deux arrivées dans la même lecture partagent un sachet ; ceux déjà là ne sont pas salués ;
+    « tout le monde est là » attend la fin de l'animation. Sur PC et sur iPhone en paysage."""
+    ecran = Ecran(navigateur, PC)
+    ecran.contexte.add_init_script(FAUX_AUDIO)
+    p = ecran.page
+    p.goto(serveur)
+    p.get_by_role("button", name="Passer l'ouverture").click()
+    p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
+    p.get_by_role("button", name="Se connecter").click()
+    p.get_by_role("heading", name="Nouvelle soirée").wait_for()
+    for taille, nom in ((PC, "pc"), (PAYSAGE, "paysage")):
+        p.set_viewport_size(taille)
+        r = p.request
+        sid = r.post(f"{serveur}/api/soirees", data={"concours": "Eurovision", "annee": 2027, "emission": "finale",
+                                                     "nom": f"Arrivées {nom}"}).json()["id"]
+        r.put(f"{serveur}/api/soirees/{sid}/chansons", data={"texte": "Pays 1\tA\tT\nPays 2\tB\tU\nPays 3\tC\tV"})
+        prenoms = ["Ondine", "Prosper", "Quentine"]
+        ids = [r.post(f"{serveur}/api/invites", data={"prenom": f"{x} {nom}"}).json()["id"] for x in prenoms]
+        gens = r.put(f"{serveur}/api/soirees/{sid}/attendus", data={"invites": ids}).json()["participants"]
+        part = {g["prenom"].split()[0]: g["id"] for g in gens}
+        assert r.post(f"{serveur}/api/soirees/{sid}/ouvrir").ok
+        jeton = r.get(f"{serveur}/api/soirees/{sid}").json()["jeton_invite"]
+        entrer = lambda x: httpx.post(f"{serveur}/invite/{jeton}/api/prenom", json={"participation_id": part[x]})
+        assert entrer("Ondine").status_code == 200             # déjà là au chargement : pas salué
+        # une photo pour Prosper : le portrait passe par la route de l'hôte (faux Immich derrière)
+        p.route(f"**/api/soirees/{sid}/invites/{part['Prosper']}/portrait",
+                lambda route: route.fulfill(status=200, content_type="image/png",
+                                            body=image_de_demo("40x40", "portrait")["buffer"]))
+        p.goto(f"{serveur}/#/soiree/{sid}")
+        p.reload()                                            # « #/soiree/<id> » est lu au chargement
+        if p.get_by_role("button", name="Passer l'ouverture").count():
+            p.get_by_role("button", name="Passer l'ouverture").click()
+        p.get_by_role("button", name="Écran d'accueil").click()
+        p.get_by_alt_text("QR code du lien des invités").wait_for()
+        p.wait_for_timeout(3500)
+        assert p.locator("[data-sachet]").count() == 0
+        entrer("Prosper"), entrer("Quentine")                 # deux arrivées dans la même lecture
+        p.locator("[data-sachet]").wait_for(timeout=6000)
+        assert p.locator("[data-carte]").count() == 2
+        assert "ouverture" in sons_demandes(p) and "carillon" not in sons_demandes(p)
+        p.wait_for_timeout(3000)
+        assert p.locator("[data-carte^='Prosper'] img").evaluate("i => i.complete && i.naturalWidth > 0")
+        assert p.locator("[data-carte^='Quentine'] .initiale").inner_text() == "Q"
+        assert "tous_la" not in sons_demandes(p)              # attend la fin de l'animation
+        ecran.verifier(f"{nom}-116-sachet")
+        p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
+        p.wait_for_function("(window.__DOUZE_POINTS_SONS || []).includes('tous_la')", timeout=2000)
+        ecran.verifier(f"{nom}-116-apres")
+        p.get_by_role("button", name="Fermer").click()
+    ecran.contexte.close()

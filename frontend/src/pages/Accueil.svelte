@@ -12,6 +12,7 @@
   import ModeEmploi from '$lib/ModeEmploi.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import * as sons from '$lib/sons.js'
+  import Sachet from '$lib/Sachet.svelte'
   let { soiree, onferme, onrejouer } = $props()
 
   // 1.9 : quand tous les invités attendus ont choisi leur prénom, le mode d'emploi s'affiche (30 s par défaut,
@@ -31,19 +32,43 @@
     try { sessionStorage.setItem(CLE_VU, '1') } catch { /* rien */ }
   }
   // 1.11.0 : les sons de l'écran du QR code (lib/sons.js) : musique d'attente en boucle tant qu'il manque quelqu'un,
-  // un carillon par invité qui arrive (une fois par invité et par soirée sur cette page ; ceux déjà là au chargement ne
-  // sont pas salués), l'accord « tout le monde est là » une seule fois.
+  // l'accord « tout le monde est là » une seule fois. 1.16 : chaque arrivée ouvre un sachet (lib/Sachet.svelte, son
+  // « ouverture ») à la place du carillon ; une fois par invité et par soirée sur cette page, ceux déjà là au
+  // chargement ne sont pas salués. Les arrivées d'une même lecture partagent un sachet (12 cartes au plus) ; une
+  // arrivée pendant une animation attend la suivante. « Tout le monde est là » et le mode d'emploi attendent la fin.
+  const CARTES_MAX = 12
   let salues = null                 // ids des invités déjà là (null : pas encore lu)
   let tousLaJoue = false
+  let tousLaAttend = false
+  let file = $state([])             // groupes d'arrivées à montrer : [[{ id, prenom, jury, portrait }]]
+  let courant = $state(null)        // { n, cartes } en cours
+  let numero = 0
+  const portrait = (g) => `/api/soirees/${soiree.id}/invites/${g.id}/portrait`
+  function suivant() {
+    courant = file.length ? { n: ++numero, cartes: file[0] } : null
+    file = file.slice(1)
+    if (!courant && tousLaAttend) { tousLaAttend = false; sons.jouer('tous_la') }
+  }
+  function annoncer(arrives) {
+    for (let i = 0; i < arrives.length; i += CARTES_MAX)
+      file = [...file, arrives.slice(i, i + CARTES_MAX).map((g) => ({ id: g.id, prenom: g.prenom, jury: g.jury, portrait: portrait(g) }))]
+    if (!courant) suivant()
+  }
   function sonsDesArrivees(gens) {
-    const la = gens.filter((g) => g.pris || g.etat === 'envoye').map((g) => g.id)
+    const la = gens.filter((g) => g.pris || g.etat === 'envoye')
     const tous = gens.length > 0 && la.length === gens.length
     if (salues === null) {
-      salues = new Set(la)
+      salues = new Set(la.map((g) => g.id))
       tousLaJoue = tous
     } else {
-      for (const id of la) if (!salues.has(id)) { salues.add(id); sons.jouer('carillon') }
-      if (tous && !tousLaJoue) { tousLaJoue = true; sons.jouer('tous_la') }
+      const arrives = la.filter((g) => !salues.has(g.id))
+      for (const g of arrives) salues.add(g.id)
+      if (arrives.length) annoncer(arrives)
+      if (tous && !tousLaJoue) {
+        tousLaJoue = true
+        if (courant) tousLaAttend = true
+        else sons.jouer('tous_la')
+      }
     }
     if (tous) sons.arreter('attente')
     else sons.boucle('attente')
@@ -58,7 +83,7 @@
       sonsDesArrivees(gens)
       let vu = false
       try { vu = !!sessionStorage.getItem(CLE_VU) } catch { /* rien */ }
-      if (d.etat === 'ouverte' && attendus && presents === attendus && !vu && !modeEmploi) montrerMode()
+      if (d.etat === 'ouverte' && attendus && presents === attendus && !vu && !modeEmploi && !courant && !file.length) montrerMode()
     } catch { /* plus tard */ }
   }
   onMount(async () => {
@@ -196,6 +221,9 @@
     <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
     {#if message}<p class="basis-full text-center text-xs text-muted-foreground" role="status">{message}</p>{/if}
   </div>
+{#if courant}
+  {#key courant.n}<Sachet cartes={courant.cartes} onfini={suivant} />{/key}
+{/if}
 {#if modeEmploi}
   <button class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></button>
   <ModeEmploi {chansons} {cran} {presents} {attendus} />

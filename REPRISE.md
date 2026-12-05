@@ -1,9 +1,19 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 04/12/2026, version 1.15.0.
+À lire en premier. Mis à jour le 05/12/2026, version 1.16.0.
 
 ## Où on en est
 
+- **1.16.0 (05/12/2026)** : ouverture du sachet à chaque arrivée (`docs/ajout-1.16.0.md`).
+  - `lib/Sachet.svelte` (cartes `{ id, prenom, jury, portrait }`, `onfini`, `forcerSon`) : `.carte` = opacité et
+    montée, `.tourne` = retournement (une opacité sur l'élément en 3D l'aplatit). Joue `sons.jouer('ouverture')`.
+  - `Accueil.svelte` : `sonsDesArrivees` → `annoncer` (groupes de 12 au plus, `file`, `courant`, `suivant`) ;
+    `tousLaAttend` ; le mode d'emploi attend `!courant && !file.length`. `Reglages.svelte` : « Essayer l'arrivée ».
+  - Serveur, section « 1.16 » de `main.py` : `PORTRAITS`, `_portrait_de`, `portrait_invite` ; `immich.portrait`,
+    `PERMISSIONS_PORTRAITS`, `sans_portraits` dans `verifier` ; `carnet.personnes` garde `immich_id`, retiré de
+    `/api/carnet/personnes`. `SONS` += `ouverture`.
+  - À faire par Julien : `person.read` sur la clé Immich de Douze points ; carnet 3.8.0 déployé ; déposer son extrait
+    dans Réglages › Sons › Ouverture du sachet. **Jamais essayé sur la vraie installation.** Bac à sable pas mis à jour.
 - **1.15.0 (04/12/2026)** : lumières du salon pendant le dévoilement (`docs/ajout-1.15.0.md`).
   - `app/lumieres.py` : `drapeau(code)` (table `app/drapeaux.json`, repli `REPLI`), `totaux_au_pas`, `leader_au_pas`
     (même tri que `Devoilement.svelte` ; podium = `classement[0]`), `scene(d, code_de, compte_ms, maintenant)`,

@@ -5,7 +5,10 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import * as sons from '$lib/sons.js'
   import { PAYS, drapeau } from '$lib/pays.js'
+  import Sachet from '$lib/Sachet.svelte'
   let { session, deconnecter } = $props()
+  // 1.16 : « Essayer l'arrivée » joue l'ouverture du sachet avec un invité inventé, sur cet appareil
+  let essai = $state(0)
 
   let concours = $state([])
   let invites = $state([])
@@ -300,9 +303,16 @@
         </li>
       {/each}
     </ul>
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <Button variant="outline" size="sm" onclick={() => (essai += 1)}>Essayer l'arrivée</Button>
+      <span class="text-xs text-muted-foreground">L'ouverture du sachet de l'écran du QR code, avec un invité inventé.</span>
+    </div>
     {#if sonsMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{sonsMessage}</p>{/if}
   </div>
 </section>
+{#if essai}
+  {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: false, portrait: null }]} forcerSon onfini={() => (essai = 0)} />{/key}
+{/if}
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Envoi vers carnet">
   <h2 class="text-lg font-semibold">Envoi vers carnet</h2>

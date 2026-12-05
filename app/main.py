@@ -200,12 +200,14 @@ def _essai_immich():
 SERVICES = maison.Services(APPLI)
 SERVICES.ajouter(
     "carnet", "carnet", genre="maison", cible="carnet",
-    lit="Le prénom et le nom des fiches, pour choisir les invités en tapant leur nom. Rien d'autre.",
+    lit="Le prénom et le nom des fiches, pour choisir les invités en tapant leur nom, et (1.16, carnet ≥ 3.8) la "
+        "personne d'Immich liée, pour le portrait de la carte d'arrivée. Rien d'autre.",
     ecrit="Rien.", regle=lambda: carnet.regle(cfg()), reglage="DOUZE_POINTS_CARNET_URL et MAISON_JETON",
     essai=_essai_carnet)
 SERVICES.ajouter(
     "immich", "Immich",
-    lit="La version d'Immich et les permissions de la clé.",
+    lit="La version d'Immich, les permissions de la clé, et (1.16) le portrait des invités reliés à carnet pour leur "
+        "carte d'arrivée sur la télé (permission person.read).",
     ecrit="Les photos de la soirée, dans un album « AAAA-MM-JJ titre de la soirée », avec une description et les "
           "tags « Douze points » (et « Jumeaux de vote » pour les duos).",
     regle=lambda: immich.regle(cfg()), reglage="DOUZE_POINTS_IMMICH_URL et DOUZE_POINTS_IMMICH_CLE",
@@ -473,7 +475,9 @@ def carnet_personnes(q: str = ""):
     """Les personnes de carnet dont le prénom ou le nom commence par ce qui est tapé (huit au plus)."""
     if not carnet.regle(cfg()):
         return {"relie": False, "personnes": []}
-    return {"relie": True, "personnes": _carnet(carnet.chercher, q[:60])}
+    # 1.16 : l'identifiant Immich reste dans le serveur (il ne sert qu'au portrait de la carte d'arrivée)
+    return {"relie": True, "personnes": [{k: v for k, v in p.items() if k != "immich_id"}
+                                         for p in _carnet(carnet.chercher, q[:60])]}
 
 
 @app.get("/api/services")
@@ -493,7 +497,7 @@ def services(verifier: bool = False):
          "lit": "La version d'Immich et les permissions de la clé.",
          "ecrit": "Les photos de la soirée, dans un album « AAAA-MM-JJ titre de la soirée », avec une description "
                   "et les tags « Douze points » (et « Jumeaux de vote » pour les duos).",
-         "reglage": "DOUZE_POINTS_IMMICH_CLE (permissions : " + ", ".join(immich.PERMISSIONS) + "), "
+         "reglage": "DOUZE_POINTS_IMMICH_CLE (permissions : " + ", ".join(immich.PERMISSIONS + immich.PERMISSIONS_PORTRAITS) + "), "
                     "DOUZE_POINTS_IMMICH_URL"}
     if i["regle"] and verifier:
         v = immich.verifier(cfg())
@@ -624,9 +628,57 @@ def reglages_ecrire(corps: dict = Body(...)):
 # Les sons sont fabriqués par la télé (frontend/src/lib/sons.js, Web Audio) ; chacun peut être remplacé par un
 # fichier de l'hôte, rangé dans <données>/sons/<nom>.<ext>. Un fichier n'est pas un réglage : il n'est pas dans la
 # sauvegarde des réglages. Le type est reconnu aux premiers octets, jamais au nom du fichier.
-SONS = ("attente", "carillon", "tous_la", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements")
+SONS = ("attente", "carillon", "tous_la", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
+        "ouverture")                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
 SON_MAX = 5 * 1024 * 1024
 TYPES_SON = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
+
+
+# ================================================================ 1.16 : portrait de la carte d'arrivée
+
+PORTRAITS: dict[str, tuple[float, float, bytes | None, str]] = {}   # carnet_id → (le, durée, octets ou None, type)
+PORTRAIT_DUREE = 3600        # un portrait (ou son absence avérée) est gardé une heure
+PORTRAIT_ECHEC = 60          # carnet ou Immich en panne : on réessaie au bout d'une minute
+PORTRAIT_MAX = 64            # vignettes gardées en mémoire au plus
+
+
+def _garder_portrait(cle: str, duree: float, octets: bytes | None, genre: str = "") -> None:
+    if len(PORTRAITS) >= PORTRAIT_MAX and cle not in PORTRAITS:
+        del PORTRAITS[min(PORTRAITS, key=lambda k: PORTRAITS[k][0])]
+    PORTRAITS[cle] = (time.monotonic(), duree, octets, genre)
+
+
+def _portrait_de(carnet_id: str) -> tuple[bytes, str] | None:
+    """Le portrait Immich de la personne de carnet, gardé en mémoire ; None si aucun (pas de lien, Immich ne le
+    connaît pas, permission person.read absente, panne). Jamais d'exception : la carte montre alors l'initiale."""
+    memo = PORTRAITS.get(carnet_id)
+    if memo and time.monotonic() - memo[0] < memo[1]:
+        return (memo[2], memo[3]) if memo[2] is not None else None
+    try:
+        personne = next((p for p in carnet.personnes(cfg()) if p["carnet_id"] == carnet_id), None)
+        immich_id = (personne or {}).get("immich_id") or ""
+        trouve = immich.portrait(cfg(), immich_id) if immich_id else None
+    except Exception as e:                       # carnet ou Immich injoignable, clé sans person.read (403)
+        logging.getLogger("douze-points").info("Portrait indisponible (%s)", type(e).__name__)
+        _garder_portrait(carnet_id, PORTRAIT_ECHEC, None)
+        return None
+    _garder_portrait(carnet_id, PORTRAIT_DUREE, *(trouve if trouve else (None, "")))
+    return trouve
+
+
+@app.get("/api/soirees/{soiree_id}/invites/{participation_id}/portrait")
+def portrait_invite(soiree_id: int, participation_id: int):
+    """1.16 : la photo de la carte d'arrivée (écran du QR code de l'hôte seulement : sous /api/, donc derrière la
+    session ; aucune porte invité ne la sert). 404 : pas de portrait, la carte montre l'initiale."""
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
+                       "WHERE p.id=? AND p.soiree_id=?", (participation_id, soiree_id)).fetchone()
+    if not r or not r["carnet_id"] or not carnet.regle(cfg()) or not immich.regle(cfg()):
+        raise HTTPException(404, "Pas de portrait.")
+    trouve = _portrait_de(str(r["carnet_id"]))
+    if not trouve:
+        raise HTTPException(404, "Pas de portrait.")
+    return Response(trouve[0], media_type=trouve[1])
 
 
 def _type_son(contenu: bytes) -> str | None:
@@ -659,7 +711,7 @@ def _fichier_son(nom: str):
 
 @app.get("/api/sons")
 def sons_lire():
-    """Les neuf sons, et pour chacun s'il est remplacé par un fichier de l'hôte."""
+    """Les sons de l'appli, et pour chacun s'il est remplacé par un fichier de l'hôte."""
     sortie = []
     for nom in SONS:
         f = _fichier_son(nom)

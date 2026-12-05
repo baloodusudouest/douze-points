@@ -4,7 +4,8 @@ Chaque fonction fait un seul appel et laisse remonter les erreurs réseau : la f
 du nouvel essai. `CLIENT` se remplace dans les tests par un faux Immich (httpx.MockTransport).
 
 Permissions de la clé : asset.upload, asset.update, album.read, album.create, albumAsset.create, tag.read, tag.create,
-tag.asset, apiKey.read (contrôle de l'écran Connexion).
+tag.asset, apiKey.read (contrôle de l'écran Connexion). 1.16 : person.read en plus pour le portrait de la carte
+d'arrivée (facultative : sans elle, la carte montre l'initiale et l'écran Connexion le dit).
 """
 from __future__ import annotations
 
@@ -14,7 +15,9 @@ import httpx
 
 PERMISSIONS = ("asset.upload", "asset.update", "album.read", "album.create", "albumAsset.create",
                "tag.read", "tag.create", "tag.asset")
+PERMISSIONS_PORTRAITS = ("person.read",)                # 1.16 : facultative (portraits des cartes d'arrivée)
 DELAI = httpx.Timeout(10.0, read=60.0, write=120.0)     # une photo de 25 Mo sur le réseau de la stack
+DELAI_PORTRAIT = httpx.Timeout(3.0)                     # 1.16 : la carte n'attend pas un Immich lent
 CLIENT: httpx.Client | None = None                      # tests : un faux Immich
 
 
@@ -102,6 +105,20 @@ def taguer(cfg, nom: str, ids: list[str]) -> None:
     _json(_appel(cfg, "PUT", f"/api/tags/{tag['id']}/assets", json={"ids": ids}), 200, 201)
 
 
+def portrait(cfg, immich_id: str) -> tuple[bytes, str] | None:
+    """1.16 : la vignette d'une personne d'Immich (un seul appel). None si Immich ne la connaît pas (400, 404) ;
+    toute autre réponse (clé sans person.read : 403) ou erreur réseau remonte : l'appelant garde l'échec un moment."""
+    r = _appel(cfg, "GET", f"/api/people/{immich_id}/thumbnail", timeout=DELAI_PORTRAIT)
+    if r.status_code in (400, 404):
+        return None
+    if r.status_code != 200:
+        _json(r, 200)
+    genre = r.headers.get("content-type", "").split(";")[0].strip()
+    if not genre.startswith("image/") or not r.content:
+        return None
+    return r.content, genre
+
+
 def verifier(cfg) -> dict:
     """Pour l'écran Connexion : version d'Immich, permissions de la clé, celles qui manquent."""
     if not regle(cfg):
@@ -116,5 +133,10 @@ def verifier(cfg) -> dict:
     perms = list(cle.get("permissions") or [])
     manque = [] if "all" in perms else [p for p in PERMISSIONS if p not in perms]
     version = ".".join(str(v.get(k, "")) for k in ("major", "minor", "patch")) if v else ""
-    return {"regle": True, "ok": not manque, "version": version, "manque": manque,
-            "message": "" if not manque else "Permissions manquantes : " + ", ".join(manque)}
+    sans_portraits = [] if "all" in perms else [p for p in PERMISSIONS_PORTRAITS if p not in perms]
+    message = "" if not manque else "Permissions manquantes : " + ", ".join(manque)
+    if sans_portraits:       # 1.16 : facultative, ne rend pas la fiche rouge
+        message = (message + " " if message else "") + ("Portraits des cartes d'arrivée : permission "
+                                                        + ", ".join(sans_portraits) + " manquante (initiale à la place).")
+    return {"regle": True, "ok": not manque, "version": version, "manque": manque, "sans_portraits": sans_portraits,
+            "message": message}

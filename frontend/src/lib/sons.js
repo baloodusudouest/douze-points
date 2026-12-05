@@ -13,7 +13,8 @@
 // des sons l'un après l'autre sur l'horloge audio (fanfare puis applaudissements) ; ecouter(fn) pour suivre l'état
 // (bloqué, muet) ; ecouterSon(nom) pour « Écouter » dans les Réglages ; decoder(octets) pour vérifier un fichier.
 
-export const NOMS = ['attente', 'carillon', 'tous_la', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements']
+export const NOMS = ['attente', 'carillon', 'tous_la', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
+  'ouverture']
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
   carillon: 'Un invité arrive',
@@ -24,6 +25,7 @@ export const LIBELLES = {
   depasse: 'Un pays dépassé',
   fanfare: 'Fanfare du gagnant',
   applaudissements: 'Applaudissements',
+  ouverture: "Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)",
 }
 const BOUCLES = new Set(['attente', 'tambour'])
 const CLE_MUET = 'douze-points:muet'
@@ -314,6 +316,46 @@ const FABRIQUES = {
     src.start(t); src.stop(t + duree)
     return duree
   },
+}
+
+// 1.16 : l'ouverture du sachet, calée sur l'animation de lib/Sachet.svelte (4 s) : souffle du carrousel (0 – 0,8 s),
+// froissement de l'aluminium et déchirure (1,3 – 1,6 s), scintillement qui monte avec la carte (1,7 – 2,5 s), accord
+// de ré majeur et paillettes quand elle se retourne (2,6 s). Son original, aucun échantillon.
+FABRIQUES.ouverture = function ouverture(dest, t) {
+  const souffle = (debut, duree, de, a, niveau) => {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+    src.buffer = bruit()
+    f.type = 'bandpass'; f.Q.setValueAtTime(1.2, t + debut)
+    f.frequency.setValueAtTime(de, t + debut)
+    f.frequency.exponentialRampToValueAtTime(a, t + debut + duree)
+    g.gain.setValueAtTime(0.0001, t + debut)
+    g.gain.exponentialRampToValueAtTime(niveau, t + debut + duree * 0.6)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + debut + duree)
+    src.connect(f).connect(g).connect(dest)
+    src.start(t + debut, Math.random()); src.stop(t + debut + duree + 0.05)
+  }
+  souffle(0, 0.85, 400, 2600, 0.22)                                  // le carrousel qui file
+  for (let i = 0; i < 9; i++) {                                      // froissement de l'aluminium
+    const k = 1.25 + i * 0.035 + Math.random() * 0.02
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+    src.buffer = bruit()
+    f.type = 'highpass'; f.frequency.setValueAtTime(3000 + Math.random() * 3000, t + k)
+    g.gain.setValueAtTime(0.0001, t + k)
+    g.gain.exponentialRampToValueAtTime(0.18 + Math.random() * 0.1, t + k + 0.004)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + k + 0.03)
+    src.connect(f).connect(g).connect(dest)
+    src.start(t + k, Math.random()); src.stop(t + k + 0.05)
+  }
+  souffle(1.45, 0.25, 1500, 7000, 0.3)                               // la déchirure
+  ;[0, 2, 4, 7, 9, 12, 14, 16].forEach((s, i) =>                     // le scintillement qui monte avec la carte
+    note(dest, t + 1.7 + i * 0.1, freq(s + 24), 0.5, { niveau: 0.05, attaque: 0.005 }))
+  ;[0, 4, 7, 12, 16].forEach((s) =>                                  // la carte se retourne : l'accord
+    note(dest, t + 2.6, freq(s + 12), 1.4, { type: 'triangle', niveau: 0.09, attaque: 0.02 }))
+  note(dest, t + 2.6, freq(-12), 1.2, { niveau: 0.18, attaque: 0.01 })
+  for (let i = 0; i < 10; i++)                                       // les paillettes
+    note(dest, t + 2.65 + Math.random() * 0.9, freq(PENTA[Math.floor(Math.random() * PENTA.length)] + 24),
+         0.35, { niveau: 0.035, attaque: 0.003 })
+  return 4
 }
 
 function degre(points) {

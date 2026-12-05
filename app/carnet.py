@@ -3,6 +3,8 @@
 Douze points lit l'adresse /douze-points/personnes de carnet (jeton commun). 1.5 : après le dévoilement, la soirée part
 à l'adresse commune des événements de carnet 3.1 (`PUT /evenements/douze-points/soiree-<id>`), avec la note moyenne,
 le classement et le podium de chaque invité ; un envoi raté est gardé et réessayé.
+1.16 : carnet ≥ 3.8 donne aussi `immich_id` (la personne d'Immich liée) ; il ne sert qu'à lire le portrait de la carte
+d'arrivée chez Immich et n'est jamais écrit dans la base ni rendu à un navigateur.
 La liste est gardée dix minutes en mémoire ; rien n'en est écrit dans la base tant qu'un invité n'est pas choisi.
 """
 from __future__ import annotations
@@ -34,7 +36,8 @@ def personnes(cfg, frais: bool = False) -> list[dict]:
         lues = appeler(cfg.carnet_url, cfg.carnet_jeton)
         _memoire.update(le=time.monotonic(), personnes=[
             {"carnet_id": str(p["carnet_id"]), "personne_id": str(p.get("personne_id") or ""),   # 1.5 : identifiant maison
-             "prenom": str(p["prenom"]).strip(), "nom": str(p["nom"]).strip()}
+             "prenom": str(p["prenom"]).strip(), "nom": str(p["nom"]).strip(),
+             "immich_id": str(p.get("immich_id") or "")}       # 1.16 (carnet ≥ 3.8) : portrait de la carte d'arrivée
             for p in lues if p.get("carnet_id") and str(p.get("prenom") or "").strip()])
     return _memoire["personnes"]
 
