@@ -215,6 +215,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     bulle = p.get_by_role("dialog", name="Prompt pour obtenir la liste")
     texte = bulle.get_by_label("Texte du prompt").input_value()
     assert "Finale de démonstration" in texte and "Ordre;Pays;Artiste;Titre;Jury;Public;Rang" in texte
+    assert "y compris les « Big 5 »" in texte and "N'inclus jamais" not in texte     # 1.17 : finale
     bulle.get_by_role("button", name="Copier").click()
     bulle.get_by_role("status").wait_for()
     regie.verifier("pc-1-prompt-liste")
@@ -1056,17 +1057,95 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         entrer("Prosper"), entrer("Quentine")                 # deux arrivées dans la même lecture
         p.locator("[data-sachet]").wait_for(timeout=6000)
         assert p.locator("[data-carte]").count() == 2
+        # 1.17 : le QR code reste en bas à droite, net et immobile, pendant toute l'animation
+        qr = p.locator("[data-qr-arrivee]")
+        boite = qr.bounding_box()
+        vue = p.viewport_size
+        assert boite["x"] + boite["width"] > vue["width"] * 0.75 and boite["y"] + boite["height"] > vue["height"] * 0.7
+        assert boite["width"] >= min(vue["height"] * 0.25, vue["width"] * 0.19)
+        assert qr.evaluate("e => e.getAnimations({ subtree: true }).length") == 0
+        assert qr.evaluate("e => getComputedStyle(e).opacity") == "1"
+        assert qr.evaluate("e => !e.closest('[data-sachet]')")      # jamais dans l'élément animé
+        p.wait_for_function("() => { const i = document.querySelector('[data-qr-arrivee] img'); "
+                            "return i && i.complete && i.naturalWidth > 0 }", timeout=3000)   # et il se charge
         assert "ouverture" in sons_demandes(p) and "carillon" not in sons_demandes(p)
         p.wait_for_timeout(7600)                              # 1.16.1 : la face est montrée de 7 à 10 s
+        assert qr.bounding_box() == boite                     # 1.17 : n'a pas bougé
+        for c in p.locator("[data-carte]").all():             # aucune carte ne le recouvre
+            b = c.bounding_box()
+            assert b["x"] + b["width"] <= boite["x"] or b["y"] + b["height"] <= boite["y"]
         assert p.locator("[data-carte^='Prosper'] img").evaluate("i => i.complete && i.naturalWidth > 0")
         assert p.locator("[data-carte^='Quentine'] .initiale").inner_text() == "Q"
         assert "tous_la" not in sons_demandes(p)              # attend la fin de l'animation
         ecran.verifier(f"{nom}-116-sachet")
         p.wait_for_timeout(3800)
+        assert qr.bounding_box() == boite                     # toujours là pendant l'écran de fin
         fin = p.locator("[data-fin]").inner_text()
         assert "Bienvenue Prosper" in fin and "Quentine" in fin and f"Arrivées {nom}" in fin
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
         p.wait_for_function("(window.__DOUZE_POINTS_SONS || []).includes('tous_la')", timeout=2000)
         ecran.verifier(f"{nom}-116-apres")
         p.get_by_role("button", name="Fermer").click()
+    ecran.contexte.close()
+
+
+def test_papier_et_retardataire_117(serveur, navigateur):
+    """1.17 : marquer un invité « grille papier » (badge, rappel, sachet sur l'écran du QR code, plus proposé aux
+    téléphones) et ajouter un invité une fois la soirée démarrée."""
+    ecran = Ecran(navigateur, PC)
+    ecran.contexte.add_init_script(FAUX_AUDIO)
+    p = ecran.page
+    p.goto(serveur)
+    p.get_by_role("button", name="Passer l'ouverture").click()
+    p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
+    p.get_by_role("button", name="Se connecter").click()
+    p.get_by_label("Mot de passe").wait_for(state="detached")     # selon les soirées déjà là, l'accueil varie
+    r = p.request
+    sid = r.post(f"{serveur}/api/soirees", data={"concours": "Eurovision", "annee": 2027, "emission": "finale",
+                                                 "nom": "Papier 117"}).json()["id"]
+    r.put(f"{serveur}/api/soirees/{sid}/chansons", data={"texte": "Pays 1\tA\tT\nPays 2\tB\tU"})
+    ids = [r.post(f"{serveur}/api/invites", data={"prenom": x}).json()["id"] for x in ("Séraphin", "Tiphaine")]
+    gens = r.put(f"{serveur}/api/soirees/{sid}/attendus", data={"invites": ids}).json()["participants"]
+    part = {g["prenom"]: g["id"] for g in gens}
+    assert r.post(f"{serveur}/api/soirees/{sid}/ouvrir").ok
+    jeton = r.get(f"{serveur}/api/soirees/{sid}").json()["jeton_invite"]
+    p.goto(f"{serveur}/#/soiree/{sid}")
+    p.reload()
+    if p.get_by_role("button", name="Passer l'ouverture").count():
+        p.get_by_role("button", name="Passer l'ouverture").click()
+    # grille papier depuis la ligne de l'invité
+    ligne = p.locator("li", has_text="Séraphin").first
+    ligne.get_by_role("button", name="Note sur papier").click()
+    ligne.locator("[data-badge-papier]").wait_for()
+    assert "Sur papier" in ligne.inner_text()
+    assert "Séraphin" in p.locator("[data-rappel-papier]").inner_text()
+    assert ligne.get_by_role("button", name="Saisir sa grille").count() == 1
+    noms = [g["prenom"] for g in httpx.get(f"{serveur}/invite/{jeton}/api/etat").json()["invites"]]
+    assert "Séraphin" not in noms and "Tiphaine" in noms
+    ecran.verifier("pc-117-papier")
+    # un invité de plus, soirée démarrée
+    p.get_by_label("Prénom d'un nouvel invité").fill("Ulysse")
+    p.get_by_role("button", name="Ajouter").click()
+    p.locator("li", has_text="Ulysse").first.wait_for()
+    noms = [g["prenom"] for g in httpx.get(f"{serveur}/invite/{jeton}/api/etat").json()["invites"]]
+    assert "Ulysse" in noms and "Tiphaine" in noms                    # ajouter ne retire personne
+    assert len(r.get(f"{serveur}/api/soirees/{sid}").json()["participants"]) == 3
+    # écran du QR code : démarquer puis remarquer Séraphin le fait arriver (sachet)
+    r.post(f"{serveur}/api/soirees/{sid}/papier", data={"participation_id": part["Séraphin"], "papier": False})
+    p.get_by_role("button", name="Écran d'accueil").click()
+    p.get_by_alt_text("QR code du lien des invités").wait_for()
+    p.wait_for_timeout(3500)
+    assert r.post(f"{serveur}/api/soirees/{sid}/papier", data={"participation_id": part["Séraphin"], "papier": True}).ok
+    p.locator("[data-carte='Séraphin']").wait_for(timeout=6000)
+    p.locator("[data-qr-arrivee]").wait_for()
+    # le prompt de la liste d'une demi-finale exclut les pays déjà qualifiés (vu le 05/12/2026)
+    demi = r.post(f"{serveur}/api/soirees", data={"concours": "Eurovision", "annee": 2027, "emission": "demi1",
+                                                  "nom": "Demi 117"}).json()["id"]
+    p.goto(f"{serveur}/#/soiree/{demi}")
+    p.reload()
+    if p.get_by_role("button", name="Passer l'ouverture").count():
+        p.get_by_role("button", name="Passer l'ouverture").click()
+    p.get_by_role("button", name="Un prompt pour obtenir la liste des chansons").click()
+    texte = p.get_by_role("dialog", name="Prompt pour obtenir la liste").get_by_label("Texte du prompt").input_value()
+    assert "N'inclus jamais les pays déjà qualifiés" in texte and "classement de cette demi-finale" in texte
     ecran.contexte.close()

@@ -63,7 +63,7 @@
     if (!courant) suivant()
   }
   function sonsDesArrivees(gens) {
-    const la = gens.filter((g) => g.pris || g.etat === 'envoye')
+    const la = gens.filter((g) => g.pris || g.etat === 'envoye' || g.papier)      // 1.17 : grille papier = arrivé
     const tous = gens.length > 0 && la.length === gens.length
     if (salues === null) {
       salues = new Set(la.map((g) => g.id))
@@ -87,7 +87,7 @@
       chansons = d.chansons.map(normaliser)
       const gens = d.participants.filter((g) => g.etat !== 'ecarte')
       attendus = gens.length
-      presents = gens.filter((g) => g.pris || g.etat === 'envoye').length
+      presents = gens.filter((g) => g.pris || g.etat === 'envoye' || g.papier).length      // 1.17 : grille papier = là
       sonsDesArrivees(gens)
       let vu = false
       try { vu = !!sessionStorage.getItem(CLE_VU) } catch { /* rien */ }
@@ -230,7 +230,7 @@
     {#if message}<p class="basis-full text-center text-xs text-muted-foreground" role="status">{message}</p>{/if}
   </div>
 {#if courant}
-  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} onfini={suivant} />{/key}
+  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} {qr} onfini={suivant} />{/key}
 {/if}
 {#if modeEmploi}
   <button class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></button>

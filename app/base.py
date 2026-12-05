@@ -81,6 +81,9 @@ def preparer(data: Path) -> None:
             cx.execute("ALTER TABLE invite ADD COLUMN carnet_id TEXT")
         if "personne_id" not in {r["name"] for r in cx.execute("PRAGMA table_info(invite)")}:   # 1.5 : identifiant maison
             cx.execute("ALTER TABLE invite ADD COLUMN personne_id TEXT")
+        # 1.17 : l'invité note sur une grille papier (l'hôte recopie sa grille ; son prénom n'est plus proposé aux téléphones)
+        if "papier" not in {r["name"] for r in cx.execute("PRAGMA table_info(participation)")}:
+            cx.execute("ALTER TABLE participation ADD COLUMN papier INTEGER NOT NULL DEFAULT 0")
         # 1.5 : envoi de la soirée vers carnet en attente d'un nouvel essai
         cx.execute("CREATE TABLE IF NOT EXISTS envoi_carnet(soiree_id INTEGER PRIMARY KEY, essais INTEGER NOT NULL DEFAULT 0, "
                    "erreur TEXT NOT NULL DEFAULT '', le TEXT NOT NULL)")

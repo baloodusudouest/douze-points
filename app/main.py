@@ -383,12 +383,12 @@ def _ecrire_ordre(cx, participation_id: int, ordre: list[int]) -> None:
 def _participants(cx, soiree_id: int) -> list[dict]:
     """Qui est attendu, arrivé, a envoyé : jamais de note."""
     lignes = cx.execute(
-        "SELECT p.id, i.prenom, i.jury, p.etat, p.jeton_telephone IS NOT NULL AS pris, "
+        "SELECT p.id, i.prenom, i.jury, p.etat, p.jeton_telephone IS NOT NULL AS pris, p.papier, "
         "(SELECT COUNT(*) FROM note n WHERE n.participation_id=p.id) AS notees "
         "FROM participation p JOIN invite i ON i.id=p.invite_id WHERE p.soiree_id=? ORDER BY i.prenom COLLATE NOCASE",
         (soiree_id,))
     return [{"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]), "etat": r["etat"], "pris": bool(r["pris"]),
-             "notees": r["notees"]} for r in lignes]
+             "notees": r["notees"], "papier": bool(r["papier"])} for r in lignes]      # 1.17 : grille papier
 
 
 def _images(s) -> dict:
@@ -1135,6 +1135,44 @@ def attendus(soiree_id: int, corps: dict = Body(...)):
         return {"participants": _participants(cx, soiree_id)}
 
 
+@app.post("/api/soirees/{soiree_id}/attendus/{invite_id}")
+def attendu_ajouter(soiree_id: int, invite_id: int):
+    """1.17 : ajoute UN invité attendu (avant la soirée ou pendant, jusqu'au dévoilement) sans jamais en retirer.
+    Le formulaire d'ajout passe par ici : la liste complète (`PUT …/attendus`) reste pour les pastilles d'avant la
+    soirée. (Défaut évité : pendant la soirée, la liste des invités n'était pas chargée à l'écran et un ajout aurait
+    retiré tous ceux qui n'avaient pas encore noté.)"""
+    with base(cfg().data) as cx:
+        if _soiree(cx, soiree_id)["etat"] not in ("brouillon", "ouverte"):
+            raise HTTPException(409, "Le dévoilement a commencé.")
+        if not cx.execute("SELECT 1 FROM invite WHERE id=?", (invite_id,)).fetchone():
+            raise HTTPException(404, "Invité inconnu.")
+        cx.execute("INSERT OR IGNORE INTO participation(soiree_id, invite_id) VALUES(?,?)", (soiree_id, invite_id))
+        return {"participants": _participants(cx, soiree_id)}
+
+
+@app.post("/api/soirees/{soiree_id}/papier")
+def papier(soiree_id: int, corps: dict = Body(...)):
+    """1.17 : l'invité note sur une grille papier (ou plus). Avant ou pendant la soirée seulement. Marqué papier : son
+    prénom n'est plus proposé aux téléphones et le téléphone qui le tenait perd la main (notes et classement gardés,
+    comme « Saisir sa grille ») ; il compte comme arrivé sur l'écran du QR code. L'hôte recopie sa grille (« Saisir sa
+    grille »)."""
+    marque = bool(corps.get("papier"))
+    with base(cfg().data) as cx:
+        if _soiree(cx, soiree_id)["etat"] not in ("brouillon", "ouverte"):
+            raise HTTPException(409, "Le dévoilement a commencé.")
+        p = cx.execute("SELECT * FROM participation WHERE id=? AND soiree_id=?",
+                       (int(corps.get("participation_id", 0)), soiree_id)).fetchone()
+        if not p or p["etat"] == "ecarte":
+            raise HTTPException(404, "Invité inconnu pour cette soirée.")
+        if marque:
+            cx.execute("UPDATE participation SET papier=1, jeton_telephone=NULL WHERE id=?", (p["id"],))
+        else:
+            cx.execute("UPDATE participation SET papier=0 WHERE id=?", (p["id"],))
+        journal(cx, "papier", str(soiree_id), {"participation": p["id"], "papier": marque,
+                                                "telephone_remplace": bool(marque and p["jeton_telephone"])})
+        return {"participants": _participants(cx, soiree_id)}
+
+
 @app.post("/api/soirees/{soiree_id}/ouvrir")
 def soiree_ouvrir(soiree_id: int):
     with base(cfg().data) as cx:
@@ -1216,7 +1254,8 @@ def forcer_apercu(soiree_id: int):
         _soiree(cx, soiree_id)
         retards = [g for g in _participants(cx, soiree_id) if g["etat"] != "envoye"]
         return {"pris": [{"prenom": g["prenom"], "notees": g["notees"]} for g in retards if g["notees"]],
-                "ecartes": [g["prenom"] for g in retards if not g["notees"]]}
+                "ecartes": [g["prenom"] for g in retards if not g["notees"]],
+                "papier": [g["prenom"] for g in retards if g["papier"]]}      # 1.17 : grilles papier pas recopiées
 
 
 @app.post("/api/soirees/{soiree_id}/devoiler")
@@ -2189,7 +2228,7 @@ def invite_etat(jeton: str, request: Request):
         p = _moi(cx, s, request, exiger=False)
         return {**etat, "chansons": chansons, "chanson_en_cours": s["chanson_en_cours"],
                 "invites": [{"id": g["id"], "prenom": g["prenom"], "pris": g["pris"], "envoye": g["etat"] == "envoye"}
-                            for g in _participants(cx, s["id"]) if g["etat"] != "ecarte"],
+                            for g in _participants(cx, s["id"]) if g["etat"] != "ecarte" and not g["papier"]],
                 "moi": _ma_copie(cx, s, p, chansons) if p else None,
                 "photos": _photos_compte(cx, s["id"], p["id"] if p else None)}
 
@@ -2209,6 +2248,8 @@ def invite_prenom(jeton: str, request: Request, corps: dict = Body(...)):
                            (int(corps.get("participation_id", 0)), s["id"])).fetchone()
         if not cible:
             raise HTTPException(404, "Prénom inconnu pour cette soirée.")
+        if cible["papier"]:          # 1.17
+            raise HTTPException(409, "Cet invité note sur une grille papier : l'hôte recopie sa grille.")
         ancien = _moi(cx, s, request, exiger=False)
         if ancien and ancien["id"] == cible["id"]:
             return {"jeton_telephone": ancien["jeton_telephone"]}

@@ -9,6 +9,9 @@
   //   10 – 11 s   éclat de lumière, les cartes s'effacent
   //   11 – 13 s   écran de fin : « Bienvenue … », le titre de la soirée, le 12
   // 1.16.1 : carte or pour le jury, argent pour le public (cadre, fond et dos).
+  // 1.17 : `qr` (adresse du QR code des invités) : affiché en bas à droite pendant toute l'animation, HORS de l'élément
+  // animé (aucune animation, opacité ni transformation sur lui) pour qu'on puisse le scanner ; cartes et écran de fin
+  // laissent ce coin libre.
   // Plusieurs arrivées : un seul sachet, cartes en éventail (6 par rang, deux rangs au plus).
   // Seulement des transformations et de l'opacité, une seule couche de flou (recopie AirPlay). Mouvements réduits :
   // cartes et écran de fin en fondu, sans carrousel.
@@ -16,19 +19,21 @@
   import { onMount, onDestroy } from 'svelte'
   import Logo from '$lib/Logo.svelte'
   import * as sons from '$lib/sons.js'
-  let { cartes = [], titre = '', onfini = () => {}, forcerSon = false } = $props()
+  let { cartes = [], titre = '', qr = null, onfini = () => {}, forcerSon = false } = $props()
 
   const DUREE = 13000                      // la vidéo de référence dure 13,05 s
   const DECALAGE = 90                      // ms entre deux cartes d'un même sachet
   const PAR_RANG = 6
   let photos = $state({})                  // id → true (chargée) / false (pas de photo)
+  let qrCasse = $state(false)              // QR introuvable (adresse des invités pas connue) : pas de cadre blanc vide
   let minuterie
 
   const n = $derived(Math.max(1, cartes.length))
   const colonnes = $derived(Math.min(PAR_RANG, n))
   const rangs = $derived(Math.ceil(n / PAR_RANG))
   // largeur d'une carte : la hauteur de l'écran d'abord, puis la largeur partagée entre les colonnes
-  const largeur = $derived(rangs > 1 ? `min(19vh, ${84 / colonnes}vw)` : `min(${n === 1 ? 40 : 30}vh, ${84 / colonnes}vw)`)
+  const utile = $derived(qr ? 54 : 84)     // vw disponibles : le QR prend le coin bas droit (et son pendant à gauche)
+  const largeur = $derived(rangs > 1 ? `min(19vh, ${utile / colonnes}vw)` : `min(${n === 1 ? 40 : 30}vh, ${utile / colonnes}vw)`)
   const bienvenue = $derived(
     cartes.length <= 1 ? `Bienvenue ${cartes[0]?.prenom ?? ''}`
       : `Bienvenue ${cartes.slice(0, -1).map((c) => c.prenom).join(', ')} et ${cartes.at(-1).prenom}`)
@@ -43,7 +48,7 @@
   onDestroy(() => clearTimeout(minuterie))
 </script>
 
-<div class="voile" role="status" aria-live="polite" aria-label={bienvenue}
+<div class="voile" class:avec-qr={qr} role="status" aria-live="polite" aria-label={bienvenue}
      data-sachet style="--largeur: {largeur}">
   <div class="rayons" aria-hidden="true"></div>
 
@@ -94,6 +99,13 @@
     <span class="logo-fin" aria-hidden="true"><Logo /></span>
   </div>
 </div>
+{#if qr && !qrCasse}
+  <!-- 1.17 : frère du voile, jamais dedans : rien ne l'anime, il reste net et immobile pour être scanné -->
+  <div class="qr-arrivee" data-qr-arrivee>
+    <img src={qr} alt="QR code des invités, pendant l'arrivée" onerror={() => (qrCasse = true)} />
+    <span>Scanne pour noter</span>
+  </div>
+{/if}
 
 <style>
   .voile {
@@ -244,6 +256,15 @@
   }
   .bienvenue { position: relative; font-size: clamp(1.4rem, 6vh, 4.5rem); font-weight: 800; color: #fff; line-height: 1.1; }
   .titre { position: relative; font-size: clamp(1rem, 3.4vh, 2.2rem); font-weight: 500; color: rgba(255, 255, 255, 0.85); }
+  .avec-qr .fin { padding: 0 calc(min(26vh, 20vw) + 8vmin); }
+  .qr-arrivee {
+    position: fixed; right: 3vmin; bottom: 3vmin; z-index: 46; width: min(26vh, 20vw);
+    padding: calc(min(26vh, 20vw) * 0.07); border-radius: 1.4vmin; background: #fff;
+    display: flex; flex-direction: column; align-items: center; gap: 0.6vh;
+    box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.45);
+  }
+  .qr-arrivee img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  .qr-arrivee span { font-size: clamp(0.7rem, 2vh, 1.1rem); font-weight: 700; color: #120f22; }
   .logo-fin { position: relative; font-size: 16vh; line-height: 1; filter: drop-shadow(0 0 1.5vh rgba(229, 85, 159, 0.7)); }
 
   /* ---------------------------------------------------------------- le temps (13 s : 1 % = 130 ms) */

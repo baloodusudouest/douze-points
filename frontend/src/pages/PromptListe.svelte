@@ -2,23 +2,34 @@
   // 1.13 : le « ? » à côté du collage de la liste : un prompt prêt à coller dans une IA (ChatGPT, Claude…) pour
   // obtenir la liste des chansons au bon format, avec les vrais votes si le concours a déjà eu lieu.
   // Le presse-papiers moderne exige une page sûre (https) : en http sur le Wi-Fi, on passe par une zone sélectionnée.
+  // 1.17 : selon l'émission. Demi-finale : seulement les pays en compétition dans cette demi ; les pays déjà qualifiés
+  // (« Big 5 » et pays organisateur) sont exclus même s'ils passent sur scène (vu le 05/12/2026 : l'IA les avait mis,
+  // sans votes). Finale : tous les finalistes, eux compris.
   import { Button } from '$lib/components/ui/button/index.js'
-  let { titre = '', children } = $props()      // titre : le nom de la soirée ; children : l'intitulé du champ
+  let { titre = '', emission = '', children } = $props()   // titre : le nom de la soirée ; emission : demi1, demi2, finale, unique ; children : l'intitulé du champ
 
   let ouvert = $state(false)
   let copie = $state('')
   let zone = $state(null)
 
+  const demi = $derived(emission === 'demi1' || emission === 'demi2')
+  const quelles = $derived(demi
+    ? `- C'est une demi-finale : mets seulement les pays qui concourent dans cette demi-finale et peuvent s'y qualifier. N'inclus jamais les pays déjà qualifiés d'office pour la finale (les « Big 5 » : Allemagne, Espagne, France, Italie, Royaume-Uni, et le pays organisateur), même s'ils passent sur scène ou sont présentés pendant l'émission : ils ne reçoivent aucun vote dans cette demi-finale.
+- Ordre = numéro de passage parmi les pays en compétition (1, 2, 3… sans trou).`
+    : emission === 'finale'
+      ? `- C'est la finale : mets tous les finalistes, y compris les « Big 5 » et le pays organisateur.
+- Ordre = numéro de passage sur scène (1, 2, 3…).`
+      : `- Ordre = numéro de passage sur scène (1, 2, 3…).`)
   let prompt = $derived(`Donne-moi la liste des chansons de « ${titre || 'nom du concours, ville, année, finale ou demi-finale'} », dans l'ordre de passage.
 
 Une ligne par chanson, colonnes séparées par un point-virgule, dans cet ordre :
 Ordre;Pays;Artiste;Titre;Jury;Public;Rang
 
-- Ordre = numéro de passage sur scène (1, 2, 3…).
+${quelles}
 - Pays en français (France, Suède, Royaume-Uni…).
-- Si le concours a déjà eu lieu : Jury = points du jury, Public = points du télévote, Rang = place au classement final.
-- S'il n'a pas encore eu lieu : laisse ces trois colonnes vides (1;France;Artiste;Titre;;;).
-- Pas de numéro, pas de ligne d'en-tête, aucun autre texte : seulement les lignes, dans un bloc de code.`)
+- Si le concours a déjà eu lieu : Jury = points du jury, Public = points du télévote, Rang = place au classement ${demi ? 'de cette demi-finale' : 'final'}.
+- S'il n'a pas encore eu lieu : laisse ces trois colonnes vides (1;Pays;Artiste;Titre;;;).
+- Pas de ligne d'en-tête, aucun autre texte : seulement les lignes, dans un bloc de code.`)
 
   async function copier() {
     copie = ''

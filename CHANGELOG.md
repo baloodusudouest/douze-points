@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.17.0 — 5 décembre 2026 (QR code pendant l'arrivée, retardataires, grille papier, prompt des demi-finales)
+
+Demandes de Julien du 05/12/2026 au soir : `docs/ajout-1.17.0.md`.
+- **QR code des invités en bas à droite pendant toute l'animation d'arrivée**, net et immobile pour être scanné.
+- **Ajouter un invité pendant la soirée**, jusqu'au dévoilement (nouvelle route qui ajoute sans jamais retirer ;
+  défaut évité avant livraison : un ajout aurait retiré ceux qui n'avaient pas encore noté).
+- **Grille papier** : un invité marqué n'est plus proposé aux téléphones, compte comme arrivé (sachet), badge et
+  rappel chez l'hôte, signalé avant de forcer le dévoilement.
+- **Prompt de la liste** : en demi-finale, sans les pays déjà qualifiés (« Big 5 », pays organisateur).
+- La normalisation des sons passe en 1.18.0, le calage du suspense des lumières en 1.19.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.16.1 — 5 décembre 2026 (l'arrivée dure comme la vidéo, cartes or et argent)
 
 Demandes de Julien du 05/12/2026 au soir, choix en boîtes à choix.

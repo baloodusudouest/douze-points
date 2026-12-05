@@ -34,6 +34,7 @@
   let lancement = $state('')      // '' | 'eteint' (le 12 gris et le bouton) | 'projecteurs' (l'animation)
   let rejouer = $state(null)      // id d'une soirée dont on (re)joue le dévoilement
   let forcer = $state(null)       // aperçu de ce que « forcer » ferait
+  let aPapier = $state(null)      // 1.17 : invité à passer en grille papier alors que son téléphone tient son prénom
   let fiche = $state(null)        // id d'une soirée dont on lit la fiche
   let aSupprimer = $state(null)   // soirée dont la suppression attend une confirmation
   let grille = $state(false)      // 1.3 : la grille papier à imprimer est à l'écran
@@ -60,8 +61,7 @@
   async function choisir(personne) {
     await essayer(async () => {
       const { id } = await api.post('/api/invites', { carnet_id: personne.carnet_id })
-      const voulus = [...new Set([...invites.filter((i) => attendus().has(i.prenom)).map((i) => i.id), id])]
-      await api.put(`/api/soirees/${s.id}/attendus`, { invites: voulus })
+      await api.post(`/api/soirees/${s.id}/attendus/${id}`)       // 1.17 : ajoute, ne remplace jamais la liste
       prenom = ''; propositions = []
       await lire()
     })
@@ -140,8 +140,7 @@
     e.preventDefault()
     await essayer(async () => {
       const { id } = await api.post('/api/invites', { prenom })
-      const voulus = [...invites.filter((i) => attendus().has(i.prenom)).map((i) => i.id), id]
-      await api.put(`/api/soirees/${s.id}/attendus`, { invites: voulus })
+      await api.post(`/api/soirees/${s.id}/attendus/${id}`)       // 1.17 : ajoute, ne remplace jamais la liste
       prenom = ''; propositions = []
       await lire()
     })
@@ -158,6 +157,14 @@
   const liberer = (p) => essayer(async () => { await api.post(`/api/soirees/${s.id}/liberer`, { participation_id: p.id }); await lire() })
   // 1.3 : recopier la grille papier d'un invité. L'onglet s'ouvre tout de suite (sinon Safari le bloque après l'attente),
   // puis reçoit l'écran de notation au nom de l'invité.
+  // 1.17 : grille papier. Marqué : son prénom n'est plus proposé aux téléphones, celui qui le tenait perd la main
+  // (notes gardées) ; il compte comme arrivé sur l'écran du QR code ; l'hôte recopie sa grille avec « Saisir sa grille ».
+  async function marquerPapier(p, oui = true) {
+    aPapier = null
+    await essayer(async () => { await api.post(`/api/soirees/${s.id}/papier`, { participation_id: p.id, papier: oui }) })
+    await lire()
+  }
+  const papiersARecopier = $derived(s?.participants?.filter((p) => p.papier && p.etat !== 'envoye' && p.etat !== 'ecarte') ?? [])
   async function saisir(p) {
     aSaisir = null
     const onglet = window.open('', '_blank')
@@ -197,6 +204,21 @@
   let envoyes = $derived(s ? s.participants.filter((p) => p.etat === 'envoye').length : 0)
   let passees = $derived((soirees || []).filter((x) => x.etat === 'archivee'))
 </script>
+
+<!-- formulaire d'ajout d'un invité (prénom tapé, ou personne de carnet) : avant la soirée et, depuis la 1.17, pendant -->
+{#snippet formulaireAjout()}
+  <form class="mt-2 flex gap-2" onsubmit={ajouter}>
+    <input class="saisie flex-1" bind:value={prenom} oninput={taper} placeholder="Prénom ou nom" maxlength="40" aria-label="Prénom d'un nouvel invité" autocomplete="off" required />
+    <Button type="submit" variant="outline">Ajouter</Button>
+  </form>
+  {#if propositions.length}
+    <ul class="mt-2 grid gap-1" aria-label="Personnes de carnet">
+      {#each propositions as p (p.carnet_id)}
+        <li><button class="ligne border" onclick={() => choisir(p)}>{p.nom}</button></li>
+      {/each}
+    </ul>
+  {/if}
+{/snippet}
 
 {#if rejouer}
   <Devoilement soiree={rejouer} onferme={() => { rejouer = null; lire() }} />
@@ -283,7 +305,7 @@
         {/if}
         <!-- 1.13 : le « ? » propose un prompt pour obtenir la liste avec une IA (vrais votes compris si le concours est passé) -->
         <div class="mt-4">
-          <PromptListe titre={s.nom}><span class="text-sm font-medium" id="intitule-collage">{s.chansons.length ? 'Remplacer la liste' : 'Coller la liste, dans l\'ordre de passage'}</span></PromptListe>
+          <PromptListe titre={s.nom} emission={s.emission}><span class="text-sm font-medium" id="intitule-collage">{s.chansons.length ? 'Remplacer la liste' : 'Coller la liste, dans l\'ordre de passage'}</span></PromptListe>
         </div>
         <textarea class="saisie mt-1 w-full" bind:value={collage} rows="5" aria-labelledby="intitule-collage" placeholder={'Une chanson par ligne :\n1;France;Artiste;Titre;Jury;Public;Rang\n2;Suède;Artiste;Titre;;;'}></textarea>
         <p class="mt-1 text-xs text-muted-foreground">Ordre de passage (facultatif : sinon l'ordre des lignes), pays, artiste et titre, séparés par un point-virgule ou une tabulation ; puis, si le concours a déjà eu lieu, points du jury, du public et rang final.</p>
@@ -297,18 +319,18 @@
             <li><button class="pastille" aria-pressed={attendus().has(i.prenom)} onclick={() => basculer(i)}>{i.prenom}</button></li>
           {/each}
         </ul>
-        <form class="mt-4 flex gap-2" onsubmit={ajouter}>
-          <input class="saisie flex-1" bind:value={prenom} oninput={taper} placeholder="Prénom ou nom" maxlength="40" aria-label="Prénom d'un nouvel invité" autocomplete="off" required />
-          <Button type="submit" variant="outline">Ajouter</Button>
-        </form>
-        {#if propositions.length}
-          <ul class="mt-2 grid gap-1" aria-label="Personnes de carnet">
-            {#each propositions as p (p.carnet_id)}
-              <li><button class="ligne border" onclick={() => choisir(p)}>{p.nom}</button></li>
+        {@render formulaireAjout()}
+        <p class="mt-2 text-xs text-muted-foreground">Tu notes aussi : ajoute ton prénom.</p>
+        {#if s.participants.length}
+          <!-- 1.17 : qui note sur une grille papier (son prénom ne sera pas proposé aux téléphones) -->
+          <p class="mt-4 text-sm font-medium" id="intitule-papier">Grille papier</p>
+          <ul class="mt-1 flex flex-wrap gap-2" aria-labelledby="intitule-papier">
+            {#each s.participants as p (p.id)}
+              <li><button class="pastille" aria-pressed={p.papier} onclick={() => marquerPapier(p, !p.papier)}
+                          title="Note sur une grille papier : tu recopieras sa grille">{p.prenom}</button></li>
             {/each}
           </ul>
         {/if}
-        <p class="mt-2 text-xs text-muted-foreground">Tu notes aussi : ajoute ton prénom.</p>
       </section>
     </div>
 
@@ -318,7 +340,7 @@
     <section class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5">
       <div class="mr-auto">
         <h2 class="text-lg font-semibold">Prêt ?</h2>
-        <p class="text-sm text-muted-foreground">Le lien des invités existe déjà : tu peux l'envoyer avant de démarrer. Une fois la soirée démarrée, la liste ne change plus.</p>
+        <p class="text-sm text-muted-foreground">Le lien des invités existe déjà : tu peux l'envoyer avant de démarrer. Tu pourras encore ajouter quelqu'un jusqu'au dévoilement.</p>
       </div>
       <Button variant="outline" onclick={() => (grille = true)} disabled={!s.chansons.length}>Grille papier</Button>
       <Button variant="outline" onclick={() => (accueil = true)}>Écran d'accueil</Button>
@@ -335,18 +357,49 @@
         <Button variant="outline" onclick={() => (grille = true)}>Grille papier</Button>
         <Button variant="outline" onclick={() => (accueil = true)}>Écran d'accueil</Button>
       </div>
+      {#if papiersARecopier.length}
+        <p class="mt-4 rounded-xl border border-primary/50 px-3 py-2 text-sm" role="status" data-rappel-papier>
+          Grille papier à recopier : <strong>{papiersARecopier.map((p) => p.prenom).join(', ')}</strong>
+        </p>
+      {/if}
       <ul class="mt-4 grid gap-2 sm:grid-cols-2">
         {#each s.participants as p (p.id)}
           <li class="flex items-center gap-3 rounded-xl border px-3 py-2">
             <span class="size-2.5 rounded-full {p.etat === 'envoye' ? 'bg-primary' : p.etat === 'en_cours' ? 'bg-foreground/50' : 'border border-muted-foreground'}"></span>
             <span class="font-medium">{p.prenom}</span>
             {#if p.jury}<span class="rounded-full border px-2 text-xs text-muted-foreground">jury</span>{/if}
-            <span class="mr-auto text-sm text-muted-foreground">{libelle[p.etat]}{p.etat === 'en_cours' ? ` ${p.notees} / ${s.chansons.length}` : ''}</span>
-            {#if p.pris}<button class="text-xs text-muted-foreground underline" onclick={() => liberer(p)} title="Téléphone changé ou mauvais prénom : les notes sont gardées">Libérer</button>{/if}
-            {#if p.etat !== 'ecarte'}<button class="text-xs text-muted-foreground underline" onclick={() => (p.pris ? (aSaisir = p) : saisir(p))} title="Recopier sa grille papier à sa place">Saisir sa grille</button>{/if}
+            {#if p.papier}<span class="rounded-full border border-primary/60 px-2 text-xs text-primary" data-badge-papier>papier</span>{/if}
+            <span class="mr-auto text-sm text-muted-foreground">{p.papier && p.etat === 'attendu' ? 'Sur papier' : libelle[p.etat]}{p.etat === 'en_cours' ? ` ${p.notees} / ${s.chansons.length}` : ''}</span>
+            {#if p.pris && !p.papier}<button class="text-xs text-muted-foreground underline" onclick={() => liberer(p)} title="Téléphone changé ou mauvais prénom : les notes sont gardées">Libérer</button>{/if}
+            {#if p.etat !== 'ecarte' && p.etat !== 'envoye'}
+              {#if p.papier}
+                <button class="text-xs text-muted-foreground underline" onclick={() => marquerPapier(p, false)} title="Il notera finalement sur son téléphone">Plus de papier</button>
+              {:else}
+                <button class="text-xs text-muted-foreground underline" onclick={() => (p.pris ? (aPapier = p) : marquerPapier(p))} title="Il note sur une grille papier : son prénom n'est plus proposé aux téléphones">Note sur papier</button>
+              {/if}
+            {/if}
+            {#if p.etat !== 'ecarte'}
+              {#if p.papier && p.etat !== 'envoye'}
+                <Button size="sm" onclick={() => (p.pris ? (aSaisir = p) : saisir(p))}>Saisir sa grille</Button>
+              {:else}
+                <button class="text-xs text-muted-foreground underline" onclick={() => (p.pris ? (aSaisir = p) : saisir(p))} title="Recopier sa grille papier à sa place">Saisir sa grille</button>
+              {/if}
+            {/if}
           </li>
         {/each}
       </ul>
+      {#if aPapier}
+        <div class="mt-3 rounded-xl border border-primary/50 p-4 text-sm" role="alertdialog" aria-label="Grille papier pour {aPapier.prenom}">
+          <p class="font-medium">Le téléphone de {aPapier.prenom} tient encore son prénom.</p>
+          <p class="mt-1 text-muted-foreground">En passant en grille papier, ce téléphone perd la main (comme « Libérer »). Ses notes déjà faites restent.</p>
+          <div class="mt-3 flex gap-2"><Button onclick={() => marquerPapier(aPapier)}>Note sur papier</Button><Button variant="outline" onclick={() => (aPapier = null)}>Annuler</Button></div>
+        </div>
+      {/if}
+      <!-- 1.17 : un invité de plus, jusqu'au dévoilement -->
+      <div class="mt-4">
+        <p class="text-sm font-medium">Un invité de plus</p>
+        {@render formulaireAjout()}
+      </div>
       {#if aSaisir}
         <div class="mt-3 rounded-xl border border-primary/50 p-4 text-sm" role="alertdialog" aria-label="Saisir la grille de {aSaisir.prenom}">
           <p class="font-medium">Le téléphone de {aSaisir.prenom} tient encore son prénom.</p>
@@ -368,6 +421,7 @@
           <p class="font-medium">Tout le monde n'a pas envoyé.</p>
           {#each forcer.pris as f}<p class="mt-1">{f.prenom} : son classement du moment sera pris ({f.notees} chansons sur {s.chansons.length}).</p>{/each}
           {#if forcer.ecartes.length}<p class="mt-1">{forcer.ecartes.join(', ')} : rien de noté, ne comptera pas.</p>{/if}
+          {#if forcer.papier?.length}<p class="mt-1 font-medium" data-forcer-papier>Grille papier pas recopiée : {forcer.papier.join(', ')}.</p>{/if}
           <p class="mt-1 text-muted-foreground">Ensuite, plus personne ne peut modifier ses notes.</p>
           <div class="mt-3 flex gap-2"><Button onclick={() => devoiler(true)}>Dévoiler quand même</Button><Button variant="outline" onclick={() => (forcer = null)}>Attendre</Button></div>
         </div>

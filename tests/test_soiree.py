@@ -135,7 +135,8 @@ def test_devoiler_refuse_tant_que_tous_n_ont_pas_envoye_puis_forcer(client, soir
     soiree.entrer("Célestine")                              # arrivée, rien noté ; Désiré jamais venu
     assert client.post(f"/api/soirees/{soiree.id}/devoiler").status_code == 409
     apercu = client.get(f"/api/soirees/{soiree.id}/forcer").json()
-    assert apercu == {"pris": [{"prenom": "Barnabé", "notees": 3}], "ecartes": ["Célestine", "Désiré"]}
+    assert apercu == {"pris": [{"prenom": "Barnabé", "notees": 3}], "ecartes": ["Célestine", "Désiré"],
+                      "papier": []}                       # 1.17 : grilles papier pas recopiées
     assert client.post(f"/api/soirees/{soiree.id}/devoiler", json={"forcer": True}).status_code == 200
     d = client.get(f"/api/soirees/{soiree.id}/devoilement").json()
     assert d["forcee"] is True and sorted(i["prenom"] for i in d["invites"]) == ["Aglaé", "Barnabé"]

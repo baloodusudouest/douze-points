@@ -1,9 +1,16 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 05/12/2026, version 1.16.1.
+À lire en premier. Mis à jour le 05/12/2026, version 1.17.0.
 
 ## Où on en est
 
+- **1.17.0 (05/12/2026)** : `docs/ajout-1.17.0.md`. `Sachet.svelte` prop `qr` (bloc `.qr-arrivee` frère du voile,
+  `qrCasse`) ; `Accueil.svelte` : `la` et `presents` comptent `papier`. `Soiree.svelte` : snippet `formulaireAjout`
+  (avant et pendant la soirée), `marquerPapier`, `aPapier`, `papiersARecopier`. Serveur : `attendu_ajouter`
+  (`POST …/attendus/{invite_id}`), `papier` (`POST …/papier`), colonne `participation.papier`, `_participants.papier`,
+  page invités sans les papiers, `invite_prenom` 409, `/forcer` → `papier`. `PromptListe.svelte` prop `emission`.
+  À faire ensuite : modifier une soirée après création (demande du 05/12, questions à poser) ; 1.18.0 normalisation
+  des sons (dossier prêt, pas lancé).
 - **1.16.1 (05/12/2026)** : `lib/Sachet.svelte` passe à 13 s (découpage de la vidéo de référence, commentaire en tête,
   `@keyframes` en % de 13 s : 1 % = 130 ms), prop `titre` (écran de fin `[data-fin]`), `.carte.jury` = or (variables
   `--cadre`, `--fond`, `--dos`, `--encre`, `--pastille`, `--halo`), argent par défaut, `data-role`. `Accueil.svelte` :
