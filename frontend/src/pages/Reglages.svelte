@@ -311,7 +311,7 @@
   </div>
 </section>
 {#if essai}
-  {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: false, portrait: null }]} forcerSon onfini={() => (essai = 0)} />{/key}
+  {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: false, portrait: null }]} titre="Soirée d'essai" forcerSon onfini={() => (essai = 0)} />{/key}
 {/if}
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Envoi vers carnet">

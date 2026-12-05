@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.16.1 — 5 décembre 2026 (l'arrivée dure comme la vidéo, cartes or et argent)
+
+Demandes de Julien du 05/12/2026 au soir, choix en boîtes à choix.
+- **13 s, découpées comme la vidéo de référence** : carrousel qui ralentit (0 – 3 s), sachet qui brille et se déchire
+  (3 – 4 s), cartes qui jaillissent côté dos et pivotent (4 – 6,5 s), retournement (6,5 – 7 s), tenue avec deux
+  reflets (7 – 10 s), éclat (10 – 11 s), **écran de fin** « Bienvenue … », titre de la soirée et le 12 (11 – 13 s).
+  Le son « Ouverture du sachet » fabriqué par l'appli suit le même découpage.
+- **Carte or pour le jury, argent pour le public** (cadre, fond, dos et pastille).
+- **File regroupée** : les invités arrivés pendant une animation sortent ensemble du sachet suivant (12 au plus).
+- **Connexion › Immich › Vérifier** oublie les portraits gardés en mémoire : une permission `person.read` ajoutée se
+  voit dès l'arrivée suivante (la photo manquait le 05/12 parce que la clé n'avait pas encore cette permission).
+- Tests : `test_portrait_116.py` (Vérifier vide la mémoire), `test_ecrans.py` (rôle de la carte, écran de fin, 13 s).
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.16.0 — 5 décembre 2026 (l'ouverture du sachet à chaque arrivée)
 
 Demande de Julien du 05/12/2026 (d'après une vidéo de cartes à collectionner), choix en boîtes à choix : `docs/ajout-1.16.0.md`.

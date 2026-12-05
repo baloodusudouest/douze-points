@@ -143,3 +143,15 @@ def test_son_ouverture_remplacable(client, monde):
     mp3 = b"ID3" + b"\x00" * 64
     assert client.put("/api/sons/ouverture", content=mp3).status_code == 200
     assert next(x for x in client.get("/api/sons").json() if x["nom"] == "ouverture")["fichier"] is True
+
+
+def test_verifier_immich_oublie_les_portraits(client, monde):
+    """1.16.1 : après avoir ajouté person.read, « Vérifier » vide la mémoire : le portrait arrive tout de suite."""
+    s, part, faux, _, _ = monde
+    faux.refus = True
+    assert client.get(url(s, part["Hortense"])).status_code == 404
+    faux.refus = False
+    assert client.get(url(s, part["Hortense"])).status_code == 404        # échec encore gardé
+    main._essai_immich()
+    assert main.PORTRAITS == {}
+    assert client.get(url(s, part["Hortense"])).status_code == 200

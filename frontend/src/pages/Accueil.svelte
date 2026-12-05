@@ -34,8 +34,9 @@
   // 1.11.0 : les sons de l'écran du QR code (lib/sons.js) : musique d'attente en boucle tant qu'il manque quelqu'un,
   // l'accord « tout le monde est là » une seule fois. 1.16 : chaque arrivée ouvre un sachet (lib/Sachet.svelte, son
   // « ouverture ») à la place du carillon ; une fois par invité et par soirée sur cette page, ceux déjà là au
-  // chargement ne sont pas salués. Les arrivées d'une même lecture partagent un sachet (12 cartes au plus) ; une
-  // arrivée pendant une animation attend la suivante. « Tout le monde est là » et le mode d'emploi attendent la fin.
+  // chargement ne sont pas salués. Les arrivées d'une même lecture partagent un sachet (12 cartes au plus) ; celles qui
+  // arrivent pendant une animation (13 s depuis la 1.16.1) sortent ensemble du sachet suivant. « Tout le monde est là »
+  // et le mode d'emploi attendent la fin.
   const CARTES_MAX = 12
   let salues = null                 // ids des invités déjà là (null : pas encore lu)
   let tousLaJoue = false
@@ -49,9 +50,16 @@
     file = file.slice(1)
     if (!courant && tousLaAttend) { tousLaAttend = false; sons.jouer('tous_la') }
   }
+  // 1.16.1 : tout ce qui arrive pendant une animation rejoint le même sachet suivant (12 cartes au plus par sachet)
   function annoncer(arrives) {
-    for (let i = 0; i < arrives.length; i += CARTES_MAX)
-      file = [...file, arrives.slice(i, i + CARTES_MAX).map((g) => ({ id: g.id, prenom: g.prenom, jury: g.jury, portrait: portrait(g) }))]
+    const groupes = file.map((g) => [...g])
+    for (const g of arrives) {
+      const carte = { id: g.id, prenom: g.prenom, jury: g.jury, portrait: portrait(g) }
+      const dernier = groupes.at(-1)
+      if (dernier && dernier.length < CARTES_MAX) dernier.push(carte)
+      else groupes.push([carte])
+    }
+    file = groupes
     if (!courant) suivant()
   }
   function sonsDesArrivees(gens) {
@@ -222,7 +230,7 @@
     {#if message}<p class="basis-full text-center text-xs text-muted-foreground" role="status">{message}</p>{/if}
   </div>
 {#if courant}
-  {#key courant.n}<Sachet cartes={courant.cartes} onfini={suivant} />{/key}
+  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} onfini={suivant} />{/key}
 {/if}
 {#if modeEmploi}
   <button class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></button>

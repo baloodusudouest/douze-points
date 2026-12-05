@@ -192,6 +192,7 @@ def _essai_carnet():
 
 
 def _essai_immich():
+    PORTRAITS.clear()        # 1.16.1 : une permission ajoutée (person.read) se voit dès la prochaine arrivée
     v = immich.verifier(cfg())
     detail = (f"Immich {v['version']}. " if v.get("version") else "") + (v.get("message") or "Clé et permissions en ordre.")
     return bool(v.get("ok")), detail
@@ -500,6 +501,7 @@ def services(verifier: bool = False):
          "reglage": "DOUZE_POINTS_IMMICH_CLE (permissions : " + ", ".join(immich.PERMISSIONS + immich.PERMISSIONS_PORTRAITS) + "), "
                     "DOUZE_POINTS_IMMICH_URL"}
     if i["regle"] and verifier:
+        PORTRAITS.clear()    # 1.16.1 : une permission ajoutée (person.read) se voit dès la prochaine arrivée
         v = immich.verifier(cfg())
         i.update(ok=v.get("ok"), detail=(f"Immich {v['version']}. " if v.get("version") else "") + (v.get("message") or
                                                                                                   "Clé et permissions en ordre."))

@@ -1,9 +1,15 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 05/12/2026, version 1.16.0.
+À lire en premier. Mis à jour le 05/12/2026, version 1.16.1.
 
 ## Où on en est
 
+- **1.16.1 (05/12/2026)** : `lib/Sachet.svelte` passe à 13 s (découpage de la vidéo de référence, commentaire en tête,
+  `@keyframes` en % de 13 s : 1 % = 130 ms), prop `titre` (écran de fin `[data-fin]`), `.carte.jury` = or (variables
+  `--cadre`, `--fond`, `--dos`, `--encre`, `--pastille`, `--halo`), argent par défaut, `data-role`. `Accueil.svelte` :
+  `annoncer` regroupe tout ce qui attend dans le dernier sachet en file. `sons.js` : `FABRIQUES.ouverture` sur 13 s.
+  `main.py` : `_essai_immich` et la fiche Immich vident `PORTRAITS`. Dossier en attente : `claude/douze-points-1.17.0-dossier.md`
+  (normalisation des sons, pas encore lancée).
 - **1.16.0 (05/12/2026)** : ouverture du sachet à chaque arrivée (`docs/ajout-1.16.0.md`).
   - `lib/Sachet.svelte` (cartes `{ id, prenom, jury, portrait }`, `onfini`, `forcerSon`) : `.carte` = opacité et
     montée, `.tourne` = retournement (une opacité sur l'élément en 3D l'aplatit). Joue `sons.jouer('ouverture')`.

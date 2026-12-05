@@ -318,9 +318,11 @@ const FABRIQUES = {
   },
 }
 
-// 1.16 : l'ouverture du sachet, calée sur l'animation de lib/Sachet.svelte (4 s) : souffle du carrousel (0 – 0,8 s),
-// froissement de l'aluminium et déchirure (1,3 – 1,6 s), scintillement qui monte avec la carte (1,7 – 2,5 s), accord
-// de ré majeur et paillettes quand elle se retourne (2,6 s). Son original, aucun échantillon.
+// 1.16 : l'ouverture du sachet. 1.16.1 : calée sur l'animation de lib/Sachet.svelte (13 s, comme la vidéo de
+// référence) : souffles du carrousel qui ralentit (0 – 3 s), froissement de l'aluminium et déchirure (3,3 – 3,9 s),
+// scintillement qui monte avec les cartes (4 – 4,8 s), nappe pendant qu'elles pivotent (4,5 – 6,5 s), accord de ré
+// majeur au retournement (6,6 s), paillettes (7 – 9,8 s), éclat (10 s), accord de fin (11 – 13 s).
+// Son original, aucun échantillon.
 FABRIQUES.ouverture = function ouverture(dest, t) {
   const souffle = (debut, duree, de, a, niveau) => {
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
@@ -332,11 +334,12 @@ FABRIQUES.ouverture = function ouverture(dest, t) {
     g.gain.exponentialRampToValueAtTime(niveau, t + debut + duree * 0.6)
     g.gain.exponentialRampToValueAtTime(0.0001, t + debut + duree)
     src.connect(f).connect(g).connect(dest)
-    src.start(t + debut, Math.random()); src.stop(t + debut + duree + 0.05)
+    src.start(t + debut, Math.random() * 0.5); src.stop(t + debut + duree + 0.05)
   }
-  souffle(0, 0.85, 400, 2600, 0.22)                                  // le carrousel qui file
-  for (let i = 0; i < 9; i++) {                                      // froissement de l'aluminium
-    const k = 1.25 + i * 0.035 + Math.random() * 0.02
+  ;[[0, 0.45], [0.5, 0.5], [1.05, 0.6], [1.7, 0.75], [2.45, 0.6]].forEach(([d, l], i) =>   // le carrousel qui ralentit
+    souffle(d, l, 500, 2400 - i * 250, 0.2 - i * 0.025))
+  for (let i = 0; i < 12; i++) {                                      // froissement de l'aluminium
+    const k = 3.3 + i * 0.04 + Math.random() * 0.02
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
     src.buffer = bruit()
     f.type = 'highpass'; f.frequency.setValueAtTime(3000 + Math.random() * 3000, t + k)
@@ -346,16 +349,22 @@ FABRIQUES.ouverture = function ouverture(dest, t) {
     src.connect(f).connect(g).connect(dest)
     src.start(t + k, Math.random()); src.stop(t + k + 0.05)
   }
-  souffle(1.45, 0.25, 1500, 7000, 0.3)                               // la déchirure
-  ;[0, 2, 4, 7, 9, 12, 14, 16].forEach((s, i) =>                     // le scintillement qui monte avec la carte
-    note(dest, t + 1.7 + i * 0.1, freq(s + 24), 0.5, { niveau: 0.05, attaque: 0.005 }))
-  ;[0, 4, 7, 12, 16].forEach((s) =>                                  // la carte se retourne : l'accord
-    note(dest, t + 2.6, freq(s + 12), 1.4, { type: 'triangle', niveau: 0.09, attaque: 0.02 }))
-  note(dest, t + 2.6, freq(-12), 1.2, { niveau: 0.18, attaque: 0.01 })
-  for (let i = 0; i < 10; i++)                                       // les paillettes
-    note(dest, t + 2.65 + Math.random() * 0.9, freq(PENTA[Math.floor(Math.random() * PENTA.length)] + 24),
-         0.35, { niveau: 0.035, attaque: 0.003 })
-  return 4
+  souffle(3.75, 0.3, 1500, 7000, 0.3)                                 // la déchirure
+  ;[0, 2, 4, 7, 9, 12, 14, 16].forEach((s, i) =>                      // le scintillement qui monte avec les cartes
+    note(dest, t + 4 + i * 0.1, freq(s + 24), 0.6, { niveau: 0.05, attaque: 0.005 }))
+  ;[0, 7, 12].forEach((s) =>                                          // la nappe pendant qu'elles pivotent
+    note(dest, t + 4.5, freq(s), 2.1, { type: 'triangle', niveau: 0.035, attaque: 0.6 }))
+  ;[0, 4, 7, 12, 16].forEach((s) =>                                   // le retournement : l'accord
+    note(dest, t + 6.6, freq(s + 12), 1.8, { type: 'triangle', niveau: 0.09, attaque: 0.02 }))
+  note(dest, t + 6.6, freq(-12), 1.5, { niveau: 0.18, attaque: 0.01 })
+  for (let i = 0; i < 22; i++)                                        // les paillettes
+    note(dest, t + 7 + Math.random() * 2.8, freq(PENTA[Math.floor(Math.random() * PENTA.length)] + 24),
+         0.4, { niveau: 0.03, attaque: 0.003 })
+  souffle(9.8, 0.7, 800, 6000, 0.28)                                  // l'éclat
+  ;[0, 4, 7, 12].forEach((s) => note(dest, t + 10, freq(s + 12), 1.0, { type: 'triangle', niveau: 0.07, attaque: 0.01 }))
+  ;[-12, 0, 4, 7, 11, 14].forEach((s) =>                              // l'écran de fin
+    note(dest, t + 11, freq(s), 2.0, { type: 'triangle', niveau: s < 0 ? 0.12 : 0.06, attaque: 0.05 }))
+  return 13
 }
 
 function degre(points) {

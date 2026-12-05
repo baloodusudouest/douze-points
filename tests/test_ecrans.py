@@ -841,8 +841,11 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Essayer l'arrivée").click()
         p.locator("[data-carte='Camille']").wait_for()
         assert "ouverture" in sons_demandes(p)
-        p.wait_for_timeout(2900)
+        assert p.locator("[data-carte='Camille']").get_attribute("data-role") == "public"
+        p.wait_for_timeout(7600)                              # 1.16.1 : la face est montrée de 7 à 10 s
         ecran.verifier(f"{nom}-19-essai-arrivee")
+        p.wait_for_timeout(4000)                              # écran de fin (11 – 13 s)
+        assert "Bienvenue Camille" in p.locator("[data-fin]").inner_text()
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
         p.get_by_role("button", name="Revenir au son de l'appli : Fanfare du gagnant").click()
         p.get_by_text("Fanfare du gagnant : de nouveau le son de l'appli.").wait_for()
@@ -1054,11 +1057,14 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         p.locator("[data-sachet]").wait_for(timeout=6000)
         assert p.locator("[data-carte]").count() == 2
         assert "ouverture" in sons_demandes(p) and "carillon" not in sons_demandes(p)
-        p.wait_for_timeout(3000)
+        p.wait_for_timeout(7600)                              # 1.16.1 : la face est montrée de 7 à 10 s
         assert p.locator("[data-carte^='Prosper'] img").evaluate("i => i.complete && i.naturalWidth > 0")
         assert p.locator("[data-carte^='Quentine'] .initiale").inner_text() == "Q"
         assert "tous_la" not in sons_demandes(p)              # attend la fin de l'animation
         ecran.verifier(f"{nom}-116-sachet")
+        p.wait_for_timeout(3800)
+        fin = p.locator("[data-fin]").inner_text()
+        assert "Bienvenue Prosper" in fin and "Quentine" in fin and f"Arrivées {nom}" in fin
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
         p.wait_for_function("(window.__DOUZE_POINTS_SONS || []).includes('tous_la')", timeout=2000)
         ecran.verifier(f"{nom}-116-apres")
