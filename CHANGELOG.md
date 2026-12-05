@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.18.0 — 5 décembre 2026 (modifier une soirée)
+
+Demande de Julien du 05/12/2026 au soir : `docs/ajout-1.18.0.md`.
+- **« Modifier la soirée »** (crayon à côté du titre) : concours, émission, ville, année et titre ; ajouter une chanson
+  oubliée à sa place, en retirer une (confirmation avec le nombre de notes effacées), changer l'ordre de passage.
+  Jusqu'au dévoilement ; ensuite, le titre seul.
+- Une chanson ajoutée pendant la soirée rouvre les classements déjà envoyés, avec un bandeau sur les téléphones.
+- La normalisation des sons passe en 1.19.0, le calage du suspense des lumières en 1.20.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.17.0 — 5 décembre 2026 (QR code pendant l'arrivée, retardataires, grille papier, prompt des demi-finales)
 
 Demandes de Julien du 05/12/2026 au soir : `docs/ajout-1.17.0.md`.

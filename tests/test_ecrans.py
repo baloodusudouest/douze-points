@@ -1149,3 +1149,64 @@ def test_papier_et_retardataire_117(serveur, navigateur):
     texte = p.get_by_role("dialog", name="Prompt pour obtenir la liste").get_by_label("Texte du prompt").input_value()
     assert "N'inclus jamais les pays déjà qualifiés" in texte and "classement de cette demi-finale" in texte
     ecran.contexte.close()
+
+
+def test_modifier_la_soiree_118(serveur, navigateur):
+    """1.18 : « Modifier la soirée » (informations, ajouter / retirer / déplacer une chanson) sur PC et iPhone ; un
+    invité qui avait envoyé voit le bandeau « Une chanson a été ajoutée »."""
+    for taille, nom in ((PC, "pc"), (TELEPHONE, "tel")):
+        ecran = Ecran(navigateur, taille, tactile=(nom == "tel"))
+        p = ecran.page
+        p.goto(serveur)
+        p.get_by_role("button", name="Passer l'ouverture").click()
+        p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
+        p.get_by_role("button", name="Se connecter").click()
+        p.get_by_label("Mot de passe").wait_for(state="detached")
+        r = p.request
+        sid = r.post(f"{serveur}/api/soirees", data={"concours": "Eurovision", "annee": 2027, "emission": "finale",
+                                                     "nom": f"Modifier {nom}"}).json()["id"]
+        r.put(f"{serveur}/api/soirees/{sid}/chansons", data={"texte": "Pays 1\tA\tT\nPays 2\tB\tU\nPays 3\tC\tV"})
+        iid = r.post(f"{serveur}/api/invites", data={"prenom": f"Victoire {nom}"}).json()["id"]
+        part = r.put(f"{serveur}/api/soirees/{sid}/attendus", data={"invites": [iid]}).json()["participants"][0]["id"]
+        assert r.post(f"{serveur}/api/soirees/{sid}/ouvrir").ok
+        d = r.get(f"{serveur}/api/soirees/{sid}").json()
+        jeton = d["jeton_invite"]
+        tel = httpx.post(f"{serveur}/invite/{jeton}/api/prenom", json={"participation_id": part}).json()["jeton_telephone"]
+        entete = {"X-Telephone": tel}
+        httpx.put(f"{serveur}/invite/{jeton}/api/note", headers=entete, json={"chanson_id": d["chansons"][0]["id"], "valeur": 15})
+        assert httpx.post(f"{serveur}/invite/{jeton}/api/envoyer", headers=entete).status_code == 200
+        p.goto(f"{serveur}/#/soiree/{sid}")
+        p.reload()
+        if p.get_by_role("button", name="Passer l'ouverture").count():
+            p.get_by_role("button", name="Passer l'ouverture").click()
+        p.get_by_role("button", name="Modifier la soirée").click()
+        panneau = p.locator("[data-modifier-soiree]")
+        panneau.get_by_label("Ville", exact=True).fill("Vienne")
+        panneau.get_by_role("button", name="Enregistrer les informations").click()
+        panneau.get_by_role("status").wait_for()
+        # ajouter Malte après Pays 1
+        panneau.get_by_label("Pays", exact=True).fill("Malte")
+        panneau.get_by_label("Place dans l'ordre de passage").select_option(label="Après 1. Pays 1")
+        panneau.get_by_role("button", name="Ajouter la chanson").click()
+        panneau.locator("[data-chanson='Malte']").wait_for()
+        assert "rouvert" in panneau.get_by_role("status").inner_text()
+        assert [x.get_attribute("data-chanson") for x in panneau.locator("[data-chanson]").all()] == ["Pays 1", "Malte", "Pays 2", "Pays 3"]
+        # descendre Pays 1, retirer Pays 3
+        panneau.get_by_role("button", name="Descendre Pays 1").click()
+        p.wait_for_function("() => document.querySelector('[data-chanson]')?.dataset.chanson === 'Malte'")
+        panneau.get_by_role("button", name="Retirer Pays 3").click()
+        panneau.get_by_role("alertdialog").get_by_role("button", name="Retirer").click()
+        panneau.locator("[data-chanson='Pays 3']").wait_for(state="detached")
+        ecran.verifier(f"{nom}-118-modifier")
+        assert [c["pays"] for c in r.get(f"{serveur}/api/soirees/{sid}").json()["chansons"]] == ["Malte", "Pays 1", "Pays 2"]
+        ecran.contexte.close()
+    # le téléphone de l'invité rouvert
+    tel_ecran = Ecran(navigateur, TELEPHONE, tactile=True)
+    t = tel_ecran.page
+    t.goto(f"{serveur}/invite/{jeton}")
+    t.get_by_role("button", name="Passer l'ouverture").click()
+    t.evaluate("([cle, valeur]) => localStorage.setItem(cle, valeur)", [f"douze-points:{jeton}", tel])
+    t.reload()
+    t.locator("[data-chanson-ajoutee]").wait_for(timeout=10000)
+    tel_ecran.verifier("tel-118-chanson-ajoutee")
+    tel_ecran.contexte.close()

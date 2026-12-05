@@ -12,6 +12,7 @@
   import Grille from './Grille.svelte'
   import Pencil from '@lucide/svelte/icons/pencil'
   import PromptListe from './PromptListe.svelte'
+  import ModifierSoiree from './ModifierSoiree.svelte'
   import Lancement from './Lancement.svelte'
   import AlerteDrapeaux from './AlerteDrapeaux.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
@@ -35,6 +36,7 @@
   let rejouer = $state(null)      // id d'une soirée dont on (re)joue le dévoilement
   let forcer = $state(null)       // aperçu de ce que « forcer » ferait
   let aPapier = $state(null)      // 1.17 : invité à passer en grille papier alors que son téléphone tient son prénom
+  let modifier = $state(false)    // 1.18 : le panneau « Modifier la soirée » est ouvert
   let fiche = $state(null)        // id d'une soirée dont on lit la fiche
   let aSupprimer = $state(null)   // soirée dont la suppression attend une confirmation
   let grille = $state(false)      // 1.3 : la grille papier à imprimer est à l'écran
@@ -112,7 +114,7 @@
     await lire()
   }) }
   const ouvrirSoiree = (id) => { choisie = id; erreur = ''; lire() }
-  const toutes = () => { choisie = null; s = null; forcer = null; aSupprimer = null; lire() }
+  const toutes = () => { choisie = null; s = null; forcer = null; aSupprimer = null; modifier = false; lire() }
   const coller = () => essayer(async () => { await api.put(`/api/soirees/${s.id}/chansons`, { texte: collage }); collage = ''; await lire() })
   const attendus = () => new Set(s.participants.map((p) => p.prenom))
   // 1.13.1 : la pastille change tout de suite (avant : un aller-retour puis la relecture complète de la soirée, des
@@ -235,9 +237,19 @@
 {:else}
   <header class="mb-5">
     {#if s}<button class="mb-1 text-sm text-muted-foreground underline" onclick={toutes}>Toutes les soirées</button>{/if}
-    <h1 class="titre">{s ? s.nom : 'Soirées'}</h1>
-    {#if s}<p class="mt-1 text-sm text-muted-foreground">{s.concours} {s.annee}, {EMISSIONS[s.emission].toLowerCase()}</p>{/if}
+    <div class="flex items-start gap-2">
+      <h1 class="titre">{s ? s.nom : 'Soirées'}</h1>
+      {#if s && s.etat !== 'archivee'}
+        <!-- 1.18 : corriger un oubli sans recréer la soirée -->
+        <button class="mt-1 grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:text-foreground"
+                aria-label="Modifier la soirée" aria-expanded={modifier} onclick={() => (modifier = !modifier)}><Pencil class="size-5" aria-hidden="true" /></button>
+      {/if}
+    </div>
+    {#if s}<p class="mt-1 text-sm text-muted-foreground">{s.concours}{s.ville ? ` ${s.ville}` : ''} {s.annee}, {EMISSIONS[s.emission].toLowerCase()}</p>{/if}
   </header>
+  {#if s && modifier}
+    {#key s.id}<ModifierSoiree soiree={s} onferme={() => (modifier = false)} onchange={lire} />{/key}
+  {/if}
 
   {#if erreur}<p class="mb-4 rounded-xl border border-destructive/60 px-4 py-2 text-sm" role="alert">{erreur}</p>{/if}
 

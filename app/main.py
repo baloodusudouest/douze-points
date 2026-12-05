@@ -1073,6 +1073,149 @@ def chansons_remplacer(soiree_id: int, corps: dict = Body(...)):
         return {"chansons": _chansons(cx, soiree_id)}
 
 
+# ================================================================ 1.18 : modifier une soirée
+
+MODIFIABLE = ("brouillon", "ouverte")        # chansons et informations jusqu'au dévoilement ; ensuite, le titre seul
+
+
+@app.put("/api/soirees/{soiree_id}")
+def soiree_modifier(soiree_id: int, corps: dict = Body(...)):
+    """1.18 : les informations de la soirée (concours, ville, année, émission, titre). Jusqu'au dévoilement, tout ;
+    ensuite le titre seul. Titre vide : refait d'après le concours, la ville, l'année et l'émission."""
+    with base(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        autres = {"concours", "annee", "emission", "ville"} & set(corps)
+        if autres and s["etat"] not in MODIFIABLE:
+            raise HTTPException(409, "Le dévoilement a commencé : seul le titre se modifie encore.")
+        concours, annee, emission, ville = s["concours"], s["annee"], s["emission"], s["ville"] or ""
+        if "concours" in corps:
+            connu = cx.execute("SELECT nom FROM concours WHERE nom=? AND actif=1", (str(corps["concours"]),)).fetchone()
+            if not connu:
+                raise HTTPException(422, "Ce concours n'est pas dans la liste : ajoute-le dans les Réglages.")
+            concours = connu["nom"]
+        if "annee" in corps:
+            try:
+                annee = int(corps["annee"])
+            except (TypeError, ValueError):
+                raise HTTPException(422, "Il faut une année.")
+            if not 1956 <= annee <= 2100:
+                raise HTTPException(422, "Année hors limites.")
+        if "emission" in corps:
+            emission = str(corps["emission"])
+            if emission not in EMISSIONS:
+                raise HTTPException(422, "Émission inconnue.")
+        if "ville" in corps:
+            ville = " ".join(str(corps["ville"] or "").split())[:60]
+        nom = s["nom"]
+        if "nom" in corps:
+            nom = " ".join(str(corps["nom"] or "").split())[:80] or titre_evenement(concours, annee, emission, ville)[:80]
+        cx.execute("UPDATE soiree SET concours=?, annee=?, emission=?, ville=?, nom=? WHERE id=?",
+                   (concours, annee, emission, ville or None, nom, soiree_id))
+        journal(cx, "soiree_modifiee", str(soiree_id), {"champs": sorted(set(corps) & {"concours", "annee", "emission", "ville", "nom"})})
+    return {"ok": True, "nom": nom}
+
+
+def _soiree_modifiable(cx, soiree_id: int):
+    s = _soiree(cx, soiree_id)
+    if s["etat"] not in MODIFIABLE:
+        raise HTTPException(409, "Le dévoilement a commencé : les chansons ne changent plus.")
+    return s
+
+
+def _renumeroter(cx, soiree_id: int, ids: list[int]) -> None:
+    for i, cid in enumerate(ids):
+        cx.execute("UPDATE chanson SET ordre=? WHERE id=?", (i + 1, cid))
+
+
+@app.post("/api/soirees/{soiree_id}/chansons/ajouter")
+def chanson_ajouter(soiree_id: int, corps: dict = Body(...)):
+    """1.18 : une chanson oubliée, à sa place dans l'ordre de passage (`apres` : id de la précédente ; 0 : en premier ;
+    absent : à la fin). Soirée ouverte : les invités qui avaient envoyé sont rouverts, avec un bandeau sur leur
+    téléphone, pour la noter et renvoyer."""
+    pays = " ".join(str(corps.get("pays") or "").split())[:60]
+    if not pays:
+        raise HTTPException(422, "Il faut le pays.")
+    lue = lire_collage(f"{pays};{str(corps.get('artiste') or '').strip()};{str(corps.get('titre') or '').strip()}")
+    c = lue[0] if lue else {"pays": pays}
+    with base(cfg().data) as cx:
+        s = _soiree_modifiable(cx, soiree_id)
+        ids = [r["id"] for r in cx.execute("SELECT id FROM chanson WHERE soiree_id=? ORDER BY ordre", (soiree_id,))]
+        if len(ids) >= 60:
+            raise HTTPException(422, "Soixante chansons au plus.")
+        apres = corps.get("apres")
+        if apres is None:
+            place = len(ids)
+        elif int(apres) == 0:
+            place = 0
+        elif int(apres) in ids:
+            place = ids.index(int(apres)) + 1
+        else:
+            raise HTTPException(404, "Chanson inconnue.")
+        code = str(c.get("code_pays") or "").upper()[:2] or None
+        if not code:
+            alias = {r["cle"]: r["code"] for r in cx.execute("SELECT cle, code FROM alias_pays")}
+            code = alias.get(cle_pays(pays))
+        nouvelle = cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre) VALUES(?,?,?,?,?,?)",
+                              (soiree_id, len(ids) + 1, str(c.get("pays") or pays)[:60], code,
+                               str(c.get("artiste") or "").strip()[:120], str(c.get("titre") or "").strip()[:120])).lastrowid
+        ids.insert(place, nouvelle)
+        _renumeroter(cx, soiree_id, ids)
+        rouverts = 0
+        if s["etat"] == "ouverte":
+            rouverts = cx.execute("UPDATE participation SET etat='en_cours', envoye_le=NULL, chanson_ajoutee=1 "
+                                  "WHERE soiree_id=? AND etat='envoye'", (soiree_id,)).rowcount
+            cx.execute("UPDATE soiree SET tous_envoye_le=NULL WHERE id=?", (soiree_id,))
+        journal(cx, "chanson_ajoutee", str(soiree_id), {"chanson": nouvelle, "rouverts": rouverts})
+        return {"id": nouvelle, "rouverts": rouverts, "chansons": _chansons(cx, soiree_id)}
+
+
+@app.get("/api/chansons/{chanson_id}/notes")
+def chanson_notes(chanson_id: int):
+    """1.18 : combien de notes la retirer effacerait (pour la confirmation). Jamais les valeurs."""
+    with lecture(cfg().data) as cx:
+        if not cx.execute("SELECT 1 FROM chanson WHERE id=?", (chanson_id,)).fetchone():
+            raise HTTPException(404, "Chanson inconnue.")
+        return {"notes": cx.execute("SELECT COUNT(*) FROM note WHERE chanson_id=?", (chanson_id,)).fetchone()[0]}
+
+
+@app.delete("/api/chansons/{chanson_id}")
+def chanson_retirer(chanson_id: int):
+    """1.18 : retire une chanson (avant ou pendant la soirée) : ses notes et sa place dans les classements partent
+    avec elle ; l'ordre de passage est renuméroté."""
+    with base(cfg().data) as cx:
+        c = cx.execute("SELECT * FROM chanson WHERE id=?", (chanson_id,)).fetchone()
+        if not c:
+            raise HTTPException(404, "Chanson inconnue.")
+        _soiree_modifiable(cx, c["soiree_id"])
+        notes = cx.execute("SELECT COUNT(*) FROM note WHERE chanson_id=?", (chanson_id,)).fetchone()[0]
+        cx.execute("DELETE FROM chanson WHERE id=?", (chanson_id,))
+        cx.execute("UPDATE soiree SET chanson_en_cours=NULL WHERE id=? AND chanson_en_cours=?", (c["soiree_id"], chanson_id))
+        # un invité qui avait envoyé et n'a plus aucune note repasse « en cours »
+        cx.execute("UPDATE participation SET etat='en_cours', envoye_le=NULL WHERE soiree_id=? AND etat='envoye' AND "
+                   "NOT EXISTS (SELECT 1 FROM note n WHERE n.participation_id=participation.id)", (c["soiree_id"],))
+        _renumeroter(cx, c["soiree_id"], [r["id"] for r in cx.execute(
+            "SELECT id FROM chanson WHERE soiree_id=? ORDER BY ordre", (c["soiree_id"],))])
+        journal(cx, "chanson_retiree", str(c["soiree_id"]), {"chanson": chanson_id, "notes_effacees": notes})
+        return {"notes_effacees": notes, "chansons": _chansons(cx, c["soiree_id"])}
+
+
+@app.put("/api/soirees/{soiree_id}/ordre")
+def soiree_ordre(soiree_id: int, corps: dict = Body(...)):
+    """1.18 : l'ordre de passage. Toutes les chansons, chacune une fois (une liste périmée est refusée)."""
+    try:
+        voulu = [int(x) for x in corps.get("chansons") or []]
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Liste de chansons illisible.")
+    with base(cfg().data) as cx:
+        _soiree_modifiable(cx, soiree_id)
+        actuelles = [r["id"] for r in cx.execute("SELECT id FROM chanson WHERE soiree_id=? ORDER BY ordre", (soiree_id,))]
+        if sorted(voulu) != sorted(actuelles) or len(set(voulu)) != len(voulu):
+            raise HTTPException(409, "La liste des chansons a changé : recharge et recommence.")
+        _renumeroter(cx, soiree_id, voulu)
+        journal(cx, "ordre_modifie", str(soiree_id))
+        return {"chansons": _chansons(cx, soiree_id)}
+
+
 @app.put("/api/chansons/{chanson_id}")
 def chanson_corriger(chanson_id: int, corps: dict = Body(...)):
     """Corriger un libellé, à tout moment. L'ordre ne change plus une fois la soirée ouverte."""
@@ -2209,7 +2352,8 @@ def _ma_copie(cx, s, p, chansons: list[dict]) -> dict:
              cx.execute("SELECT chanson_id, valeur, commentaire FROM note WHERE participation_id=?", (p["id"],))}
     prenom = cx.execute("SELECT prenom FROM invite WHERE id=?", (p["invite_id"],)).fetchone()["prenom"]
     return {"id": p["id"], "prenom": prenom, "etat": p["etat"], "classement_main": bool(p["classement_main"]),
-            "notes": notes, "classement": _ordre(cx, p, chansons)}
+            "notes": notes, "classement": _ordre(cx, p, chansons),
+            "chanson_ajoutee": bool(p["chanson_ajoutee"])}       # 1.18 : bandeau « une chanson a été ajoutée »
 
 
 @app.get("/invite/{jeton}/api/etat")
@@ -2343,7 +2487,7 @@ def invite_envoyer(jeton: str, request: Request):
         p = _moi(cx, s, request)
         if not cx.execute("SELECT 1 FROM note WHERE participation_id=?", (p["id"],)).fetchone():
             raise HTTPException(409, "Note au moins une chanson avant d'envoyer.")
-        cx.execute("UPDATE participation SET etat='envoye', envoye_le=? WHERE id=?", (maintenant(), p["id"]))
+        cx.execute("UPDATE participation SET etat='envoye', envoye_le=?, chanson_ajoutee=0 WHERE id=?", (maintenant(), p["id"]))
         restants = cx.execute("SELECT COUNT(*) FROM participation WHERE soiree_id=? AND etat<>'envoye'", (s["id"],)).fetchone()[0]
         if restants == 0 and not s["tous_envoye_le"]:
             cx.execute("UPDATE soiree SET tous_envoye_le=? WHERE id=?", (maintenant(), s["id"]))

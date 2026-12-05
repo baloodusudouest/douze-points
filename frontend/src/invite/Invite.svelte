@@ -265,6 +265,12 @@
       {#if photos}<Photo {jeton} {tel} onenvoye={photoRecue} />{/if}
     </header>
     {#if erreur}<p class="mb-3 rounded-xl border border-destructive/60 px-4 py-2 text-sm" role="alert">{erreur}</p>{/if}
+    {#if e.moi?.chanson_ajoutee && e.etat === 'ouverte'}
+      <!-- 1.18 : l'hôte a ajouté une chanson après ton envoi : ton classement est rouvert -->
+      <p class="mb-3 rounded-xl border border-primary/60 bg-card px-4 py-2 text-sm" role="status" data-chanson-ajoutee>
+        <strong>Une chanson a été ajoutée</strong> : note-la, puis renvoie ton classement.
+      </p>
+    {/if}
     {#if saisie && e.moi && e.etat === 'ouverte'}
       <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-primary/60 bg-card p-4 text-sm" role="status">
         <p class="mr-auto"><strong>Grille papier de {e.moi.prenom}</strong> : tu recopies ses notes et son classement, puis tu envoies à sa place. Cet onglet est à part : ton propre prénom n'est pas touché.</p>

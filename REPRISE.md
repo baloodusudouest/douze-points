@@ -1,16 +1,21 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 05/12/2026, version 1.17.0.
+À lire en premier. Mis à jour le 05/12/2026, version 1.18.0.
 
 ## Où on en est
 
+- **1.18.0 (05/12/2026)** : `docs/ajout-1.18.0.md`. Section « 1.18 : modifier une soirée » de `main.py` (`MODIFIABLE`,
+  `soiree_modifier`, `chanson_ajouter`, `chanson_notes`, `chanson_retirer`, `soiree_ordre`, `_renumeroter`) ; colonne
+  `participation.chanson_ajoutee` (remise à 0 par `invite_envoyer`, rendue par `_ma_copie`). `pages/ModifierSoiree.svelte`,
+  crayon dans `Soiree.svelte`, bandeau `[data-chanson-ajoutee]` dans `invite/Invite.svelte`, `api.del`.
+  Prochaine : 1.19.0 normalisation des sons (dossier `claude/douze-points-1.19.0-dossier.md`, pas lancé).
+  Dette : `test_une_soiree_entiere` parfois rouge au compte à rebours du dernier vote (cascade sur les suivants).
 - **1.17.0 (05/12/2026)** : `docs/ajout-1.17.0.md`. `Sachet.svelte` prop `qr` (bloc `.qr-arrivee` frère du voile,
   `qrCasse`) ; `Accueil.svelte` : `la` et `presents` comptent `papier`. `Soiree.svelte` : snippet `formulaireAjout`
   (avant et pendant la soirée), `marquerPapier`, `aPapier`, `papiersARecopier`. Serveur : `attendu_ajouter`
   (`POST …/attendus/{invite_id}`), `papier` (`POST …/papier`), colonne `participation.papier`, `_participants.papier`,
   page invités sans les papiers, `invite_prenom` 409, `/forcer` → `papier`. `PromptListe.svelte` prop `emission`.
-  À faire ensuite : modifier une soirée après création (demande du 05/12, questions à poser) ; 1.18.0 normalisation
-  des sons (dossier prêt, pas lancé).
+  (La « modification de soirée » demandée le même soir est faite en 1.18.0.)
 - **1.16.1 (05/12/2026)** : `lib/Sachet.svelte` passe à 13 s (découpage de la vidéo de référence, commentaire en tête,
   `@keyframes` en % de 13 s : 1 % = 130 ms), prop `titre` (écran de fin `[data-fin]`), `.carte.jury` = or (variables
   `--cadre`, `--fond`, `--dos`, `--encre`, `--pastille`, `--halo`), argent par défaut, `data-role`. `Accueil.svelte` :
