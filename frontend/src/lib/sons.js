@@ -55,6 +55,10 @@ function lireMuet() {
   try { return typeof localStorage !== 'undefined' && localStorage.getItem(CLE_MUET) === '1' } catch { return false }
 }
 
+// 1.20 : l'aperçu de la télécommande (#/tele?apercu=1) est muet : aucun son, aucune trace, aucun contexte audio
+let silence = false
+export function taire() { silence = true; arreterTout() }
+
 function trace(nom) {
   // tests d'écran : la liste des sons demandés (jamais remplie en soirée)
   if (typeof window !== 'undefined' && Array.isArray(window.__DOUZE_POINTS_SONS)) window.__DOUZE_POINTS_SONS.push(nom)
@@ -107,7 +111,7 @@ function creer() {
 
 /** Un geste de l'utilisateur (clic, toucher, touche) : crée le contexte et le relance. */
 export function debloquer() {
-  if (!creer()) return
+  if (silence || !creer()) return
   if (ctx.state !== 'running') ctx.resume().then(() => { relancer(); notifier() }).catch(() => {})
   else relancer()
   notifier()
@@ -119,7 +123,7 @@ function relancer() {
 }
 
 export function installer() {
-  if (installe || typeof window === 'undefined') return
+  if (silence || installe || typeof window === 'undefined') return
   installe = true
   for (const type of ['pointerdown', 'keydown', 'touchend'])
     window.addEventListener(type, debloquer, { capture: true, passive: true })
@@ -382,6 +386,7 @@ function peutJouer(force) {
 
 /** Joue un son une fois. options.points : les points d'un pays (« point »). Rend la durée (s), ou 0. */
 export function jouer(nom, options = {}) {
+  if (silence) return 0
   trace(nom)
   if (!NOMS.includes(nom) || BOUCLES.has(nom) || !peutJouer(options.force)) return 0
   return lancer(nom, options.quand ?? debut(), options)
@@ -405,6 +410,7 @@ function lancer(nom, t, options = {}) {
 
 /** Joue des sons l'un après l'autre, sur l'horloge audio (aucun minuteur) : enchainer(['fanfare', 'applaudissements']). */
 export function enchainer(noms) {
+  if (silence) return
   noms.forEach(trace)
   if (!peutJouer(false)) return
   let t = debut()
@@ -428,6 +434,7 @@ export function ecouterSon(nom) {
 
 // ---------------------------------------------------------------- les boucles : attente, tambour
 export function boucle(nom) {
+  if (silence) return
   trace(nom)
   if (!BOUCLES.has(nom)) return
   voulues.add(nom)

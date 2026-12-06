@@ -1,0 +1,132 @@
+<script>
+  // 1.20 : l'écran télé. Ouvert sur le PC (« …/#/tele »), recopié sur la télé (Miracast : Windows + K) ; il affiche ce
+  // que le serveur lui dit (GET /api/tele, chaque seconde) et la télécommande du téléphone le pilote. Il monte les
+  // écrans de la régie (Lancement, Ouverture, Accueil, Devoilement) sans leurs boutons : un seul code par écran.
+  // `apercu` : la miniature de la télécommande (#/tele?apercu=1) : muette et en lecture seule (App.svelte), elle ne
+  // s'allume pas et ne compte pas comme écran.
+  // Choix de Julien et arbitrages d'Ultron (06/12/2026) : un clic « Allumer l'écran télé » à chaque chargement (il
+  // débloque le son, passe en plein écran et garde l'écran allumé) ; le dernier écran allumé gagne, l'ancien se tait.
+  import { onMount, onDestroy } from 'svelte'
+  import { api } from '$lib/api.js'
+  import * as sons from '$lib/sons.js'
+  import Logo from '$lib/Logo.svelte'
+  import Ouverture from '$lib/Ouverture.svelte'
+  import Lancement from './Lancement.svelte'
+  import Accueil from './Accueil.svelte'
+  import Devoilement from './Devoilement.svelte'
+
+  let { apercu = false } = $props()
+
+  const onglet = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).slice(0, 64)
+  let allume = $state(false)
+  let etat = $state(null)          // { soiree_id, ecran, version, ecoule_ms, connecte, maitre? }
+  let soiree = $state(null)        // la soirée affichée (objet de GET /api/soirees/{id})
+  let perdu = $state(false)        // le serveur ne répond plus
+  let repris = $state(false)       // un autre écran télé a été allumé après celui-ci
+  let versionLue = -1
+  let verrou = null
+
+  // Ultron (phase 4, constat 2) : une lecture à la fois, et jamais une réponse plus ancienne que la dernière vue
+  // (sinon {#key etat.version} remonterait une animation et rejouerait son son)
+  let enLecture = false
+  async function lire() {
+    if ((document.hidden && !apercu) || enLecture) return
+    enLecture = true
+    try {
+      const e = await api.get('/api/tele' + (allume && !apercu ? `?onglet=${encodeURIComponent(onglet)}` : ''))
+      if (e.version < versionLue) return
+      perdu = false
+      if (allume && !apercu && e.maitre === false && !repris) { repris = true; sons.arreterTout() }
+      // la soirée est relue à chaque commande (nom, images, lien) et quand elle change
+      if (e.soiree_id && (e.version !== versionLue || soiree?.id !== e.soiree_id)) soiree = await api.get(`/api/soirees/${e.soiree_id}`)
+      if (!e.soiree_id) soiree = null
+      versionLue = e.version
+      etat = e
+    } catch { perdu = true } finally { enLecture = false }
+  }
+
+  async function garderEcran() {
+    try { if ('wakeLock' in navigator && !document.hidden) verrou = await navigator.wakeLock.request('screen') } catch { /* refusé (http) : tant pis */ }
+  }
+
+  async function allumer() {
+    sons.debloquer()                                    // le geste qui permet le son pour toute la soirée
+    try { await document.documentElement.requestFullscreen?.() } catch { /* refusé : la touche F11 fait pareil */ }
+    garderEcran()
+    try {
+      await api.post('/api/tele', { action: 'allumer', onglet })
+      allume = true
+      repris = false
+      versionLue = -1
+      await lire()
+    } catch { perdu = true }
+  }
+
+  function visibilite() { if (!document.hidden && allume) { garderEcran(); lire() } }
+
+  let minuterie
+  onMount(() => {
+    if (apercu) lire()
+    minuterie = setInterval(() => { if (apercu || allume) lire() }, 1000)
+  })
+  onDestroy(() => { clearInterval(minuterie); try { verrou?.release() } catch { /* rien */ } })
+
+  // ce qui est joué : rien tant que l'écran n'est pas allumé (sauf l'aperçu), rien s'il a été repris ailleurs
+  let actif = $derived(apercu || (allume && !repris))
+  let ecran = $derived(etat && actif ? etat.ecran : null)
+  let mode = $derived(apercu ? 'apercu' : 'ecran')
+</script>
+
+<svelte:document onvisibilitychange={visibilite} />
+
+<div class="tele" data-tele={apercu ? 'apercu' : 'ecran'} data-ecran={ecran ?? ''}>
+  {#if !apercu && !allume}
+    <!-- à chaque chargement (F5, mise à jour de Windows…) : le clic qui débloque le son -->
+    <div class="fixed inset-0 grid place-items-center bg-[#0b0a09] p-6 text-center">
+      <div>
+        <p class="flex justify-center" style="font-size: clamp(6rem, 30vh, 14rem); line-height: 1"><Logo /></p>
+        <button class="allumer mt-8" onclick={allumer} data-allumer>Allumer l'écran télé</button>
+        <p class="mt-4 text-sm text-muted-foreground">Ensuite, tout se pilote depuis la télécommande du téléphone (écran Soirée).</p>
+      </div>
+    </div>
+  {:else if repris}
+    <div class="fixed inset-0 grid place-items-center bg-[#0b0a09] p-6 text-center" data-repris>
+      <div>
+        <p class="text-2xl font-light">Écran repris ailleurs</p>
+        <p class="mt-2 text-sm text-muted-foreground">Un autre écran télé a été allumé : celui-ci se tait.</p>
+        <button class="allumer mt-6" onclick={allumer}>Reprendre ici</button>
+      </div>
+    </div>
+  {:else if ecran === 'eteint' && soiree}
+    {#key etat.version}<Lancement {soiree} tele />{/key}
+  {:else if ecran === 'projecteurs'}
+    <div class="fixed inset-0 bg-[#0b0a09]"></div>
+    {#key etat.version}<Ouverture toujours />{/key}
+  {:else if ecran === 'accueil' && soiree}
+    {#key soiree.id}<Accueil {soiree} tele={mode} />{/key}
+  {:else if ecran === 'devoilement' && soiree}
+    {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}
+  {:else}
+    <!-- veille (ou rien de lu encore) : le « 12 », rien de la soirée -->
+    <div class="fixed inset-0 grid place-items-center bg-[#0b0a09]" data-veille>
+      <p style="font-size: clamp(6rem, 34vh, 16rem); line-height: 1"><Logo eteint /></p>
+    </div>
+  {/if}
+
+  {#if perdu && !apercu && allume}
+    <p class="perdu" role="status">Connexion perdue…</p>
+  {/if}
+</div>
+
+<style>
+  .tele { cursor: none; }
+  .allumer {
+    cursor: pointer; border-radius: 999px; background: var(--primary); color: var(--primary-foreground);
+    padding: 1rem 2.25rem; font-size: 1.35rem; font-weight: 600;
+  }
+  .allumer:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
+  .perdu {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 90; border-radius: 999px; background: rgb(0 0 0 / 0.7);
+    padding: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--muted-foreground);
+  }
+</style>

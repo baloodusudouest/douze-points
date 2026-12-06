@@ -1,8 +1,21 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 06/12/2026, version 1.19.0.
+À lire en premier. Mis à jour le 06/12/2026, version 1.20.0.
 
 ## Où on en est
+
+- **1.20.0 (06/12/2026)** : `docs/ajout-1.20.0.md`. Écran télé et télécommande. Serveur, section « 1.20 » de
+  `main.py` : `ETAT["tele"]`, `_tele`, `_tele_changer`, `_tele_etat` (projecteurs → accueil après `PROJECTEURS_S`,
+  recalage sur la soirée : dévoilement ou veille, `connecte` d'après `maitre` + `vu`, `horloge_tele` monotone), `GET`/`POST /api/tele` (`ACTIONS_TELE`,
+  `ETATS_DE_L_ECRAN`), `_signaler_soiree` (+ appels dans `soiree_ouvrir`, `demarrer`, `allumer`), `_en_fond` (remplacé dans les tests).
+  Interface : `pages/Tele.svelte` (route `#/tele` dans `App.svelte`, `?apercu=1` = `sons.taire()` +
+  `api.passerEnLectureSeule()`), `pages/Telecommande.svelte`, prop `tele` dans `Lancement`, `Accueil`, `Devoilement`
+  ('ecran' | 'apercu'), `EcranJumeaux` ; `Soiree.svelte` : `teleAllumee`, `versLaTele`, bouton `[data-ouvrir-telecommande]`.
+  Home Assistant (coffre) : `salon_medias.yaml` v2.5, `douze_points_lumieres.yaml` v1.5 (message « soiree »).
+  **Jamais essayé sur la vraie installation** (Miracast, plein écran, Wake Lock, pause de la garde). Bac à sable pas
+  mis à jour. Prochaine : 1.21.0 normalisation des sons (dossier `claude/douze-points-1.19.0-dossier.md` du projet,
+  renuméroté 1.21.0, pas lancé). Dette : suite complète parfois rouge sur 4 tests d'écran de `test_ecrans.py` quand
+  la machine est chargée (verts seuls et en suite complète relancée, 06/12/2026).
 
 - **1.19.0 (06/12/2026)** : `docs/ajout-1.19.0.md`. `lib/Sachet.svelte` refait (props `cibles` { id: { x, y, l, r } }
   par rapport au centre de l'écran, `onpose(ids)` à 86,6 %, `[data-bienvenue]`, plus de `[data-fin]`) ;

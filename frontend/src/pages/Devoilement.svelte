@@ -16,7 +16,11 @@
   import NotrePays from '$lib/NotrePays.svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import * as sons from '$lib/sons.js'
-  let { soiree, onferme } = $props()
+  // 1.20 : `tele` = 'ecran' (l'écran télé du PC, piloté par la télécommande : aucun bouton de régie, le clic et le
+  // clavier du PC restent en secours) ou 'apercu' (la miniature de la télécommande : rien n'est écrit, aucun son,
+  // aucun geste ; api.js refuse de toute façon les écritures). '' : le téléphone de l'hôte, comme avant.
+  let { soiree, onferme = () => {}, tele = '' } = $props()
+  const apercu = tele === 'apercu'
 
   let d = $state(null)
   let erreur = $state('')
@@ -124,7 +128,7 @@
     if (!depart) return
     const t = e.changedTouches[0], dx = t.clientX - depart.x, dy = Math.abs(t.clientY - depart.y)
     depart = null
-    if (dx > 90 && dy < dx / 2) onferme()
+    if (dx > 90 && dy < dx / 2 && !tele) onferme()
   }
 
   // 1.8 : le pas est tenu par le serveur (conseil 1.8.0). Les points du public passent seuls toutes les 5 s ; cet écran
@@ -158,6 +162,7 @@
     } catch { /* coupure passagère */ }
   }
   async function agir(action, extra = {}) {
+    if (apercu) return                             // 1.20 : l'aperçu ne fait jamais avancer la télé
     if (compte && action === 'suivant') return     // 1.11.0 : pendant le compte à rebours, « suivant » est sans effet
     gestes++
     if (d?.etat !== 'devoilement') {             // on rejoue une archive : tout se passe ici
@@ -213,15 +218,16 @@
   const horlogeEcran = setInterval(() => (maintenantMs = Date.now()), 100)
   // 1.8 : « je regarde » toutes les 2 s : sans régie devant l'écran, le serveur arrête le défilement (iPhone verrouillé)
   const regard = setInterval(() => {
-    if (d?.etat === 'devoilement' && !document.hidden) api.post(`/api/soirees/${soiree}/regard`).catch(() => {})
+    if (d?.etat === 'devoilement' && !document.hidden && !apercu) api.post(`/api/soirees/${soiree}/regard`).catch(() => {})
   }, 2000)
   // 1.8 : l'écran reste allumé pendant le dévoilement (sinon l'iPhone se verrouille et la recopie AirPlay s'arrête)
   let verrou = null
   async function garderEcran() {
+    if (apercu) return
     try { if ('wakeLock' in navigator && !document.hidden) verrou = await navigator.wakeLock.request('screen') } catch { /* refusé : tant pis */ }
   }
   function visibilite() {
-    if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement') api.post(`/api/soirees/${soiree}/regard`).catch(() => {}) }
+    if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`/api/soirees/${soiree}/regard`).catch(() => {}) }
   }
   onDestroy(() => { sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(attenteFin); try { verrou?.release() } catch { /* rien */ } })
 
@@ -257,6 +263,7 @@
   // l'écran des jumeaux de vote ; « Fermer » y revient à la régie.
   let jumeaux = $state(false)
   async function terminer() {
+    if (apercu) return                             // 1.20 : l'aperçu attend que la télé passe aux jumeaux
     try { await api.post(`/api/soirees/${soiree}/terminer`) } catch { /* déjà terminée : on rejoue une archive */ }
     jumeaux = true
   }
@@ -293,6 +300,7 @@
   onDestroy(() => clearTimeout(attenteNotre))
 
   function touche(e) {
+    if (apercu) return
     if (e.key === 'ArrowRight' || e.key === ' ') agir('suivant')
     if (e.key === 'ArrowLeft') agir('revenir')
   }
@@ -305,7 +313,7 @@
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
-      <div><p role="alert">{erreur}</p><button class="pastille mt-4" onclick={onferme}>Fermer</button></div>
+      <div><p role="alert">{erreur}</p>{#if !tele}<button class="pastille mt-4" onclick={onferme}>Fermer</button>{/if}</div>
     </div>
   {:else if d}
     <!-- Toute la surface avance d'un pas ; les trois commandes discrètes sont posées par-dessus -->
@@ -360,8 +368,10 @@
               <NotrePays bilan={b} chanson={d.notres.find((c) => c.id === b.chanson)} grand />
             {/each}
           </div>
+          {#if !tele}
           <button class="bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</button>
           <p class="mt-1.5 text-xs text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
+          {/if}
         {:else if fini}
           {@const podium = tableau.slice(0, 3)}
           <p class="text-xl font-light text-muted-foreground">Le podium de la soirée</p>
@@ -380,8 +390,10 @@
           </ol>
           <p class="mt-1 text-sm text-muted-foreground">{podium[0].c.artiste}{podium[0].c.titre ? ', ' + podium[0].c.titre : ''}</p>
           <!-- 1.8 : le bouton des jumeaux sous le podium (avant : en haut à droite) -->
+          {#if !tele}
           <button class="bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</button>
           <p class="mt-1.5 text-xs text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
+          {/if}
         {:else}
           {#key pas}
             {#if courant.phase === 'top'}
@@ -462,6 +474,7 @@
       </div>
     {/if}
 
+    {#if !tele}
     <div class="absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex items-start justify-end gap-2 px-4 text-xs">
       <p class="mr-auto self-center text-muted-foreground landscape:hidden">Tourne le téléphone en paysage.</p>
       <p class="geste mr-auto hidden self-center text-muted-foreground portrait:hidden">Glisse vers la droite pour sortir</p>
@@ -475,9 +488,10 @@
       {#if !fini}<button class="commande" onclick={onferme}>Fermer</button>{/if}
       <BoutonSon />
     </div>
+    {/if}
   {/if}
 </div>
-{#if jumeaux}<EcranJumeaux {soiree} {onferme} dureeSelfie={reglages.duree_selfie} />{/if}
+{#if jumeaux}<EcranJumeaux {soiree} {onferme} {tele} dureeSelfie={reglages.duree_selfie} />{/if}
 
 <style>
   /* La hauteur d'une ligne (--h) dépend du nombre de chansons et de la hauteur de l'écran ; le texte suit. */

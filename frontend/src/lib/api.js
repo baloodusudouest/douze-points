@@ -6,7 +6,13 @@ export class ErreurApi extends Error {
   }
 }
 
+// 1.20 : l'aperçu de la télécommande est strictement passif (Ultron, constat 1) : toute écriture est refusée ici,
+// avant le réseau, quel que soit l'écran qui la tente (fin automatique, toucher, « je regarde »…).
+let lectureSeule = false
+export function passerEnLectureSeule() { lectureSeule = true }
+
 async function appel(methode, chemin, corps) {
+  if (lectureSeule && methode !== 'GET') throw new ErreurApi('Aperçu : lecture seule.', 0)
   const r = await fetch(chemin, {
     method: methode,
     headers: corps ? { 'Content-Type': 'application/json' } : undefined,

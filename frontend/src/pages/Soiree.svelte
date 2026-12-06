@@ -16,6 +16,8 @@
   import Lancement from './Lancement.svelte'
   import AlerteDrapeaux from './AlerteDrapeaux.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
+  import Telecommande from './Telecommande.svelte'
+  import Tv from '@lucide/svelte/icons/tv'
   let { ondeconnecte } = $props()
 
   let soirees = $state(null)      // toutes, la plus récente d'abord
@@ -38,6 +40,7 @@
   let aPapier = $state(null)      // 1.17 : invité à passer en grille papier alors que son téléphone tient son prénom
   let modifier = $state(false)    // 1.18 : le panneau « Modifier la soirée » est ouvert
   let fiche = $state(null)        // id d'une soirée dont on lit la fiche
+  let telecommande = $state(false) // 1.20 : la télécommande de l'écran télé est ouverte
   let aSupprimer = $state(null)   // soirée dont la suppression attend une confirmation
   let grille = $state(false)      // 1.3 : la grille papier à imprimer est à l'écran
   let aSaisir = $state(null)      // 1.3 : invité dont on va recopier la grille (confirmation si son téléphone le tient)
@@ -147,6 +150,20 @@
       await lire()
     })
   }
+  // 1.20 : quand un écran télé est allumé (PC recopié sur la télé), c'est lui qui joue l'écran : « Démarrer »,
+  // « Écran d'accueil », « Dévoiler » et « Reprendre le dévoilement » l'envoient à la télé et ouvrent la télécommande
+  // (choix de Julien, 06/12/2026 : pas de son en double entre le téléphone et le PC). Sans écran télé : comme avant.
+  async function teleAllumee() {
+    try { return (await api.get('/api/tele')).connecte } catch { return false }
+  }
+  const versLaTele = async (corps, sinon) => {
+    if (!(await teleAllumee())) { sinon(); return }
+    await essayer(async () => { await api.post('/api/tele', { soiree_id: s.id, ...corps }); telecommande = true })
+  }
+  const ouvrirLancement = () => versLaTele({ action: 'rejouer' }, () => (lancement = 'eteint'))
+  const ouvrirAccueil = () => versLaTele({ action: 'afficher', ecran: 'accueil' }, () => (accueil = true))
+  const reprendreDevoilement = () => versLaTele({ action: 'afficher', ecran: 'devoilement' }, () => (rejouer = s.id))
+
   // Démarrer la soirée : elle s'ouvre aux invités, les projecteurs s'allument, puis vient l'écran d'accueil.
   const demarrer = () => essayer(async () => {
     // rejoué depuis l'écran d'accueil d'une soirée déjà démarrée : seulement l'animation
@@ -183,9 +200,15 @@
   }) }
   const voirForcer = () => essayer(async () => { forcer = await api.get(`/api/soirees/${s.id}/forcer`) })
   const devoiler = (force) => essayer(async () => {
-    await api.post(`/api/soirees/${s.id}/devoiler`, { forcer: force, mode })
-    forcer = null
-    rejouer = s.id
+    if (await teleAllumee()) {                     // 1.20 : la télé prend le relais, le téléphone devient télécommande
+      await api.post('/api/tele', { action: 'devoiler', soiree_id: s.id, forcer: force, mode })
+      forcer = null
+      telecommande = true
+    } else {
+      await api.post(`/api/soirees/${s.id}/devoiler`, { forcer: force, mode })
+      forcer = null
+      rejouer = s.id
+    }
     await lire()
   })
   const supprimer = () => essayer(async () => {
@@ -222,7 +245,9 @@
   {/if}
 {/snippet}
 
-{#if rejouer}
+{#if telecommande && s}
+  <Telecommande soiree={s} {mode} onferme={() => { telecommande = false; lire() }} />
+{:else if rejouer}
   <Devoilement soiree={rejouer} onferme={() => { rejouer = null; lire() }} />
 {:else if fiche}
   <Fiche soiree={fiche} onferme={() => (fiche = null)} />
@@ -355,8 +380,9 @@
         <p class="text-sm text-muted-foreground">Le lien des invités existe déjà : tu peux l'envoyer avant de démarrer. Tu pourras encore ajouter quelqu'un jusqu'au dévoilement.</p>
       </div>
       <Button variant="outline" onclick={() => (grille = true)} disabled={!s.chansons.length}>Grille papier</Button>
-      <Button variant="outline" onclick={() => (accueil = true)}>Écran d'accueil</Button>
-      <Button size="lg" onclick={() => (lancement = 'eteint')} disabled={!s.chansons.length || !s.participants.length}>Démarrer la soirée</Button>
+      <Button variant="outline" onclick={ouvrirAccueil}>Écran d'accueil</Button>
+      <Button variant="outline" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande</Button>
+      <Button size="lg" onclick={ouvrirLancement} disabled={!s.chansons.length || !s.participants.length}>Démarrer la soirée</Button>
     </section>
 
   {:else if s.etat === 'ouverte'}
@@ -367,7 +393,8 @@
         </p>
         <p class="mr-auto pb-1 text-sm text-muted-foreground">classements envoyés</p>
         <Button variant="outline" onclick={() => (grille = true)}>Grille papier</Button>
-        <Button variant="outline" onclick={() => (accueil = true)}>Écran d'accueil</Button>
+        <Button variant="outline" onclick={ouvrirAccueil}>Écran d'accueil</Button>
+        <Button variant="outline" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande</Button>
       </div>
       {#if papiersARecopier.length}
         <p class="mt-4 rounded-xl border border-primary/50 px-3 py-2 text-sm" role="status" data-rappel-papier>
@@ -470,8 +497,11 @@
   {:else if s.etat === 'devoilement'}
     <section class="rounded-2xl border bg-card p-5">
       <h2 class="text-lg font-semibold">Le dévoilement est en cours</h2>
-      <p class="mt-1 text-sm text-muted-foreground">Les points sont figés. Tourne le téléphone en paysage et recopie l'écran sur la télé.</p>
-      <Button class="mt-4" size="lg" onclick={() => (rejouer = s.id)}>Reprendre le dévoilement</Button>
+      <p class="mt-1 text-sm text-muted-foreground">Les points sont figés. Tourne le téléphone en paysage et recopie l'écran sur la télé, ou pilote l'écran télé du PC avec la télécommande.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <Button size="lg" onclick={reprendreDevoilement}>Reprendre le dévoilement</Button>
+        <Button variant="outline" size="lg" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande</Button>
+      </div>
     </section>
 
   {:else}

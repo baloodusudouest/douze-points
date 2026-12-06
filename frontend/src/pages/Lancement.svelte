@@ -2,7 +2,8 @@
   // Avant de démarrer : la salle est dans le noir, le « 12 » éteint. Le bouton allume les projecteurs.
   import Logo from '$lib/Logo.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  let { soiree, ondemarre, onferme, erreur = '' } = $props()
+  // 1.20 : `tele` : sur l'écran télé, le bouton est sur la télécommande du téléphone
+  let { soiree, ondemarre = async () => {}, onferme = () => {}, erreur = '', tele = false } = $props()
   let enCours = $state(false)
 
   async function demarrer() {
@@ -17,9 +18,11 @@
     <p class="flex justify-center" style="font-size: clamp(7rem, 38vh, 16rem); line-height: 1"><Logo eteint /></p>
     <h1 class="mt-4 text-2xl font-light tracking-tight text-muted-foreground">{soiree.nom}</h1>
     {#if erreur}<p class="mt-3 text-sm text-destructive" role="alert">{erreur}</p>{/if}
+    {#if !tele}
     <div class="mt-6 flex flex-col items-center gap-3">
       <Button size="lg" onclick={demarrer} disabled={enCours}>Démarrer la soirée</Button>
       <button class="text-sm text-muted-foreground underline" onclick={onferme}>Pas encore</button>
     </div>
+    {/if}
   </div>
 </div>

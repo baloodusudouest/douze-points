@@ -11,7 +11,7 @@
   import Camera from '@lucide/svelte/icons/camera'
   import { api } from '$lib/api.js'
   // 1.9 : le temps du selfie en grand se règle (Réglages › Dévoilement, « Selfie d'un duo en grand »)
-  let { soiree, onferme, dureeSelfie = 6 } = $props()
+  let { soiree, onferme = () => {}, dureeSelfie = 6, tele = '' } = $props()      // 1.20 : écran télé, sans bouton
 
   const EN_GRAND = $derived(dureeSelfie * 1000)
   let j = $state(null)
@@ -67,7 +67,7 @@
       <h1 class="font-light tracking-tight" style="font-size: clamp(1.4rem, 6vh, 2.8rem)">Les jumeaux de vote</h1>
       <p class="text-muted-foreground" style="font-size: clamp(0.85rem, 2.8vh, 1.2rem)">Ceux dont les notes se ressemblent le plus.</p>
     </div>
-    <button class="commande" onclick={onferme}>Fermer</button>
+    {#if !tele}<button class="commande" onclick={onferme}>Fermer</button>{/if}
   </div>
 
   {#if erreur}<p class="mt-6" role="alert">{erreur}</p>

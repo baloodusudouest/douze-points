@@ -14,7 +14,9 @@
   import Reglages from './pages/Reglages.svelte'
   import Services from '$lib/services/Services.svelte'   // 1.10.0 : écran commun (contrat 3, socle 0.10.0)
   import ATraiter from './pages/ATraiter.svelte'
-  import { installer as installerSons } from '$lib/sons.js'
+  import { installer as installerSons, taire } from '$lib/sons.js'
+  import { passerEnLectureSeule } from '$lib/api.js'
+  import Tele from './pages/Tele.svelte'
 
   const onglets = [
     { page: 'soiree', nom: 'Soirée', icone: Mic },
@@ -22,6 +24,12 @@
     { page: 'connexion', nom: 'Connexion', icone: Plug },
     { page: 'reglages', nom: 'Réglages', icone: SlidersHorizontal },
   ]
+
+  // 1.20 : « #/tele » est l'écran télé (PC recopié sur la télé), sans rail ni pilule ; « #/tele?apercu=1 » est son
+  // aperçu dans la télécommande : muet et en lecture seule dès le départ (Ultron, constats 1, 4 et 12).
+  const ecranTele = location.hash.startsWith('#/tele')
+  const apercu = ecranTele && /[?&]apercu=1/.test(location.hash)
+  if (apercu) { taire(); passerEnLectureSeule() }
 
   let connecte = $state(null) // null : on ne sait pas encore
   let session = $state({ version: '' })
@@ -52,15 +60,18 @@
   async function compter() { try { aTraiter = (await api.get('/api/a-traiter')).nombre } catch { /* plus tard */ } }
   // 1.11.0 : les sons de la télé (lib/sons.js) : le contexte audio naît au premier geste sur la régie (jamais sur la
   // page des invités, qui n'importe pas sons.js)
-  onMount(async () => { installerSons(); await verifier(); if (connecte) compter() })
+  onMount(async () => { if (!apercu) installerSons(); await verifier(); if (connecte && !ecranTele) compter() })
 </script>
 
-<Ouverture />
+{#if !ecranTele}<Ouverture />{/if}
 
-<svelte:window onhashchange={() => (page = lirePage())} />
+<svelte:window onhashchange={() => { if (location.hash.startsWith('#/tele') !== ecranTele) location.reload(); else page = lirePage() }} />
 
 {#if connecte === false}
-  <Connexion onconnecte={verifier} />
+  {#if apercu}<p class="grid h-screen place-items-center bg-black text-muted-foreground">Connexion nécessaire.</p>
+  {:else}<Connexion onconnecte={verifier} />{/if}
+{:else if connecte && ecranTele}
+  <Tele {apercu} />
 {:else if connecte}
   <div class="md:pl-52 print:pl-0">
     <!-- iPhone : barre d'onglets collée au bord bas (22/11/2026), icônes seules (le nom de la section est le titre de l'écran).

@@ -229,7 +229,8 @@ SERVICES.ajouter(
     "home-assistant", "Home Assistant",
     lit="Rien.",
     ecrit="Pendant le dévoilement, si « Lumières du salon » est oui : le pays en tête et les couleurs de son drapeau, "
-          "à chaque étape, jusqu'au vainqueur. Jamais un prénom, une note ni un commentaire.",
+          "à chaque étape, jusqu'au vainqueur. 1.20 : à chaque soirée démarrée, « soirée démarrée » (son numéro "
+          "seul), qui met en pause la garde HDMI 4 du salon jusqu'à 6 h. Jamais un prénom, une note ni un commentaire.",
     regle=lambda: bool(_reglage_auto("ha_webhook")), reglage="Réglages › Home Assistant (adresse du webhook)",
     essai=_essai_home_assistant)
 # Monté APRÈS la garde : le dernier middleware ajouté passe en premier.
@@ -1343,6 +1344,7 @@ def soiree_ouvrir(soiree_id: int):
             raise HTTPException(409, "Il faut au moins une chanson et un invité attendu.")
         cx.execute("UPDATE soiree SET etat='ouverte', ouverte_le=? WHERE id=?", (maintenant(), soiree_id))
         journal(cx, "soiree_ouverte", str(soiree_id))
+    _signaler_soiree(soiree_id)               # 1.20 : Home Assistant met la garde HDMI 4 en pause jusqu'à 6 h
     return {"ok": True}
 
 
@@ -2968,6 +2970,157 @@ def jumeaux_regie(soiree_id: int):
 def photos_envoyer():
     """Régie : « Renvoyer maintenant » les photos en attente."""
     return envoyer_photos()
+
+
+# ================================================================ 1.20 : écran télé et télécommande
+#
+# Choix de Julien (06/12/2026, dossier douze-points-1.20.0-dossier.md, arbitrages d'Ultron) : l'image de la soirée part
+# d'un « écran télé » (`#/tele`, ouvert sur le PC et recopié sur la télé) ; l'hôte le pilote depuis la télécommande de
+# son téléphone, qui montre un aperçu miniature (`#/tele?apercu=1`, strictement passif : aucune écriture, aucun son).
+# Un seul écran télé pour toute l'appli, état en mémoire (un seul processus uvicorn) : au redémarrage, « veille ».
+# Le dernier écran allumé gagne : l'ancien se tait (« Écran repris ailleurs »). « Connecté » = un écran allumé (clic
+# « Allumer l'écran télé », qui débloque le son) a lu l'état il y a moins de TELE_VU_S secondes.
+# Les pas du dévoilement ne passent pas par ici : la télécommande appelle POST …/pas, que l'écran télé relit déjà.
+# Une soirée démarrée (ouverture, ou démarrage rejoué) est annoncée à Home Assistant (message « soiree » du contrat 1,
+# sur le webhook des lumières) : douze_points_lumieres.yaml v1.5 met en pause la garde HDMI 4 du salon jusqu'à 6 h.
+
+ECRANS_TELE = ("veille", "eteint", "projecteurs", "accueil", "devoilement")
+# l'état de la soirée que demande chaque écran (veille : aucune soirée)
+ETATS_DE_L_ECRAN = {"eteint": ("brouillon", "ouverte"), "projecteurs": ("ouverte",),
+                    "accueil": ("brouillon", "ouverte"), "devoilement": ("devoilement",)}
+ACTIONS_TELE = ("allumer", "afficher", "demarrer", "rejouer", "devoiler", "jumeaux")
+TELE_VU_S = 5.0            # sans lecture d'un écran allumé depuis ce temps : « Aucun écran télé »
+horloge_tele = time.monotonic   # Ultron (phase 4) : insensible au recalage de l'horloge du NAS ; remplacée dans les tests
+PROJECTEURS_S = 3.0        # l'ouverture dure 2,6 s (lib/Ouverture.svelte) : ensuite l'écran télé passe à l'accueil
+
+
+def _tele() -> dict:
+    return ETAT.setdefault("tele", {"soiree_id": None, "ecran": "veille", "depuis": horloge_tele(), "version": 0,
+                                    "maitre": None, "vu": 0.0, "verrou": threading.Lock()})
+
+
+def _tele_changer(t: dict, ecran: str, soiree_id: int | None) -> None:
+    t.update(ecran=ecran, soiree_id=soiree_id, depuis=horloge_tele(), version=t["version"] + 1)
+
+
+def _tele_etat(onglet: str = "") -> dict:
+    """L'état lu par l'écran télé et la télécommande. Les projecteurs passent seuls à l'accueil au bout de
+    PROJECTEURS_S (aucun aller-retour de l'écran, rien de bloqué si l'écran est absent). Ultron (phase 4, constat 3) :
+    l'écran est recalé sur la soirée : passée au dévoilement (par la régie, écran pas vu), il passe au dévoilement ;
+    tout autre désaccord (soirée supprimée, archivée…) le renvoie en veille. `onglet` (l'écran télé allumé) note sa
+    lecture : une écriture dans un GET, voulue. La base est lue avant de prendre le verrou (constat 5)."""
+    t = _tele()
+    soiree_id = t["soiree_id"]
+    etat_soiree = None
+    if soiree_id is not None:
+        with lecture(cfg().data) as cx:
+            r = cx.execute("SELECT etat FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+        etat_soiree = r["etat"] if r else None
+    maintenant_s = horloge_tele()
+    with t["verrou"]:
+        if t["soiree_id"] is not None and t["soiree_id"] == soiree_id:
+            if t["ecran"] == "projecteurs" and maintenant_s - t["depuis"] >= PROJECTEURS_S:
+                t.update(ecran="accueil", depuis=t["depuis"] + PROJECTEURS_S)   # même version : pas d'animation rejouée
+            if etat_soiree not in ETATS_DE_L_ECRAN.get(t["ecran"], ()):
+                if etat_soiree == "devoilement" and t["ecran"] in ("eteint", "projecteurs", "accueil"):
+                    _tele_changer(t, "devoilement", soiree_id)
+                elif not (t["ecran"] == "devoilement" and etat_soiree == "devoilee"):   # le podium, puis les jumeaux
+                    _tele_changer(t, "veille", None)
+        if onglet and onglet == t["maitre"]:
+            t["vu"] = maintenant_s
+        etat = {"soiree_id": t["soiree_id"], "ecran": t["ecran"], "version": t["version"],
+                "ecoule_ms": int((maintenant_s - t["depuis"]) * 1000),
+                "connecte": t["maitre"] is not None and maintenant_s - t["vu"] < TELE_VU_S}
+        if onglet:
+            etat["maitre"] = onglet == t["maitre"]
+        return etat
+
+
+@app.get("/api/tele")
+def tele_lire(onglet: str = ""):
+    return _tele_etat(onglet[:64])
+
+
+@app.post("/api/tele")
+def tele_commande(corps: dict = Body(...)):
+    """Une commande de la télécommande (ou de l'écran télé : `allumer`). Refuse un écran qui ne va pas avec l'état de
+    la soirée (Ultron, constat 9) ; `demarrer` et `devoiler` passent par les fonctions des boutons de la régie."""
+    action = str(corps.get("action") or "")
+    if action not in ACTIONS_TELE:
+        raise HTTPException(422, "Commande inconnue.")
+    t = _tele()
+    if action == "allumer":
+        onglet = str(corps.get("onglet") or "")[:64]
+        if not onglet:
+            raise HTTPException(422, "Onglet manquant.")
+        with t["verrou"]:
+            t.update(maitre=onglet, vu=horloge_tele())
+        # Ultron (phase 4, constat 1) : la recopie Miracast commence juste après ce clic (Windows + K), avant
+        # « Démarrer » : la garde HDMI 4 est mise en pause dès maintenant, pour la soirée qu'il va montrer
+        _signaler_soiree(t["soiree_id"] or 0)
+        return _tele_etat(onglet)
+    try:
+        soiree_id = int(corps.get("soiree_id") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Soirée inconnue.")
+    ecran = str(corps.get("ecran") or "")
+    if action == "afficher" and ecran == "veille":
+        with t["verrou"]:
+            _tele_changer(t, "veille", None)
+        return _tele_etat()
+    with lecture(cfg().data) as cx:
+        etat_soiree = _soiree(cx, soiree_id)["etat"]           # 404 si elle n'existe pas
+    if action == "afficher":
+        if ecran not in ECRANS_TELE:
+            raise HTTPException(422, "Écran inconnu.")
+        if etat_soiree not in ETATS_DE_L_ECRAN[ecran]:
+            raise HTTPException(409, "Cet écran ne va pas avec l'état de la soirée.")
+    elif action == "rejouer":
+        ecran = "eteint"
+        if etat_soiree not in ETATS_DE_L_ECRAN[ecran]:
+            raise HTTPException(409, "La soirée n'est plus avant son dévoilement.")
+    elif action == "demarrer":
+        if etat_soiree == "brouillon":
+            soiree_ouvrir(soiree_id)           # ouvre, journalise et prévient Home Assistant (409 si incomplète)
+        elif etat_soiree == "ouverte":
+            _signaler_soiree(soiree_id)        # démarrage rejoué : la pause de la garde repart
+        else:
+            raise HTTPException(409, "La soirée n'est plus avant son dévoilement.")
+        ecran = "projecteurs"
+    elif action == "devoiler":
+        if etat_soiree != "devoilement":       # déjà lancé (double appui, régie) : l'écran passe quand même au dévoilement
+            devoiler(soiree_id, {"forcer": bool(corps.get("forcer")), "mode": str(corps.get("mode") or "auto")})
+        ecran = "devoilement"
+    elif action == "jumeaux":
+        if t["soiree_id"] not in (None, soiree_id):
+            raise HTTPException(409, "La télé montre une autre soirée.")
+        terminer(soiree_id)                    # l'écran télé voit la soirée dévoilée et passe aux jumeaux de vote
+        return _tele_etat()
+    with t["verrou"]:
+        _tele_changer(t, ecran, soiree_id)
+    return _tele_etat()
+
+
+def _en_fond(fonction) -> None:                # remplacé dans les tests (appel direct)
+    threading.Thread(target=fonction, name="ha-soiree", daemon=True).start()
+
+
+def _signaler_soiree(soiree_id: int) -> None:
+    """1.20 : « une soirée démarre » au webhook de Home Assistant (contrat 1, phase « soiree »), hors de la route et
+    sans jamais la casser. Envoyé même si « Lumières du salon » est non : il ne touche pas aux lumières."""
+    url = str(_reglage_auto("ha_webhook") or "")
+    if not url:
+        return
+    charge = {"type": "douze_points", "contrat": lumieres.CONTRAT, "phase": "soiree", "soiree": soiree_id}
+
+    def envoyer():
+        try:
+            code = LUMIERES.poster(url, charge)
+            if code >= 300:                     # webhook absent (404), etc. : jamais l'adresse dans le journal
+                logging.getLogger("douze_points").warning("Home Assistant : « soirée démarrée » refusée (%s)", code)
+        except Exception:                       # Home Assistant éteint : la soirée continue
+            logging.getLogger("douze_points").warning("Home Assistant : « soirée démarrée » non reçue")
+    _en_fond(envoyer)
 
 
 # ================================================================ sauvegarde des réglages (pour l'Anneau)

@@ -1,5 +1,20 @@
 # Journal des versions
 
+## 1.20.0 — 6 décembre 2026 (écran télé sur le PC, télécommande sur le téléphone)
+
+Demande de Julien du 05/12/2026 au soir : `docs/ajout-1.20.0.md`.
+- **Écran télé** (`…/#/tele`) : ouvert sur le PC et recopié sur la télé (Miracast, Windows + K) ; un clic « Allumer
+  l'écran télé » débloque le son ; il joue le démarrage, les projecteurs, l'accueil et le dévoilement sans aucun bouton.
+- **Télécommande** sur le téléphone (bouton dans l'écran Soirée) : aperçu miniature muet et en lecture seule, voyant
+  « Écran télé connecté », démarrer, accueil, lancer le dévoilement, Revenir / Suivant / Pause, jumeaux de vote,
+  choix de la soirée et de l'écran.
+- Écran télé allumé : **la télé prend le relais** des boutons de la régie (pas de son en double) ; le **dernier écran
+  allumé gagne**. Sans écran télé : l'ancien mode, inchangé.
+- **Home Assistant** : chaque soirée démarrée met en pause la garde HDMI 4 du salon (et « Apple TV éteinte → télé
+  éteinte ») jusqu'au lendemain 6 h (`salon_medias.yaml` v2.5, `douze_points_lumieres.yaml` v1.5).
+- La normalisation des sons passe en 1.21.0, le calage du suspense des lumières en 1.22.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.19.0 — 6 décembre 2026 (l'arrivée comme la vidéo, album Panini, « Qui es-tu ? » en photos)
 
 Demandes de Julien du 05/12/2026 : `docs/ajout-1.19.0.md`.

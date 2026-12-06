@@ -15,7 +15,9 @@
   import Sachet from '$lib/Sachet.svelte'
   import AlbumPanini from '$lib/AlbumPanini.svelte'
   import { tick } from 'svelte'
-  let { soiree, onferme, onrejouer } = $props()
+  // 1.20 : `tele` ('ecran' ou 'apercu') : sur l'écran télé et son aperçu, aucun bouton : tout se pilote depuis la
+  // télécommande
+  let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false } = $props()
 
   // 1.9 : quand tous les invités attendus ont choisi leur prénom, le mode d'emploi s'affiche (30 s par défaut,
   // Réglages › Dévoilement), une fois par soirée sur cet écran ; un bouton le remontre quand l'hôte veut (un absent
@@ -31,7 +33,8 @@
     modeEmploi = true
     clearTimeout(minuteMode)
     minuteMode = setTimeout(() => (modeEmploi = false), reglages.duree_mode_emploi * 1000)
-    try { sessionStorage.setItem(CLE_VU, '1') } catch { /* rien */ }
+    // 1.20 (Ultron, phase 4) : l'aperçu partage le sessionStorage du téléphone : il n'y écrit rien
+    if (tele !== 'apercu') try { sessionStorage.setItem(CLE_VU, '1') } catch { /* rien */ }
   }
   // 1.11.0 : les sons de l'écran du QR code (lib/sons.js) : musique d'attente en boucle tant qu'il manque quelqu'un,
   // l'accord « tout le monde est là » une seule fois. 1.16 : chaque arrivée ouvre un sachet (lib/Sachet.svelte, son
@@ -234,7 +237,7 @@
   <!-- la scène : des projecteurs qui balaient doucement le « 12 », en continu -->
   <div class="relative shrink-0" style="height: clamp(5rem, 27vh, 16rem)"><Scene />
     <!-- 1.11.0 : le haut-parleur (et « Activer le son » si le navigateur le bloque), en haut à droite -->
-    <div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>
+    {#if !tele}<div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>{/if}
   </div>
 <div class="grid min-h-0 flex-1 px-[max(1.25rem,env(safe-area-inset-left))] landscape:grid-rows-[minmax(0,1fr)] landscape:items-center landscape:gap-8 portrait:content-center portrait:justify-items-center portrait:gap-5 {poster ? 'landscape:grid-cols-[auto_1fr_auto]' : 'landscape:grid-cols-[1fr_auto]'}">
   {#if poster}<img src={poster} alt="Poster de l'évènement" class="rounded-xl object-contain portrait:hidden" style="max-height: 50vh; max-width: 24vw" />{/if}
@@ -256,6 +259,7 @@
 
 </div>
   <!-- 1.10.3 : la barre des boutons a sa propre place sous la scène (elle flottait par-dessus le QR code) -->
+  {#if !tele}
   <div class="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
     {#if soiree.lien}
       <input bind:this={champLien} readonly value={soiree.lien} aria-label="Lien des invités" class="saisie w-56 text-xs" style="min-height: 2.25rem; font-size: 0.75rem" />
@@ -270,13 +274,16 @@
     <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
     {#if message}<p class="basis-full text-center text-xs text-muted-foreground" role="status">{message}</p>{/if}
   </div>
+  {/if}
 {#if album}
   <AlbumPanini gens={gensAlbum} {colles} {pose} titre={soiree.nom} qr={soiree.lien ? qr : null} soireeId={soiree.id} bind:cases>
     {#snippet droite()}
+      {#if !tele}
       <BoutonSon />
       <Button variant="outline" size="sm" onclick={montrerMode}>Mode d'emploi</Button>
       <Button variant="outline" size="sm" onclick={() => (album = false)}>Écran du QR code</Button>
       <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
+      {/if}
     {/snippet}
   </AlbumPanini>
 {/if}
