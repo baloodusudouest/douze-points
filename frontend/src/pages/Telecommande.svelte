@@ -68,6 +68,8 @@
     ? `Pas ${Math.min(pasDv, fin)} sur ${fin}${auto?.actif && auto.pause ? ' · en pause' : ''}`
     : (s.etat === 'devoilee' ? 'Dévoilement terminé' : ''))
   let echelle = $derived(largeur / 1920)
+  const NOMS_ETAPES = { generique: 'générique', carte: 'carte et faisceaux', zooms: 'les invités', convergence: 'chez nous', douze: 'le 12' }
+  let enCoursOuverture = $derived(!!(tele?.ouverture && tele.soiree_id === pilotee && NOMS_ETAPES[tele.ouverture.etape]))
 </script>
 
 <div class="fixed inset-0 z-30 overflow-y-auto bg-background" data-telecommande>
@@ -107,6 +109,20 @@
           <Button variant="outline" disabled={occupe} onclick={() => commande({ action: 'rejouer' })}>Rejouer le démarrage</Button>
           <Button variant="outline" disabled={occupe} onclick={() => commande({ action: 'afficher', ecran: 'accueil' })} data-accueil>Accueil (QR code)</Button>
         </div>
+      </section>
+      <!-- 1.21 : l'ouverture « tout le monde est là » (générique, carte, zooms, le 12), jouée par l'écran télé -->
+      <section class="bloc" aria-labelledby="t-tous-la">
+        <h2 id="t-tous-la" class="sous-titre">Ouverture « tout le monde est là »</h2>
+        {#if enCoursOuverture}
+          <p class="text-sm text-muted-foreground" data-etape-ouverture={tele.ouverture.etape}>En cours : {NOMS_ETAPES[tele.ouverture.etape]}</p>
+          <div class="grille mt-2">
+            <Button size="lg" disabled={occupe} onclick={() => commande({ action: 'ouverture', geste: 'etape' })} data-passer-etape>Passer l'étape</Button>
+            <Button variant="outline" size="lg" disabled={occupe} onclick={() => commande({ action: 'ouverture', geste: 'tout' })} data-passer-ouverture>Passer l'ouverture</Button>
+          </div>
+        {:else}
+          <p class="text-sm text-muted-foreground">Elle part seule quand le dernier invité arrive{s.ouverture_le ? ' (déjà jouée ce soir)' : ''}.</p>
+          <Button variant="outline" class="mt-2 w-full" disabled={occupe || !tele?.connecte} onclick={() => commande({ action: 'ouverture', geste: 'rejouer' })} data-rejouer-ouverture>Jouer l'ouverture maintenant</Button>
+        {/if}
       </section>
     {/if}
 

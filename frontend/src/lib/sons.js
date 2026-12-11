@@ -14,7 +14,7 @@
 // (bloqué, muet) ; ecouterSon(nom) pour « Écouter » dans les Réglages ; decoder(octets) pour vérifier un fichier.
 
 export const NOMS = ['attente', 'carillon', 'tous_la', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
-  'ouverture']
+  'ouverture', 'carte']
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
   carillon: 'Un invité arrive',
@@ -26,8 +26,12 @@ export const LIBELLES = {
   fanfare: 'Fanfare du gagnant',
   applaudissements: 'Applaudissements',
   ouverture: "Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)",
+  carte: "Musique de la carte (ouverture « tout le monde est là » : faisceaux, zooms, chez nous)",
 }
-const BOUCLES = new Set(['attente', 'tambour'])
+// 1.21 : « carte » se lance et s'arrête comme une boucle (arrêt en fondu à la fin des zooms), mais le fichier de l'hôte
+// n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix de Julien, « un son que je dépose »)
+const BOUCLES = new Set(['attente', 'tambour', 'carte'])
+export const SANS_FABRIQUE = new Set(['carte'])
 const CLE_MUET = 'douze-points:muet'
 const ECART = 0.09              // secondes entre deux sons d'une rafale
 const VOIX_MAX = 6
@@ -194,11 +198,36 @@ function prendreVoix(v) {
   return true
 }
 
-function sortie(t, force = false) {
-  // « Écouter » (force) passe à côté du gain général (muet, sons coupés) mais garde le volume réglé
+// 1.21 : calage des sons fabriqués sur le niveau des fichiers de l'hôte (−16 LUFS, mis au niveau par le serveur avec
+// ffmpeg) : gain en dB de chaque son fabriqué, mesuré par scripts/mesurer_sons.py (rendu hors ligne dans Chromium,
+// mesure loudnorm de ffmpeg) ; tests/test_calage_sons_121.py remesure et échoue au-delà de 1,5 LU d'écart.
+export const CALAGE = {
+  attente: 15.1, carillon: 0.9, tous_la: 3.8, point: 7.6, douze: 4.6, tambour: -0.9, depasse: 21.5, fanfare: 5.5,
+  applaudissements: 4.7, ouverture: 9.8,
+}
+const gainCalage = (nom) => (nom && CALAGE[nom] ? 10 ** (CALAGE[nom] / 20) : 1)
+
+// les sons fabriqués calés passent par un limiteur (crête sous −1 dBFS : le calage relève les sons doux, il ne doit
+// pas faire saturer leurs pointes) ; absent des faux contextes des tests d'écran : branchement direct
+function limiter(c, vers) {
+  if (!c.createDynamicsCompressor) return vers
+  const l = c.createDynamicsCompressor()
+  l.threshold.setValueAtTime(-6, 0)
+  l.knee.setValueAtTime(3, 0)
+  l.ratio.setValueAtTime(20, 0)
+  l.attack.setValueAtTime(0.002, 0)
+  l.release.setValueAtTime(0.12, 0)
+  l.connect(vers)
+  return l
+}
+
+function sortie(t, force = false, fabrique = null) {
+  // « Écouter » (force) passe à côté du gain général (muet, sons coupés) mais garde le volume réglé.
+  // `fabrique` : le nom d'un son fabriqué (pas d'un fichier), calé sur le niveau des fichiers (CALAGE)
   const g = ctx.createGain()
-  g.gain.setValueAtTime(force ? volume : 1, t)
-  g.connect(force ? ctx.destination : general)
+  g.gain.setValueAtTime((force ? volume : 1) * gainCalage(fabrique), t)
+  const vers = force ? ctx.destination : general
+  g.connect(fabrique ? limiter(ctx, vers) : vers)
   return g
 }
 
@@ -393,8 +422,8 @@ export function jouer(nom, options = {}) {
 }
 
 function lancer(nom, t, options = {}) {
-  const dest = sortie(t, !!options.force)
   const tampon = tampons.get(nom)
+  const dest = sortie(t, !!options.force, tampon ? null : nom)
   let duree
   if (tampon) {
     const src = ctx.createBufferSource()
@@ -462,15 +491,16 @@ function demarrerBoucle(nom) {
 }
 
 function construireBoucle(nom, t, force) {
-  const dest = sortie(t, force)
   const tampon = tampons.get(nom)
+  const dest = sortie(t, force, tampon ? null : nom)
   let fin
   if (tampon) {
     const src = ctx.createBufferSource()
-    src.buffer = tampon; src.loop = true
+    src.buffer = tampon; src.loop = nom !== 'carte'
     src.connect(dest); src.start(t)
     fin = () => src.stop()
-  } else fin = nom === 'tambour' ? tambour(dest, t) : attente(dest, t)
+  } else if (SANS_FABRIQUE.has(nom)) fin = () => {}      // 1.21 : pas de fichier déposé : silence
+  else fin = nom === 'tambour' ? tambour(dest, t) : attente(dest, t)
   const v = { fin: Infinity, boucle: true, arret: () => {} }
   voix.push(v)
   return {
@@ -511,7 +541,7 @@ function tambour(dest, t) {
   return () => { src.stop(); lfo.stop(); grave.stop() }
 }
 
-function attente(dest, t) {
+function attente(dest, t, avance = 1.2) {
   // un arpège lent et doux (ré – la – fa# – la, puis si – fa# – ré – fa#…), plus bas que le reste ; planifié par
   // petites avances sur l'horloge audio
   const suite = [0, 7, 4, 7, -3, 4, 0, 4, -5, 2, -1, 2, -3, 4, 1, 4]
@@ -523,7 +553,7 @@ function attente(dest, t) {
   doux.connect(dest)
   const planifier = () => {
     if (!ouvert) return
-    while (prochaineNote < ctx.currentTime + 1.2) {
+    while (prochaineNote < ctx.currentTime + avance) {
       const s = suite[k % suite.length]
       note(doux, prochaineNote, freq(s - 12), pas * 2.4, { niveau: 0.16, attaque: 0.06 })
       if (k % 4 === 0) note(doux, prochaineNote, freq(s - 24), pas * 4, { type: 'triangle', niveau: 0.08, attaque: 0.2 })
@@ -534,4 +564,33 @@ function attente(dest, t) {
   planifier()
   const minuterie = setInterval(planifier, 300)
   return () => { ouvert = false; clearInterval(minuterie) }
+}
+
+// ---------------------------------------------------------------- 1.21 : rendu hors ligne (mesure du calage)
+/** Rend un son fabriqué dans un OfflineAudioContext (aucun haut-parleur) : [gauche, droite] en Float32Array.
+ * Utilisé par scripts/mesurer_sons.py et tests/test_calage_sons_121.py ; jamais en soirée. */
+export async function rendreHorsLigne(nom, secondes = 8, taux = 48000, { calage = true } = {}) {
+  const Hors = window.OfflineAudioContext || window.webkitOfflineAudioContext
+  const avant = { ctx, general, bruitBlanc, prochain }
+  const hors = new Hors(2, Math.round(secondes * taux), taux)
+  ctx = hors
+  bruitBlanc = null
+  prochain = 0
+  general = hors.createGain()
+  general.gain.value = 1
+  general.connect(hors.destination)
+  let fin = null
+  try {
+    const dest = hors.createGain()
+    dest.gain.value = calage ? gainCalage(nom) : 1
+    dest.connect(calage ? limiter(hors, general) : general)
+    if (nom === 'tambour') fin = tambour(dest, 0.05)
+    else if (nom === 'attente') fin = attente(dest, 0.05, secondes)
+    else FABRIQUES[nom](dest, 0.05, { points: 12 })
+    const b = await hors.startRendering()
+    return [b.getChannelData(0), b.getChannelData(1)]
+  } finally {
+    try { fin?.() } catch { /* rien */ }
+    ;({ ctx, general, bruitBlanc, prochain } = avant)
+  }
 }

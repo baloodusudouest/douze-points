@@ -1,0 +1,163 @@
+<script>
+  // 1.21 : l'ouverture « tout le monde est là », jouée sur la télé (accueil de l'hôte ou écran télé #/tele) quand le
+  // dernier invité attendu est arrivé. Choix de Julien du 11/12/2026 (dossier douze-points-1.21.0-ouverture-dossier.md) :
+  //   1. le générique (vidéo de Réglages › Vidéos ; aucune : on passe) ;
+  //   2. la carte : un faisceau aux couleurs du drapeau part de chaque pays de la soirée vers notre pays ;
+  //   3. les zooms sur la maison de chaque invité (même adresse : un seul repère, toutes les photos) ;
+  //   4. la convergence des photos vers chez nous ;
+  //   5. le « 12 » (les projecteurs, lib/Ouverture.svelte) ; puis l'appelant montre le mode d'emploi.
+  // Musique des étapes 2 à 4 : le son « carte » déposé par l'hôte (aucun : silence).
+  // Télécommande : « Passer l'étape » / « Passer l'ouverture » (prop `commande`, lue par l'écran télé dans /api/tele) ;
+  // sur l'accueil de l'hôte, deux petits boutons. `essai` (Réglages) : rien n'est annoncé au serveur.
+  import { onMount, onDestroy } from 'svelte'
+  import { api } from './api.js'
+  import * as sons from './sons.js'
+  import * as generique from './generique.js'
+  import Ouverture from './Ouverture.svelte'
+  import CarteFaisceaux from './CarteFaisceaux.svelte'
+  import ZoomsPlats from './ZoomsPlats.svelte'
+  import { premiere, suivante, cadre, arrivee } from './ouverture.js'
+
+  let { donnees, version = 0, tele = false, essai = false, commande = null, onfini = () => {} } = $props()
+
+  let etape = $state('')
+  let monde = $state(null)
+  let ZoomInvites = $state(null)
+  let modeZooms = $state('')            // 'carte' (MapLibre) | 'plats' (carte embarquée)
+  let videoBoite = $state()
+  let sonBloque = $state(false)
+  let composant = $state()              // l'étape en cours qui sait se raccourcir (carte, zooms)
+  let fini = false
+  const muet = tele === 'apercu'
+  const annoncer = !essai && !muet && donnees.soiree_id > 0
+  const maison = $derived(monde ? arrivee(donnees, monde) : [2.35, 48.86])
+  const aDesInvites = donnees.groupes.length > 0 || donnees.sans_lieu.length > 0
+  let cadreFrance = $state(null)
+
+  function aller(e) {
+    if (fini) return
+    if (etape === 'generique' && e !== 'generique') generique.arreter()
+    if ((e === 'zooms' || e === 'convergence') && !aDesInvites) e = 'douze'
+    etape = e
+    if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
+    if (e === 'carte' && donnees.son_carte && !muet) sons.boucle('carte')
+    if (e === 'douze' || e === 'fini') sons.arreter('carte')
+    if (e === 'generique') lancerVideo()
+    if (e === 'zooms') choisirZooms()
+    if (e === 'fini') { fini = true; onfini() }
+  }
+
+  export function passerEtape() {
+    if (fini) return
+    if ((etape === 'carte' || etape === 'zooms' || etape === 'convergence') && composant?.passer) composant.passer()
+    else aller(suivante(etape))
+  }
+  export function passerTout() { aller('fini') }
+
+  // ---------------------------------------------------------------- 1. le générique
+  let gardeVideo
+  async function lancerVideo() {
+    const v = generique.prendre(donnees.generique.version)
+    v.onended = () => etape === 'generique' && aller('carte')
+    v.onerror = () => etape === 'generique' && aller('carte')
+    v.onloadedmetadata = () => {
+      clearTimeout(gardeVideo)
+      if (Number.isFinite(v.duration)) gardeVideo = setTimeout(() => etape === 'generique' && aller('carte'), (v.duration + 8) * 1000)
+    }
+    clearTimeout(gardeVideo)
+    gardeVideo = setTimeout(() => etape === 'generique' && v.readyState < 1 && aller('carte'), 8000)   // rien ne vient
+    videoBoite?.appendChild(v)
+    const avecSon = await generique.lire(v, { muet })
+    sonBloque = !avecSon && !muet
+  }
+  async function activerSon() {
+    const v = generique.prendre(donnees.generique.version)
+    try { v.muted = false; await v.play(); sonBloque = false } catch { /* toujours refusé */ }
+  }
+
+  // ---------------------------------------------------------------- 3-4. les zooms
+  function webgl() {
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
+  }
+  async function choisirZooms() {
+    if (donnees.tuiles && webgl()) {
+      try {
+        ZoomInvites = (await import('./ZoomInvites.svelte')).default
+        modeZooms = 'carte'
+        return
+      } catch { /* module absent : la carte embarquée */ }
+    }
+    modeZooms = 'plats'
+  }
+  function echecCarte() { modeZooms = 'plats' }
+
+  // ---------------------------------------------------------------- la télécommande (écran télé)
+  let sautVu = commande?.version === version ? commande.saut : 0
+  $effect(() => {
+    const c = commande
+    if (!c || c.version !== version || c.saut <= sautVu) return
+    sautVu = c.saut
+    if (c.geste === 'tout') passerTout()
+    else passerEtape()
+  })
+
+  onMount(async () => {
+    try { monde = (await import('./monde.json')).default } catch { monde = { pays: {} } }
+    const points = donnees.groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])
+    const m = arrivee(donnees, monde)
+    cadreFrance = cadre([m, ...points], { largeurMin: 9, marge: 0.2 })
+    if (!essai && !muet) import('./ZoomInvites.svelte').catch(() => {})       // précharge pendant le générique
+    aller(premiere(donnees))
+  })
+  onDestroy(() => {
+    fini = true
+    clearTimeout(gardeVideo)
+    generique.arreter()
+    sons.arreter('carte')
+  })
+
+  const NOMS = { generique: 'Générique', carte: 'Carte', zooms: 'Les invités', convergence: 'Chez nous', douze: 'Douze points' }
+</script>
+
+<div class="ouverture-soiree fixed inset-0 z-[60] bg-[#0b0a09]" data-ouverture={etape} data-zooms-mode={modeZooms}>
+  {#if etape === 'generique'}
+    <div class="video" bind:this={videoBoite}></div>
+    {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
+  {:else if etape === 'carte' && monde && cadreFrance}
+    <CarteFaisceaux bind:this={composant} {donnees} {monde} {cadreFrance} onfin={() => aller('zooms')} />
+  {:else if (etape === 'zooms' || etape === 'convergence') && monde && modeZooms === 'carte' && ZoomInvites}
+    <ZoomInvites bind:this={composant} {donnees} {maison} onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }}
+                 onfin={() => aller('douze')} onechec={echecCarte} />
+  {:else if (etape === 'zooms' || etape === 'convergence') && monde && modeZooms === 'plats'}
+    <ZoomsPlats bind:this={composant} {donnees} {monde} cadreFrance={cadreFrance} {maison}
+                onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }} onfin={() => aller('douze')} />
+  {:else if etape === 'douze'}
+    <Ouverture toujours onfin={() => aller('fini')} />
+  {/if}
+
+  {#if !tele && etape && etape !== 'fini'}
+    <div class="regie">
+      <span>{NOMS[etape] ?? ''}</span>
+      <button onclick={passerEtape} data-passer-etape>Passer ›</button>
+      <button onclick={passerTout} data-passer-tout>Tout passer</button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .ouverture-soiree { cursor: none; overflow: hidden; }
+  .video { position: absolute; inset: 0; display: grid; place-items: center; background: #000; }
+  .video :global(video) { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .son {
+    position: absolute; left: 50%; bottom: 2rem; transform: translateX(-50%); cursor: pointer; border-radius: 999px;
+    background: rgb(0 0 0 / 0.72); color: #f2ece2; padding: 0.7rem 1.4rem; font-size: 1rem; border: 1px solid rgb(255 255 255 / 0.25);
+  }
+  .regie {
+    position: absolute; left: max(0.75rem, env(safe-area-inset-left)); bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 5;
+    display: flex; align-items: center; gap: 0.5rem; cursor: default; font-size: 0.8rem; color: rgb(242 236 226 / 0.7);
+  }
+  .regie button {
+    cursor: pointer; border-radius: 999px; background: rgb(0 0 0 / 0.55); color: #f2ece2; padding: 0.35rem 0.8rem;
+    border: 1px solid rgb(255 255 255 / 0.2);
+  }
+</style>

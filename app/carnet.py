@@ -5,6 +5,9 @@ Douze points lit l'adresse /douze-points/personnes de carnet (jeton commun). 1.5
 le classement et le podium de chaque invité ; un envoi raté est gardé et réessayé.
 1.16 : carnet ≥ 3.8 donne aussi `immich_id` (la personne d'Immich liée) ; il ne sert qu'à lire le portrait de la carte
 d'arrivée chez Immich et n'est jamais écrit dans la base ni rendu à un navigateur.
+1.21 : carnet ≥ 3.9 donne aussi `lieu` (point de l'adresse : {lat, lon, precision « maison » ou « ville »}, jamais
+l'adresse écrite) et `moi` (la fiche de Julien, Réglages › Ma fiche de carnet), pour l'ouverture « tout le monde est
+là » (zooms sur la maison de chaque invité, convergence vers chez Julien). Ni l'un ni l'autre n'est écrit dans la base.
 La liste est gardée dix minutes en mémoire ; rien n'en est écrit dans la base tant qu'un invité n'est pas choisi.
 """
 from __future__ import annotations
@@ -15,7 +18,21 @@ import unicodedata
 import httpx
 
 DUREE = 600
-_memoire: dict = {"le": 0.0, "personnes": None}
+_memoire: dict = {"le": 0.0, "personnes": None, "moi": None}
+
+
+def _lieu(brut) -> dict | None:
+    """1.21 : un point de carnet ≥ 3.9 vérifié (latitude, longitude dans les bornes, précision connue), sinon None."""
+    if not isinstance(brut, dict):
+        return None
+    try:
+        lat, lon = float(brut["lat"]), float(brut["lon"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    precision = brut.get("precision") if brut.get("precision") in ("maison", "ville") else "ville"
+    return {"lat": round(lat, 5), "lon": round(lon, 5), "precision": precision}
 
 
 def appeler(url: str, jeton: str) -> list[dict]:
@@ -34,16 +51,25 @@ def personnes(cfg, frais: bool = False) -> list[dict]:
         return []
     if frais or _memoire["personnes"] is None or time.monotonic() - _memoire["le"] > DUREE:
         lues = appeler(cfg.carnet_url, cfg.carnet_jeton)
+        moi = next((p for p in lues if p.get("moi") is True and p.get("carnet_id")), None)
         _memoire.update(le=time.monotonic(), personnes=[
             {"carnet_id": str(p["carnet_id"]), "personne_id": str(p.get("personne_id") or ""),   # 1.5 : identifiant maison
              "prenom": str(p["prenom"]).strip(), "nom": str(p["nom"]).strip(),
-             "immich_id": str(p.get("immich_id") or "")}       # 1.16 (carnet ≥ 3.8) : portrait de la carte d'arrivée
-            for p in lues if p.get("carnet_id") and str(p.get("prenom") or "").strip()])
+             "immich_id": str(p.get("immich_id") or ""),       # 1.16 (carnet ≥ 3.8) : portrait de la carte d'arrivée
+             "lieu": _lieu(p.get("lieu"))}                     # 1.21 (carnet ≥ 3.9) : point de l'adresse
+            for p in lues if p.get("carnet_id") and str(p.get("prenom") or "").strip()],
+            moi={"carnet_id": str(moi["carnet_id"]), "lieu": _lieu(moi.get("lieu"))} if moi else None)
     return _memoire["personnes"]
 
 
+def moi(cfg) -> dict | None:
+    """1.21 : la fiche de Julien dans carnet ({carnet_id, lieu}), ou None (carnet < 3.9, Ma fiche pas choisie)."""
+    personnes(cfg)
+    return _memoire["moi"]
+
+
 def oublier() -> None:
-    _memoire.update(le=0.0, personnes=None)
+    _memoire.update(le=0.0, personnes=None, moi=None)
 
 
 def cle(texte: str) -> str:

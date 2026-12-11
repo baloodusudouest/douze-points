@@ -1,5 +1,26 @@
 # Journal des versions
 
+## 1.21.0 — 11 décembre 2026 (l'ouverture « tout le monde est là », les sons au même niveau)
+
+Demande de Julien du 11/12/2026 : `docs/ajout-1.21.0.md`. Va avec carnet 3.9.0.
+- **Ouverture « tout le monde est là »** : quand le dernier invité arrive, la télé joue le **générique** (vidéo de
+  Réglages › Vidéos, mp4 ou webm, 400 Mo), puis la **carte** : un faisceau part de chaque pays de la soirée vers notre
+  pays, **aux couleurs de son drapeau**, puis les **zooms sur la maison de chaque invité** avec sa photo (même adresse :
+  un seul repère, toutes les photos), la **convergence** des photos vers chez nous, le **12**, puis le mode d'emploi.
+  Une seule fois par soirée ; icône « Rejouer l'ouverture » sur l'accueil.
+- Lieux lus dans carnet 3.9 (point, jamais l'adresse écrite ; « Ma fiche » pour chez nous) ; invité sans lieu : photo
+  posée chez nous. Zooms sur les tuiles OpenStreetMap d'OpenFreeMap (sans clé), repli sur la carte embarquée sans
+  Internet ou sans WebGL. Fiche Connexion « Fonds de carte ».
+- **Télécommande** : « Passer l'étape », « Passer l'ouverture », « Jouer l'ouverture maintenant » ; l'aperçu dit l'étape.
+- **Réglages** : section « Ouverture » (générique, « Essayer l'ouverture » avec les invités d'une soirée ou inventés),
+  son « Musique de la carte » (fichier de l'hôte seulement).
+- **Sons au même niveau** : chaque fichier déposé est mis à −16 LUFS par ffmpeg (deux passes, original gardé ; silence
+  ou fichier illisible refusés) ; les sons déjà déposés sont mis au niveau au premier démarrage ; les sons fabriqués
+  sont calés sur le même niveau (table `CALAGE`, limiteur). La télé sonne plus fort à volume égal : baisser le volume
+  dans Réglages si besoin.
+- Image : ffmpeg ajouté. Interface : MapLibre GL et la carte embarquée chargés à part.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.20.0 — 6 décembre 2026 (écran télé sur le PC, télécommande sur le téléphone)
 
 Demande de Julien du 05/12/2026 au soir : `docs/ajout-1.20.0.md`.

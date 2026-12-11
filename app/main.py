@@ -35,6 +35,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import __version__, carnet, ecran, immich, lumieres, maison, resultat
+from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
 from .base import base, fichier, lecture, preparer, sauvegarder
 from .config import APPLI, Config, charger
@@ -136,6 +137,8 @@ async def cycle(app: FastAPI):
     envois = asyncio.create_task(_boucle_carnet())     # 1.5 : nouvel essai des soirées pas encore reçues par carnet
     # 1.6 : photos de la soirée vers Immich (nouvel essai toutes les 10 min), après ménage des fichiers orphelins
     nettoyer_photos()
+    # 1.21 : les sons de l'hôte déposés avant la 1.21 sont mis au niveau une fois (dans un fil : ffmpeg prend du temps)
+    asyncio.get_running_loop().run_in_executor(None, _niveler_anciens)
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
     try:
@@ -201,8 +204,10 @@ def _essai_immich():
 SERVICES = maison.Services(APPLI)
 SERVICES.ajouter(
     "carnet", "carnet", genre="maison", cible="carnet",
-    lit="Le prénom et le nom des fiches, pour choisir les invités en tapant leur nom, et (1.16, carnet ≥ 3.8) la "
-        "personne d'Immich liée, pour le portrait de la carte d'arrivée. Rien d'autre.",
+    lit="Le prénom et le nom des fiches, pour choisir les invités en tapant leur nom, (1.16, carnet ≥ 3.8) la "
+        "personne d'Immich liée, pour le portrait de la carte d'arrivée, et (1.21, carnet ≥ 3.9) le point de "
+        "l'adresse de chaque fiche et la fiche « Ma fiche », pour les zooms de l'ouverture (jamais l'adresse écrite, "
+        "rien d'écrit dans la base). Rien d'autre.",
     ecrit="Rien.", regle=lambda: carnet.regle(cfg()), reglage="DOUZE_POINTS_CARNET_URL et MAISON_JETON",
     essai=_essai_carnet)
 SERVICES.ajouter(
@@ -233,6 +238,26 @@ SERVICES.ajouter(
           "seul), qui met en pause la garde HDMI 4 du salon jusqu'à 6 h. Jamais un prénom, une note ni un commentaire.",
     regle=lambda: bool(_reglage_auto("ha_webhook")), reglage="Réglages › Home Assistant (adresse du webhook)",
     essai=_essai_home_assistant)
+
+
+def _essai_cartes():
+    """1.21 : le style des tuiles se lit-il depuis le NAS ? (indice seulement : c'est l'écran télé qui charge les
+    tuiles ; sans elles, l'ouverture garde la carte embarquée et saute les zooms)."""
+    url = cfg().tuiles
+    if not url:
+        return False, "Aucun fond de carte (DOUZE_POINTS_TUILES vide) : l'ouverture se joue sans zoom."
+    r = httpx.get(url, timeout=6, follow_redirects=True)
+    r.raise_for_status()
+    return True, "Le style des tuiles répond depuis le NAS. Les tuiles elles-mêmes sont lues par l'écran télé."
+
+
+SERVICES.ajouter(
+    "cartes", "Fonds de carte (OpenStreetMap)",
+    lit="1.21 : rien côté serveur. L'écran télé lit les tuiles OpenStreetMap (OpenFreeMap, sans clé ni compte) pour "
+        "les zooms de l'ouverture ; le fournisseur voit les zones zoomées (choix de Julien du 11/12/2026). La carte "
+        "d'Europe et les faisceaux sont embarqués dans l'appli et marchent sans Internet.",
+    ecrit="Rien.", regle=lambda: bool(cfg().tuiles), reglage="DOUZE_POINTS_TUILES (facultatif)",
+    essai=_essai_cartes)
 # Monté APRÈS la garde : le dernier middleware ajouté passe en premier.
 maison.monter_services(app, SERVICES, lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies))
 
@@ -480,8 +505,8 @@ def carnet_personnes(q: str = ""):
     """Les personnes de carnet dont le prénom ou le nom commence par ce qui est tapé (huit au plus)."""
     if not carnet.regle(cfg()):
         return {"relie": False, "personnes": []}
-    # 1.16 : l'identifiant Immich reste dans le serveur (il ne sert qu'au portrait de la carte d'arrivée)
-    return {"relie": True, "personnes": [{k: v for k, v in p.items() if k != "immich_id"}
+    # 1.16 : l'identifiant Immich reste dans le serveur (il ne sert qu'au portrait de la carte d'arrivée) ; 1.21 : le lieu aussi
+    return {"relie": True, "personnes": [{k: v for k, v in p.items() if k not in ("immich_id", "lieu")}
                                          for p in _carnet(carnet.chercher, q[:60])]}
 
 
@@ -635,7 +660,8 @@ def reglages_ecrire(corps: dict = Body(...)):
 # fichier de l'hôte, rangé dans <données>/sons/<nom>.<ext>. Un fichier n'est pas un réglage : il n'est pas dans la
 # sauvegarde des réglages. Le type est reconnu aux premiers octets, jamais au nom du fichier.
 SONS = ("attente", "carillon", "tous_la", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
-        "ouverture")                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
+        "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
+        "carte")                         # 1.21 : musique de la carte et des zooms (fichier de l'hôte seulement)
 SON_MAX = 5 * 1024 * 1024
 TYPES_SON = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 
@@ -729,19 +755,42 @@ def _fichier_son(nom: str):
     return None
 
 
+def _original_son(nom: str):
+    """1.21 : le fichier tel que l'hôte l'a déposé (gardé à côté du son mis au niveau), ou None."""
+    for ext in TYPES_SON:
+        f = _dossier_sons() / "originaux" / f"{nom}.{ext}"
+        if f.is_file():
+            return f
+    return None
+
+
+def _niveler_anciens() -> None:
+    try:
+        faits = niveau.niveler_anciens(_dossier_sons(), SONS, TYPES_SON)
+    except Exception as e:                       # jamais de démarrage cassé pour un son
+        logging.getLogger("douze-points").warning("Mise au niveau des anciens sons impossible (%s)", type(e).__name__)
+        return
+    if faits:
+        with base(cfg().data) as cx:
+            for nom in faits:
+                journal(cx, "son_nivele", nom, {"au_demarrage": True})
+
+
 @app.get("/api/sons")
 def sons_lire():
-    """Les sons de l'appli, et pour chacun s'il est remplacé par un fichier de l'hôte."""
+    """Les sons de l'appli, et pour chacun s'il est remplacé par un fichier de l'hôte (1.21 : `nivele` : mis au niveau)."""
     sortie = []
     for nom in SONS:
         f = _fichier_son(nom)
-        sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0})
+        sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
+                       "nivele": bool(f) and bool(_original_son(nom))})
     return sortie
 
 
 @app.put("/api/sons/{nom}")
 async def son_deposer(nom: str, request: Request):
-    """Remplace un son de l'appli par un fichier (corps brut) : mp3, m4a, ogg ou wav, 5 Mo au plus."""
+    """Remplace un son de l'appli par un fichier (corps brut) : mp3, m4a, ogg ou wav, 5 Mo au plus. 1.21 : mis au
+    niveau des autres (ffmpeg, −16 LUFS) ; l'original est gardé ; illisible ou silence : 400, rien n'est remplacé."""
     if nom not in SONS:
         raise HTTPException(404, "Son inconnu.")
     contenu = await request.body()
@@ -751,13 +800,34 @@ async def son_deposer(nom: str, request: Request):
     if not ext:
         raise HTTPException(415, "Format non reconnu : il faut un fichier mp3, m4a, ogg ou wav.")
     dossier = _dossier_sons()
-    dossier.mkdir(parents=True, exist_ok=True)
-    for autre in TYPES_SON:                      # un seul fichier par son
-        (dossier / f"{nom}.{autre}").unlink(missing_ok=True)
-    (dossier / f"{nom}.{ext}").write_bytes(contenu)
+    originaux = dossier / "originaux"
+    originaux.mkdir(parents=True, exist_ok=True)
+    jeton = secrets.token_hex(6)
+    recu, provisoire = originaux / f".recu-{nom}-{jeton}.{ext}", dossier / f".niveau-{nom}-{jeton}.m4a"
+    recu.write_bytes(contenu)
+    mesure = None
+    try:
+        if niveau.disponible():
+            try:
+                mesure = await asyncio.get_running_loop().run_in_executor(None, niveau.niveler, recu, provisoire)
+            except niveau.SonIllisible as e:
+                raise HTTPException(400, f"{e} Rien n'est remplacé.")
+        for autre in TYPES_SON:                  # un seul fichier par son, un seul original
+            (dossier / f"{nom}.{autre}").unlink(missing_ok=True)
+            (originaux / f"{nom}.{autre}").unlink(missing_ok=True)
+        if mesure is not None:
+            provisoire.replace(dossier / f"{nom}.m4a")
+            recu.replace(originaux / f"{nom}.{ext}")
+        else:                                    # sans ffmpeg : gardé tel quel
+            recu.replace(dossier / f"{nom}.{ext}")
+    finally:
+        recu.unlink(missing_ok=True)
+        provisoire.unlink(missing_ok=True)
+    f = _fichier_son(nom)
     with base(cfg().data) as cx:
-        journal(cx, "son_remplace", nom, {"format": ext, "taille": len(contenu)})
-    return {"nom": nom, "fichier": True, "taille": len(contenu)}
+        journal(cx, "son_remplace", nom, {"format": ext, "taille": len(contenu), "nivele": mesure is not None,
+                                          **({"methode": mesure["methode"]} if mesure else {})})
+    return {"nom": nom, "fichier": True, "taille": f.stat().st_size if f else 0, "nivele": mesure is not None}
 
 
 @app.get("/api/sons/{nom}")
@@ -774,6 +844,8 @@ def son_retirer(nom: str):
     f = _fichier_son(nom)
     if f:
         f.unlink(missing_ok=True)
+        if (o := _original_son(nom)):            # 1.21 : l'original gardé part aussi
+            o.unlink(missing_ok=True)
         with base(cfg().data) as cx:
             journal(cx, "son_retire", nom)
     return {"nom": nom, "fichier": False, "taille": 0}
@@ -926,6 +998,7 @@ def soiree_lire(soiree_id: int):
                 "forcee": bool(s["forcee"]), "chansons": _avec_marque(ch := _chansons(cx, soiree_id), exclues(s, ch)),
                 "participants": gens,
                 "tous_envoye": bool(attendus) and all(g["etat"] == "envoye" for g in attendus),
+                "ouverture_le": s["ouverture_le"],       # 1.21 : l'ouverture « tout le monde est là » déjà jouée
                 "lien": f"{lien}/invite/{s['jeton_invite']}" if (lien := adresse()) else ""}
 
 
@@ -2988,7 +3061,8 @@ ECRANS_TELE = ("veille", "eteint", "projecteurs", "accueil", "devoilement")
 # l'état de la soirée que demande chaque écran (veille : aucune soirée)
 ETATS_DE_L_ECRAN = {"eteint": ("brouillon", "ouverte"), "projecteurs": ("ouverte",),
                     "accueil": ("brouillon", "ouverte"), "devoilement": ("devoilement",)}
-ACTIONS_TELE = ("allumer", "afficher", "demarrer", "rejouer", "devoiler", "jumeaux")
+ACTIONS_TELE = ("allumer", "afficher", "demarrer", "rejouer", "devoiler", "jumeaux",
+                "ouverture")       # 1.21 : sauter une étape de l'ouverture « tout le monde est là », ou toute la séquence
 TELE_VU_S = 5.0            # sans lecture d'un écran allumé depuis ce temps : « Aucun écran télé »
 horloge_tele = time.monotonic   # Ultron (phase 4) : insensible au recalage de l'horloge du NAS ; remplacée dans les tests
 PROJECTEURS_S = 3.0        # l'ouverture dure 2,6 s (lib/Ouverture.svelte) : ensuite l'écran télé passe à l'accueil
@@ -3033,7 +3107,9 @@ def _tele_etat(onglet: str = "") -> dict:
                 "connecte": t["maitre"] is not None and maintenant_s - t["vu"] < TELE_VU_S}
         if onglet:
             etat["maitre"] = onglet == t["maitre"]
-        return etat
+    # 1.21 : l'ouverture de la soirée affichée (étape annoncée par l'écran qui la joue, sauts de la télécommande)
+    etat["ouverture"] = _etat_ouverture(etat["soiree_id"]) if etat["soiree_id"] is not None else None
+    return etat
 
 
 @app.get("/api/tele")
@@ -3091,6 +3167,20 @@ def tele_commande(corps: dict = Body(...)):
         if etat_soiree != "devoilement":       # déjà lancé (double appui, régie) : l'écran passe quand même au dévoilement
             devoiler(soiree_id, {"forcer": bool(corps.get("forcer")), "mode": str(corps.get("mode") or "auto")})
         ecran = "devoilement"
+    elif action == "ouverture":
+        geste = str(corps.get("geste") or "")
+        if geste not in OUVERTURE_GESTES:
+            raise HTTPException(422, "Geste inconnu.")
+        if geste == "rejouer":                 # l'écran télé voit une nouvelle version à l'étape « generique » et la joue
+            if not ouverture_lancer(soiree_id, {"rejouer": True})["lancer"]:
+                raise HTTPException(409, "La soirée n'est plus avant son dévoilement.")
+            return _tele_etat()
+        o = _ouverture(soiree_id)
+        with o["verrou"]:
+            if o["etape"] == "fini":
+                raise HTTPException(409, "Aucune ouverture en cours.")
+            o.update(saut=o["saut"] + 1, geste=geste)
+        return _tele_etat()
     elif action == "jumeaux":
         if t["soiree_id"] not in (None, soiree_id):
             raise HTTPException(409, "La télé montre une autre soirée.")
@@ -3121,6 +3211,276 @@ def _signaler_soiree(soiree_id: int) -> None:
         except Exception:                       # Home Assistant éteint : la soirée continue
             logging.getLogger("douze_points").warning("Home Assistant : « soirée démarrée » non reçue")
     _en_fond(envoyer)
+
+
+# ================================================================ 1.21 : l'ouverture « tout le monde est là »
+#
+# Choix de Julien (11/12/2026, dossier douze-points-1.21.0-ouverture-dossier.md, verdicts d'Ultron) : quand le dernier
+# invité attendu est arrivé, la télé enchaîne le générique (vidéo déposée dans Réglages › Vidéos), la carte (un faisceau
+# aux couleurs du drapeau part de chaque pays de la soirée vers notre pays), les zooms sur la maison de chaque invité
+# (un lieu après l'autre ; plusieurs invités à la même adresse = un seul faisceau, toutes leurs photos), la convergence
+# des photos vers chez Julien, le « 12 », puis le mode d'emploi.
+# Les lieux viennent de carnet ≥ 3.9 (point de l'adresse, jamais l'adresse écrite) ; ils ne vont qu'à la session de
+# l'hôte (no-store), jamais aux téléphones, à /health, à la fiche ni au magazine. Un invité sans lieu : sa photo est
+# posée chez Julien. La séquence part une seule fois par soirée, décidée ici (colonne soiree.ouverture_le, Ultron 4) ;
+# « redémarrer » et « Essayer l'ouverture » la rejouent. La télécommande saute une étape ou toute la séquence.
+
+OUVERTURE_ETAPES = ("generique", "carte", "zooms", "convergence", "douze", "fini")
+OUVERTURE_GESTES = ("etape", "tout", "rejouer")
+VIDEOS = ("generique",)
+VIDEO_MAX = 400 * 1024 * 1024
+TYPES_VIDEO = {"mp4": "video/mp4", "webm": "video/webm"}
+VIDEO_MORCEAU = 1024 * 1024
+# invités inventés de « Essayer l'ouverture » sans soirée (aucune personne réelle)
+ESSAI_INVITES = (("Lou", True, 48.8566, 2.3522), ("Max", False, 45.764, 4.8357), ("Inès", False, 45.764, 4.8357),
+                 ("Paul", True, 43.6047, 1.4442), ("Zoé", False, None, None))
+ESSAI_PAYS = ("SE", "IT", "UA", "ES", "FR", "GB", "PT", "AU", "IL", "NO")
+
+
+def _ouverture(soiree_id: int) -> dict:
+    """L'état en mémoire de l'ouverture d'une soirée (un seul processus uvicorn) : version de la séquence jouée,
+    étape annoncée par l'écran qui la joue, sauts demandés par la télécommande."""
+    return ETAT.setdefault("ouverture", {}).setdefault(
+        soiree_id, {"version": 0, "etape": "fini", "saut": 0, "geste": "", "verrou": threading.Lock()})
+
+
+def _etat_ouverture(soiree_id: int) -> dict:
+    o = _ouverture(soiree_id)
+    return {"version": o["version"], "etape": o["etape"], "saut": o["saut"], "geste": o["geste"]}
+
+
+def _distance_km(a: dict, b: dict) -> float:
+    la1, lo1, la2, lo2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371 * 2 * math.asin(min(1.0, math.sqrt(h)))
+
+
+def grouper_lieux(invites: list[dict], chez_moi: dict | None) -> tuple[list[dict], list[int]]:
+    """Les invités regroupés par lieu (même point = même adresse : un seul zoom, un seul faisceau, toutes les photos),
+    du plus loin de chez Julien au plus proche (la séquence finit près de la maison) ; et les invités sans lieu.
+    Un invité qui habite chez Julien (même point) est compté sans lieu : sa photo est déjà à l'arrivée."""
+    groupes: dict[tuple[float, float], dict] = {}
+    sans: list[int] = []
+    for g in invites:
+        lieu = g.get("lieu")
+        if not lieu or (chez_moi and (lieu["lat"], lieu["lon"]) == (chez_moi["lat"], chez_moi["lon"])):
+            sans.append(g["id"])
+            continue
+        cle_lieu = (lieu["lat"], lieu["lon"])
+        groupe = groupes.setdefault(cle_lieu, {"lieu": dict(lieu), "invites": []})
+        groupe["invites"].append(g["id"])
+        if lieu["precision"] == "maison":
+            groupe["lieu"]["precision"] = "maison"
+    ordre = list(groupes.values())
+    if chez_moi:
+        ordre.sort(key=lambda gr: -_distance_km(gr["lieu"], chez_moi))
+    return ordre, sans
+
+
+def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
+    """Un faisceau par pays de la soirée (ordre de passage, sans doublon), aux couleurs de son drapeau
+    (app/drapeaux.json, la même table que les lumières du salon ; repli pour un pays absent)."""
+    vus, sortie = set(), []
+    for c in chansons:
+        code = code_de(c)
+        if not code or code in vus:
+            continue
+        vus.add(code)
+        d = lumieres.drapeau(code)
+        sortie.append({"code": code, "nom": c.get("pays") or code, "couleurs": d["couleurs"], "sens": d["sens"]})
+    return sortie
+
+
+def _medias_ouverture() -> dict:
+    v = _fichier_video("generique")
+    return {"generique": {"present": bool(v), "version": int(v.stat().st_mtime) if v else 0},
+            "son_carte": bool(_fichier_son("carte")), "tuiles": cfg().tuiles}
+
+
+def _donnees_ouverture(soiree_id: int) -> dict:
+    """Tout ce que l'écran qui joue l'ouverture doit savoir. Les lieux : carnet lu (dix minutes en mémoire) ; carnet
+    injoignable ou trop ancien : aucun lieu, la séquence se joue sans zoom (les photos sont posées chez Julien)."""
+    with lecture(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        chansons = _chansons(cx, soiree_id)
+        lignes = cx.execute(
+            "SELECT p.id, i.prenom, i.jury, i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
+            "WHERE p.soiree_id=? AND p.etat != 'ecarte' ORDER BY i.prenom COLLATE NOCASE", (soiree_id,)).fetchall()
+    lieux, chez_moi = {}, None
+    if carnet.regle(cfg()):
+        try:
+            lieux = {p["carnet_id"]: p.get("lieu") for p in carnet.personnes(cfg())}
+            moi = carnet.moi(cfg())
+            chez_moi = (moi or {}).get("lieu")
+        except Exception as e:                   # carnet éteint : l'ouverture se joue quand même, sans zoom
+            logging.getLogger("douze-points").info("Ouverture sans lieux (%s)", type(e).__name__)
+    invites = [{"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]),
+                "lieu": lieux.get(str(r["carnet_id"])) if r["carnet_id"] else None,
+                "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait"} for r in lignes]
+    groupes, sans = grouper_lieux(invites, chez_moi)
+    return {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
+            "pays": _pays_de_la_soiree(chansons), "invites": invites, "groupes": groupes, "sans_lieu": sans,
+            "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
+
+
+AUCUN_CACHE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+
+
+@app.get("/api/soirees/{soiree_id}/ouverture")
+def ouverture_lire(soiree_id: int):
+    """1.21 : les données de l'ouverture (session de l'hôte seulement, jamais gardées par le navigateur)."""
+    return JSONResponse(_donnees_ouverture(soiree_id), headers=AUCUN_CACHE)
+
+
+@app.post("/api/soirees/{soiree_id}/ouverture/lancer")
+def ouverture_lancer(soiree_id: int, corps: dict = Body(default={})):
+    """« Tout le monde est là » : l'ouverture part si elle n'a jamais été jouée pour cette soirée (`lancer` vrai) ;
+    sinon `lancer` faux (l'écran montre directement le mode d'emploi). `rejouer` (icône « redémarrer ») la rejoue."""
+    rejouer = bool(corps.get("rejouer"))
+    with base(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        if s["etat"] not in ("brouillon", "ouverte"):
+            return {"lancer": False, "version": _ouverture(soiree_id)["version"]}
+        if s["ouverture_le"] and not rejouer:
+            return {"lancer": False, "version": _ouverture(soiree_id)["version"]}
+        cx.execute("UPDATE soiree SET ouverture_le=? WHERE id=?", (maintenant(), soiree_id))
+        journal(cx, "ouverture", str(soiree_id), {"rejouee": rejouer})
+    o = _ouverture(soiree_id)
+    with o["verrou"]:
+        o.update(version=o["version"] + 1, etape="generique", saut=0, geste="")
+        return {"lancer": True, "version": o["version"]}
+
+
+@app.post("/api/soirees/{soiree_id}/ouverture/etape")
+def ouverture_etape(soiree_id: int, corps: dict = Body(...)):
+    """L'écran qui joue l'ouverture annonce son étape (la télécommande et l'aperçu la lisent dans GET /api/tele).
+    Une version périmée (séquence relancée entre-temps) est ignorée."""
+    etape = str(corps.get("etape") or "")
+    if etape not in OUVERTURE_ETAPES:
+        raise HTTPException(422, "Étape inconnue.")
+    o = _ouverture(soiree_id)
+    with o["verrou"]:
+        if corps.get("version") == o["version"]:
+            o["etape"] = etape
+        return _etat_ouverture(soiree_id)
+
+
+@app.get("/api/ouverture/essai")
+def ouverture_essai(soiree_id: int = 0):
+    """Réglages › « Essayer l'ouverture » : la séquence avec les invités et les lieux d'une soirée (pour vérifier les
+    zooms avant le jour J), ou, sans soirée, des invités et des lieux inventés. Rien n'est écrit."""
+    if soiree_id:
+        d = _donnees_ouverture(soiree_id)
+        return JSONResponse({**d, "essai": True, "etat": {"version": 0, "etape": "fini", "saut": 0, "geste": ""}},
+                            headers=AUCUN_CACHE)
+    invites = [{"id": -(i + 1), "prenom": prenom, "jury": jury, "portrait": "",
+                "lieu": {"lat": lat, "lon": lon, "precision": "ville"} if lat is not None else None}
+               for i, (prenom, jury, lat, lon) in enumerate(ESSAI_INVITES)]
+    chez_moi = {"lat": 46.0, "lon": 2.0, "precision": "ville"}
+    groupes, sans = grouper_lieux(invites, chez_moi)
+    pays = [{"code": c, "nom": c, **{k: v for k, v in (("couleurs", lumieres.drapeau(c)["couleurs"]),
+                                                       ("sens", lumieres.drapeau(c)["sens"]))}} for c in ESSAI_PAYS]
+    return JSONResponse({"soiree_id": 0, "nom": "Essai de l'ouverture", "essai": True, "notre_pays": notre_pays() or "FR",
+                         "pays": pays, "invites": invites, "groupes": groupes, "sans_lieu": sans, "chez_moi": chez_moi,
+                         **_medias_ouverture(), "etat": {"version": 0, "etape": "fini", "saut": 0, "geste": ""}},
+                        headers=AUCUN_CACHE)
+
+
+# ---------------------------------------------------------------- 1.21 : la vidéo du générique
+# Une vidéo de l'hôte (mp4 ou webm, 400 Mo au plus), rangée dans <données>/videos/generique.<ext>. Reçue en flux, par
+# morceaux d'un mégaoctet, dans un fichier temporaire du même dossier, puis renommée (Ultron 5 : jamais toute en
+# mémoire ni dans /tmp du conteneur). Lue avec les plages d'octets (Range) : la télé avance et saute. Pas dans la
+# sauvegarde des réglages ; jamais dans le dépôt (vidéo sous droits).
+
+def _type_video(debut: bytes) -> str | None:
+    if debut[4:8] == b"ftyp":
+        return "mp4"
+    if debut[:4] == b"\x1a\x45\xdf\xa3":           # EBML (Matroska / WebM)
+        return "webm"
+    return None
+
+
+def _dossier_videos():
+    return cfg().data / "videos"
+
+
+def _fichier_video(nom: str):
+    if nom not in VIDEOS:
+        raise HTTPException(404, "Vidéo inconnue.")
+    for ext in TYPES_VIDEO:
+        f = _dossier_videos() / f"{nom}.{ext}"
+        if f.is_file():
+            return f
+    return None
+
+
+@app.get("/api/videos")
+def videos_lire():
+    sortie = []
+    for nom in VIDEOS:
+        f = _fichier_video(nom)
+        sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
+                       "format": f.suffix[1:] if f else "", "version": int(f.stat().st_mtime) if f else 0})
+    return sortie
+
+
+@app.put("/api/videos/{nom}")
+async def video_deposer(nom: str, request: Request):
+    """Dépose la vidéo (corps brut, en flux) : mp4 ou webm, 400 Mo au plus. Rien n'est remplacé si l'envoi échoue."""
+    if nom not in VIDEOS:
+        raise HTTPException(404, "Vidéo inconnue.")
+    annonce = request.headers.get("content-length")
+    if annonce and annonce.isdigit() and int(annonce) > VIDEO_MAX:
+        raise HTTPException(413, "Vidéo trop lourde : 400 Mo au plus.")
+    dossier = _dossier_videos()
+    dossier.mkdir(parents=True, exist_ok=True)
+    temporaire = dossier / f".envoi-{nom}-{secrets.token_hex(6)}"
+    taille, ext, tampon = 0, None, b""
+    try:
+        with open(temporaire, "wb") as sortie:
+            async for morceau in request.stream():
+                taille += len(morceau)
+                if taille > VIDEO_MAX:
+                    raise HTTPException(413, "Vidéo trop lourde : 400 Mo au plus.")
+                if ext is None:
+                    tampon += morceau
+                    if len(tampon) < 12:
+                        continue
+                    ext = _type_video(tampon)
+                    if not ext:
+                        raise HTTPException(415, "Format non reconnu : il faut une vidéo mp4 ou webm.")
+                    sortie.write(tampon)
+                    tampon = b""
+                else:
+                    sortie.write(morceau)
+        if ext is None:
+            raise HTTPException(415, "Format non reconnu : il faut une vidéo mp4 ou webm.")
+        for autre in TYPES_VIDEO:                # une seule vidéo par nom
+            (dossier / f"{nom}.{autre}").unlink(missing_ok=True)
+        temporaire.replace(dossier / f"{nom}.{ext}")
+    finally:
+        temporaire.unlink(missing_ok=True)
+    with base(cfg().data) as cx:
+        journal(cx, "video_deposee", nom, {"format": ext, "taille": taille})
+    return {"nom": nom, "fichier": True, "taille": taille, "format": ext}
+
+
+@app.get("/api/videos/{nom}")
+def video_lire(nom: str):
+    f = _fichier_video(nom)
+    if not f:
+        raise HTTPException(404, "Pas de vidéo déposée.")
+    return FileResponse(f, media_type=TYPES_VIDEO[f.suffix[1:]], headers={"Cache-Control": "private, no-cache"})
+
+
+@app.delete("/api/videos/{nom}")
+def video_retirer(nom: str):
+    f = _fichier_video(nom)
+    if f:
+        f.unlink(missing_ok=True)
+        with base(cfg().data) as cx:
+            journal(cx, "video_retiree", nom)
+    return {"nom": nom, "fichier": False, "taille": 0}
 
 
 # ================================================================ sauvegarde des réglages (pour l'Anneau)

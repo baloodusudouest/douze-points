@@ -15,6 +15,10 @@ APPLI = "douze-points"
 NOM = "Douze points"
 
 
+# 1.21 : fonds de carte des zooms de l'ouverture (OpenFreeMap : tuiles OpenStreetMap gratuites, sans clé ni compte)
+TUILES = "https://tiles.openfreemap.org/styles/liberty"
+
+
 @dataclass(frozen=True)
 class Config:
     password: str
@@ -26,6 +30,7 @@ class Config:
     carnet_jeton: str = ""           # le jeton commun MAISON_JETON ; vide : carnet n'est pas lu
     immich_url: str = ""             # 1.6 : Immich vu depuis le conteneur (défaut http://immich_server:2283)
     immich_cle: str = ""             # 1.6 : clé d'API Immich propre à Douze points ; vide : pas d'icône photo
+    tuiles: str = TUILES             # 1.21 : style MapLibre des zooms de l'ouverture (tuiles OpenStreetMap) ; vide : pas de zoom
 
 
 def charger() -> Config:
@@ -41,4 +46,5 @@ def charger() -> Config:
         carnet_jeton=maison.jeton_a_envoyer(),                      # 1.2 : MAISON_JETON seul
         immich_url=os.environ.get("DOUZE_POINTS_IMMICH_URL", "http://immich_server:2283").strip().rstrip("/"),
         immich_cle=os.environ.get("DOUZE_POINTS_IMMICH_CLE", "").strip(),
+        tuiles=os.environ.get("DOUZE_POINTS_TUILES", TUILES).strip(),
     )

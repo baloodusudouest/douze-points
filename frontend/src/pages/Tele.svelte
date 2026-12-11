@@ -14,6 +14,7 @@
   import Lancement from './Lancement.svelte'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
+  import * as generique from '$lib/generique.js'
 
   let { apercu = false } = $props()
 
@@ -51,6 +52,7 @@
 
   async function allumer() {
     sons.debloquer()                                    // le geste qui permet le son pour toute la soirée
+    generique.amorcer()                                 // 1.21 : et le son du générique de l'ouverture
     try { await document.documentElement.requestFullscreen?.() } catch { /* refusé : la touche F11 fait pareil */ }
     garderEcran()
     try {
@@ -103,7 +105,7 @@
     <div class="fixed inset-0 bg-[#0b0a09]"></div>
     {#key etat.version}<Ouverture toujours />{/key}
   {:else if ecran === 'accueil' && soiree}
-    {#key soiree.id}<Accueil {soiree} tele={mode} />{/key}
+    {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} />{/key}
   {:else if ecran === 'devoilement' && soiree}
     {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}
   {:else}

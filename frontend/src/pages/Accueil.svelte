@@ -15,9 +15,48 @@
   import Sachet from '$lib/Sachet.svelte'
   import AlbumPanini from '$lib/AlbumPanini.svelte'
   import { tick } from 'svelte'
+  import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
+  import Clapperboard from '@lucide/svelte/icons/clapperboard'
   // 1.20 : `tele` ('ecran' ou 'apercu') : sur l'écran télé et son aperçu, aucun bouton : tout se pilote depuis la
-  // télécommande
-  let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false } = $props()
+  // télécommande. 1.21 : `ouvertureTele` : l'état de l'ouverture lu par l'écran télé dans /api/tele (sauts et
+  // « Rejouer l'ouverture » de la télécommande)
+  let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null } = $props()
+
+  // 1.21 : l'ouverture « tout le monde est là » (générique, carte, zooms, le 12), jouée avant le mode d'emploi. Le
+  // serveur décide qu'elle part (une fois par soirée : POST …/ouverture/lancer) ; l'aperçu de la télécommande ne la
+  // joue pas, il dit seulement où elle en est.
+  let ouverture = $state(null)          // { donnees, version } en cours
+  let demandeOuverture = false
+  let versionJouee = 0
+  async function jouerOuverture(version) {
+    const donnees = await api.get(`/api/soirees/${soiree.id}/ouverture`)
+    sons.arreter('attente')
+    versionJouee = version
+    modeEmploi = false
+    ouverture = { donnees, version }
+  }
+  async function lancerOuverture(rejouer = false) {
+    if (demandeOuverture || ouverture || tele === 'apercu') return
+    demandeOuverture = true
+    try {
+      const r = await api.post(`/api/soirees/${soiree.id}/ouverture/lancer`, { rejouer })
+      if (r.lancer) await jouerOuverture(r.version)
+      else if (!rejouer) montrerMode()
+    } catch { if (!rejouer) montrerMode() } finally { demandeOuverture = false }
+  }
+  function finOuverture() {
+    ouverture = null
+    montrerMode()
+  }
+  // écran télé : « Rejouer l'ouverture » de la télécommande (nouvelle version, étape « generique », pas encore jouée ici)
+  $effect(() => {
+    const o = ouvertureTele
+    if (tele !== 'ecran' || !o || o.etape !== 'generique' || o.version <= versionJouee || ouverture || demandeOuverture) return
+    demandeOuverture = true
+    versionJouee = o.version
+    jouerOuverture(o.version).catch(() => {}).finally(() => { demandeOuverture = false })
+  })
+  const NOMS_ETAPES = { generique: 'générique', carte: 'carte et faisceaux', zooms: 'les invités', convergence: 'chez nous', douze: 'le 12' }
 
   // 1.9 : quand tous les invités attendus ont choisi leur prénom, le mode d'emploi s'affiche (30 s par défaut,
   // Réglages › Dévoilement), une fois par soirée sur cet écran ; un bouton le remontre quand l'hôte veut (un absent
@@ -135,7 +174,8 @@
       sonsDesArrivees(gens)
       let vu = false
       try { vu = !!sessionStorage.getItem(CLE_VU) } catch { /* rien */ }
-      if (d.etat === 'ouverte' && attendus && presents === attendus && !vu && !modeEmploi && !courant && !lancement && !file.length) montrerMode()
+      if (d.etat === 'ouverte' && attendus && presents === attendus && !vu && !modeEmploi && !courant && !lancement && !file.length
+          && !ouverture && !demandeOuverture) lancerOuverture()
     } catch { /* plus tard */ }
   }
   onMount(async () => {
@@ -269,6 +309,8 @@
       <Button variant="outline" size="sm" onclick={partager}>Partager l'image</Button>
     {/if}
     <Button variant="outline" size="sm" onclick={montrerMode}>Mode d'emploi</Button>
+    <!-- 1.21 : rejouer l'ouverture « tout le monde est là » (générique, carte, zooms, le 12) -->
+    <Button variant="outline" size="sm" onclick={() => lancerOuverture(true)} aria-label="Rejouer l'ouverture" title="Rejouer l'ouverture" data-rejouer-ouverture><Clapperboard class="size-4" aria-hidden="true" /></Button>
     <!-- repartir du noir : l'écran éteint, le bouton, les projecteurs, puis de nouveau cet écran -->
     <Button variant="outline" size="sm" onclick={onrejouer} aria-label="Rejouer le démarrage" title="Rejouer le démarrage"><RotateCcw class="size-4" aria-hidden="true" /></Button>
     <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
@@ -289,6 +331,14 @@
 {/if}
 {#if courant}
   {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} />{/key}
+{/if}
+{#if ouverture}
+  {#key ouverture.version}<OuvertureSoiree donnees={ouverture.donnees} version={ouverture.version} {tele} commande={ouvertureTele} onfini={finOuverture} />{/key}
+{/if}
+{#if tele === 'apercu' && ouvertureTele && ouvertureTele.etape !== 'fini' && NOMS_ETAPES[ouvertureTele.etape]}
+  <div class="fixed inset-0 z-[60] grid place-items-center bg-[#0b0a09]" data-apercu-ouverture={ouvertureTele.etape}>
+    <p class="text-6xl font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
+  </div>
 {/if}
 {#if modeEmploi}
   <button class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></button>

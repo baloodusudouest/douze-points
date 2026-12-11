@@ -123,9 +123,11 @@ window.webkitAudioContext = FauxContexte
 
 
 def wav_de_demo() -> bytes:
-    """Un vrai petit WAV (0,1 s de silence, 8 kHz, 16 bits), que le navigateur sait lire."""
+    """Un vrai petit WAV (0,3 s d'un la 440, 8 kHz, 16 bits), que le navigateur sait lire. 1.21 : plus du silence,
+    que le serveur refuse désormais (rien à mettre au niveau)."""
+    import math
     import struct
-    donnees = b"\x00\x00" * 800
+    donnees = b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 8000))) for i in range(2400))
     return (b"RIFF" + struct.pack("<I", 36 + len(donnees)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, 8000, 16000, 2, 16)
             + b"data" + struct.pack("<I", len(donnees)) + donnees)
 
@@ -199,7 +201,8 @@ def test_une_soiree_entiere(serveur, navigateur):
     regie.verifier("pc-0-reglages")
     # Connexion : la tuile de carnet, ce qui y est lu, et « Vérifier »
     p.get_by_role("link", name="Connexion").click()
-    p.get_by_role("button", name="Vérifier").first.click()      # carnet (Immich a sa tuile aussi, 1.6)
+    p.locator("#tuile-carnet").click()          # 1.21 : quatre services (fonds de carte) : l'écran passe en tuiles
+    p.get_by_role("button", name="Vérifier").first.click()
     p.get_by_text("2 personnes lues.").wait_for()
     regie.verifier("pc-0-connexion")
     p.get_by_role("link", name="Soirée").click()
@@ -520,9 +523,12 @@ def test_une_soiree_entiere(serveur, navigateur):
     t.evaluate(vite)
     compte = p.get_by_role("timer", name=re.compile("La révélation dans"))
     for _ in range(40):
-        if compte.count() or p.get_by_text("Le dernier vote du public").count():
+        # 1.21 : « exact » : le bandeau « Le dernier vote du public dans 2 s » ne compte pas ; et une courte pause
+        # après chaque clic, pour que l'écran suive (un clic de trop sautait le compte à rebours)
+        if compte.count() or p.get_by_text("Le dernier vote du public", exact=True).count():
             break
         suivant.click(position={"x": 300, "y": 150})
+        p.wait_for_timeout(120)
     # 1.11.0 : le compte à rebours (8b) sur la télé ; le téléphone dit « Regardez la télé » (rien du gagnant)
     compte.wait_for(timeout=3000)
     p.get_by_text("La révélation dans…").wait_for()
@@ -745,7 +751,8 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
         if "top" not in vus and p.get_by_role("list", name="Top 5 du jury").count():
             vus.add("top")
             assert "Les points du public" not in vus                   # entre le jury et le public
-            assert p.get_by_role("list", name="Top 5 du jury").locator("li").count() == 5
+            # 1.21 : la liste se remplit (et se remonte d'un pas à l'autre) : on attend ses cinq lignes
+            playwright.expect(p.get_by_role("list", name="Top 5 du jury").locator("li")).to_have_count(5)
             p.wait_for_timeout(2600)
             regie.verifier("paysage-12-top5-jury")
             # toutes les chansons sont dans le classement, et aucune ligne ne sort de l'écran
@@ -831,8 +838,8 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
 
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, les 9 sons, écouter, remplacer, revenir
         sons = p.get_by_role("list", name="Les sons")
-        sons.locator("li").nth(9).wait_for()
-        assert sons.locator("li").count() == 10          # 1.16 : « Ouverture du sachet »
+        sons.locator("li").nth(10).wait_for()
+        assert sons.locator("li").count() == 11          # 1.16 : « Ouverture du sachet » ; 1.21 : « Musique de la carte »
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
@@ -846,7 +853,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_text("ne se lit pas dans ce navigateur").wait_for()
         fichier.set_input_files({"name": "fanfare.wav", "mimeType": "audio/wav", "buffer": wav_de_demo()})
         p.get_by_text("Fanfare du gagnant : remplacé par « fanfare.wav ».").wait_for()
-        sons.get_by_text("Fichier de l'hôte").wait_for()
+        sons.get_by_text("Fichier de l'hôte, mis au niveau").wait_for()          # 1.21 : ffmpeg
         assert httpx.get(f"{serveur}/api/sons").status_code == 401                # derrière la session
         ecran.verifier(f"{nom}-19-sons")
         # 1.16 : « Essayer l'arrivée » : le sachet s'ouvre sur l'appareil avec un invité inventé, puis s'efface

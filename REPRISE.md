@@ -1,8 +1,29 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 06/12/2026, version 1.20.0.
+À lire en premier. Mis à jour le 11/12/2026, version 1.21.0.
 
 ## Où on en est
+
+- **1.21.0 (11/12/2026)** : `docs/ajout-1.21.0.md`. Ouverture « tout le monde est là » + sons au même niveau.
+  Serveur, section « 1.21 » de `main.py` : `OUVERTURE_ETAPES`, `OUVERTURE_GESTES` (etape, tout, rejouer),
+  `_ouverture` (état en mémoire : version, etape, saut, geste), `grouper_lieux` (même point = même adresse ; tri du plus
+  loin au plus proche de `chez_moi` ; un invité au point de chez nous compte sans lieu), `_pays_de_la_soiree`
+  (`lumieres.drapeau`), `_donnees_ouverture`, routes `GET …/ouverture`, `POST …/ouverture/lancer` (colonne
+  `soiree.ouverture_le`), `POST …/ouverture/etape`, `GET /api/ouverture/essai`, vidéos (`VIDEOS`, `VIDEO_MAX`,
+  `_type_video`, envoi en flux), action télé `ouverture`, `_tele_etat` rend `ouverture`, fiche `cartes`
+  (`Config.tuiles` ← `DOUZE_POINTS_TUILES`). `carnet.py` : `_lieu`, `moi()`. Sons : `app/sons.py` (`niveler`,
+  `niveler_anciens`, `mesure_i`) ; `son_deposer` passe par `niveau.niveler` (sauté si ffmpeg absent :
+  `niveau.disponible`), `_original_son`, `nivele` dans `/api/sons`. Interface : `lib/OuvertureSoiree.svelte` (étapes,
+  `commande` = `etat.ouverture` de l'écran télé, `passerEtape`/`passerTout`), `CarteFaisceaux`, `ZoomInvites`
+  (MapLibre ; conteneur à taille écrite en dur : MapLibre pose `position: relative`), `ZoomsPlats`, `PhotoGroupe`,
+  `dessinCarte.js`, `ouverture.js` (+ `ouverture.test.mjs`), `generique.js`, `monde.json`
+  (`scripts/fabriquer_monde.mjs`) ; `Accueil.svelte` (`lancerOuverture`, `jouerOuverture`, `$effect` sur
+  `ouvertureTele`), `Tele.svelte` (`ouvertureTele`), `Lancement.svelte` (`generique.amorcer`), `Telecommande.svelte`,
+  `Reglages.svelte`. `sons.js` : `carte` (BOUCLES + `SANS_FABRIQUE`, non répété), `CALAGE` + `limiter`,
+  `rendreHorsLigne` ; `scripts/mesurer_sons.py`. Connexion passe en tuiles (4 services). CI : ffmpeg installé.
+  **Jamais essayé sur la vraie installation.** Bac à sable pas mis à jour. Prochaine : 1.22 calage du suspense des
+  lumières. Reste ouvert : l'aperçu de la télécommande ne montre que le nom de l'étape (pas la carte) ; tuiles qui
+  échouent après le chargement du style : carte vide sous les photos (pas de repli).
 
 - **1.20.0 (06/12/2026)** : `docs/ajout-1.20.0.md`. Écran télé et télécommande. Serveur, section « 1.20 » de
   `main.py` : `ETAT["tele"]`, `_tele`, `_tele_changer`, `_tele_etat` (projecteurs → accueil après `PROJECTEURS_S`,

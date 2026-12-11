@@ -19,8 +19,8 @@ LABEL org.opencontainers.image.title="douze-points" \
       org.opencontainers.image.description="Soirées de concours de chansons à la maison : notes, classements, dévoilement" \
       org.opencontainers.image.source="https://github.com/baloodusudouest/douze-points"
 
-# gosu : abandon des droits root ; tzdata : heure française
-RUN apt-get update && apt-get install -y --no-install-recommends gosu tzdata \
+# gosu : abandon des droits root ; tzdata : heure française ; ffmpeg (1.21) : sons de l'hôte mis au même niveau
+RUN apt-get update && apt-get install -y --no-install-recommends gosu tzdata ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=roues /wheels /wheels

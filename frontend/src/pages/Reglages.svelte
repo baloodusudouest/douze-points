@@ -6,6 +6,8 @@
   import * as sons from '$lib/sons.js'
   import { PAYS, drapeau } from '$lib/pays.js'
   import Sachet from '$lib/Sachet.svelte'
+  import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
+  import * as generique from '$lib/generique.js'
   let { session, deconnecter } = $props()
   // 1.16 : « Essayer l'arrivée » joue l'ouverture du sachet avec un invité inventé, sur cet appareil
   let essai = $state(0)
@@ -92,6 +94,60 @@
       sonsMessage = `${sons.LIBELLES[nom]} : de nouveau le son de l'appli.`
       await lireSons()
     } catch (x) { sonsMessage = x.message }
+  }
+  // 1.21 : la vidéo du générique de l'ouverture « tout le monde est là » (mp4 ou webm, 400 Mo au plus), envoyée en
+  // flux avec sa progression ; et « Essayer l'ouverture » (avec les invités et les lieux d'une soirée, ou inventés)
+  const VIDEO_MAX = 400 * 1024 * 1024
+  let video = $state(null)            // { fichier, taille, format, version }
+  let videoMessage = $state('')
+  let videoProgression = $state(-1)   // 0 → 100 pendant l'envoi
+  async function lireVideo() { try { video = (await api.get('/api/videos'))[0] } catch (x) { videoMessage = x.message } }
+  function deposerVideo(ev) {
+    const fichier = ev.currentTarget.files?.[0]
+    ev.currentTarget.value = ''
+    if (!fichier) return
+    videoMessage = ''
+    if (fichier.size > VIDEO_MAX) { videoMessage = 'Vidéo trop lourde : 400 Mo au plus.'; return }
+    videoProgression = 0
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', '/api/videos/generique')
+    xhr.withCredentials = true
+    xhr.setRequestHeader('Content-Type', fichier.type || 'application/octet-stream')
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) videoProgression = Math.round((e.loaded / e.total) * 100) }
+    xhr.onload = async () => {
+      videoProgression = -1
+      if (xhr.status >= 200 && xhr.status < 300) videoMessage = `Générique remplacé par « ${fichier.name} ».`
+      else { let d = ''; try { d = JSON.parse(xhr.responseText).detail } catch { /* rien */ } videoMessage = d || `Le serveur a répondu ${xhr.status}.` }
+      await lireVideo()
+    }
+    xhr.onerror = () => { videoProgression = -1; videoMessage = "L'envoi a échoué : rien n'est remplacé." }
+    xhr.send(fichier)
+  }
+  async function retirerVideo() {
+    videoMessage = ''
+    try {
+      const r = await fetch('/api/videos/generique', { method: 'DELETE', credentials: 'same-origin' })
+      if (!r.ok) throw new Error(`Le serveur a répondu ${r.status}.`)
+      videoMessage = "Générique retiré : l'ouverture commence par la carte."
+      await lireVideo()
+    } catch (x) { videoMessage = x.message }
+  }
+  let soireesEssai = $state([])
+  let soireeEssai = $state(0)
+  let essaiOuverture = $state(null)    // données de GET /api/ouverture/essai
+  let essaiMessage = $state('')
+  async function lireSoireesEssai() {
+    try { soireesEssai = (await api.get('/api/soirees')).filter((x) => ['brouillon', 'ouverte'].includes(x.etat)) } catch { /* plus tard */ }
+  }
+  async function essayerOuverture() {
+    essaiMessage = ''
+    generique.amorcer()
+    try { essaiOuverture = await api.get(`/api/ouverture/essai${soireeEssai ? `?soiree_id=${soireeEssai}` : ''}`) } catch (x) { essaiMessage = x.message }
+  }
+  function bilanEssai(d) {
+    const places = d.groupes.reduce((n, gr) => n + gr.invites.length, 0)
+    return `${d.pays.length} pays, ${d.invites.length} invité(s) : ${places} placé(s) sur ${d.groupes.length} lieu(x), ${d.sans_lieu.length} posé(s) chez nous` +
+      (d.chez_moi ? '.' : ' ; « Ma fiche » de carnet sans point : arrivée au centre de notre pays.')
   }
   // 1.9 : le dévoilement, manuel (tout au toucher) ou automatique, et le temps de chaque étape (choix de Julien)
   const ETAPES = [
@@ -192,7 +248,7 @@
     erreur = ''
     try { await api.put('/api/invites/' + invite.id, corps); await lire() } catch (x) { erreur = x.message }
   }
-  onMount(() => { lire().catch((e) => (erreur = e.message)); lireSons() })
+  onMount(() => { lire().catch((e) => (erreur = e.message)); lireSons(); lireVideo(); lireSoireesEssai() })
 
   async function ajouter(e) {
     e.preventDefault()
@@ -292,7 +348,7 @@
       {#each listeSons as s (s.nom)}
         <li class="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
           <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-medium">{sons.LIBELLES[s.nom] ?? s.nom}</span>
-            <span class="block text-xs text-muted-foreground">{s.fichier ? `Fichier de l'hôte (${Math.max(1, Math.round(s.taille / 1024))} Ko)` : 'Son de l\'appli'}</span></span>
+            <span class="block text-xs text-muted-foreground">{s.fichier ? `Fichier de l'hôte${s.nivele ? ', mis au niveau' : ''} (${Math.max(1, Math.round(s.taille / 1024))} Ko)` : sons.SANS_FABRIQUE.has(s.nom) ? 'Aucun son tant que tu ne déposes pas de fichier' : 'Son de l\'appli'}</span></span>
           <Button variant="outline" size="sm" onclick={() => sons.ecouterSon(s.nom)} aria-label="Écouter : {sons.LIBELLES[s.nom]}">Écouter</Button>
           <label class="remplacer">
             <input type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.ogg,.wav" class="sr-only"
@@ -310,6 +366,34 @@
     {#if sonsMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{sonsMessage}</p>{/if}
   </div>
 </section>
+<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
+  <h2 class="text-lg font-semibold">Ouverture « tout le monde est là »</h2>
+  <p class="mt-1 text-sm text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis les faisceaux des pays vers notre pays, les zooms sur la maison de chaque invité (lieux de carnet, Réglages › Ma fiche pour chez nous) et le « 12 », avant le mode d'emploi. Musique de la carte : le son « Musique de la carte » ci-dessus.</p>
+  <div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
+    <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-medium">Générique (vidéo)</span>
+      <span class="block text-xs text-muted-foreground" data-video-etat>{video?.fichier ? `Vidéo ${video.format} de l'hôte (${Math.max(1, Math.round(video.taille / 1048576))} Mo)` : "Aucune vidéo : l'ouverture commence par la carte"}</span></span>
+    <label class="remplacer">
+      <input type="file" accept="video/mp4,video/webm,.mp4,.m4v,.webm" class="sr-only" aria-label="Déposer la vidéo du générique"
+             disabled={videoProgression >= 0} onchange={deposerVideo} data-video-fichier />
+      <span>{videoProgression >= 0 ? `Envoi… ${videoProgression} %` : video?.fichier ? 'Remplacer la vidéo' : 'Déposer une vidéo'}</span>
+    </label>
+    {#if video?.fichier}<Button variant="outline" size="sm" onclick={retirerVideo} aria-label="Retirer la vidéo du générique">Retirer</Button>{/if}
+  </div>
+  <p class="mt-1 text-xs text-muted-foreground">mp4 ou webm, 400 Mo au plus. Gardée sur le NAS, jamais sauvegardée avec les réglages.</p>
+  {#if videoMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{videoMessage}</p>{/if}
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeEssai} aria-label="Soirée de l'essai" onfocus={lireSoireesEssai}>
+      <option value={0}>Invités et lieux inventés</option>
+      {#each soireesEssai as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}
+    </select>
+    <Button variant="outline" size="sm" onclick={essayerOuverture} data-essayer-ouverture>Essayer l'ouverture</Button>
+  </div>
+  <p class="mt-1 text-xs text-muted-foreground">Avec une soirée : ses vrais invités et leurs lieux, pour vérifier les zooms avant le jour J. Rien n'est enregistré.</p>
+  {#if essaiMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{essaiMessage}</p>{/if}
+</section>
+{#if essaiOuverture}
+  <OuvertureSoiree donnees={essaiOuverture} essai onfini={() => { essaiMessage = bilanEssai(essaiOuverture); essaiOuverture = null }} />
+{/if}
 {#if essai}
   {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: false, portrait: null }]} titre="Soirée d'essai" forcerSon onfini={() => (essai = 0)} />{/key}
 {/if}

@@ -137,7 +137,8 @@ def test_connexion_dit_la_permission_manquante(client, monde):
     assert "person.read" in v["message"]
 
 
-def test_son_ouverture_remplacable(client, monde):
+def test_son_ouverture_remplacable(client, monde, monkeypatch):
+    monkeypatch.setattr(main.niveau, "disponible", lambda: False)      # 1.21 : faux fichier, pas de mise au niveau
     assert "ouverture" in main.SONS
     assert any(x["nom"] == "ouverture" for x in client.get("/api/sons").json())
     mp3 = b"ID3" + b"\x00" * 64

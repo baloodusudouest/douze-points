@@ -2,11 +2,13 @@
   // Avant de démarrer : la salle est dans le noir, le « 12 » éteint. Le bouton allume les projecteurs.
   import Logo from '$lib/Logo.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
+  import * as generique from '$lib/generique.js'
   // 1.20 : `tele` : sur l'écran télé, le bouton est sur la télécommande du téléphone
   let { soiree, ondemarre = async () => {}, onferme = () => {}, erreur = '', tele = false } = $props()
   let enCours = $state(false)
 
   async function demarrer() {
+    generique.amorcer()            // 1.21 (Ultron 3) : ce clic donne au générique de l'ouverture le droit au son
     enCours = true
     await ondemarre()
     enCours = false

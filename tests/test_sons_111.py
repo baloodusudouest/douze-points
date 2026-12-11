@@ -41,10 +41,12 @@ def test_reglages_des_sons_dans_la_sauvegarde(client, monkeypatch):
     assert reglages["sons"] is False and reglages["volume_sons"] == 40
 
 
-def test_routes_des_sons(client, tmp_path):
+def test_routes_des_sons(client, tmp_path, monkeypatch):
+    # 1.21 : ces faux fichiers ne sont pas de vrais sons ; la mise au niveau (ffmpeg) est testée dans test_niveau_121.py
+    monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
     liste = client.get("/api/sons").json()
-    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 10 and not any(x["fichier"] for x in liste)
+    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 11 and not any(x["fichier"] for x in liste)
     for nom, contenu in (("fanfare", MP3), ("carillon", M4A), ("tambour", OGG), ("douze", WAV)):
         r = client.put(f"/api/sons/{nom}", content=contenu, headers={"Content-Type": "application/octet-stream"})
         assert r.status_code == 200, (nom, r.text)
@@ -62,7 +64,8 @@ def test_routes_des_sons(client, tmp_path):
     assert client.delete("/api/sons/fanfare").status_code == 200          # déjà retiré : sans effet
 
 
-def test_sons_taille_type_et_nom(client):
+def test_sons_taille_type_et_nom(client, monkeypatch):
+    monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
     trop = b"ID3" + b"\x00" * (main.SON_MAX + 1)
     assert client.put("/api/sons/point", content=trop).status_code == 413
