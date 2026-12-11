@@ -1,8 +1,12 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 11/12/2026, version 1.21.1.
+À lire en premier. Mis à jour le 11/12/2026, version 1.21.2.
 
 ## Où on en est
+
+- **1.21.2 (11/12/2026, soir)** : `SONS` et `lib/sons.js` sans `carillon` ni `tous_la` (FABRIQUES, CALAGE, NOMS) ;
+  `Accueil.svelte` : `essayerOuverture()` (appelé par `surveiller` et par `suivant` quand le dernier sachet finit),
+  `soireeOuverte` ; bannière en `object-fit: contain` (Fiche, Invite).
 
 - **1.21.1 (11/12/2026, soir)** : retours de l'essai. `OuvertureSoiree` : vidéo accrochée par l'action `accrocher`
   (avant : jamais dans la page) ; `ZoomInvites` monté dès le début dans `.calque.cache` (prop `actif` à l'étape des

@@ -659,7 +659,9 @@ def reglages_ecrire(corps: dict = Body(...)):
 # Les sons sont fabriqués par la télé (frontend/src/lib/sons.js, Web Audio) ; chacun peut être remplacé par un
 # fichier de l'hôte, rangé dans <données>/sons/<nom>.<ext>. Un fichier n'est pas un réglage : il n'est pas dans la
 # sauvegarde des réglages. Le type est reconnu aux premiers octets, jamais au nom du fichier.
-SONS = ("attente", "carillon", "tous_la", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
+# 1.21.2 : « carillon » (un invité arrive) et « tous_la » (tout le monde est là) retirés à la demande de Julien : le
+# sachet salue chaque arrivée (1.16), l'ouverture « tout le monde est là » prend la suite (1.21)
+SONS = ("attente", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
         "carte")                         # 1.21 : musique de la carte et des zooms (fichier de l'hôte seulement)
 SON_MAX = 5 * 1024 * 1024

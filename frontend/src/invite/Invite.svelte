@@ -278,7 +278,7 @@
     </div>
 
   {:else}
-    {#if image('banniere')}<img src={image('banniere')} alt="" class="mb-3 max-h-36 w-full rounded-xl object-cover" />{/if}
+    {#if image('banniere')}<img src={image('banniere')} alt="" class="mx-auto mb-3 block h-auto max-h-36 w-auto max-w-full rounded-xl object-contain" />{/if}
     <header class="mb-4 flex items-start gap-3">
       <div class="min-w-0 flex-1">
         <h1 class="text-2xl font-light tracking-tight">{e.nom}</h1>

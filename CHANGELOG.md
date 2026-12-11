@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.21.2 — 11 décembre 2026 (sons retirés, générique sans temps mort, bannière à son format)
+
+Demandes de Julien du 11/12/2026 (soir).
+- **Sons retirés** : « Un invité arrive » (carillon, plus joué depuis le sachet de la 1.16) et « Tout le monde est là »
+  (l'accord). Ils disparaissent de Réglages › Sons ; un fichier déjà déposé pour l'un d'eux reste dans le dossier de
+  données mais n'est plus lu.
+- **Tout le monde est là → le générique tout de suite** : le dernier invité a son sachet, puis l'ouverture démarre dès
+  la fin de l'animation (avant : jusqu'à 3 s d'attente de la lecture suivante, et l'accord).
+- **Bannière à son format** : dans la fiche de la soirée et en haut du téléphone des invités, la bannière n'est plus
+  recadrée ; trop grande, elle est réduite pour tenir (11 rem de haut dans la fiche, 9 rem sur le téléphone).
+- Tests : ouverture lancée dès la fin du dernier sachet ; neuf sons dans les réglages.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.21.1 — 11 décembre 2026 (ouverture : générique visible, plongée sur la maison, cartes préchargées)
 
 Retours de Julien sur l'essai de l'ouverture (11/12/2026, au soir).

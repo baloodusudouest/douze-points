@@ -83,11 +83,11 @@ def test_anciens_sons_mis_au_niveau_une_seule_fois(tmp_path):
     dossier = tmp_path / "sons"
     dossier.mkdir()
     fabriquer(dossier / "attente.ogg", -28, sorte="ogg")
-    (dossier / "carillon.mp3").write_bytes(b"ID3" + b"\x00" * 300)          # illisible : laissé tel quel
+    (dossier / "point.mp3").write_bytes(b"ID3" + b"\x00" * 300)          # illisible : laissé tel quel
     faits = niveau.niveler_anciens(dossier, main.SONS, main.TYPES_SON)
     assert faits == ["attente"]
     assert (dossier / "attente.m4a").is_file() and not (dossier / "attente.ogg").exists()
     assert (dossier / "originaux" / "attente.ogg").is_file()
-    assert (dossier / "carillon.mp3").is_file() and not (dossier / "originaux" / "carillon.mp3").exists()
+    assert (dossier / "point.mp3").is_file() and not (dossier / "originaux" / "point.mp3").exists()
     assert abs(niveau.mesure_i(dossier / "attente.m4a") - niveau.CIBLE_I) <= 1.0
     assert niveau.niveler_anciens(dossier, main.SONS, main.TYPES_SON) == []      # pas deux fois

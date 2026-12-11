@@ -281,7 +281,8 @@
   .vrai .saisie { min-height: 2.5rem; width: 100%; }
   .lien-bouton { display: inline-flex; min-height: 2.25rem; align-items: center; border-radius: 0.6rem; border: 1px solid var(--border); padding: 0 0.9rem; font-size: 0.875rem; font-weight: 500; }
 
-  .banniere { display: block; width: 100%; max-height: 11rem; margin-bottom: 1rem; border-radius: 0.8rem; object-fit: cover; }
+  /* 1.21.2 : la bannière garde son format (jamais recadrée) ; trop grande, elle est réduite pour tenir */
+  .banniere { display: block; width: auto; height: auto; max-width: 100%; max-height: 11rem; margin: 0 auto 1rem; border-radius: 0.8rem; object-fit: contain; }
   .logo { width: 4.5rem; height: 4.5rem; flex-shrink: 0; border-radius: 0.6rem; object-fit: contain; }
   .poster { display: block; max-width: 100%; max-height: 24rem; margin: 0 auto; border-radius: 0.8rem; object-fit: contain; }
   /* À l'impression : noir sur blanc, tableaux entiers, rien de la navigation */

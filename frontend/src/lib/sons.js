@@ -13,12 +13,10 @@
 // des sons l'un après l'autre sur l'horloge audio (fanfare puis applaudissements) ; ecouter(fn) pour suivre l'état
 // (bloqué, muet) ; ecouterSon(nom) pour « Écouter » dans les Réglages ; decoder(octets) pour vérifier un fichier.
 
-export const NOMS = ['attente', 'carillon', 'tous_la', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
+export const NOMS = ['attente', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
   'ouverture', 'carte']
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
-  carillon: 'Un invité arrive',
-  tous_la: 'Tout le monde est là',
   point: 'Un pays reçoit ses points',
   douze: 'Douze points',
   tambour: 'Roulement de tambour (compte à rebours et remontée)',
@@ -202,7 +200,7 @@ function prendreVoix(v) {
 // ffmpeg) : gain en dB de chaque son fabriqué, mesuré par scripts/mesurer_sons.py (rendu hors ligne dans Chromium,
 // mesure loudnorm de ffmpeg) ; tests/test_calage_sons_121.py remesure et échoue au-delà de 1,5 LU d'écart.
 export const CALAGE = {
-  attente: 15.1, carillon: 0.9, tous_la: 3.8, point: 7.6, douze: 4.6, tambour: -0.9, depasse: 21.5, fanfare: 5.5,
+  attente: 15.1, point: 7.6, douze: 4.6, tambour: -0.9, depasse: 21.5, fanfare: 5.5,
   applaudissements: 4.7, ouverture: 9.8,
 }
 const gainCalage = (nom) => (nom && CALAGE[nom] ? 10 ** (CALAGE[nom] / 20) : 1)
@@ -257,20 +255,7 @@ function bruit() {
 // ---------------------------------------------------------------- les sons fabriqués (une seule tonalité : ré)
 // Chacun reçoit sa sortie (gain branché sur le gain général) et l'heure de départ ; il rend sa durée.
 const FABRIQUES = {
-  carillon(dest, t) {
-    // deux cloches : la 5, puis ré 6
-    for (const [k, f] of [[0, freq(19)], [0.16, freq(24)]]) {
-      note(dest, t + k, f, 1.4, { niveau: 0.22, attaque: 0.005 })
-      note(dest, t + k, f * 2.76, 0.6, { niveau: 0.05, attaque: 0.005 })
-    }
-    return 1.6
-  },
-  tous_la(dest, t) {
-    // l'accord de ré majeur, posé doucement, puis l'octave
-    ;[0, 4, 7, 12].forEach((s, i) => note(dest, t + i * 0.07, freq(s), 2.4, { type: 'triangle', niveau: 0.12, attaque: 0.08 }))
-    note(dest, t + 0.35, freq(24), 1.8, { niveau: 0.08, attaque: 0.02 })
-    return 2.6
-  },
+  // 1.21.2 : « carillon » et « tous_la » retirés (demande de Julien du 11/12/2026)
   point(dest, t, { points = 1 } = {}) {
     // la hauteur monte avec les points, sur la gamme pentatonique de ré
     const s = PENTA[degre(points)]

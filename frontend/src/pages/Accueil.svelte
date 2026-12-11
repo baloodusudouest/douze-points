@@ -75,16 +75,14 @@
     // 1.20 (Ultron, phase 4) : l'aperçu partage le sessionStorage du téléphone : il n'y écrit rien
     if (tele !== 'apercu') try { sessionStorage.setItem(CLE_VU, '1') } catch { /* rien */ }
   }
-  // 1.11.0 : les sons de l'écran du QR code (lib/sons.js) : musique d'attente en boucle tant qu'il manque quelqu'un,
-  // l'accord « tout le monde est là » une seule fois. 1.16 : chaque arrivée ouvre un sachet (lib/Sachet.svelte, son
+  // 1.11.0 : les sons de l'écran du QR code (lib/sons.js) : musique d'attente en boucle tant qu'il manque quelqu'un
+  // (1.21.2 : plus d'accord « tout le monde est là » : l'ouverture prend la suite). 1.16 : chaque arrivée ouvre un sachet (lib/Sachet.svelte, son
   // « ouverture ») à la place du carillon ; une fois par invité et par soirée sur cette page, ceux déjà là au
   // chargement ne sont pas salués. Les arrivées d'une même lecture partagent un sachet (12 cartes au plus) ; celles qui
-  // arrivent pendant une animation (13 s depuis la 1.16.1) sortent ensemble du sachet suivant. « Tout le monde est là »
-  // et le mode d'emploi attendent la fin.
+  // arrivent pendant une animation (13 s depuis la 1.16.1) sortent ensemble du sachet suivant. L'ouverture et le mode
+  // d'emploi attendent la fin.
   const CARTES_MAX = 12
   let salues = null                 // ids des invités déjà là (null : pas encore lu)
-  let tousLaJoue = false
-  let tousLaAttend = false
   let file = $state([])             // groupes d'arrivées à montrer : [[{ id, prenom, jury, portrait }]]
   let courant = $state(null)        // { n, cartes } en cours
   let numero = 0
@@ -127,8 +125,10 @@
       cibles = mesurer(cartes)
       courant = { n: ++numero, cartes }
       lancement = false
-    } else courant = null
-    if (!courant && tousLaAttend) { tousLaAttend = false; sons.jouer('tous_la') }
+    } else {
+      courant = null
+      essayerOuverture()                               // 1.21.2 : le dernier sachet fini, le générique tout de suite
+    }
   }
   // 1.16.1 : tout ce qui arrive pendant une animation rejoint le même sachet suivant (12 cartes au plus par sachet)
   function annoncer(arrives) {
@@ -149,16 +149,10 @@
     if (salues === null) {
       salues = new Set(la.map((g) => g.id))
       colles = new Set(salues)                       // déjà là au chargement : déjà collés dans l'album
-      tousLaJoue = tous
     } else {
       const arrives = la.filter((g) => !salues.has(g.id))
       for (const g of arrives) salues.add(g.id)
       if (arrives.length) annoncer(arrives)
-      if (tous && !tousLaJoue) {
-        tousLaJoue = true
-        if (courant || lancement) tousLaAttend = true          // 1.19 : le sachet se prépare (mesure des cases)
-        else sons.jouer('tous_la')
-      }
     }
     if (tous) sons.arreter('attente')
     else sons.boucle('attente')
@@ -172,11 +166,18 @@
       presents = gens.filter((g) => g.arrive).length
       gensAlbum = gens
       sonsDesArrivees(gens)
-      let vu = false
-      try { vu = !!sessionStorage.getItem(CLE_VU) } catch { /* rien */ }
-      if (d.etat === 'ouverte' && attendus && presents === attendus && !vu && !modeEmploi && !courant && !lancement && !file.length
-          && !ouverture && !demandeOuverture) lancerOuverture()
+      soireeOuverte = d.etat === 'ouverte'
+      essayerOuverture()
     } catch { /* plus tard */ }
+  }
+  // 1.21.2 (demande de Julien) : tout le monde est là → le générique démarre dès que le sachet du dernier invité est
+  // fini, sans attendre la lecture suivante de l'état (jusqu'à 3 s de temps mort avant)
+  let soireeOuverte = false
+  function essayerOuverture() {
+    let vu = false
+    try { vu = !!sessionStorage.getItem(CLE_VU) } catch { /* rien */ }
+    if (soireeOuverte && attendus && presents === attendus && !vu && !modeEmploi && !courant && !lancement && !file.length
+        && !ouverture && !demandeOuverture) lancerOuverture()
   }
   onMount(async () => {
     try { reglages = { ...reglages, ...(await api.get('/api/reglages')) }; cran = reglages.pas_note; sons.regler(reglages) } catch { /* défauts */ }

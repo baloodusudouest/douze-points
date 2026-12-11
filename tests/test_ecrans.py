@@ -838,8 +838,8 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
 
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, les 9 sons, écouter, remplacer, revenir
         sons = p.get_by_role("list", name="Les sons")
-        sons.locator("li").nth(10).wait_for()
-        assert sons.locator("li").count() == 11          # 1.16 : « Ouverture du sachet » ; 1.21 : « Musique de la carte »
+        sons.locator("li").nth(8).wait_for()
+        assert sons.locator("li").count() == 9           # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
@@ -1098,7 +1098,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         assert qr.evaluate("e => !e.closest('[data-sachet]')")      # jamais dans l'élément animé
         p.wait_for_function("() => { const i = document.querySelector('[data-qr-arrivee] img'); "
                             "return i && i.complete && i.naturalWidth > 0 }", timeout=3000)   # et il se charge
-        assert "ouverture" in sons_demandes(p) and "carillon" not in sons_demandes(p)
+        assert "ouverture" in sons_demandes(p)
         p.wait_for_timeout(7600)                              # 1.16.1 : la face est montrée de 7 à 10 s
         assert qr.bounding_box() == boite                     # 1.17 : n'a pas bougé
         for c in p.locator("[data-carte]").all():             # aucune carte ne le recouvre
@@ -1106,7 +1106,6 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
             assert b["x"] + b["width"] <= boite["x"] or b["y"] + b["height"] <= boite["y"]
         assert p.locator("[data-carte^='Prosper'] img").evaluate("i => i.complete && i.naturalWidth > 0")
         assert p.locator("[data-carte^='Quentine'] .initiale").inner_text() == "Q"
-        assert "tous_la" not in sons_demandes(p)              # attend la fin de l'animation
         ecran.verifier(f"{nom}-116-sachet")
         p.wait_for_timeout(3800)
         assert qr.bounding_box() == boite                     # toujours là pendant le vol et le « Bienvenue »
@@ -1117,7 +1116,11 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         album.locator(f"[data-case='{part['Quentine']}'].pleine").wait_for()
         ecran.verifier(f"{nom}-119-vol")
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
-        p.wait_for_function("(window.__DOUZE_POINTS_SONS || []).includes('tous_la')", timeout=2000)
+        assert "tous_la" not in sons_demandes(p)              # 1.21.2 : plus d'accord « tout le monde est là »
+        # 1.21.2 : tout le monde est là : l'ouverture part dès la fin du dernier sachet (plus d'attente de 3 s)
+        p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=2500)
+        p.locator("[data-passer-tout]").click()
+        p.get_by_role("button", name="Fermer le mode d'emploi").click()
         assert "3 / 3" in album.locator("[data-compte]").inner_text()
         assert album.locator(f"[data-case='{part['Prosper']}'] img").evaluate("i => i.complete && i.naturalWidth > 0")
         # le QR de l'album, à la place de celui du sachet, en bas à droite
