@@ -119,3 +119,28 @@ export function invitesDu(groupe, donnees) {
 
 /** Initiale affichée quand la photo manque. */
 export const initiale = (prenom) => (String(prenom || '?').trim()[0] || '?').toUpperCase()
+
+/** Le cap de la caméra sur le i-ième lieu (un coup à gauche, un coup à droite). */
+export const capDuLieu = (i) => (i % 2 ? 1 : -1) * (8 + (i * 7) % 18)
+
+/** La vue finale de la plongée sur la maison (1.21.1). */
+export const PLONGEE = { zoom: 18.6, pitch: 62, bearing: 18 }
+
+/** 1.21.1 : les vues à préchauffer avant les zooms (tuiles chargées d'avance, plus d'écran noir) : pour chaque lieu,
+ * deux zooms intermédiaires du vol et la vue d'arrivée ; puis chez nous, de loin, à mi-hauteur et au bout de la plongée. */
+export function vuesAPrechauffer(groupes, maison) {
+  const vues = []
+  ;(groupes ?? []).forEach((gr, i) => {
+    const centre = [gr.lieu.lon, gr.lieu.lat]
+    const z = zoomDuLieu(gr.lieu)
+    vues.push({ center: centre, zoom: 8.5, pitch: 0, bearing: 0 })
+    vues.push({ center: centre, zoom: Math.max(9, z.zoom - 3), pitch: z.pitch / 2, bearing: capDuLieu(i) })
+    vues.push({ center: centre, zoom: z.zoom, pitch: z.pitch, bearing: capDuLieu(i) })
+  })
+  if (maison) {
+    vues.push({ center: maison, zoom: 9, pitch: 0, bearing: 0 })
+    vues.push({ center: maison, zoom: 14, pitch: 40, bearing: PLONGEE.bearing })
+    vues.push({ center: maison, ...PLONGEE })
+  }
+  return vues
+}

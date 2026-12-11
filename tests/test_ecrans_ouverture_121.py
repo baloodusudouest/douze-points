@@ -5,6 +5,8 @@ Deux chemins : le fond de carte en ligne remplacé par un style local vide (MapL
 coupées (repli sur la carte embarquée, critère 4). Aucune erreur de page, aucun débordement.
 """
 import json
+import shutil
+import subprocess
 
 import httpx
 import pytest
@@ -80,8 +82,10 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     p.wait_for_timeout(2600)
     tele.verifier("ouverture-1-faisceaux")
     assert api.get(f"/api/soirees/{sid}/ouverture").json()["etat"]["etape"] == "carte"
-    p.locator('[data-ouverture="zooms"]').wait_for(state="attached", timeout=15000)
+    # 1.21.1 : la carte en ligne est déjà montée pendant les faisceaux, cachée, et préchauffe chaque lieu
     p.locator('[data-zooms="carte"]').wait_for(state="attached", timeout=5000)
+    p.wait_for_function("() => +document.querySelector('[data-zooms=\"carte\"]')?.dataset.prechauffe > 0", timeout=10000)
+    p.locator('[data-ouverture="zooms"]').wait_for(state="attached", timeout=15000)
     assert tuiles, "le style des tuiles a été demandé"
     # même adresse : un seul repère avec deux photos
     p.locator("[data-groupe]").first.wait_for(timeout=10000)
@@ -91,7 +95,12 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     p.locator('[data-ouverture="convergence"]').wait_for(state="attached", timeout=20000)
     p.wait_for_timeout(2500)
     tele.verifier("ouverture-3-convergence")
-    # puis le 12, puis le mode d'emploi
+    # 1.21.1 : les photos arrivées chez nous, plongée rapide sur la maison, fondu, puis le 12 en zoom fondu
+    p.locator('[data-zooms="carte"][data-phase="plongee"]').wait_for(state="attached", timeout=15000)
+    p.locator(".entree-douze").wait_for(state="attached", timeout=6000)
+    p.wait_for_timeout(500)
+    tele.verifier("ouverture-3b-entree-du-12")
+    # puis le mode d'emploi
     p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=20000)
     assert p.locator("[data-ouverture]").count() == 0
     assert api.get(f"/api/soirees/{sid}/ouverture").json()["etat"]["etape"] == "fini"
@@ -125,6 +134,9 @@ def test_ouverture_sans_internet_et_sauts(serveur, navigateur, api, lieux):
     p.locator("[data-sans-lieu]").wait_for(timeout=5000)           # Dorian, sans lieu, est chez nous
     p.wait_for_timeout(1800)
     tele.verifier("ouverture-6-convergence-sans-internet")
+    # 1.21.1 : sans Internet aussi, la convergence finit par une plongée sur chez nous, puis le 12
+    p.locator('[data-zooms="plats"][data-phase="plongee"]').wait_for(state="attached", timeout=12000)
+    p.locator(".entree-douze").wait_for(state="attached", timeout=5000)
     p.locator("[data-passer-tout]").click()
     p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=5000)
     # rejouée depuis l'accueil (icône)
@@ -163,3 +175,30 @@ def test_reglages_video_et_essai(serveur, navigateur, api, lieux):
     p.get_by_text("Générique retiré").wait_for()
     tel.verifier("reglages-essai-fini")
     tel.contexte.close()
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg absent")
+def test_generique_visible_a_l_ecran(serveur, navigateur, api, lieux, tmp_path):
+    """1.21.1 : le générique se voit (en 1.21.0, la vidéo était lue hors de la page : le son sans l'image)."""
+    video = tmp_path / "generique.webm"
+    subprocess.run(["ffmpeg", "-nostdin", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=3",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-c:v", "libvpx", "-b:v", "300k",
+                    "-c:a", "libvorbis", "-shortest", str(video)], check=True, capture_output=True)
+    connecter(api)
+    assert api.put("/api/videos/generique", content=video.read_bytes()).json()["format"] == "webm"
+    sid = soiree_prete(api, "Ouverture avec générique")
+    tele = Ecran(navigateur, TELE)
+    tele.contexte.add_init_script(FAUX_AUDIO)
+    tele.page.route("https://tiles.openfreemap.org/**", lambda r: r.abort())
+    ouvrir_accueil(tele, serveur, sid)
+    p = tele.page
+    p.locator('[data-ouverture="generique"]').wait_for(state="attached", timeout=8000)
+    v = p.locator('[data-ouverture="generique"] video')
+    v.wait_for(timeout=5000)
+    p.wait_for_function("() => { const v = document.querySelector('[data-ouverture=\"generique\"] video'); return v && v.currentTime > 0.5 }", timeout=8000)
+    boite = v.bounding_box()
+    assert boite and boite["width"] >= 1900 and boite["height"] >= 1000          # plein écran, dans la page
+    tele.verifier("ouverture-0-generique")
+    p.locator('[data-ouverture="carte"]').wait_for(state="attached", timeout=10000)     # la vidéo finie : la carte
+    api.delete("/api/videos/generique")
+    tele.contexte.close()

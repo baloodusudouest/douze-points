@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ETAPES, suivante, premiere, cadre, projeter, interpoler, surArc, rvb, bandes, calendrierFaisceaux, dureeZoom,
-  zoomDuLieu, arrivee, faisceaux, invitesDu, initiale } from './ouverture.js'
+  zoomDuLieu, arrivee, faisceaux, invitesDu, initiale, vuesAPrechauffer, capDuLieu, PLONGEE } from './ouverture.js'
 
 const MONDE = { pays: { FR: { c: [2.46, 46.57] }, SE: { c: [18.07, 59.33] }, IT: { c: [12.5, 41.9] }, AU: { c: [151.21, -33.87] } } }
 
@@ -92,4 +92,16 @@ test('invités d\'un groupe, initiale', () => {
   assert.deepEqual(invitesDu({ invites: [2, 9, 1] }, d).map((g) => g.prenom), ['Bob', 'Ana'])
   assert.equal(initiale('élodie'), 'É')
   assert.equal(initiale(''), '?')
+})
+
+test('préchauffage (1.21.1) : trois vues par lieu, la dernière est celle d\'arrivée ; chez nous jusqu\'au bout de la plongée', () => {
+  const gr = [{ lieu: { lat: 48.1, lon: -1.7, precision: 'maison' } }, { lieu: { lat: 43.3, lon: 5.4, precision: 'ville' } }]
+  const v = vuesAPrechauffer(gr, [0.6, 44.2])
+  assert.equal(v.length, 9)
+  assert.deepEqual(v[2], { center: [-1.7, 48.1], zoom: zoomDuLieu(gr[0].lieu).zoom, pitch: zoomDuLieu(gr[0].lieu).pitch, bearing: capDuLieu(0) })
+  assert.equal(v[5].bearing, capDuLieu(1))
+  assert.deepEqual(v.at(-1), { center: [0.6, 44.2], ...PLONGEE })
+  assert.ok(v.every((x) => x.zoom >= 8.5))
+  assert.equal(vuesAPrechauffer([], null).length, 0)
+  assert.notEqual(capDuLieu(0), capDuLieu(1))
 })

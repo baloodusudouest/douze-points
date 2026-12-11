@@ -1,8 +1,14 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 11/12/2026, version 1.21.0.
+À lire en premier. Mis à jour le 11/12/2026, version 1.21.1.
 
 ## Où on en est
+
+- **1.21.1 (11/12/2026, soir)** : retours de l'essai. `OuvertureSoiree` : vidéo accrochée par l'action `accrocher`
+  (avant : jamais dans la page) ; `ZoomInvites` monté dès le début dans `.calque.cache` (prop `actif` à l'étape des
+  zooms), `prechauffer()` sur `vuesAPrechauffer` (`ouverture.js`, avec `capDuLieu`, `PLONGEE`), `demarrer()` attend le
+  préchauffage 1,5 s au plus ; `plonger()` (flyTo sur chez nous, puis `.fondu`) ; `ZoomsPlats` : phase `plongee` ;
+  `.entree-douze` (zoom fondu du 12). Tests : `test_generique_visible_a_l_ecran`, `data-prechauffe`, phase `plongee`.
 
 - **1.21.0 (11/12/2026)** : `docs/ajout-1.21.0.md`. Ouverture « tout le monde est là » + sons au même niveau.
   Serveur, section « 1.21 » de `main.py` : `OUVERTURE_ETAPES`, `OUVERTURE_GESTES` (etape, tout, rejouer),

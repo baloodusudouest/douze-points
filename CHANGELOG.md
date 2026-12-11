@@ -1,5 +1,20 @@
 # Journal des versions
 
+## 1.21.1 — 11 décembre 2026 (ouverture : générique visible, plongée sur la maison, cartes préchargées)
+
+Retours de Julien sur l'essai de l'ouverture (11/12/2026, au soir).
+- **Le générique se voit** : en 1.21.0, la vidéo était lue sans être accrochée à la page (le son sans l'image).
+- **Fin de la séquence** : quand tous les lieux sont vus, les photos filent vers le lieu de la soirée (chez nous), puis
+  **plongée rapide jusqu'à la maison**, la carte s'efface et le **12 arrive en zoom fondu** avec ses projecteurs. Même
+  fin sur la carte embarquée (sans Internet).
+- **Cartes préchargées** : la carte en ligne est montée dès le générique, cachée ; elle passe sur chaque lieu (deux
+  zooms du vol et celui d'arrivée) et sur chez nous (jusqu'au bout de la plongée) en attendant les tuiles, et les garde
+  en mémoire : plus d'écran noir pendant les zooms. Si le préchargement n'est pas fini à l'étape des zooms, il a
+  encore 1,5 s au plus.
+- Télécommande « Passer l'étape » : des zooms à la convergence, de la convergence à la plongée, puis au 12.
+- Tests : générique réel (webm fabriqué par ffmpeg) visible en plein écran ; préchauffage ; plongée et entrée du 12.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.21.0 — 11 décembre 2026 (l'ouverture « tout le monde est là », les sons au même niveau)
 
 Demande de Julien du 11/12/2026 : `docs/ajout-1.21.0.md`. Va avec carnet 3.9.0.

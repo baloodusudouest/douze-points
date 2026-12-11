@@ -2,6 +2,7 @@
   // 1.21 : les zooms et la convergence sur la carte embarquée, quand le fond de carte en ligne manque (pas d'Internet,
   // pas de WebGL, tuiles absentes au bout de 5 s, ou DOUZE_POINTS_TUILES vide) : la carte se rapproche de chaque lieu,
   // ses photos s'allument, puis toutes filent vers chez nous. Même calendrier que ZoomInvites.
+  // 1.21.1 : puis plongée rapide sur chez nous et fondu (le 12 arrive ensuite en zoom fondu).
   import { onMount, onDestroy } from 'svelte'
   import PhotoGroupe from './PhotoGroupe.svelte'
   import { cadre, projeter, interpoler, doux, dureeZoom, invitesDu } from './ouverture.js'
@@ -15,7 +16,9 @@
   let montres = $state([])                 // index des groupes dont les photos sont allumées
   let enVol = $state(0)                    // 0 → 1 pendant la convergence
   let phase = $state('zooms')
-  let raf = 0, fini = false, t0 = 0
+  let raf = 0, fini = false, t0 = 0, debutPlongee = 0
+  let fondu = $state(false)
+  const PLONGER = 1500
 
   const groupes = donnees.groupes
   const sans = donnees.sans_lieu.map((id) => donnees.invites.find((g) => g.id === id)).filter(Boolean)
@@ -28,6 +31,10 @@
   // le calendrier : pour chaque lieu, 55 % de vol puis 45 % de pause photos ; puis le recul et la convergence
   let debutConvergence = groupes.length * duree
   function cadreA(ms) {
+    if (phase === 'plongee') {
+      const t = Math.min(1, (ms - debutPlongee) / PLONGER)
+      return interpoler(cadreTous, cadre([maison], { largeurMin: 0.05, marge: 0 }), doux(t))
+    }
     if (phase === 'convergence' || ms >= debutConvergence) {
       const t = Math.min(1, (ms - debutConvergence) / 1200)
       const depart = cadres.at(-1) ?? cadreFrance
@@ -59,7 +66,12 @@
       enVol = doux(Math.min(1, tc))
       for (const gr of groupes) trace(r.g, projeter(c, gr.lieu.lon, gr.lieu.lat, L, H), m, enVol * 1.05)
       onde(r.g, m, Math.min(0.999, Math.max(0.001, (tc - 0.7) / 0.6)), { rayon: 140 })
-      if (tc >= 1.35) { finir(); return }
+      if (tc >= 1.35) { phase = 'plongee'; debutPlongee = ms }
+    }
+    if (phase === 'plongee') {
+      const t = (ms - debutPlongee) / PLONGER
+      if (t > 0.6) fondu = true
+      if (t >= 1) { finir(); return }
     }
     raf = requestAnimationFrame(image)
   }
@@ -76,6 +88,9 @@
     if (phase === 'zooms') {
       const ms = performance.now() - t0
       t0 -= Math.max(0, debutConvergence - ms)
+    } else if (phase === 'convergence') {
+      phase = 'plongee'
+      debutPlongee = performance.now() - t0
     } else finir()
   }
 
@@ -87,15 +102,15 @@
 
   function position(lieu) {
     const p = projeter(c, lieu[0], lieu[1], L, H)
-    if (phase !== 'convergence' || enVol <= 0) return p
+    if (phase === 'zooms' || enVol <= 0) return p
     const m = projeter(c, maison[0], maison[1], L, H)
     return [p[0] + (m[0] - p[0]) * enVol, p[1] + (m[1] - p[1]) * enVol]
   }
 </script>
 
-<div class="fixed inset-0" data-zooms="plats" data-phase={phase}>
+<div class="plats fixed inset-0" class:fondu data-zooms="plats" data-phase={phase}>
   <canvas bind:this={canvas} class="absolute inset-0 h-full w-full"></canvas>
-  {#if phase === 'convergence'}
+  {#if phase === 'convergence' || phase === 'plongee'}
     {@const m = projeter(c, maison[0], maison[1], L, H)}
     <div class="repere" style="left: {m[0]}px; top: {m[1]}px"><PhotoGroupe maison taille={70} /></div>
     {#if sans.length}
@@ -105,11 +120,13 @@
   {#each montres as k (k)}
     {@const p = position([groupes[k].lieu.lon, groupes[k].lieu.lat])}
     <div class="repere" style="left: {p[0]}px; top: {p[1]}px" data-lieu={k}>
-      <PhotoGroupe invites={invitesDu(groupes[k], donnees)} taille={phase === 'convergence' ? 64 - 20 * enVol : 110} noms={phase !== 'convergence'} />
+      <PhotoGroupe invites={invitesDu(groupes[k], donnees)} taille={phase !== 'zooms' ? 64 - 20 * enVol : 110} noms={phase === 'zooms'} />
     </div>
   {/each}
 </div>
 
 <style>
   .repere { position: absolute; transform: translate(-50%, -50%); will-change: left, top; }
+  .plats { transition: opacity 600ms ease-in, transform 600ms ease-in, filter 600ms ease-in; }
+  .plats.fondu { opacity: 0; transform: scale(1.35); filter: brightness(2.2) blur(6px); }
 </style>

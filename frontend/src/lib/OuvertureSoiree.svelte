@@ -24,9 +24,9 @@
   let monde = $state(null)
   let ZoomInvites = $state(null)
   let modeZooms = $state('')            // 'carte' (MapLibre) | 'plats' (carte embarquée)
-  let videoBoite = $state()
   let sonBloque = $state(false)
-  let composant = $state()              // l'étape en cours qui sait se raccourcir (carte, zooms)
+  let composant = $state()              // l'étape en cours qui sait se raccourcir (carte, zooms sur la carte embarquée)
+  let zooms = $state()                  // les zooms sur la carte en ligne (montés dès le début, cachés)
   let fini = false
   const muet = tele === 'apercu'
   const annoncer = !essai && !muet && donnees.soiree_id > 0
@@ -43,19 +43,26 @@
     if (e === 'carte' && donnees.son_carte && !muet) sons.boucle('carte')
     if (e === 'douze' || e === 'fini') sons.arreter('carte')
     if (e === 'generique') lancerVideo()
-    if (e === 'zooms') choisirZooms()
+    if (e === 'zooms' && !modeZooms) choisirZooms()
     if (e === 'fini') { fini = true; onfini() }
   }
 
   export function passerEtape() {
     if (fini) return
-    if ((etape === 'carte' || etape === 'zooms' || etape === 'convergence') && composant?.passer) composant.passer()
+    const actuel = (etape === 'zooms' || etape === 'convergence') && modeZooms === 'carte' ? zooms : composant
+    if ((etape === 'carte' || etape === 'zooms' || etape === 'convergence') && actuel?.passer) actuel.passer()
     else aller(suivante(etape))
   }
   export function passerTout() { aller('fini') }
 
   // ---------------------------------------------------------------- 1. le générique
   let gardeVideo
+  // 1.21.1 : la vidéo est accrochée par l'action `accrocher` quand son cadre existe (en 1.21.0 elle était lue sans
+  // être dans la page : le son sans l'image)
+  function accrocher(boite) {
+    const v = generique.prendre(donnees.generique.version)
+    if (v.parentNode !== boite) boite.appendChild(v)
+  }
   async function lancerVideo() {
     const v = generique.prendre(donnees.generique.version)
     v.onended = () => etape === 'generique' && aller('carte')
@@ -66,7 +73,6 @@
     }
     clearTimeout(gardeVideo)
     gardeVideo = setTimeout(() => etape === 'generique' && v.readyState < 1 && aller('carte'), 8000)   // rien ne vient
-    videoBoite?.appendChild(v)
     const avecSon = await generique.lire(v, { muet })
     sonBloque = !avecSon && !muet
   }
@@ -79,7 +85,10 @@
   function webgl() {
     try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
   }
+  // 1.21.1 : la carte en ligne est montée dès le générique, cachée sous la carte embarquée, et préchauffe les tuiles de
+  // chaque lieu et de chez nous (plus d'écran noir pendant les zooms) ; elle se montre à l'étape « zooms »
   async function choisirZooms() {
+    if (modeZooms) return
     if (donnees.tuiles && webgl()) {
       try {
         ZoomInvites = (await import('./ZoomInvites.svelte')).default
@@ -106,7 +115,7 @@
     const points = donnees.groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])
     const m = arrivee(donnees, monde)
     cadreFrance = cadre([m, ...points], { largeurMin: 9, marge: 0.2 })
-    if (!essai && !muet) import('./ZoomInvites.svelte').catch(() => {})       // précharge pendant le générique
+    if (!muet && donnees.groupes.length) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
     aller(premiere(donnees))
   })
   onDestroy(() => {
@@ -120,19 +129,25 @@
 </script>
 
 <div class="ouverture-soiree fixed inset-0 z-[60] bg-[#0b0a09]" data-ouverture={etape} data-zooms-mode={modeZooms}>
+  <!-- la carte en ligne : montée tôt (préchauffage des tuiles), cachée tant que l'étape n'est pas aux zooms -->
+  {#if monde && modeZooms === 'carte' && ZoomInvites && etape !== 'douze' && etape !== 'fini'}
+    <div class="calque" class:cache={etape !== 'zooms' && etape !== 'convergence'}>
+      <ZoomInvites bind:this={zooms} {donnees} {maison} actif={etape === 'zooms' || etape === 'convergence'}
+                   onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }}
+                   onfin={() => aller('douze')} onechec={echecCarte} />
+    </div>
+  {/if}
   {#if etape === 'generique'}
-    <div class="video" bind:this={videoBoite}></div>
+    <div class="video calque-haut" use:accrocher></div>
     {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
   {:else if etape === 'carte' && monde && cadreFrance}
-    <CarteFaisceaux bind:this={composant} {donnees} {monde} {cadreFrance} onfin={() => aller('zooms')} />
-  {:else if (etape === 'zooms' || etape === 'convergence') && monde && modeZooms === 'carte' && ZoomInvites}
-    <ZoomInvites bind:this={composant} {donnees} {maison} onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }}
-                 onfin={() => aller('douze')} onechec={echecCarte} />
+    <div class="calque-haut"><CarteFaisceaux bind:this={composant} {donnees} {monde} {cadreFrance} onfin={() => aller('zooms')} /></div>
   {:else if (etape === 'zooms' || etape === 'convergence') && monde && modeZooms === 'plats'}
     <ZoomsPlats bind:this={composant} {donnees} {monde} cadreFrance={cadreFrance} {maison}
                 onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }} onfin={() => aller('douze')} />
   {:else if etape === 'douze'}
-    <Ouverture toujours onfin={() => aller('fini')} />
+    <!-- 1.21.1 : après la plongée sur la maison, le 12 arrive en zoom fondu, avec ses projecteurs -->
+    <div class="entree-douze"><Ouverture toujours onfin={() => aller('fini')} /></div>
   {/if}
 
   {#if !tele && etape && etape !== 'fini'}
@@ -147,6 +162,12 @@
 <style>
   .ouverture-soiree { cursor: none; overflow: hidden; }
   .video { position: absolute; inset: 0; display: grid; place-items: center; background: #000; }
+  .calque { position: absolute; inset: 0; z-index: 0; transition: opacity 400ms ease; }
+  .calque.cache { opacity: 0; pointer-events: none; }
+  .calque-haut { position: absolute; inset: 0; z-index: 1; }
+  .entree-douze { position: absolute; inset: 0; z-index: 2; animation: entree-douze 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes entree-douze { from { transform: scale(0.18); opacity: 0; filter: blur(8px); } to { transform: scale(1); opacity: 1; filter: blur(0); } }
+  @media (prefers-reduced-motion: reduce) { .entree-douze { animation: none; } }
   .video :global(video) { width: 100%; height: 100%; object-fit: contain; background: #000; }
   .son {
     position: absolute; left: 50%; bottom: 2rem; transform: translateX(-50%); cursor: pointer; border-radius: 999px;
