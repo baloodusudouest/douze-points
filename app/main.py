@@ -1014,7 +1014,8 @@ async def image_deposer(soiree_id: int, sorte: str, request: Request):
     contenu = await request.body()
     trouve = _format_photo(contenu[:16])
     # 1.13.1 : une photo d'iPhone en HEIC est acceptée (25 Mo, comme les photos) et rangée en JPEG : ni la télé ni
-    # Safari ailleurs que sur Apple ne lisent le HEIC. Les autres formats restent à 6 Mo, gardés tels quels.
+    # Safari ailleurs que sur Apple ne lisent le HEIC. Les autres formats restent à 6 Mo.
+    # 1.22.1 : au-delà de 512 Ko, ils sont rangés en WebP réduit (ecran.alleger) ; sinon, gardés tels quels.
     heic = bool(trouve) and trouve[0] == "heic"
     if len(contenu) > (PHOTO_MAX if heic else IMAGE_MAX):
         raise HTTPException(413, f"Image trop lourde : {'25' if heic else '6'} Mo au plus.")
@@ -1023,6 +1024,17 @@ async def image_deposer(soiree_id: int, sorte: str, request: Request):
     dossier = cfg().data / "images"
     dossier.mkdir(parents=True, exist_ok=True)
     nom = f"soiree-{soiree_id}-{sorte}-{secrets.token_hex(4)}.{'jpg' if heic else trouve[0]}"
+    allege = False
+    if not heic and len(contenu) > ecran.SEUIL_ALLEGER:
+        brut = dossier / ("." + nom)
+        brut.write_bytes(contenu)
+        leger = nom.rsplit(".", 1)[0] + ".webp"
+        try:
+            allege = ecran.alleger(brut, dossier / leger)
+        finally:
+            brut.unlink(missing_ok=True)
+        if allege:
+            nom = leger
     if heic:
         brut = dossier / ("." + nom + ".heic")
         brut.write_bytes(contenu)
@@ -1034,7 +1046,7 @@ async def image_deposer(soiree_id: int, sorte: str, request: Request):
             raise HTTPException(415, "Cette photo HEIC ne se lit pas : enregistre-la en JPEG et réessaie.")
     with base(cfg().data) as cx:
         ancien = _soiree(cx, soiree_id)[sorte]
-        if not heic:
+        if not heic and not allege:
             (dossier / nom).write_bytes(contenu)
         cx.execute(f"UPDATE soiree SET {sorte}=? WHERE id=?", (nom, soiree_id))
     if ancien:
@@ -3622,8 +3634,15 @@ def externe_sauvegarde(request: Request):
 
 # ================================================================ interface
 
+PREFIXES_MACHINE = ("api", "ha", "externe")   # socle 0.12.5 : adresses lues par des programmes, jamais la page d'accueil
+
+
 @app.get("/{chemin:path}")
 def interface(chemin: str):
+    # socle 0.12.5 : une adresse de programme inconnue répond 404 en JSON. Avant, elle recevait index.html en 200 :
+    # l'écran n'arrivait pas à lire le JSON et restait sur « Lecture… » (audit du 12/12/2026).
+    if chemin.split("/", 1)[0] in PREFIXES_MACHINE:
+        raise HTTPException(404, "Adresse inconnue.")
     statique = cfg().static
     fichier = (statique / chemin).resolve() if chemin else None
     if fichier and fichier.is_file() and statique.resolve() in fichier.parents:

@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.22.1 — 12 décembre 2026 (images légères pour les invités ; adresses inconnues : 404)
+- **Images de l'évènement allégées** (audit « 20 signes » du 12/12/2026) : un logo, une bannière ou un poster de plus de 512 Ko n'est plus gardé tel quel (jusqu'à 6 Mo, servi à chaque téléphone d'invité) ; il est rangé en **WebP réduit à 2400 px** (`ecran.alleger`, même côté que le HEIC, pour la télé), transparence d'un logo gardée, image animée laissée telle quelle. Sous 512 Ko, rien ne change. Si Pillow ne lit pas l'image, l'original est gardé comme avant (journal). Les images déjà déposées ne changent pas : les déposer de nouveau pour les alléger. Tests dans `tests/test_images.py`.
+- **Garde du socle 0.12.5** (audit « 20 signes » du 12/12/2026) : `/api/…`, `/ha/…` ou `/externe/…` inconnue répond 404 en JSON « Adresse inconnue. » au lieu de la page d'accueil en 200 (l'écran restait sur « Lecture… »). Test `tests/test_adresses_inconnues.py`. **Jamais essayé sur la vraie installation.**
+
 ## 1.22.0 — 12 décembre 2026 (le film de l'ouverture, préparé avant la soirée)
 
 Retour de Julien du 12/12/2026 : `docs/ajout-1.22.0.md`.

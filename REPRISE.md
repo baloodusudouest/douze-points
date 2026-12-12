@@ -2,6 +2,8 @@
 
 À lire en premier. Mis à jour le 12/12/2026, version 1.22.0.
 
+> **1.22.1 (12 décembre 2026)** : logo, bannière et poster de plus de 512 Ko rangés en WebP 2400 px (les déjà déposés ne changent pas) ; garde du socle 0.12.5, une adresse `/api`, `/ha`, `/externe` inconnue répond 404 (audit « 20 signes »). Jamais essayé sur la vraie installation.
+
 ## Où on en est
 
 - **1.22.0 (12/12/2026)** : `docs/ajout-1.22.0.md`. Film de l'ouverture tourné sur le PC. Serveur, section « 1.22 » de
