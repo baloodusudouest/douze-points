@@ -30,10 +30,11 @@ export function amorcer() {
   } catch { /* pas de vidéo : rien */ }
 }
 
-/** L'élément vidéo, prêt à lire la version donnée du générique. */
-export function prendre(version) {
+/** L'élément vidéo, prêt à lire la version donnée du générique ; 1.22 : ou une autre adresse (le film de l'ouverture,
+ * lu par le même élément amorcé). */
+export function prendre(version, adresse = null) {
   const v = creer()
-  const src = `/api/videos/generique?v=${version || 0}`
+  const src = adresse ?? `/api/videos/generique?v=${version || 0}`
   if (!v.src.endsWith(src)) v.src = src
   v.currentTime = 0
   return v
@@ -47,6 +48,9 @@ export async function lire(v, { muet = false } = {}) {
   try { await v.play() } catch { /* même muette : l'appelant passe à la suite sur « error » */ }
   return false
 }
+
+/** 1.22 : l'élément tel qu'il est (sans le remettre au début) : « Toucher pour le son » ne relance pas la vidéo. */
+export function courant() { return element }
 
 export function arreter() {
   if (!element) return

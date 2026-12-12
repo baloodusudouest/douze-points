@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.22.0 — 12 décembre 2026 (le film de l'ouverture, préparé avant la soirée)
+
+Retour de Julien du 12/12/2026 : `docs/ajout-1.22.0.md`.
+- **Film de l'ouverture** : dans la soirée, « Préparer la vidéo » tourne sur le PC, image par image, la carte, les
+  invités, la convergence et la plongée sur la maison (chaque image attend ses cartes : plus d'image blanche), avec la
+  musique de la carte, et l'envoie au NAS. À l'ouverture, ce film remplace l'animation en direct ; le générique avant
+  et le 12 après ne changent pas.
+- **« Vidéo à refaire »** quand les invités, leurs lieux, les pays, chez nous, la musique ou le fond de carte changent ;
+  tant qu'il n'est pas refait, l'ouverture joue l'animation en direct.
+- Télécommande « Passer l'étape » : saute au repère suivant du film (invités, chez nous, plongée), puis au 12.
+- « Toucher pour le son » ne relance plus la vidéo au début.
+- Tests : tournage réel dans le navigateur, fichier vérifié par ffprobe, lecture et sauts sur la télé, film à refaire.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.21.2 — 11 décembre 2026 (sons retirés, générique sans temps mort, bannière à son format)
 
 Demandes de Julien du 11/12/2026 (soir).

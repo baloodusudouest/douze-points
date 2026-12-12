@@ -105,3 +105,58 @@ test('préchauffage (1.21.1) : trois vues par lieu, la dernière est celle d\'ar
   assert.equal(vuesAPrechauffer([], null).length, 0)
   assert.notEqual(capDuLieu(0), capDuLieu(1))
 })
+
+import { mercator, inverse, vol, planFilm, cameraA, repereSuivant, etapeDuFilm, FONDU_ENTREE } from './ouverture.js'
+
+test('film (1.22) : mercator et son inverse', () => {
+  for (const p of [[0.6, 44.2], [-1.7, 48.1], [151.2, -33.9]]) {
+    const q = inverse(mercator(p, 7), 7)
+    assert.ok(Math.abs(q[0] - p[0]) < 1e-9 && Math.abs(q[1] - p[1]) < 1e-9)
+  }
+})
+
+test('film (1.22) : le vol part de a, arrive en b, recule au milieu sur une longue distance', () => {
+  const a = { center: [2.35, 48.86], zoom: 15, pitch: 0, bearing: 0 }, b = { center: [5.37, 43.3], zoom: 15, pitch: 50, bearing: 20 }
+  assert.deepEqual(vol(a, b, 0), a)
+  assert.deepEqual(vol(a, b, 1), b)
+  const m = vol(a, b, 0.5)
+  assert.ok(m.zoom < 12, `le vol prend de la hauteur : ${m.zoom}`)
+  assert.ok(Math.abs(m.pitch - 25) < 1e-9 && Math.abs(m.bearing - 10) < 1e-9)
+  // sur place : seul le zoom change
+  const z = vol({ ...a }, { ...a, zoom: 18 }, 0.5)
+  assert.ok(Math.abs(z.center[0] - 2.35) < 1e-9 && z.zoom > 15 && z.zoom < 18)
+  // le cap passe par le plus court chemin
+  assert.ok(Math.abs(vol({ ...a, bearing: 170 }, { ...a, bearing: -170 }, 0.5).bearing - 180) < 1e-9)
+})
+
+test('film (1.22) : le plan', () => {
+  const gr = [{ lieu: { lat: 48.1, lon: -1.7, precision: 'maison' } }, { lieu: { lat: 43.3, lon: 5.4, precision: 'ville' } }]
+  const cc = { center: [1, 46], zoom: 5.5 }
+  const p = planFilm(gr, [0.6, 44.2], 8000, cc)
+  assert.equal(p.apparitions.length, 2)
+  assert.equal(p.mouvements[0].debut, 8000 + FONDU_ENTREE)
+  assert.ok(p.apparitions[0] < p.apparitions[1] && p.apparitions[1] < p.convergence)
+  assert.ok(p.convergence < p.volPhotos.debut && p.volPhotos.fin === p.arrivee && p.arrivee < p.plongee)
+  assert.equal(p.duree, p.fondu.fin)
+  assert.deepEqual(p.reperes, { zooms: 8, convergence: p.convergence / 1000, plongee: p.plongee / 1000 })
+  // caméra : départ sur la France pendant le fondu d'entrée, chez le premier invité à son apparition, chez nous à la fin
+  assert.equal(cameraA(p, 8100).zoom, 5.2)
+  const c1 = cameraA(p, p.apparitions[0])
+  assert.ok(Math.abs(c1.center[0] + 1.7) < 1e-6 && Math.abs(c1.zoom - zoomDuLieu(gr[0].lieu).zoom) < 1e-6)
+  const fin = cameraA(p, p.duree)
+  assert.deepEqual(fin.center, [0.6, 44.2])
+  assert.equal(fin.zoom, PLONGEE.zoom)
+  // sans lieu : convergence dès le début de la carte
+  const vide = planFilm([], [0.6, 44.2], 5000, cc)
+  assert.equal(vide.convergence, 5000 + FONDU_ENTREE)
+})
+
+test('film (1.22) : repères et étapes', () => {
+  const r = { zooms: 8, convergence: 30, plongee: 36 }
+  assert.equal(repereSuivant(r, 2), 8)
+  assert.equal(repereSuivant(r, 8), 30)
+  assert.equal(repereSuivant(r, 36.5), null)
+  assert.equal(etapeDuFilm(r, 3), 'carte')
+  assert.equal(etapeDuFilm(r, 9), 'zooms')
+  assert.equal(etapeDuFilm(r, 31), 'convergence')
+})

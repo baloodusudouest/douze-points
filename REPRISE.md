@@ -1,8 +1,20 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 11/12/2026, version 1.21.2.
+À lire en premier. Mis à jour le 12/12/2026, version 1.22.0.
 
 ## Où on en est
+
+- **1.22.0 (12/12/2026)** : `docs/ajout-1.22.0.md`. Film de l'ouverture tourné sur le PC. Serveur, section « 1.22 » de
+  `main.py` : `empreinte_film`, `_etat_film`, `FILM_MAX`, `_dossier_films` (`<données>/films`), routes
+  `PUT/GET/DELETE …/ouverture/film` ; `_donnees_ouverture` rend `empreinte` et `film` ; `_medias_ouverture` rend
+  `son_carte_version`. Interface : `pages/FilmOuverture.svelte` (dans `Soiree.svelte`, brouillon et ouverte),
+  `lib/Tournage.svelte` (WebCodecs + `webm-muxer` ; réglage d'essai `window.__DOUZE_POINTS_TOURNAGE` = largeur,
+  hauteur, fps, debit), `lib/sceneFaisceaux.js` (sorti de `CarteFaisceaux`), `lib/dessinPhotos.js`, `ouverture.js`
+  (`vol`, `planFilm`, `cameraA`, `repereSuivant`, `etapeDuFilm`), `OuvertureSoiree` (`film`, `lancerFilm`,
+  `sauterFilm`, `repliDirect`, `data-zooms-mode="film"`), `generique.js` (`prendre(version, adresse)`, `courant()`).
+  Le film garde les photos connues au tournage (pas celles prises à l'arrivée). **Jamais essayé sur la vraie
+  installation.** Bac à sable pas mis à jour. Prochaine : 1.23 calage du suspense des lumières. Reste ouvert : en
+  direct (sans film), les cartes restent mal préchargées sur les vraies tuiles.
 
 - **1.21.2 (11/12/2026, soir)** : `SONS` et `lib/sons.js` sans `carillon` ni `tous_la` (FABRIQUES, CALAGE, NOMS) ;
   `Accueil.svelte` : `essayerOuverture()` (appelé par `surveiller` et par `suivant` quand le dernier sachet finit),

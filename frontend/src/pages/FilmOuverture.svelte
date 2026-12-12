@@ -1,0 +1,97 @@
+<script>
+  // 1.22 : le film de l'ouverture, préparé avant la soirée sur le PC (Soirée › Film de l'ouverture). Sans film à jour,
+  // l'ouverture joue l'animation en direct (1.21). Le film devient « à refaire » dès que ce qu'il montre change :
+  // pays, invités (prénom, photo de jury ou de public), lieux, chez nous, musique de la carte, fond de carte (empreinte
+  // calculée par le serveur).
+  import { onMount } from 'svelte'
+  import { api } from '$lib/api.js'
+  import { Button } from '$lib/components/ui/button/index.js'
+
+  let { soiree } = $props()
+
+  let etat = $state(null)          // les données de l'ouverture (film, empreinte, tuiles…)
+  let erreur = $state('')
+  let tournage = $state(false)
+  let Tournage = $state(null)
+  let voir = $state(false)
+  const webcodecs = typeof window !== 'undefined' && 'VideoEncoder' in window
+
+  async function lire() {
+    try { etat = await api.get(`/api/soirees/${soiree.id}/ouverture`) } catch (e) { erreur = e.message }
+  }
+  onMount(lire)
+
+  async function preparer() {
+    erreur = ''
+    try {
+      Tournage = (await import('$lib/Tournage.svelte')).default
+      tournage = true
+    } catch (e) { erreur = `Le module de tournage ne se charge pas : ${e.message}` }
+  }
+  async function fin() {
+    tournage = false
+    await lire()
+  }
+  async function retirer() {
+    erreur = ''
+    try { await api.del(`/api/soirees/${soiree.id}/ouverture/film`); await lire() } catch (e) { erreur = e.message }
+  }
+
+  const film = $derived(etat?.film)
+  const statut = $derived(!film?.present ? 'aucun' : film.a_jour ? 'pret' : 'perime')
+  function duree(s) { const m = Math.floor(s / 60), r = Math.round(s % 60); return m ? `${m} min ${r} s` : `${r} s` }
+  function quand(iso) {
+    try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) } catch { return '' }
+  }
+</script>
+
+<section class="mt-4 rounded-2xl border bg-card p-5" data-film-ouverture-reglage={statut}>
+  <div class="flex flex-wrap items-start gap-3">
+    <div class="mr-auto min-w-0">
+      <h2 class="flex flex-wrap items-center gap-2 text-lg font-semibold">
+        Film de l'ouverture
+        {#if statut === 'pret'}
+          <span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">Prêt</span>
+        {:else if statut === 'perime'}
+          <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300" data-film-a-refaire>Vidéo à refaire</span>
+        {/if}
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        {#if statut === 'aucun'}
+          La carte, les invités et la plongée sur la maison, filmés d'avance sur le PC : à la soirée, tout est fluide. Sans film, l'animation est jouée en direct.
+        {:else if statut === 'pret'}
+          {duree(film.duree)}, fait le {quand(film.fait_le)}{film.incompletes ? ` — ${film.incompletes} image(s) prise(s) avant la fin du chargement des cartes` : ''}.
+        {:else}
+          Les invités, leurs lieux, les pays ou la musique ont changé depuis le film : refais-le, sinon l'animation sera jouée en direct.
+        {/if}
+      </p>
+      {#if etat && !etat.tuiles}
+        <p class="mt-1 text-sm text-muted-foreground">Aucun fond de carte (DOUZE_POINTS_TUILES vide) : pas de film possible.</p>
+      {:else if !webcodecs}
+        <p class="mt-1 text-sm text-muted-foreground">Ce navigateur ne sait pas fabriquer de vidéo : ouvre cette page dans Chrome ou Edge sur le PC.</p>
+      {/if}
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {#if film?.present}
+        <Button variant="outline" onclick={() => (voir = true)}>Voir</Button>
+        <Button variant="outline" onclick={retirer} aria-label="Retirer le film de l'ouverture">Retirer</Button>
+      {/if}
+      <Button variant={statut === 'pret' ? 'outline' : 'default'} onclick={preparer} disabled={!etat?.tuiles || !webcodecs} data-preparer-film>
+        {statut === 'aucun' ? 'Préparer la vidéo' : 'Refaire la vidéo'}
+      </Button>
+    </div>
+  </div>
+  {#if erreur}<p class="mt-2 text-sm text-destructive" role="alert">{erreur}</p>{/if}
+</section>
+
+{#if tournage && Tournage}
+  <Tournage soireeId={soiree.id} onpret={lire} onfini={fin} />
+{/if}
+
+{#if voir && film?.present}
+  <div class="fixed inset-0 z-[70] grid place-items-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Film de l'ouverture">
+    <!-- svelte-ignore a11y_media_has_caption -->
+    <video src={`/api/soirees/${soiree.id}/ouverture/film?v=${film.version}`} controls autoplay class="max-h-[80vh] w-full max-w-5xl rounded-xl bg-black"></video>
+    <Button variant="outline" class="mt-3" onclick={() => (voir = false)}>Fermer</Button>
+  </div>
+{/if}

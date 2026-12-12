@@ -9,6 +9,9 @@
   // Musique des étapes 2 à 4 : le son « carte » déposé par l'hôte (aucun : silence).
   // Télécommande : « Passer l'étape » / « Passer l'ouverture » (prop `commande`, lue par l'écran télé dans /api/tele) ;
   // sur l'accueil de l'hôte, deux petits boutons. `essai` (Réglages) : rien n'est annoncé au serveur.
+  // 1.22 : quand le film de l'ouverture est prêt et à jour (Soirée › Film de l'ouverture, tourné sur le PC avant la
+  // soirée), les étapes 2 à 4 et la plongée sont ce film (musique comprise), lu par le même élément vidéo que le
+  // générique ; sinon (pas de film, ou film à refaire) : l'animation en direct comme en 1.21.
   import { onMount, onDestroy } from 'svelte'
   import { api } from './api.js'
   import * as sons from './sons.js'
@@ -16,7 +19,7 @@
   import Ouverture from './Ouverture.svelte'
   import CarteFaisceaux from './CarteFaisceaux.svelte'
   import ZoomsPlats from './ZoomsPlats.svelte'
-  import { premiere, suivante, cadre, arrivee } from './ouverture.js'
+  import { premiere, suivante, cadre, arrivee, repereSuivant, etapeDuFilm } from './ouverture.js'
 
   let { donnees, version = 0, tele = false, essai = false, commande = null, onfini = () => {} } = $props()
 
@@ -32,6 +35,9 @@
   const annoncer = !essai && !muet && donnees.soiree_id > 0
   const maison = $derived(monde ? arrivee(donnees, monde) : [2.35, 48.86])
   const aDesInvites = donnees.groupes.length > 0 || donnees.sans_lieu.length > 0
+  // 1.22 : le film (seulement à jour : un film périmé n'est jamais lu)
+  const film = donnees.film?.a_jour && donnees.soiree_id > 0 ? donnees.film : null
+  const adresseFilm = film ? `/api/soirees/${donnees.soiree_id}/ouverture/film?v=${film.version}` : null
   let cadreFrance = $state(null)
 
   function aller(e) {
@@ -40,15 +46,17 @@
     if ((e === 'zooms' || e === 'convergence') && !aDesInvites) e = 'douze'
     etape = e
     if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
-    if (e === 'carte' && donnees.son_carte && !muet) sons.boucle('carte')
+    if (e === 'carte' && film && !repli) lancerFilm()
+    else if (e === 'carte' && donnees.son_carte && !muet) sons.boucle('carte')
     if (e === 'douze' || e === 'fini') sons.arreter('carte')
     if (e === 'generique') lancerVideo()
-    if (e === 'zooms' && !modeZooms) choisirZooms()
+    if (e === 'zooms' && !modeZooms && (!film || repli)) choisirZooms()
     if (e === 'fini') { fini = true; onfini() }
   }
 
   export function passerEtape() {
     if (fini) return
+    if (filmJoue && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')) { sauterFilm(); return }
     const actuel = (etape === 'zooms' || etape === 'convergence') && modeZooms === 'carte' ? zooms : composant
     if ((etape === 'carte' || etape === 'zooms' || etape === 'convergence') && actuel?.passer) actuel.passer()
     else aller(suivante(etape))
@@ -77,9 +85,61 @@
     sonBloque = !avecSon && !muet
   }
   async function activerSon() {
-    const v = generique.prendre(donnees.generique.version)
+    const v = generique.courant()
+    if (!v) return
     try { v.muted = false; await v.play(); sonBloque = false } catch { /* toujours refusé */ }
   }
+
+  // ---------------------------------------------------------------- 2-4 en film (1.22)
+  let gardeFilm
+  let videoFilm = null                  // l'élément qui lit le film (generique.prendre le remet au début : pas pour sauter)
+  function accrocherFilm(boite) {
+    const v = generique.prendre(0, adresseFilm)
+    if (v.parentNode !== boite) boite.appendChild(v)
+  }
+  function finFilm() {
+    clearTimeout(gardeFilm)
+    if (etape === 'carte' || etape === 'zooms' || etape === 'convergence') aller('douze')
+  }
+  async function lancerFilm() {
+    const v = generique.prendre(0, adresseFilm)
+    videoFilm = v
+    v.onended = finFilm
+    v.onerror = () => { clearTimeout(gardeFilm); if (etape === 'carte') repliDirect() }
+    v.ontimeupdate = () => {
+      const e = etapeDuFilm(film.reperes, v.currentTime)
+      if (e !== etape && (etape === 'carte' || etape === 'zooms' || etape === 'convergence') && ETAPES_FILM.indexOf(e) > ETAPES_FILM.indexOf(etape)) {
+        etape = e
+        if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
+      }
+    }
+    v.onloadedmetadata = () => {
+      clearTimeout(gardeFilm)
+      const d = Number.isFinite(v.duration) ? v.duration : film.duree || 60
+      gardeFilm = setTimeout(finFilm, (d + 10) * 1000)
+    }
+    clearTimeout(gardeFilm)
+    gardeFilm = setTimeout(() => { if (v.readyState < 1 && etape === 'carte') repliDirect() }, 8000)   // rien ne vient
+    const avecSon = await generique.lire(v, { muet })
+    sonBloque = !avecSon && !muet
+  }
+  const ETAPES_FILM = ['carte', 'zooms', 'convergence']
+  function sauterFilm() {
+    const v = videoFilm
+    if (!v) { finFilm(); return }
+    const r = repereSuivant(film.reperes, v.currentTime || 0)
+    if (r === null) { generique.arreter(); finFilm(); return }
+    try { v.currentTime = r } catch { finFilm() }
+  }
+  // le film ne se lit pas : l'animation en direct (comme sans film)
+  let repli = $state(false)
+  function repliDirect() {
+    if (repli) return
+    repli = true
+    generique.arreter()
+    if (donnees.son_carte && !muet) sons.boucle('carte')
+  }
+  const filmJoue = $derived(!!film && !repli)
 
   // ---------------------------------------------------------------- 3-4. les zooms
   function webgl() {
@@ -115,12 +175,13 @@
     const points = donnees.groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])
     const m = arrivee(donnees, monde)
     cadreFrance = cadre([m, ...points], { largeurMin: 9, marge: 0.2 })
-    if (!muet && donnees.groupes.length) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
+    if (!muet && donnees.groupes.length && !film) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
     aller(premiere(donnees))
   })
   onDestroy(() => {
     fini = true
     clearTimeout(gardeVideo)
+    clearTimeout(gardeFilm)
     generique.arreter()
     sons.arreter('carte')
   })
@@ -128,7 +189,7 @@
   const NOMS = { generique: 'Générique', carte: 'Carte', zooms: 'Les invités', convergence: 'Chez nous', douze: 'Douze points' }
 </script>
 
-<div class="ouverture-soiree fixed inset-0 z-[60] bg-[#0b0a09]" data-ouverture={etape} data-zooms-mode={modeZooms}>
+<div class="ouverture-soiree fixed inset-0 z-[60] bg-[#0b0a09]" data-ouverture={etape} data-zooms-mode={filmJoue ? 'film' : modeZooms}>
   <!-- la carte en ligne : montée tôt (préchauffage des tuiles), cachée tant que l'étape n'est pas aux zooms -->
   {#if monde && modeZooms === 'carte' && ZoomInvites && etape !== 'douze' && etape !== 'fini'}
     <div class="calque" class:cache={etape !== 'zooms' && etape !== 'convergence'}>
@@ -139,6 +200,10 @@
   {/if}
   {#if etape === 'generique'}
     <div class="video calque-haut" use:accrocher></div>
+    {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
+  {:else if filmJoue && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')}
+    <!-- 1.22 : le film de l'ouverture (faisceaux, invités, chez nous, plongée), musique comprise -->
+    <div class="video calque-haut" use:accrocherFilm data-film-ouverture></div>
     {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
   {:else if etape === 'carte' && monde && cadreFrance}
     <div class="calque-haut"><CarteFaisceaux bind:this={composant} {donnees} {monde} {cadreFrance} onfin={() => aller('zooms')} /></div>

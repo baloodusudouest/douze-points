@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import csv
+import hashlib
 import hmac
 import io
 import json
@@ -1969,6 +1970,8 @@ def soiree_supprimer(soiree_id: int, corps: dict = Body(default={})):
             (cfg().data / "images" / s[sorte]).unlink(missing_ok=True)
     # 1.6 : les photos encore en attente sont effacées ; celles déjà dans Immich y restent
     shutil.rmtree(cfg().data / "photos" / str(soiree_id), ignore_errors=True)
+    for x in _fichiers_film(soiree_id):          # 1.22 : le film de l'ouverture
+        x.unlink(missing_ok=True)
     return {"ok": True}
 
 
@@ -3295,8 +3298,10 @@ def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
 
 def _medias_ouverture() -> dict:
     v = _fichier_video("generique")
+    son = _fichier_son("carte")
     return {"generique": {"present": bool(v), "version": int(v.stat().st_mtime) if v else 0},
-            "son_carte": bool(_fichier_son("carte")), "tuiles": cfg().tuiles}
+            "son_carte": bool(son), "son_carte_version": int(son.stat().st_mtime) if son else 0,
+            "tuiles": cfg().tuiles}
 
 
 def _donnees_ouverture(soiree_id: int) -> dict:
@@ -3320,9 +3325,12 @@ def _donnees_ouverture(soiree_id: int) -> dict:
                 "lieu": lieux.get(str(r["carnet_id"])) if r["carnet_id"] else None,
                 "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait"} for r in lignes]
     groupes, sans = grouper_lieux(invites, chez_moi)
-    return {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
-            "pays": _pays_de_la_soiree(chansons), "invites": invites, "groupes": groupes, "sans_lieu": sans,
-            "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
+    d = {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
+         "pays": _pays_de_la_soiree(chansons), "invites": invites, "groupes": groupes, "sans_lieu": sans,
+         "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
+    d["empreinte"] = empreinte_film(d)
+    d["film"] = _etat_film(soiree_id, d["empreinte"])
+    return d
 
 
 AUCUN_CACHE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
@@ -3386,6 +3394,119 @@ def ouverture_essai(soiree_id: int = 0):
                          "pays": pays, "invites": invites, "groupes": groupes, "sans_lieu": sans, "chez_moi": chez_moi,
                          **_medias_ouverture(), "etat": {"version": 0, "etape": "fini", "saut": 0, "geste": ""}},
                         headers=AUCUN_CACHE)
+
+
+# ---------------------------------------------------------------- 1.22 : le film de l'ouverture, préparé avant
+# Choix de Julien (12/12/2026, dossier douze-points-1.22.0-film-dossier.md) : le navigateur du PC filme l'ouverture
+# image par image avant la soirée (faisceaux → zooms → convergence → plongée, musique de la carte comprise), chaque
+# image n'étant prise qu'une fois ses cartes chargées ; le film est joué à la place de l'animation en direct. Si ce qui
+# le compose a changé depuis (invités, lieux, pays, musique, fonds de carte : l'empreinte), il est « à refaire » et
+# l'animation en direct reprend. Rangé dans <données>/films/ (session de l'hôte seulement : les maisons des proches y
+# sont), supprimé avec la soirée.
+FILM_MAX = 400 * 1024 * 1024
+
+
+def empreinte_film(d: dict) -> str:
+    """Ce qui change le film : si l'un de ces éléments bouge, le film est à refaire."""
+    contenu = {
+        "pays": [(p["code"], p["couleurs"]) for p in d["pays"]],
+        "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
+        "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
+        "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 1,
+    }
+    return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+def _dossier_films():
+    return cfg().data / "films"
+
+
+def _fichiers_film(soiree_id: int):
+    d = _dossier_films()
+    return d / f"ouverture-{soiree_id}.webm", d / f"ouverture-{soiree_id}.json"
+
+
+def _etat_film(soiree_id: int, empreinte: str) -> dict:
+    f, m = _fichiers_film(soiree_id)
+    if not f.is_file() or not m.is_file():
+        return {"present": False, "a_jour": False}
+    try:
+        meta = json.loads(m.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"present": False, "a_jour": False}
+    return {"present": True, "a_jour": meta.get("empreinte") == empreinte, "duree": meta.get("duree", 0),
+            "reperes": meta.get("reperes", {}), "fait_le": meta.get("fait_le", ""), "taille": f.stat().st_size,
+            "incompletes": meta.get("incompletes", 0), "version": int(f.stat().st_mtime)}
+
+
+def _nombre(texte: str, nom: str, maxi: float) -> float:
+    try:
+        v = float(texte)
+    except (TypeError, ValueError):
+        raise HTTPException(422, f"{nom} invalide.")
+    if not (0 <= v <= maxi):
+        raise HTTPException(422, f"{nom} invalide.")
+    return v
+
+
+@app.put("/api/soirees/{soiree_id}/ouverture/film")
+async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", duree: str = "0", reperes: str = "{}",
+                       incompletes: int = 0):
+    """Le film tourné par le navigateur du PC (WebM, en flux, 400 Mo au plus), avec l'empreinte des données qui ont
+    servi au tournage, sa durée (s) et ses repères (s depuis le début : zooms, convergence, plongee)."""
+    with lecture(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+    if not re.fullmatch(r"[0-9a-f]{20}", empreinte or ""):
+        raise HTTPException(422, "Empreinte invalide.")
+    d = _nombre(duree, "Durée", 900)
+    try:
+        r = json.loads(reperes)
+        r = {k: round(_nombre(r[k], "Repère", 900), 3) for k in ("zooms", "convergence", "plongee") if k in r}
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(422, "Repères invalides.")
+    annonce = request.headers.get("content-length")
+    if annonce and annonce.isdigit() and int(annonce) > FILM_MAX:
+        raise HTTPException(413, "Film trop lourd : 400 Mo au plus.")
+    dossier = _dossier_films()
+    dossier.mkdir(parents=True, exist_ok=True)
+    f, m = _fichiers_film(soiree_id)
+    temporaire = dossier / f".envoi-{soiree_id}-{secrets.token_hex(6)}"
+    taille, debut = 0, b""
+    try:
+        with open(temporaire, "wb") as sortie:
+            async for morceau in request.stream():
+                taille += len(morceau)
+                if taille > FILM_MAX:
+                    raise HTTPException(413, "Film trop lourd : 400 Mo au plus.")
+                if len(debut) < 4:
+                    debut += morceau[:4]
+                sortie.write(morceau)
+        if _type_video(debut + b"\0" * 8) != "webm":
+            raise HTTPException(415, "Le film doit être une vidéo WebM.")
+        temporaire.replace(f)
+    finally:
+        temporaire.unlink(missing_ok=True)
+    m.write_text(json.dumps({"empreinte": empreinte, "duree": round(d, 3), "reperes": r, "fait_le": maintenant(),
+                             "incompletes": max(0, int(incompletes))}, ensure_ascii=False), encoding="utf-8")
+    with base(cfg().data) as cx:
+        journal(cx, "film_ouverture", str(soiree_id), {"taille": taille, "duree": round(d, 1)})
+    return _etat_film(soiree_id, empreinte)
+
+
+@app.get("/api/soirees/{soiree_id}/ouverture/film")
+def film_lire(soiree_id: int):
+    f, _ = _fichiers_film(soiree_id)
+    if not f.is_file():
+        raise HTTPException(404, "Pas de film de l'ouverture.")
+    return FileResponse(f, media_type="video/webm", headers={"Cache-Control": "private, no-cache"})
+
+
+@app.delete("/api/soirees/{soiree_id}/ouverture/film")
+def film_retirer(soiree_id: int):
+    for x in _fichiers_film(soiree_id):
+        x.unlink(missing_ok=True)
+    return {"present": False, "a_jour": False}
 
 
 # ---------------------------------------------------------------- 1.21 : la vidéo du générique

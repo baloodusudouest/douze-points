@@ -8,6 +8,7 @@
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
   import Images from './Images.svelte'
+  import FilmOuverture from './FilmOuverture.svelte'
   import Fiche from './Fiche.svelte'
   import Grille from './Grille.svelte'
   import Pencil from '@lucide/svelte/icons/pencil'
@@ -373,6 +374,7 @@
 
     <AlerteDrapeaux chansons={s.chansons} onchange={lire} />
     <Images soiree={s} onchange={lire} />
+    <FilmOuverture soiree={s} />
 
     <section class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5">
       <div class="mr-auto">
@@ -469,6 +471,7 @@
 
     <AlerteDrapeaux chansons={s.chansons} onchange={lire} />
     <Images soiree={s} onchange={lire} />
+    <FilmOuverture soiree={s} />
 
     <section class="mt-4 rounded-2xl border bg-card p-5">
       <h2 class="text-lg font-semibold">Chanson en cours</h2>
