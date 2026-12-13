@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 12/12/2026, version 1.22.0.
+À lire en premier. Mis à jour le 13/12/2026, version 1.23.0.
+
+> **État (13/12/2026) — 1.23.0** : contrat 4, « À traiter » lu par l'Anneau (`maison.py` 0.12.0). Serveur : `_tuiles_a_traiter()` et `A_TRAITER` (`main.py`, après `monter_services`), une tuile `a-cloturer` « Soirées à clôturer » = `a_traiter()["nombre"]` (même calcul que l'écran) ; `A_TRAITER.oublier()` par un middleware après tout geste d'écriture réussi sur `/api/`. Interface : `AllerALaTuile` dans `pages/ATraiter.svelte`, `id="a-cloturer"` sur la liste « À clôturer », routeur de `App.svelte` coupé au « ? ». Tests : `test_a_traiter_123.py`, `test_ecrans_a_traiter_123.py`. Jamais essayé sur la vraie installation.
 
 > **1.22.1 (12 décembre 2026)** : logo, bannière et poster de plus de 512 Ko rangés en WebP 2400 px (les déjà déposés ne changent pas) ; garde du socle 0.12.5, une adresse `/api`, `/ha`, `/externe` inconnue répond 404 (audit « 20 signes »). Jamais essayé sur la vraie installation.
 

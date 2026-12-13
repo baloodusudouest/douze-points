@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.23.0 — 13 décembre 2026 (contrat 4 : nombres « À traiter » lus par l'Anneau ; maison.py 0.12.0)
+- **Contrat 4** (choix de Julien du 13/12/2026) : `GET /api/maison/a-traiter` (session ou `ANNEAU_CLE`, jamais le jeton commun) rend les tuiles de l'écran « À traiter » avec leur nombre, pour l'écran « À traiter » de l'Anneau. Tuile publiée : **Soirées à clôturer** (`a-cloturer`), le même calcul que `/api/a-traiter` (soirées dévoilées pas encore clôturées). Écran : `#/a-traiter?tuile=a-cloturer` ouvre l'écran et met la liste « À clôturer » en avant (`AllerALaTuile`) ; le routeur ignore ce qui suit « ? ».
+- Le calcul gardé 60 s est oublié après tout geste d'écriture réussi sur `/api/…` (dévoilement, vrais votes, clôture, suppression).
+- `app/maison.py` 0.12.0 (socle 0.12.0), `AllerALaTuile.svelte` ajouté. Tests : `tests/test_a_traiter_123.py`, `tests/test_ecrans_a_traiter_123.py`.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.22.1 — 12 décembre 2026 (images légères pour les invités ; adresses inconnues : 404)
 - **Images de l'évènement allégées** (audit « 20 signes » du 12/12/2026) : un logo, une bannière ou un poster de plus de 512 Ko n'est plus gardé tel quel (jusqu'à 6 Mo, servi à chaque téléphone d'invité) ; il est rangé en **WebP réduit à 2400 px** (`ecran.alleger`, même côté que le HEIC, pour la télé), transparence d'un logo gardée, image animée laissée telle quelle. Sous 512 Ko, rien ne change. Si Pillow ne lit pas l'image, l'original est gardé comme avant (journal). Les images déjà déposées ne changent pas : les déposer de nouveau pour les alléger. Tests dans `tests/test_images.py`.
 - **Garde du socle 0.12.5** (audit « 20 signes » du 12/12/2026) : `/api/…`, `/ha/…` ou `/externe/…` inconnue répond 404 en JSON « Adresse inconnue. » au lieu de la page d'accueil en 200 (l'écran restait sur « Lecture… »). Test `tests/test_adresses_inconnues.py`. **Jamais essayé sur la vraie installation.**

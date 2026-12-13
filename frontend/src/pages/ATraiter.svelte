@@ -9,6 +9,7 @@
   import { EMISSIONS, normaliser } from '$lib/pays.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Drapeau from '$lib/Drapeau.svelte'
+  import AllerALaTuile from '$lib/services/AllerALaTuile.svelte'   // 1.23 : contrat 4, « #/a-traiter?tuile=a-cloturer »
   let { onnombre = () => {} } = $props()
 
   let liste = $state(null)
@@ -66,6 +67,7 @@
   let qualifies = $derived(ouverte?.s.demi ? Object.values(ouverte.saisie).filter((v) => v.qualifie).length : 0)
 </script>
 
+<AllerALaTuile pret={liste != null} />
 <h1 class="mb-1 text-2xl font-light tracking-tight">À traiter</h1>
 <p class="mb-4 text-sm text-muted-foreground">Après le dévoilement : les vrais votes du concours, puis la clôture, qui envoie la soirée à carnet et prépare le magazine de Gazette.</p>
 {#if erreur}<p class="mb-3 text-sm text-destructive" role="alert">{erreur}</p>{/if}
@@ -125,7 +127,7 @@
   {/if}
   {#if aCloturer.length}
     <h2 class="mb-2 text-sm font-medium text-muted-foreground">À clôturer</h2>
-    <ul class="mb-6 grid gap-2 sm:grid-cols-2">
+    <ul id="a-cloturer" class="mb-6 grid gap-2 sm:grid-cols-2">
       {#each aCloturer as s (s.id)}
         <li><button class="tuile a-faire" onclick={() => ouvrir(s)}>
           <span class="block font-medium">{s.nom}</span>

@@ -263,6 +263,26 @@ SERVICES.ajouter(
 maison.monter_services(app, SERVICES, lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies))
 
 
+def _tuiles_a_traiter() -> list[dict]:
+    """Contrat 4 (1.23.0) : les tuiles de l'écran « À traiter », lues par l'Anneau. Même calcul que l'écran
+    (`a_traiter()`, la route `/api/a-traiter`) : une tuile, les soirées dévoilées pas encore clôturées."""
+    return [{"id": "a-cloturer", "nom": "Soirées à clôturer", "nombre": a_traiter()["nombre"]}]
+
+
+A_TRAITER = maison.monter_a_traiter(app, _tuiles_a_traiter,
+                                    lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies), lien="#/a-traiter")
+
+
+@app.middleware("http")
+async def _oublier_a_traiter(request, appel):
+    """Après tout geste qui écrit et réussit (dévoilement, vrais votes, clôture, suppression…), l'Anneau doit voir
+    le nouveau nombre tout de suite : le calcul gardé 60 s est oublié."""
+    reponse = await appel(request)
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path.startswith("/api/") and reponse.status_code < 400:
+        A_TRAITER.oublier()
+    return reponse
+
+
 def journal(cx, action: str, cible: str = "", detail: dict | None = None) -> None:
     """Jamais de prénom ni de note dans le journal : des numéros seulement."""
     cx.execute("INSERT INTO journal(date, action, cible, detail) VALUES(?,?,?,?)",
