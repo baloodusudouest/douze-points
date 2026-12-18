@@ -1,6 +1,7 @@
 """1.6 : jumeaux de vote et photos de la soirée vers Immich (faux Immich, aucun réseau)."""
 import dataclasses
 import json
+import types
 
 import httpx
 import pytest
@@ -43,6 +44,7 @@ class FauxImmich:
     def __init__(self):
         self.assets, self.albums, self.tags, self.descriptions = {}, {}, {}, {}
         self.appels, self.panne, self.sans_album = [], False, False
+        self.envois = []
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         if self.panne:
@@ -53,6 +55,7 @@ class FauxImmich:
         corps = json.loads(req.content) if req.headers.get("content-type", "").startswith("application/json") else None
         if m == "POST" and chemin == "/api/assets":
             contenu = req.content
+            self.envois.append(contenu)
             for aid, c in self.assets.items():
                 if c == contenu:
                     return httpx.Response(200, json={"id": aid, "status": "duplicate"})
@@ -140,7 +143,7 @@ def test_immich_absent_garde_et_reprend_a_l_etape(client, soiree, faux):
     with main.base(main.cfg().data) as cx:
         pid = cx.execute("SELECT id FROM photo WHERE envoyee_le IS NULL").fetchone()["id"]
     aid, _ = immich.envoyer_image(main.cfg(), main.cfg().data / "photos" / str(soiree.id) /
-                                  cx_fichier(pid), "image/jpeg", "x", "2027-05-15T21:00:00+02:00")
+                                  cx_fichier(pid), "image/jpeg", "2027-05-15T21:00:00+02:00")
     with main.base(main.cfg().data) as cx:
         cx.execute("UPDATE photo SET immich_id=? WHERE id=?", (aid, pid))
     n = len(faux.assets)
@@ -253,3 +256,17 @@ def test_suppression_efface_les_photos_en_attente(client, soiree, faux):
     envoyer(client, soiree, "Aglaé")
     client.request("DELETE", f"/api/soirees/{soiree.id}", json={"confirmation": True})
     assert not (main.cfg().data / "photos" / str(soiree.id)).exists()
+
+
+def test_envoi_sans_identifiant_d_appareil(monkeypatch, tmp_path):
+    """Immich 4 (et 3.4) ne connaissent plus deviceAssetId ni deviceId : on ne les envoie plus.
+    Le doublon reste reconnu par Immich (statut « duplicate »), pas par un identifiant d'appareil."""
+    faux = FauxImmich()
+    monkeypatch.setattr(immich, "CLIENT", httpx.Client(transport=httpx.MockTransport(faux)))
+    f = tmp_path / "a.jpg"
+    f.write_bytes(JPEG)
+    cfg = types.SimpleNamespace(immich_url="http://immich.test", immich_cle="cle-de-test")
+    a, doublon = immich.envoyer_image(cfg, f, "image/jpeg", "2027-05-15T21:00:00+02:00")
+    assert not doublon and len(faux.envois) == 1
+    assert b"deviceAssetId" not in faux.envois[0] and b"deviceId" not in faux.envois[0]
+    assert b"fileCreatedAt" in faux.envois[0]

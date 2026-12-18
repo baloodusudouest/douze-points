@@ -59,13 +59,14 @@ def _json(r: httpx.Response, *attendus: int):
         return {}
 
 
-def envoyer_image(cfg, chemin: Path, type_mime: str, identifiant: str, quand: str) -> tuple[str, bool]:
+def envoyer_image(cfg, chemin: Path, type_mime: str, quand: str) -> tuple[str, bool]:
     """Envoie une image ; rend (identifiant Immich, doublon). Une image déjà connue d'Immich (même contenu) rend
-    l'identifiant de celle qui existe (statut « duplicate ») : un nouvel essai après une coupure ne crée rien."""
+    l'identifiant de celle qui existe (statut « duplicate ») : un nouvel essai après une coupure ne crée rien.
+    Ni deviceAssetId ni deviceId : Immich 3.4 et 4.0 ne les connaissent plus (ignorés) ; le dédoublonnage vient du
+    contenu, côté Immich."""
     with open(chemin, "rb") as f:
         r = _appel(cfg, "POST", "/api/assets",
-                   data={"deviceAssetId": identifiant, "deviceId": "douze-points",
-                         "fileCreatedAt": quand, "fileModifiedAt": quand},
+                   data={"fileCreatedAt": quand, "fileModifiedAt": quand},
                    files={"assetData": (chemin.name, f, type_mime)})
     d = _json(r, 200, 201)
     if not d.get("id"):

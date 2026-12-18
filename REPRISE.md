@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 18/12/2026, version 1.24.0.
+À lire en premier. Mis à jour le 18/12/2026, version 1.24.1.
+
+> **État (18/12/2026) — 1.24.1** : prêt pour Immich 4 (3.4.3 et 4.0.0). `immich.envoyer_image(cfg, chemin, type_mime, quand)` n'envoie plus `deviceAssetId` ni `deviceId` (paramètre `identifiant` retiré ; seul appelant : `main.py`, envoi des photos). Doublon = statut « duplicate » rendu par Immich (contenu) + `immich_id` gardé en base. Aucune recherche `search/metadata` ni `nextPage` dans l'appli. Test `test_envoi_sans_identifiant_d_appareil`. Jamais essayé sur la vraie installation.
 
 > **État (18/12/2026) — 1.24.0** : vue de la France entre les faisceaux et les zooms (demande de Julien). `ouverture.js` : `FONDU_FRANCE` (1 s), `VUE_FRANCE` (3 s), `cameraFrance(cadre, L)` (caméra MapLibre au cadre exact de la carte embarquée), `allumagePoints`, `eclatPoint` ; `FONDU_ENTREE` = alias ; `planFilm(…, camFrance)` rend `france` {debut, fin, points}. `ZoomInvites` : props `cadreFrance`, `onfrance` ; phase `france` (`voirLaFrance` : jumpTo, `calme(1500)`, `onfrance`, fondu, points `[data-point-adresse]` en marqueurs, `eteindrePoints` au premier vol ou à la convergence ; le dessin animé est dans un enfant : MapLibre place le marqueur par son `transform`). `OuvertureSoiree` : `voile` ('plein' → 'fondu' → '') garde `CarteFaisceaux` au-dessus jusqu'à `onfrance` (garde 6 s), `data-voile`. `ZoomsPlats` : `vueFrance` avant les zooms. `Tournage` : carte posée et plan sur `cameraFrance`, points dans `composer`. `dessinCarte.pointAdresse`. Serveur : empreinte du film `format: 2` (films déjà tournés à refaire). Jamais essayé sur la vraie installation.
 

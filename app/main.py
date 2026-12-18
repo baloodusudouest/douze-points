@@ -2962,8 +2962,7 @@ def _envoyer_une(photo_id: int) -> None:
     chemin = c.data / "photos" / str(ph["soiree_id"]) / ph["fichier"]
     asset = ph["immich_id"]
     if not asset:
-        asset, _ = immich.envoyer_image(c, chemin, ph["type"], f"douze-points-{ph['id']}-{ph['fichier']}",
-                                        ph["recue_le"])
+        asset, _ = immich.envoyer_image(c, chemin, ph["type"], ph["recue_le"])
         with base(c.data) as cx:          # enregistré tout de suite : un nouvel essai ne renvoie pas l'image
             _etape(cx, ph, "immich_id", asset)
     if not ph["dans_album"]:

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.24.1 — 18 décembre 2026 (prêt pour Immich 4)
+- **Prêt pour Immich 4 : envois sans identifiant d'appareil ; marche aussi avec Immich 3.4.** `deviceAssetId` et `deviceId` ne sont plus envoyés avec les photos (`app/immich.py`, `envoyer_image`) : Immich 3.4.3 et 4.0.0 ne les connaissent plus et les ignoraient. Rien d'autre ne change.
+- Le dédoublonnage ne dépendait pas de ces champs : il vient du contenu de l'image, qu'Immich reconnaît (statut « duplicate », identifiant de la photo existante rendu), et de l'identifiant Immich gardé par l'appli après chaque envoi.
+- Aucune recherche `POST /api/search/metadata` dans l'appli : rien à passer à la forme structurée.
+- Test : `test_envoi_sans_identifiant_d_appareil` (`tests/test_photos_16.py`). Jamais essayé sur la vraie installation (ni Immich 3.4.3 ni 4.0.0).
+
 ## 1.24.0 — 18 décembre 2026 (la vue de la France, entre les pays et les maisons)
 Demande de Julien du 18/12/2026 : à l'ouverture, on passait de la carte des faisceaux au premier zoom d'un coup. Choix : points des adresses, fondu cadré, 3 s, film et direct.
 - **Vue de la France** : la carte embarquée des faisceaux finit sur le cadre de la France ; la carte en ligne est posée sur **le même cadre** (`cameraFrance` : même centre, même échelle) et reste cachée dessous jusqu'à ce que ses tuiles soient là ; puis **fondu enchaîné d'une seconde** (`FONDU_FRANCE`). La France reste **3 s** (`VUE_FRANCE`) : chaque adresse s'y allume en **point lumineux**, l'une après l'autre ; les points s'éteignent quand la caméra part vers la première maison.
