@@ -37,6 +37,7 @@
     notrePays = r.notre_pays ?? 'FR'
     lumieres = r.lumieres_salon ?? true
     fondCarte = r.fond_carte ?? 'satellite'
+    zoomsMaisons = r.zooms_maisons ?? false
     sons.regler(r)
     charges = true
   }
@@ -46,6 +47,12 @@
   async function reglerFond(v) {
     fondErreur = ''
     try { prendre(await api.put('/api/reglages', { fond_carte: v })) } catch (x) { fondErreur = x.message; prendre(await api.get('/api/reglages')) }
+  }
+  // 1.27 : ouverture « Terre la nuit » : zooms un par un sur chaque maison (non par défaut)
+  let zoomsMaisons = $state(false)
+  async function reglerZooms(v) {
+    fondErreur = ''
+    try { prendre(await api.put('/api/reglages', { zooms_maisons: v })) } catch (x) { fondErreur = x.message; prendre(await api.get('/api/reglages')) }
   }
   // 1.15 : les lumières du salon suivent le dévoilement (webhook de Home Assistant)
   let lumieres = $state(true)
@@ -208,7 +215,7 @@
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
-    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture' }
+    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -396,7 +403,12 @@
       <label class="flex items-center gap-2 text-sm"><input type="radio" name="fond-carte" value="dessin" checked={fondCarte === 'dessin'}
         onchange={() => reglerFond('dessin')} /> Dessin</label>
     </div>
-    <p class="mt-1 text-xs text-muted-foreground">Satellite : photos aériennes de l'IGN en France (jusqu'aux toits), images Sentinel-2 ailleurs, avec les noms des villes. Dessin : la carte dessinée et le plan OpenStreetMap. Changer de fond : le film est à refaire.</p>
+    <p class="mt-1 text-xs text-muted-foreground">La Terre la nuit, puis la carte de la France en nuit. Satellite : photos aériennes de l'IGN (jusqu'aux toits), assombries. Dessin : le plan OpenStreetMap en sombre. Changer de fond : le film est à refaire.</p>
+    <label class="mt-2 flex items-center gap-2 text-sm" data-zooms-maisons>
+      <input type="checkbox" checked={zoomsMaisons} onchange={(e) => reglerZooms(e.currentTarget.checked)} />
+      Zooms un par un sur la maison de chaque invité
+    </label>
+    <p class="mt-1 text-xs text-muted-foreground">Avant la vue de toutes les maisons (3,5 s par lieu au plus, pris sur le temps des pays : l'ouverture dure toujours une minute). Le film est à refaire.</p>
     {#if fondErreur}<p class="mt-1 text-sm text-destructive" role="alert">{fondErreur}</p>{/if}
   </fieldset>
   {#if videoMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{videoMessage}</p>{/if}

@@ -11,18 +11,22 @@
   // Ultron : onglet caché → la carte ne se dessine plus : le tournage attend que l'onglet revienne au premier plan.
   // 1.24 : la vue de la France (même cadre que la fin des faisceaux, fondu enchaîné de FONDU_FRANCE, adresses allumées
   // une à une pendant VUE_FRANCE), comme l'animation en direct.
+  // 1.27 (choix de Julien du 18/12/2026) : « La Terre la nuit », une minute pile, le 12 doré compris (plus de coupure du
+  // son entre le film et le 12) : le globe (lib/sceneGlobe.js) jusqu'au zoom sur la France, puis la carte en ligne en
+  // nuit (planNuit : zooms un par un selon Réglages, toutes les maisons, faisceaux, tour avec drapeaux et visages,
+  // mélange en 12 doré, lib/douze12.js).
   import { onMount, onDestroy } from 'svelte'
   import maplibregl from 'maplibre-gl'
   import 'maplibre-gl/dist/maplibre-gl.css'
   import { Muxer, ArrayBufferTarget } from 'webm-muxer'
   import { api } from './api.js'
-  import { cadre, arrivee, planFilm, cameraA, invitesDu, doux, FONDU_FRANCE, cameraFrance, eclatPoint, couronne, echelleDrapeau,
-           eclatDrapeaux, minutage, cadrePays } from './ouverture.js'
+  import { cadre, arrivee, cameraA, invitesDu, doux, FONDU_FRANCE, cameraFrance, couronne, echelleDrapeau, deroule,
+           paysDuPlusLoin, planNuit, cercleVisages, rvb } from './ouverture.js'
   import { urlDrapeau, chargerDrapeaux, dessinerDrapeau } from './drapeaux.js'
-  import { styleCarte, fondsFaisceaux, creditSatellite } from './satellite.js'
-  import { pointAdresse } from './dessinCarte.js'
-  import { creerSceneFaisceaux } from './sceneFaisceaux.js'
+  import { styleCarte, creditSatellite, nuitDe } from './satellite.js'
+  import { creerSceneGlobe } from './sceneGlobe.js'
   import { chargerPortraits, groupe, maison as dessinerMaison, trait, attribution } from './dessinPhotos.js'
+  import { dessinerMelange, dessinerDouze } from './douze12.js'
 
   // `onpret` : le film est arrivé au NAS (la page relit son état) ; `onfini` : la fenêtre se ferme
   let { soireeId, onpret = () => {}, onfini = () => {} } = $props()
@@ -104,21 +108,24 @@
     const chez = arrivee(donnees, monde)
     const points = donnees.groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])
     const cadreFrance = cadre([chez, ...points], { largeurMin: 9, marge: 0.2 })
-    // 1.26 : images satellite (réglage) pour la carte des faisceaux ; injoignables : la carte dessinée
-    if (donnees.fond_carte === 'satellite') message = 'Images satellite…'
-    const fonds = await fondsFaisceaux(donnees, cadrePays(donnees, monde), cadreFrance, L, H).catch(() => null)
-    const scene = creerSceneFaisceaux({ donnees, monde, cadreFrance, fonds })
-    message = 'Photos des invités…'
+    const camFrance = cameraFrance(cadreFrance, L)
+    const tous = (donnees.pays || []).filter((p) => urlDrapeau(p.code))
+    const d = deroule({ nPays: paysDuPlusLoin(donnees, monde).length, nLieux: donnees.groupes.length,
+                        zooms: !!donnees.zooms_maisons, enLigne: true, tour: tous.length > 0 })
+    message = 'Photos des invités et drapeaux…'
     const images = await chargerPortraits(donnees.invites)
-    // 1.25 : les drapeaux de la couronne du tour à 360°
-    const paysTour = (donnees.pays || []).filter((p) => urlDrapeau(p.code))
-    const imagesDrapeaux = await chargerDrapeaux(paysTour.map((p) => p.code))
-    couronneFilm = couronne(chez, paysTour.length, L).map((pos, i) => ({ pos, img: imagesDrapeaux.get(paysTour[i].code) }))
+    const imagesDrapeaux = await chargerDrapeaux((donnees.pays || []).map((p) => p.code))
+    const scene = creerSceneGlobe({ donnees, monde, d, camFrance, chez, drapeaux: imagesDrapeaux })
+    // le tour : la couronne des drapeaux, et le cercle intérieur des visages
+    couronneFilm = couronne(chez, tous.length, L).map((pos, i) => ({ pos, img: imagesDrapeaux.get(tous[i].code), couleurs: (tous[i].couleurs ?? []).map(rvb) }))
     const sans = donnees.sans_lieu.map((id) => donnees.invites.find((g) => g.id === id)).filter(Boolean)
+    const invitesTour = [...donnees.groupes.flatMap((gr) => invitesDu(gr, donnees)), ...sans]
+    visagesFilm = cercleVisages(chez, invitesTour.length, L).map((pos, i) => ({ pos, invite: invitesTour[i],
+      couleurs: [invitesTour[i]?.jury ? '#e8c26a' : '#c9ccd2', '#e5559f'] }))
 
     message = 'Ouverture de la carte…'
     carte = new maplibregl.Map({
-      container: boiteCarte, style: (await styleCarte(donnees)) || donnees.tuiles, ...cameraFrance(cadreFrance, L), interactive: false, attributionControl: false,
+      container: boiteCarte, style: (await styleCarte(donnees)) || donnees.tuiles, ...camFrance, interactive: false, attributionControl: false,
       fadeDuration: 0, pixelRatio: 1, maxTileCacheSize: 6000, refreshExpiredTiles: false,
       canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
     })
@@ -126,13 +133,11 @@
       const id = setTimeout(() => ko(new Error('La carte ne se charge pas (Internet ? fonds de carte ?).')), 20000)
       carte.once('load', () => { clearTimeout(id); ok() })
     })
-    const tous = [chez, ...points]
-    const bornes = tous.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(tous[0], tous[0]))
-    const cc = carte.cameraForBounds(bornes, { padding: { top: H * 0.13, bottom: H * 0.13, left: L * 0.1, right: L * 0.1 } }) ?? { center: chez, zoom: 5.5 }
-    const camConv = { center: [cc.center.lng ?? cc.center[0], cc.center.lat ?? cc.center[1]], zoom: Math.min(13, cc.zoom), pitch: 0, bearing: 0 }
-    // 1.26 : une minute pile (le film + l'entrée du 12)
-    const minute = minutage({ nLieux: donnees.groupes.length, faisceauxMs: scene.duree, tour: paysTour.length > 0 })
-    const plan = planFilm(donnees.groupes, chez, scene.duree, camConv, cameraFrance(cadreFrance, L), paysTour.length, minute)
+    const tousLieux = [chez, ...points]
+    const bornes = tousLieux.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(tousLieux[0], tousLieux[0]))
+    const cc = carte.cameraForBounds(bornes, { padding: { top: H * 0.14, bottom: H * 0.14, left: L * 0.115, right: L * 0.115 } }) ?? { center: chez, zoom: 5.5 }
+    const camMaisons = { center: [cc.center.lng ?? cc.center[0], cc.center.lat ?? cc.center[1]], zoom: Math.min(13, cc.zoom), pitch: 0, bearing: 0 }
+    const plan = planNuit(d, donnees.groupes, chez, camFrance, camMaisons, { zooms: !!donnees.zooms_maisons })
     const duree = plan.duree / 1000
     total = Math.ceil(duree * FPS)
 
@@ -155,13 +160,14 @@
     encodeur = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { erreurEncodage = e } })
     encodeur.configure(video.config)
 
-    // le dernier état des faisceaux, gardé pour le fondu vers la carte en ligne
+    // la dernière image du globe, gardée pour le fondu vers la carte en ligne
     const sortie = document.createElement('canvas')
     sortie.width = L; sortie.height = H
     const g = sortie.getContext('2d')
-    const finFaisceaux = document.createElement('canvas')
-    finFaisceaux.width = L; finFaisceaux.height = H
-    scene.dessiner(finFaisceaux.getContext('2d'), scene.duree, L, H, 1)
+    const finGlobe = document.createElement('canvas')
+    finGlobe.width = L; finGlobe.height = H
+    scene.dessiner(finGlobe.getContext('2d'), scene.duree, L, H, 1)
+    const nuit = nuitDe(donnees.fond_carte)
     const vue = apercu.getContext('2d')
 
     etat = 'tournage'
@@ -184,15 +190,17 @@
           if (!(await calme(10000))) incompletes++
           derniere = cam
         }
-        composer(g, carte, plan, t, donnees, images, sans, chez)
+        composer(g, carte, plan, d, t, donnees, images, sans, chez, nuit)
         if (t < plan.debutCarte + FONDU_FRANCE) {
           g.save()
           g.globalAlpha = 1 - doux((t - plan.debutCarte) / FONDU_FRANCE)
-          g.drawImage(finFaisceaux, 0, 0)
+          g.drawImage(finGlobe, 0, 0)
           g.restore()
         }
-        if (donnees.fond_carte === 'satellite') creditSatellite(g, L, H)
-        else attribution(g, L, H)
+        if (t < d.melange.debut) {
+          if (donnees.fond_carte === 'satellite') creditSatellite(g, L, H)
+          else attribution(g, L, H)
+        }
       }
       const vf = new VideoFrame(sortie, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) })
       encodeur.encode(vf, { keyFrame: i % (FPS * 2) === 0 })
@@ -235,66 +243,83 @@
     return r
   }
 
-  /** Une image de la partie « carte en ligne » : la carte, les traits, les photos, chez nous ; puis le fondu final. */
-  let couronneFilm = []
+  /** Une image de la partie « carte en ligne » (en nuit) : les visages, les faisceaux, chez nous, le tour, le 12. */
+  let couronneFilm = [], visagesFilm = []
+  const lin = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
 
-  // 1.25 : la couronne de drapeaux, derrière (`devant` faux) ou devant la maison selon leur hauteur à l'écran
-  function drapeauxDuTour(g, plan, t, p, m, devant, k) {
-    if (!plan.tour || t < plan.tour.approche.debut) return
-    const alpha = eclatDrapeaux(t, plan.tour.approche.debut, plan.tour.fin)
-    if (alpha <= 0) return
-    const liste = couronneFilm.map((d) => ({ ...d, q: p(d.pos) })).filter((d) => (d.q[1] >= m[1]) === devant)
-    liste.sort((a, b) => a.q[1] - b.q[1])
-    for (const d of liste) dessinerDrapeau(g, d.img, d.q[0], d.q[1], { echelle: echelleDrapeau(d.q[1], H), alpha, k, age: t })
-  }
-
-  function composer(g, carte, plan, t, donnees, images, sans, chez) {
+  function composer(g, carte, plan, d, t, donnees, images, sans, chez, nuit) {
     const k = L / 1920                    // tailles prévues pour 1920 × 1080 (les tests tournent en petit)
-    const fondu = Math.min(1, Math.max(0, (t - plan.fondu.debut) / (plan.fondu.fin - plan.fondu.debut)))
-    g.fillStyle = '#0b0a09'
+    g.fillStyle = '#01020a'
     g.fillRect(0, 0, L, H)
     g.save()
-    if (fondu > 0) {
-      const e = 1 + 0.35 * fondu
-      g.translate(L / 2, H / 2); g.scale(e, e); g.translate(-L / 2, -H / 2)
-      g.filter = `brightness(${1 + 1.2 * fondu}) blur(${6 * fondu}px)`
-      g.globalAlpha = 1 - fondu
-    }
+    g.filter = nuit.filtre
     g.drawImage(carte.getCanvas(), 0, 0, L, H)
     g.filter = 'none'
+    g.globalCompositeOperation = 'multiply'
+    g.fillStyle = nuit.voile
+    g.fillRect(0, 0, L, H)
+    g.restore()
     const p = (lnglat) => { const q = carte.project(lnglat); return [q.x, q.y] }
     const m = p(chez)
-    const effacement = t >= plan.plongee ? 1 - Math.min(1, (t - plan.plongee) / 500) : 1
-    // 1.24 : les points des adresses sur la vue de la France (éteints au départ du premier zoom)
-    if (t < plan.france.fin + 700) {
-      donnees.groupes.forEach((gr, i) => pointAdresse(g, p([gr.lieu.lon, gr.lieu.lat]),
-        eclatPoint(t, plan.france.points[i], plan.france.fin), t - plan.france.points[i], { k }))
+    const tourDebut = plan.tour ? plan.tour.debut : d.melange.debut
+    const groupesAlpha = 1 - lin(t, tourDebut, tourDebut + 500)
+    // les faisceaux : de chaque maison vers chez nous, tracés pendant NUIT.traits, jusqu'au tour
+    if (t >= plan.traits.debut && t < tourDebut) {
+      const u = lin(t, plan.traits.debut, plan.traits.fin)
+      for (const gr of donnees.groupes) {
+        const a = p([gr.lieu.lon, gr.lieu.lat])
+        trait(g, a, [a[0] + (m[0] - a[0]) * u, a[1] + (m[1] - a[1]) * u])
+      }
     }
-    // les traits de lumière (du vol des photos jusqu'à la plongée)
-    if (t >= plan.volPhotos.debut && t < (plan.tour ? plan.tour.approche.debut : plan.plongee)) for (const gr of donnees.groupes) trait(g, p([gr.lieu.lon, gr.lieu.lat]), m)
-    drapeauxDuTour(g, plan, t, p, m, false, k)
-    // chez nous et les invités sans lieu
-    if (t >= plan.volPhotos.debut) {
-      const lueur = t >= plan.arrivee ? Math.min(1, (t - plan.arrivee) / 1200) : 0
-      dessinerMaison(g, m[0], m[1], 72 * k, { age: t - plan.volPhotos.debut, lueur, alpha: effacement })
-      if (sans.length) groupe(g, sans, images, m[0], m[1] + 70 * k, 64 * k, { age: t - plan.volPhotos.debut, alpha: effacement })
+    const derriere = [], devant = []
+    // le tour : drapeaux et visages derrière ou devant la maison, selon leur hauteur à l'écran
+    if (plan.tour && t >= plan.tour.debut && t < d.melange.debut + 500) {
+      const alpha = lin(t, plan.tour.debut, plan.tour.debut + 600) * (1 - lin(t, d.melange.debut, d.melange.debut + 500))
+      for (const o of [...couronneFilm, ...visagesFilm]) {
+        o.q = p(o.pos)
+        ;(o.q[1] >= m[1] ? devant : derriere).push({ o, alpha })
+      }
+      derriere.sort((a, b) => a.o.q[1] - b.o.q[1]); devant.sort((a, b) => a.o.q[1] - b.o.q[1])
     }
-    // les photos de chaque lieu : apparues à leur zoom, réduites à la convergence, puis en vol vers chez nous
-    donnees.groupes.forEach((gr, i) => {
+    const objet = ({ o, alpha }) => {
+      if (o.img) dessinerDrapeau(g, o.img, o.q[0], o.q[1], { echelle: echelleDrapeau(o.q[1], H), alpha, k, age: t })
+      else if (o.invite) { const e = echelleDrapeau(o.q[1], H); groupe(g, [o.invite], images, o.q[0], o.q[1] - 38 * e * k, 64 * e * k, { noms: false, alpha }) }
+    }
+    derriere.forEach(objet)
+    // chez nous (dès la vue de toutes les maisons) et les invités sans lieu
+    if (t >= d.maisons.debut + 1500 && t < d.melange.debut + 600) {
+      const a = 1 - lin(t, d.melange.debut, d.melange.debut + 600)
+      dessinerMaison(g, m[0], m[1], 72 * k, { age: t - d.maisons.debut - 1500, lueur: t >= plan.arrivee ? lin(t, plan.arrivee, plan.arrivee + 1200) : 0, alpha: a })
+      if (sans.length) groupe(g, sans, images, m[0], m[1] + 70 * k, 64 * k, { age: t - d.maisons.debut - 1500, alpha: a * groupesAlpha })
+    }
+    // les photos de chaque lieu : apparues à leur zoom (ou à la vue des maisons), puis en vol vers chez nous
+    if (groupesAlpha > 0) donnees.groupes.forEach((gr, i) => {
       if (t < plan.apparitions[i]) return
       const lieu = [gr.lieu.lon, gr.lieu.lat]
       let pos = p(lieu)
       if (t >= plan.volPhotos.debut) {
-        const u = doux(Math.min(1, (t - plan.volPhotos.debut) / (plan.volPhotos.fin - plan.volPhotos.debut)))
+        const u = doux(lin(t, plan.volPhotos.debut, plan.volPhotos.fin))
         pos = p([lieu[0] + (chez[0] - lieu[0]) * u, lieu[1] + (chez[1] - lieu[1]) * u])
       }
-      const reduit = t >= plan.convergence ? Math.min(1, (t - plan.convergence) / 1400) : 0
-      groupe(g, invitesDu(gr, donnees), images, pos[0], pos[1], (120 - 48 * reduit) * k,
-             { age: t - plan.apparitions[i], noms: t < plan.convergence, alpha: effacement })
+      const reduit = lin(t, d.maisons.debut, d.maisons.debut + 1400)
+      groupe(g, invitesDu(gr, donnees), images, pos[0], pos[1], (120 - 36 * reduit) * k,
+             { age: t - plan.apparitions[i], noms: t < plan.traits.debut, alpha: groupesAlpha })
     })
-    drapeauxDuTour(g, plan, t, p, m, true, k)
-    g.restore()
-    if (fondu > 0) { g.save(); g.globalAlpha = fondu; g.fillStyle = '#0b0a09'; g.fillRect(0, 0, L, H); g.restore() }
+    devant.forEach(objet)
+    // tout se mêle et forme le 12 doré
+    if (t >= d.melange.debut) {
+      const u = t - d.melange.debut
+      g.save(); g.fillStyle = `rgba(2, 3, 10, ${0.75 * Math.min(1, u / 600)})`; g.fillRect(0, 0, L, H); g.restore()
+      const sources = [...couronneFilm, ...visagesFilm].filter((o) => o.q)
+      const departs = []
+      for (const o of sources) for (let j = 0; j < 14; j++) {
+        departs.push({ x: o.q[0] + ((j % 4) * 5 - 8) * k, y: o.q[1] + (-40 - Math.floor(j / 4) * 5) * k, couleur: o.couleurs[j % o.couleurs.length] })
+      }
+      if (!departs.length) departs.push({ x: m[0], y: m[1], couleur: '#e5559f' })
+      const taille = 230 * k * 1.6
+      dessinerMelange(g, departs, Math.min(1, u / 2400), L / 2, H * 0.47, taille)
+      dessinerDouze(g, L / 2, H * 0.47, taille, lin(u, 2000, 2800))
+    }
   }
 
   function envoyer(film, params) {

@@ -16,22 +16,25 @@
   // finit sur le cadre de la France et reste à l'écran (`voile`) jusqu'à ce que la carte en ligne soit posée sur le même
   // cadre, tuiles chargées (`onfrance` de ZoomInvites) ; puis fondu enchaîné de FONDU_FRANCE, et les adresses
   // s'allument sur la France avant le premier zoom.
+  // 1.27 (choix de Julien du 18/12/2026, maquette « La Terre la nuit — la minute ») : après le générique, une minute pile
+  // jusqu'au 12 posé, sur une seule horloge : la Terre la nuit (CarteGlobe : les pays s'allument du plus lointain au plus
+  // proche, la France en dernier, zoom sur la France), puis la carte en ligne en nuit (ZoomInvites : zooms un par un selon
+  // Réglages, toutes les maisons, faisceaux, tour avec drapeaux et visages, mélange en 12 doré). Le 12 est dans l'ouverture
+  // (et dans le film) : la musique ne se coupe plus ; elle s'éteint au mode d'emploi. Sans carte en ligne, le globe va
+  // jusqu'au bout (choix de Julien).
   import { onMount, onDestroy } from 'svelte'
   import { api } from './api.js'
   import * as sons from './sons.js'
   import * as generique from './generique.js'
-  import Ouverture from './Ouverture.svelte'
-  import CarteFaisceaux from './CarteFaisceaux.svelte'
-  import ZoomsPlats from './ZoomsPlats.svelte'
-  import { premiere, suivante, cadre, arrivee, repereSuivant, etapeDuFilm, FONDU_FRANCE, minutage, dureeFaisceaux, cadrePays } from './ouverture.js'
-  import { fondsFaisceaux } from './satellite.js'
+  import CarteGlobe from './CarteGlobe.svelte'
+  import { premiere, suivante, cadre, arrivee, repereSuivant, etapeDuFilm, FONDU_FRANCE, cameraFrance, deroule, paysDuPlusLoin } from './ouverture.js'
 
   let { donnees, version = 0, tele = false, essai = false, commande = null, onfini = () => {} } = $props()
 
   let etape = $state('')
   let monde = $state(null)
   let ZoomInvites = $state(null)
-  let modeZooms = $state('')            // 'carte' (MapLibre) | 'plats' (carte embarquée)
+  let modeZooms = $state('')            // 'carte' (MapLibre) | 'plats' (pas de carte en ligne : le globe va au bout)
   let sonBloque = $state(false)
   let composant = $state()              // l'étape en cours qui sait se raccourcir (carte, zooms sur la carte embarquée)
   let zooms = $state()                  // les zooms sur la carte en ligne (montés dès le début, cachés)
@@ -39,18 +42,18 @@
   const muet = tele === 'apercu'
   const annoncer = !essai && !muet && donnees.soiree_id > 0
   const maison = $derived(monde ? arrivee(donnees, monde) : [2.35, 48.86])
-  const aDesInvites = donnees.groupes.length > 0 || donnees.sans_lieu.length > 0
   // 1.22 : le film (seulement à jour : un film périmé n'est jamais lu)
   const film = donnees.film?.a_jour && donnees.soiree_id > 0 ? donnees.film : null
   const adresseFilm = film ? `/api/soirees/${donnees.soiree_id}/ouverture/film?v=${film.version}` : null
-  let cadreFrance = $state(null)
-  // 1.26 : les images satellite de la carte des faisceaux (préparées pendant le générique) ; undefined : en cours,
-  // null : la carte dessinée (réglage « dessin », ou images injoignables, ou plus de 4 s d'attente à l'étape carte)
-  let fonds = $state(undefined)
-  let gardeFonds
-  // 1.26 : une minute pile des faisceaux au logo 12 posé (les zooms se partagent le temps restant)
-  const minute = $derived(monde ? minutage({ nLieux: donnees.groupes.length, faisceauxMs: dureeFaisceaux(donnees, monde), tour: (donnees.pays || []).length > 0 }) : null)
-  const minutePlats = $derived(monde ? minutage({ nLieux: donnees.groupes.length, faisceauxMs: dureeFaisceaux(donnees, monde), tour: false }) : null)
+  // 1.27 : le déroulé d'une minute (`d`), la vue de la France où le globe passe la main (`camFrance`), et l'horloge
+  // commune du globe et de la carte en ligne (la télécommande l'avance au repère suivant)
+  let d = $state(null), camFrance = $state(null)
+  let globeComplet = $state(false)
+  let t0 = 0, avance = 0
+  const horloge = {
+    temps: () => (t0 ? performance.now() - t0 + avance : 0),
+    avancerA(ms) { avance += ms - horloge.temps() },
+  }
   // 1.24 : la carte embarquée reste au-dessus de la carte en ligne après les faisceaux : '' (rien), 'plein', 'fondu'
   let voile = $state('')
   let gardeVoile
@@ -64,30 +67,28 @@
   function aller(e) {
     if (fini) return
     if (etape === 'generique' && e !== 'generique') generique.arreter()
-    if ((e === 'zooms' || e === 'convergence') && !aDesInvites) e = 'douze'
+    if (e === 'douze') e = 'fini'                      // 1.27 : le 12 est dans l'ouverture
     etape = e
     if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
-    if (e === 'carte' && fonds === undefined) { clearTimeout(gardeFonds); gardeFonds = setTimeout(() => { if (fonds === undefined) fonds = null }, 4000) }
+    if (e === 'carte' && !t0) t0 = performance.now()
     if (e === 'carte' && film && !repli) lancerFilm()
     else if (e === 'carte' && donnees.son_carte && !muet) sons.boucle('carte')
-    // 1.26 (demande de Julien du 18/12/2026) : la musique de la carte continue pendant le 12, jusqu'au mode d'emploi ;
-    // après le film (qui porte la musique), elle reprend là où le film s'arrête
-    if (e === 'douze' && filmJoue && donnees.son_carte && !muet) sons.boucle('carte', { depuis: videoFilm?.currentTime || film?.duree || 0 })
+    // la musique de la carte va jusqu'au mode d'emploi (le film la porte lui-même, 12 compris)
     if (e === 'fini') sons.arreter('carte', { fondu: 1.5 })
     if (e === 'generique') lancerVideo()
     if (e === 'zooms' && !modeZooms && (!film || repli)) choisirZooms()
-    if (e === 'zooms' && modeZooms === 'carte' && !filmJoue) {
+    if (e === 'zooms' && modeZooms === 'carte' && !filmJoue && !globeComplet) {
       voile = 'plein'
       clearTimeout(gardeVoile)
       gardeVoile = setTimeout(leverVoile, 6000)          // la carte en ligne tarde : le fondu part quand même
-    } else if (e !== 'zooms') { clearTimeout(gardeVoile); voile = '' }
+    } else if (e !== 'zooms' && !(e === 'convergence' && voile)) { clearTimeout(gardeVoile); voile = '' }   // 1.27 : le fondu continue sur les maisons
     if (e === 'fini') { fini = true; onfini() }
   }
 
   export function passerEtape() {
     if (fini) return
     if (filmJoue && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')) { sauterFilm(); return }
-    const actuel = (etape === 'zooms' || etape === 'convergence') && modeZooms === 'carte' ? zooms : composant
+    const actuel = (etape === 'zooms' || etape === 'convergence') && modeZooms === 'carte' && !globeComplet ? zooms : composant
     if ((etape === 'carte' || etape === 'zooms' || etape === 'convergence') && actuel?.passer) actuel.passer()
     else aller(suivante(etape))
   }
@@ -129,7 +130,7 @@
   }
   function finFilm() {
     clearTimeout(gardeFilm)
-    if (etape === 'carte' || etape === 'zooms' || etape === 'convergence') aller('douze')
+    if (etape === 'carte' || etape === 'zooms' || etape === 'convergence') aller('fini')
   }
   async function lancerFilm() {
     const v = generique.prendre(0, adresseFilm)
@@ -186,9 +187,10 @@
         return
       } catch { /* module absent : la carte embarquée */ }
     }
-    modeZooms = 'plats'
+    echecCarte()
   }
-  function echecCarte() { modeZooms = 'plats'; clearTimeout(gardeVoile); voile = '' }
+  // la carte en ligne lâche : le globe va jusqu'au bout, à l'heure de l'horloge
+  function echecCarte() { modeZooms = 'plats'; globeComplet = true; clearTimeout(gardeVoile); voile = '' }
 
   // ---------------------------------------------------------------- la télécommande (écran télé)
   let sautVu = commande?.version === version ? commande.saut : 0
@@ -204,10 +206,15 @@
     try { monde = (await import('./monde.json')).default } catch { monde = { pays: {} } }
     const points = donnees.groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])
     const m = arrivee(donnees, monde)
-    cadreFrance = cadre([m, ...points], { largeurMin: 9, marge: 0.2 })
-    fondsFaisceaux(donnees, cadrePays(donnees, monde), cadreFrance, window.innerWidth || 1920, window.innerHeight || 1080)
-      .then((f) => { if (fonds === undefined) fonds = f }, () => { if (fonds === undefined) fonds = null })
-    if (!muet && donnees.groupes.length && !film) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
+    const cadreFrance = cadre([m, ...points], { largeurMin: 9, marge: 0.2 })
+    camFrance = cameraFrance(cadreFrance, window.innerWidth || 1920)
+    // sans fond en ligne ni WebGL (ou film à lire, mais il peut lâcher) : on le sait tout de suite
+    const enLigne = !!donnees.tuiles && webgl()
+    globeComplet = !enLigne
+    if (!enLigne) modeZooms = 'plats'
+    d = deroule({ nPays: paysDuPlusLoin(donnees, monde).length, nLieux: donnees.groupes.length,
+                  zooms: !!donnees.zooms_maisons, enLigne, tour: (donnees.pays || []).length > 0 })
+    if (!muet && enLigne && !film) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
     aller(premiere(donnees))
   })
   onDestroy(() => {
@@ -215,22 +222,22 @@
     clearTimeout(gardeVideo)
     clearTimeout(gardeFilm)
     clearTimeout(gardeVoile)
-    clearTimeout(gardeFonds)
     generique.arreter()
     sons.arreter('carte')
   })
 
-  const NOMS = { generique: 'Générique', carte: 'Carte', zooms: 'Les invités', convergence: 'Chez nous', douze: 'Douze points' }
+  const NOMS = { generique: 'Générique', carte: 'La Terre', zooms: 'Les invités', convergence: 'Chez nous', douze: 'Douze points' }
 </script>
 
 <div class="ouverture-soiree fixed inset-0 z-[60] bg-[#0b0a09]" data-ouverture={etape} data-zooms-mode={filmJoue ? 'film' : modeZooms}>
   <!-- la carte en ligne : montée tôt (préchauffage des tuiles), cachée tant que l'étape n'est pas aux zooms -->
-  {#if monde && modeZooms === 'carte' && ZoomInvites && etape !== 'douze' && etape !== 'fini'}
+  {#if monde && d && modeZooms === 'carte' && ZoomInvites && !globeComplet && etape !== 'fini'}
     <div class="calque" class:cache={etape !== 'zooms' && etape !== 'convergence'}>
-      <ZoomInvites bind:this={zooms} {donnees} {maison} {cadreFrance} {minute} actif={etape === 'zooms' || etape === 'convergence'}
+      <ZoomInvites bind:this={zooms} {donnees} {maison} {camFrance} {d} {horloge} zoomsMaisons={!!donnees.zooms_maisons}
+                   actif={etape === 'zooms' || etape === 'convergence'}
                    onfrance={leverVoile}
                    onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }}
-                   onfin={() => aller('douze')} onechec={echecCarte} />
+                   onfin={() => aller('fini')} onechec={echecCarte} />
     </div>
   {/if}
   {#if etape === 'generique'}
@@ -240,14 +247,15 @@
     <!-- 1.22 : le film de l'ouverture (faisceaux, invités, chez nous, plongée), musique comprise -->
     <div class="video calque-haut" use:accrocherFilm data-film-ouverture></div>
     {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
-  {:else if (etape === 'carte' || voile) && monde && cadreFrance && fonds !== undefined}
-    <div class="calque-haut" class:voile-fondu={voile === 'fondu'} data-voile={voile} data-fond={fonds ? 'satellite' : 'dessin'}><CarteFaisceaux bind:this={composant} {donnees} {monde} {cadreFrance} {fonds} onfin={() => aller('zooms')} /></div>
-  {:else if (etape === 'zooms' || etape === 'convergence') && monde && modeZooms === 'plats'}
-    <ZoomsPlats bind:this={composant} {donnees} {monde} cadreFrance={cadreFrance} {maison} minute={minutePlats}
-                onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }} onfin={() => aller('douze')} />
-  {:else if etape === 'douze'}
-    <!-- 1.21.1 : après la plongée sur la maison, le 12 arrive en zoom fondu, avec ses projecteurs -->
-    <div class="entree-douze"><Ouverture toujours onfin={() => aller('fini')} /></div>
+  {:else if (etape === 'carte' || voile || (globeComplet && (etape === 'zooms' || etape === 'convergence'))) && monde && d}
+    <!-- 1.27 : la Terre la nuit ; sans carte en ligne, jusqu'au 12 doré -->
+    <div class="calque-haut" class:voile-fondu={voile === 'fondu'} data-voile={voile}>
+      {#key globeComplet}
+        <CarteGlobe bind:this={composant} {donnees} {monde} {d} {camFrance} chez={maison} complet={globeComplet} {horloge}
+                    onetape={(e) => { if (ETAPES_FILM.indexOf(e) > ETAPES_FILM.indexOf(etape)) aller(e) }}
+                    onfin={() => aller(globeComplet ? 'fini' : 'zooms')} />
+      {/key}
+    </div>
   {/if}
 
   {#if !tele && etape && etape !== 'fini'}
@@ -266,9 +274,6 @@
   .calque.cache { opacity: 0; pointer-events: none; }
   .calque-haut { position: absolute; inset: 0; z-index: 1; }
   .calque-haut.voile-fondu { opacity: 0; transition: opacity 1000ms ease-in-out; pointer-events: none; }
-  .entree-douze { position: absolute; inset: 0; z-index: 2; animation: entree-douze 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  @keyframes entree-douze { from { transform: scale(0.18); opacity: 0; filter: blur(8px); } to { transform: scale(1); opacity: 1; filter: blur(0); } }
-  @media (prefers-reduced-motion: reduce) { .entree-douze { animation: none; } }
   .video :global(video) { width: 100%; height: 100%; object-fit: contain; background: #000; }
   .son {
     position: absolute; left: 50%; bottom: 2rem; transform: translateX(-50%); cursor: pointer; border-radius: 999px;

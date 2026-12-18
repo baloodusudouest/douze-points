@@ -271,3 +271,71 @@ test('1.26 : style satellite — photos IGN sur la France, Sentinel-2 dessous, n
   const b = bornesDuCadre({ lat0: 46, u0: 2 * Math.cos(46 * Math.PI / 180), v0: 46, W: 10 }, 1920, 1080, 0)
   assert.ok(Math.abs((b[0] + b[2]) / 2 - 2) < 1e-6 && Math.abs((b[1] + b[3]) / 2 - 46) < 1e-6)
 })
+
+// ---------------------------------------------------------------- 1.27 : la Terre la nuit, une minute pile
+import * as nuit from './ouverture.js'
+
+test('1.27 : le déroulé dure une minute pile, avec ou sans zooms, avec ou sans carte en ligne', () => {
+  for (const zooms of [false, true]) for (const enLigne of [true, false]) for (const n of [0, 1, 5, 12]) {
+    const d = nuit.deroule({ nPays: 25, nLieux: n, zooms, enLigne })
+    assert.equal(d.duree, 60000, `zooms=${zooms} enLigne=${enLigne} n=${n}`)
+    assert.ok(d.parPays >= nuit.NUIT.parPaysMin)
+    assert.equal(d.melange.fin, 60000)
+    if (!enLigne) { assert.equal(d.zooms.fin - d.zooms.debut, 0); assert.equal(d.tour.fin - d.tour.debut, 0) }
+  }
+  const z = nuit.deroule({ nPays: 25, nLieux: 4, zooms: true })
+  assert.equal(z.parZoom, 3500)
+  assert.equal(z.zooms.fin - z.zooms.debut, 14000)
+  // beaucoup de lieux : les zooms raccourcissent pour laisser aux pays leur temps minimum
+  const beaucoup = nuit.deroule({ nPays: 25, nLieux: 9, zooms: true })
+  assert.ok(beaucoup.parZoom < 3500 && beaucoup.parZoom >= 1500)
+  assert.ok(beaucoup.parPays >= nuit.NUIT.parPaysMin - 1e-9)
+})
+
+test('1.27 : les pays du plus lointain au plus proche, sans le nôtre', () => {
+  const monde = { pays: { FR: { c: [2.5, 46.5] }, AU: { c: [134, -25] }, ES: { c: [-3.7, 40.2] }, SE: { c: [16, 62] }, IL: { c: [35, 31.5] } } }
+  const donnees = { notre_pays: 'FR', pays: ['ES', 'AU', 'FR', 'SE', 'IL', 'XX'].map((code) => ({ code, nom: code, artiste: 'A' })) }
+  const o = nuit.paysDuPlusLoin(donnees, monde).map((p) => p.code)
+  assert.deepEqual(o, ['AU', 'IL', 'SE', 'ES'])
+})
+
+test('1.27 : le globe finit exactement sur la vue de la France de la carte en ligne', () => {
+  const camFrance = { center: [1.2, 45.5], zoom: 6.1, pitch: 0, bearing: 0 }
+  const d = nuit.deroule({ nPays: 3, nLieux: 2 })
+  const c = nuit.cameraGlobe(d, d.zoomFrance.fin, { ordre: [[134, -25], [35, 31], [16, 62]], notre: [2.5, 46.5], camFrance, H: 1080 })
+  assert.ok(Math.abs(c.l0 - 1.2) < 1e-9 && Math.abs(c.p0 - 45.5) < 1e-9)
+  assert.ok(Math.abs(c.R - nuit.rayonDeCamera(camFrance)) < 1e-6)
+  // au début : le plus lointain au centre
+  const debut = nuit.cameraGlobe(d, 0, { ordre: [[134, -25]], notre: [2.5, 46.5], camFrance, H: 1080 })
+  assert.equal(debut.l0, 134)
+  // l'échelle du globe au centre est celle de MapLibre : 1° de latitude a la même taille en pixels
+  const R = nuit.rayonDeCamera(camFrance)
+  const a = nuit.ortho(1.2, 45.5, 1.2, 45.5, R, 0, 0), b = nuit.ortho(1.2, 45.6, 1.2, 45.5, R, 0, 0)
+  const ya = nuit.mercator([1.2, 45.5], camFrance.zoom)[1], yb = nuit.mercator([1.2, 45.6], camFrance.zoom)[1]
+  assert.ok(Math.abs(Math.abs(b[1] - a[1]) - Math.abs(yb - ya)) / Math.abs(yb - ya) < 0.01)
+})
+
+test('1.27 : le plan du film suit le déroulé (zooms, maisons, tour, 12)', () => {
+  const gr = [{ lieu: { lon: 0.62, lat: 44.2, precision: 'maison' } }, { lieu: { lon: 1.4, lat: 43.6, precision: 'ville' } }]
+  const camFrance = { center: [1, 46], zoom: 5.5 }, camMaisons = { center: [0.9, 44], zoom: 8 }
+  const d = nuit.deroule({ nPays: 20, nLieux: 2, zooms: true })
+  const p = nuit.planNuit(d, gr, [0.6, 44.15], camFrance, camMaisons, { zooms: true })
+  assert.equal(p.duree, 60000)
+  assert.equal(p.apparitions.length, 2)
+  assert.ok(p.apparitions[0] > d.zooms.debut && p.apparitions[1] < d.zooms.fin)
+  assert.equal(p.reperes.convergence, d.maisons.debut / 1000)
+  assert.equal(p.reperes.plongee, d.melange.debut / 1000)
+  // pendant le tour, la caméra tourne autour de la maison
+  const c1 = nuit.cameraA(p, d.tour.debut + 2000, { largeur: 1920, hauteur: 1080 })
+  const c2 = nuit.cameraA(p, d.tour.fin, { largeur: 1920, hauteur: 1080 })
+  assert.equal(c1.pitch, nuit.PITCH_TOUR)
+  assert.notEqual(c1.bearing, c2.bearing)
+  // sans zooms : les visages apparaissent à la vue des maisons
+  const d2 = nuit.deroule({ nPays: 20, nLieux: 2 })
+  const p2 = nuit.planNuit(d2, gr, [0.6, 44.15], camFrance, camMaisons)
+  assert.ok(p2.apparitions.every((t) => t >= d2.maisons.debut && t < d2.faisceaux.debut))
+  // le cercle des visages est à l'intérieur de la couronne des drapeaux
+  const m = [0.6, 44.15]
+  const dist = ([lon, lat]) => Math.hypot((lon - m[0]) * Math.cos(m[1] * Math.PI / 180), lat - m[1])
+  assert.ok(dist(nuit.cercleVisages(m, 6, 1920)[0]) < dist(nuit.couronne(m, 25, 1920)[0]))
+})

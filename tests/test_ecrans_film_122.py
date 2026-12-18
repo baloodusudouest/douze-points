@@ -86,11 +86,12 @@ def test_tourner_puis_jouer_le_film(serveur, navigateur, api, lieux, tmp_path):
     t.locator("[data-passer-etape]").click()                           # puis à chez nous
     t.locator('[data-ouverture="convergence"]').wait_for(state="attached", timeout=5000)
     tele.verifier("film-5-convergence")
-    t.locator("[data-passer-etape]").click()                           # la plongée
-    t.locator("[data-passer-etape]").click()                           # la fin du film : le 12
-    t.locator(".entree-douze").wait_for(state="attached", timeout=8000)
-    t.locator("[data-passer-tout]").click()
-    t.get_by_role("region", name="Mode d'emploi").wait_for(timeout=5000)
+    t.locator("[data-passer-etape]").click()                           # le tour
+    t.locator("[data-passer-etape]").click()                           # 1.27 : le 12 doré, dans le film
+    t.wait_for_timeout(1500)
+    tele.verifier("film-5b-le-12")
+    t.locator("[data-passer-etape]").click()                           # la fin du film : le mode d'emploi
+    t.get_by_role("region", name="Mode d'emploi").wait_for(timeout=8000)
     tele.verifier("film-6-fin")
     tele.contexte.close()
 

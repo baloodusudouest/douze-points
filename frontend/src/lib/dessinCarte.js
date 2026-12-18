@@ -1,5 +1,5 @@
 // 1.21 : dessin de la carte embarquée (lib/monde.json, Natural Earth 1:50m simplifié) sur un canvas, sans réseau.
-// Utilisé par CarteFaisceaux (faisceaux des pays vers notre pays) et ZoomsPlats (zooms sans fond de carte en ligne).
+// 1.27 : `regler` (taille du canvas) sert au globe de l'ouverture (CarteGlobe) ; le reste sert encore aux tests de la carte dessinée.
 import { projeter, surArc, rvb, bandes } from './ouverture.js'
 
 const boites = new WeakMap()     // pays → [lonMin, latMin, lonMax, latMax] (calculée une fois)

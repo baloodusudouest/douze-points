@@ -105,7 +105,10 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # 1.26 : fond de carte de l'ouverture : « satellite » (photos IGN en France, Sentinel-2 ailleurs, noms
                     # des villes) ou « dessin » (la carte dessinée et le plan OpenStreetMap) ; satellite par défaut
                     # (choix de Julien, 18/12/2026)
-                    "fond_carte": "satellite"}
+                    "fond_carte": "satellite",
+                    # 1.27 : ouverture « Terre la nuit » : zooms un par un sur la maison de chaque invité avant la vue
+                    # de toutes les maisons ; non par défaut, comme la maquette choisie (Julien, 18/12/2026)
+                    "zooms_maisons": False}
 FONDS_CARTE = ("satellite", "dessin")
 DUREES = {"duree_depart": (2, 600), "duree_jury": (2, 600), "duree_public": (2, 120), "duree_revelation": (5, 300),
           "duree_podium": (2, 600), "duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
@@ -644,6 +647,10 @@ def changer_reglages(cx, corps: dict) -> dict:
         if corps["fond_carte"] not in FONDS_CARTE:
             raise HTTPException(400, "Le fond de carte est « satellite » ou « dessin ».")
         propres["fond_carte"] = corps["fond_carte"]
+    if "zooms_maisons" in corps:                          # 1.27 : zooms un par un sur chaque maison
+        if not isinstance(corps["zooms_maisons"], bool):
+            raise HTTPException(400, "Les zooms un par un sont oui ou non (vrai ou faux).")
+        propres["zooms_maisons"] = corps["zooms_maisons"]
     if "notre_pays" in corps:                             # 1.12 : notre pays, sans points
         v = corps["notre_pays"]
         if v is None:
@@ -3332,7 +3339,8 @@ def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
             continue
         vus.add(code)
         d = lumieres.drapeau(code)
-        sortie.append({"code": code, "nom": c.get("pays") or code, "couleurs": d["couleurs"], "sens": d["sens"]})
+        sortie.append({"code": code, "nom": c.get("pays") or code, "couleurs": d["couleurs"], "sens": d["sens"],
+                       "artiste": c.get("artiste") or ""})   # 1.27 : affiché quand le pays s'allume sur le globe
     return sortie
 
 
@@ -3344,6 +3352,7 @@ def _medias_ouverture() -> dict:
             "tuiles": cfg().tuiles,
             # 1.26 : fond satellite (adresses des tuiles : photos IGN de la France, Sentinel-2 d'EOX pour le monde)
             "fond_carte": _reglage_auto("fond_carte"),
+            "zooms_maisons": bool(_reglage_auto("zooms_maisons")),
             "satellite": {"france": cfg().satellite_france, "monde": cfg().satellite_monde}}
 
 
@@ -3456,8 +3465,9 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 5,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile
-        "fond": d.get("fond_carte", "dessin"),
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 6,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit
+        "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
+        "artistes": [p.get("artiste", "") for p in d["pays"]],
     }
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 

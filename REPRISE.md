@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 18/12/2026, version 1.24.1.
+À lire en premier. Mis à jour le 18/12/2026, version 1.27.0.
+
+> **État (18/12/2026) — 1.27.0** : ouverture « La Terre la nuit ». `ouverture.js` : `NUIT`, `deroule({ nPays, nLieux, zooms, enLigne, tour })` ({debut, fin} par phase, `duree` 60 000, `parPays`, `parZoom`), `paysDuPlusLoin`, `rayonDeCamera`, `ortho`, `cameraGlobe`, `globeDesMaisons`, `cercleVisages`, `planNuit` (film). `sceneGlobe.js` (`creerSceneGlobe({ …, complet })`), `douze12.js` (`ciblesDouze`, `dessinerMelange`, `dessinerDouze`), `CarteGlobe.svelte` (`horloge`, `complet`, `data-carte-globe`, `data-globe-complet`). `OuvertureSoiree` : `horloge` { temps, avancerA } partagée (t0 à l'étape carte), `d`, `camFrance`, `globeComplet` (pas de carte en ligne → le globe va au bout, `{#key}`), 12 dans l'ouverture (`douze` → `fini`), voile gardé sur `convergence`. `ZoomInvites` réécrit : props `camFrance`, `d`, `horloge`, `zoomsMaisons` ; phases `france`, `zooms`, `maisons`, `faisceaux`, `tour`, `douze` (canvas `[data-douze-final]`) ; `[data-visage-tour]` ; filtre de nuit `satellite.nuitDe` ; effacement des marqueurs par leur enfant (MapLibre écrit l'opacité du marqueur). `Tournage` : globe puis `planNuit`, `composer` en nuit, 12 compris. Serveur : réglage `zooms_maisons`, `_medias_ouverture.zooms_maisons`, `_pays_de_la_soiree` + `artiste`, empreinte `format: 6`. Anciennes `CarteFaisceaux`, `ZoomsPlats`, `sceneFaisceaux` retirées (`planFilm`, `minutage` gardés pour leurs tests). Jamais essayé sur la vraie installation.
 
 > **État (18/12/2026) — 1.26.1** : `drapeaux.chargerDrapeaux` : SVG relu avec `width="640" height="480"` (blob), rendu dans un canvas `LARGEUR_DRAPEAU` × `HAUTEUR_DRAPEAU` ; `dessinerDrapeau` découpe ce canvas. Piège : un SVG sans largeur ni hauteur vaut 300 × 150 pour `drawImage`. Jamais essayé sur la vraie installation.
 

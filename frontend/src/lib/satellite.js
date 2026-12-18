@@ -152,3 +152,13 @@ export function creditSatellite(g, L, H) {
   g.fillText(`${CREDIT_EOX} · ${CREDIT_IGN} · noms © OpenStreetMap`, L - 10, H - 8)
   g.restore()
 }
+
+// 1.27 : l'ouverture « Terre la nuit » : la carte en ligne passe en nuit, selon Réglages › Fond de carte. Le même filtre
+// sert en direct (CSS sur le conteneur de la carte) et dans le film (filtre du canvas), plus un voile bleu nuit.
+//   - satellite : la photo assombrie et désaturée ;
+//   - dessin : la carte inversée (fond sombre, routes claires), teintes gardées.
+export function nuitDe(fond) {
+  return fond === 'dessin'
+    ? { filtre: 'invert(1) hue-rotate(180deg) brightness(0.8) saturate(0.7)', voile: 'rgba(8, 14, 40, 0.25)' }
+    : { filtre: 'brightness(0.55) saturate(0.6) contrast(1.1)', voile: 'rgba(8, 14, 40, 0.35)' }
+}
