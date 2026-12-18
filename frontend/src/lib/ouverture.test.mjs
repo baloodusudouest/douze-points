@@ -48,7 +48,7 @@ test('arc : part de a, arrive en b, bombé vers le haut', () => {
 
 test('couleurs et bandes', () => {
   assert.equal(rvb([0, 85, 164]), 'rgb(0, 85, 164)')
-  assert.equal(rvb([20, 20, 20]), 'rgb(70, 70, 70)')
+  assert.equal(rvb([20, 20, 20]), 'rgb(105, 105, 105)')   // 1.24.2
   assert.deepEqual(bandes(1, 4), [0])
   assert.deepEqual(bandes(3, 4), [-4, 0, 4])
 })

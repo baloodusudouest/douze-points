@@ -64,46 +64,75 @@ export function terres(g, monde, c, L, H, { allumes = new Set(), notre = '', fon
 }
 
 /** Un faisceau de a vers b (écran) : de tete−traine à tete (0 → 1), une bande par couleur du drapeau. */
-export function faisceau(g, a, b, couleurs, tete, { traine = 0.42, largeur = 3.2, alpha = 1, halo = 16 } = {}) {
+export function faisceau(g, a, b, couleurs, tete, { traine = 0.42, largeur = 6, alpha = 1, halo = 18, k = 1 } = {}) {
+  // 1.24.2 (demande de Julien du 18/12/2026 : on ne voyait pas les couleurs des drapeaux) : un ruban de bandes
+  // jointives, deux fois plus larges, peintes en couleurs vraies (plus d'addition de lumière qui les blanchissait),
+  // sur un liseré sombre qui les détache de la carte, avec un halo doux dessous. `k` : échelle de l'écran.
   const debut = Math.max(0, tete - traine), fin = Math.min(1, tete)
   if (fin <= debut) return
-  const pas = 28
+  const pas = 32
   const pts = []
   for (let i = 0; i <= pas; i++) pts.push(surArc(a, b, debut + (fin - debut) * (i / pas)))
-  const decalages = bandes(couleurs.length, largeur)
-  g.save()
-  g.globalCompositeOperation = 'lighter'
-  g.lineCap = 'round'
-  g.lineJoin = 'round'
-  for (let k = 0; k < couleurs.length; k++) {
-    const d = decalages[k]
+  const l = largeur * k
+  const n = couleurs.length
+  const decalages = bandes(n, l)
+  const total = l * n
+  const trace = (d) => {
     g.beginPath()
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)]
-      const dx = q[0] - o[0], dy = q[1] - o[1], n = Math.hypot(dx, dy) || 1
-      const x = p[0] - (dy / n) * d, y = p[1] + (dx / n) * d
+      const dx = q[0] - o[0], dy = q[1] - o[1], nn = Math.hypot(dx, dy) || 1
+      const x = p[0] - (dy / nn) * d, y = p[1] + (dx / nn) * d
       if (i) g.lineTo(x, y)
       else g.moveTo(x, y)
     }
-    const couleur = rvb(couleurs[k])
-    const degrade = g.createLinearGradient(pts[0][0], pts[0][1], pts.at(-1)[0], pts.at(-1)[1])
-    degrade.addColorStop(0, 'rgba(0,0,0,0)')
-    degrade.addColorStop(1, couleur)
-    g.strokeStyle = degrade
-    g.globalAlpha = alpha
-    g.shadowColor = couleur
-    g.shadowBlur = halo
-    g.lineWidth = largeur
+  }
+  // la traîne apparaît : transparente au départ, pleine dès le premier tiers
+  const fondu = (couleur) => {
+    const dg = g.createLinearGradient(pts[0][0], pts[0][1], pts.at(-1)[0], pts.at(-1)[1])
+    dg.addColorStop(0, couleur.replace(/rgb\(([^)]*)\)/, 'rgba($1, 0)'))
+    dg.addColorStop(0.3, couleur)
+    dg.addColorStop(1, couleur)
+    return dg
+  }
+  const moyenne = couleurs.reduce((m, c) => [m[0] + c[0] / n, m[1] + c[1] / n, m[2] + c[2] / n], [0, 0, 0]).map(Math.round)
+  g.save()
+  g.lineJoin = 'round'
+  // 1. le halo, aux couleurs mêlées du drapeau
+  g.globalCompositeOperation = 'lighter'
+  g.globalAlpha = 0.35 * alpha
+  g.lineCap = 'round'
+  g.strokeStyle = fondu(rvb(moyenne))
+  g.shadowColor = rvb(moyenne)
+  g.shadowBlur = halo * k
+  g.lineWidth = total * 1.8
+  trace(0)
+  g.stroke()
+  // 2. le liseré sombre
+  g.globalCompositeOperation = 'source-over'
+  g.shadowBlur = 0
+  g.globalAlpha = 0.6 * alpha
+  g.strokeStyle = fondu('rgb(8, 6, 12)')
+  g.lineWidth = total + 3 * k
+  trace(0)
+  g.stroke()
+  // 3. les bandes du drapeau, jointives (un demi-pixel de recouvrement : pas de fente entre elles)
+  g.globalAlpha = alpha
+  g.lineCap = 'butt'
+  for (let c = 0; c < n; c++) {
+    g.strokeStyle = fondu(rvb(couleurs[c]))
+    g.lineWidth = l + 0.6
+    trace(decalages[c])
     g.stroke()
   }
   if (tete < 1) {                                   // la tête : un point de lumière blanche
     const [x, y] = pts.at(-1)
-    const r = largeur * (couleurs.length + 1.5)
+    const r = total * 0.9 + 6 * k
     const lueur = g.createRadialGradient(x, y, 0, x, y, r)
     lueur.addColorStop(0, `rgba(255, 250, 240, ${0.95 * alpha})`)
     lueur.addColorStop(1, 'rgba(255, 250, 240, 0)')
+    g.globalCompositeOperation = 'lighter'
     g.fillStyle = lueur
-    g.shadowBlur = 0
     g.beginPath()
     g.arc(x, y, r, 0, Math.PI * 2)
     g.fill()

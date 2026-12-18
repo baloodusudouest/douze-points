@@ -3444,7 +3444,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 2,   # 1.24 : vue de la France
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 3,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis
     }
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 

@@ -67,7 +67,7 @@ export function surArc(a, b, t, bombe = 0.22) {
 
 /** Couleur CSS d'un triplet RVB. Le blanc adouci des lumières reste blanc ; le noir (lampe éteinte) devient gris. */
 export function rvb([r, g, b]) {
-  if (r <= 30 && g <= 30 && b <= 30) return 'rgb(70, 70, 70)'
+  if (r <= 30 && g <= 30 && b <= 30) return 'rgb(105, 105, 105)'   // 1.24.2 : le noir d'un drapeau reste visible
   return `rgb(${r}, ${g}, ${b})`
 }
 

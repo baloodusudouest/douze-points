@@ -33,6 +33,7 @@ export function creerSceneFaisceaux({ donnees, monde, cadreFrance }) {
   /** Dessine l'image du temps ms (0 → duree) dans g (déjà à l'échelle : L × H en pixels CSS, `rapport` pixels réels par
    * pixel CSS). */
   function dessiner(g, ms, L, H, rapport = 1) {
+    const k = Math.max(0.6, Math.min(1.6, L / 1440))   // 1.24.2 : faisceaux à l'échelle de l'écran
     if (ms < cal.fin) {
       g.save()
       g.setTransform(1, 0, 0, 1, 0, 0)
@@ -46,10 +47,10 @@ export function creerSceneFaisceaux({ donnees, monde, cadreFrance }) {
         const tt = (ms - cal.departs[i]) / cal.trajet
         if (tt <= 0) continue
         const a = projeter(cadreEurope, f.de[0], f.de[1], L, H)
-        if (tt >= 1) faisceau(g, a, b, f.couleurs, 1, { traine: 1, alpha: 0.28, halo: 6, largeur: 2.2 })
-        else faisceau(g, a, b, f.couleurs, doux(tt) * 1.0001, {})
+        if (tt >= 1) faisceau(g, a, b, f.couleurs, 1, { traine: 1, alpha: 0.75, halo: 10, largeur: 4.5, k })
+        else faisceau(g, a, b, f.couleurs, doux(tt) * 1.0001, { k })
         g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255, 245, 235, 0.85)'
-        g.beginPath(); g.arc(a[0], a[1], 3.2, 0, Math.PI * 2); g.fill(); g.restore()
+        g.beginPath(); g.arc(a[0], a[1], 4.5 * k, 0, Math.PI * 2); g.fill(); g.restore()
       }
       if (ms > cal.arrivee - 300) onde(g, b, (ms - cal.arrivee + 300) / (cal.fin - cal.arrivee + 300), { rayon: 120 })
       g.restore()
@@ -60,7 +61,7 @@ export function creerSceneFaisceaux({ donnees, monde, cadreFrance }) {
       const b = projeter(c, cible[0], cible[1], L, H)
       for (const f of liste) {
         const a = projeter(c, f.de[0], f.de[1], L, H)
-        faisceau(g, a, b, f.couleurs, 1, { traine: 1, alpha: 0.28 * (1 - t), halo: 6, largeur: 2.2 })
+        faisceau(g, a, b, f.couleurs, 1, { traine: 1, alpha: 0.75 * (1 - t), halo: 10, largeur: 4.5, k })
       }
     }
   }

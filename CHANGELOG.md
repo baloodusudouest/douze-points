@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.24.2 — 18 décembre 2026 (faisceaux plus larges, aux vraies couleurs des drapeaux)
+Demande de Julien du 18/12/2026 : « les faisceaux montrent peu les couleurs du drapeau ».
+- Cause : bandes de 3 px (2,2 px une fois arrivées, à 28 % d'opacité) dessinées en addition de lumière (`lighter`) avec un halo par bande : les couleurs se mêlaient et blanchissaient.
+- `dessinCarte.faisceau` : un ruban de bandes **jointives deux fois plus larges** (6 px par couleur à 1440 px de large, à l'échelle de l'écran `k`), peintes en **couleurs vraies** (`source-over`), sur un **liseré sombre** qui les détache de la carte, avec un halo doux unique dessous ; la traîne est pleine dès son premier tiers. Faisceaux arrivés : 4,5 px par couleur à 75 % (au lieu de 2,2 px à 28 %). Point de départ un peu plus gros. Le noir d'un drapeau devient un gris plus clair (105) pour rester visible.
+- Film de l'ouverture : empreinte `format: 3` → **« Vidéo à refaire »**.
+- **Jamais essayé sur la vraie installation** (vu en capture d'écran de test, 1920 × 1080).
+
 ## 1.24.1 — 18 décembre 2026 (prêt pour Immich 4)
 - **Prêt pour Immich 4 : envois sans identifiant d'appareil ; marche aussi avec Immich 3.4.** `deviceAssetId` et `deviceId` ne sont plus envoyés avec les photos (`app/immich.py`, `envoyer_image`) : Immich 3.4.3 et 4.0.0 ne les connaissent plus et les ignoraient. Rien d'autre ne change.
 - Le dédoublonnage ne dépendait pas de ces champs : il vient du contenu de l'image, qu'Immich reconnaît (statut « duplicate », identifiant de la photo existante rendu), et de l'identifiant Immich gardé par l'appli après chaque envoi.
