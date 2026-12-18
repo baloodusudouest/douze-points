@@ -16,7 +16,9 @@
   import 'maplibre-gl/dist/maplibre-gl.css'
   import { Muxer, ArrayBufferTarget } from 'webm-muxer'
   import { api } from './api.js'
-  import { cadre, arrivee, planFilm, cameraA, invitesDu, doux, FONDU_FRANCE, cameraFrance, eclatPoint } from './ouverture.js'
+  import { cadre, arrivee, planFilm, cameraA, invitesDu, doux, FONDU_FRANCE, cameraFrance, eclatPoint, couronne, echelleDrapeau,
+           eclatDrapeaux } from './ouverture.js'
+  import { urlDrapeau, chargerDrapeaux, dessinerDrapeau } from './drapeaux.js'
   import { pointAdresse } from './dessinCarte.js'
   import { creerSceneFaisceaux } from './sceneFaisceaux.js'
   import { chargerPortraits, groupe, maison as dessinerMaison, trait, attribution } from './dessinPhotos.js'
@@ -104,6 +106,10 @@
     const scene = creerSceneFaisceaux({ donnees, monde, cadreFrance })
     message = 'Photos des invités…'
     const images = await chargerPortraits(donnees.invites)
+    // 1.25 : les drapeaux de la couronne du tour à 360°
+    const paysTour = (donnees.pays || []).filter((p) => urlDrapeau(p.code))
+    const imagesDrapeaux = await chargerDrapeaux(paysTour.map((p) => p.code))
+    couronneFilm = couronne(chez, paysTour.length, L).map((pos, i) => ({ pos, img: imagesDrapeaux.get(paysTour[i].code) }))
     const sans = donnees.sans_lieu.map((id) => donnees.invites.find((g) => g.id === id)).filter(Boolean)
 
     message = 'Ouverture de la carte…'
@@ -120,7 +126,7 @@
     const bornes = tous.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(tous[0], tous[0]))
     const cc = carte.cameraForBounds(bornes, { padding: { top: H * 0.13, bottom: H * 0.13, left: L * 0.1, right: L * 0.1 } }) ?? { center: chez, zoom: 5.5 }
     const camConv = { center: [cc.center.lng ?? cc.center[0], cc.center.lat ?? cc.center[1]], zoom: Math.min(13, cc.zoom), pitch: 0, bearing: 0 }
-    const plan = planFilm(donnees.groupes, chez, scene.duree, camConv, cameraFrance(cadreFrance, L))
+    const plan = planFilm(donnees.groupes, chez, scene.duree, camConv, cameraFrance(cadreFrance, L), paysTour.length)
     const duree = plan.duree / 1000
     total = Math.ceil(duree * FPS)
 
@@ -223,6 +229,18 @@
   }
 
   /** Une image de la partie « carte en ligne » : la carte, les traits, les photos, chez nous ; puis le fondu final. */
+  let couronneFilm = []
+
+  // 1.25 : la couronne de drapeaux, derrière (`devant` faux) ou devant la maison selon leur hauteur à l'écran
+  function drapeauxDuTour(g, plan, t, p, m, devant, k) {
+    if (!plan.tour || t < plan.tour.approche.debut) return
+    const alpha = eclatDrapeaux(t, plan.tour.approche.debut, plan.tour.fin)
+    if (alpha <= 0) return
+    const liste = couronneFilm.map((d) => ({ ...d, q: p(d.pos) })).filter((d) => (d.q[1] >= m[1]) === devant)
+    liste.sort((a, b) => a.q[1] - b.q[1])
+    for (const d of liste) dessinerDrapeau(g, d.img, d.q[0], d.q[1], { echelle: echelleDrapeau(d.q[1], H), alpha, k, age: t })
+  }
+
   function composer(g, carte, plan, t, donnees, images, sans, chez) {
     const k = L / 1920                    // tailles prévues pour 1920 × 1080 (les tests tournent en petit)
     const fondu = Math.min(1, Math.max(0, (t - plan.fondu.debut) / (plan.fondu.fin - plan.fondu.debut)))
@@ -246,7 +264,8 @@
         eclatPoint(t, plan.france.points[i], plan.france.fin), t - plan.france.points[i], { k }))
     }
     // les traits de lumière (du vol des photos jusqu'à la plongée)
-    if (t >= plan.volPhotos.debut && t < plan.plongee) for (const gr of donnees.groupes) trait(g, p([gr.lieu.lon, gr.lieu.lat]), m)
+    if (t >= plan.volPhotos.debut && t < (plan.tour ? plan.tour.approche.debut : plan.plongee)) for (const gr of donnees.groupes) trait(g, p([gr.lieu.lon, gr.lieu.lat]), m)
+    drapeauxDuTour(g, plan, t, p, m, false, k)
     // chez nous et les invités sans lieu
     if (t >= plan.volPhotos.debut) {
       const lueur = t >= plan.arrivee ? Math.min(1, (t - plan.arrivee) / 1200) : 0
@@ -266,6 +285,7 @@
       groupe(g, invitesDu(gr, donnees), images, pos[0], pos[1], (120 - 48 * reduit) * k,
              { age: t - plan.apparitions[i], noms: t < plan.convergence, alpha: effacement })
     })
+    drapeauxDuTour(g, plan, t, p, m, true, k)
     g.restore()
     if (fondu > 0) { g.save(); g.globalAlpha = fondu; g.fillStyle = '#0b0a09'; g.fillRect(0, 0, L, H); g.restore() }
   }

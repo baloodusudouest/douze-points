@@ -2,6 +2,8 @@
 
 À lire en premier. Mis à jour le 18/12/2026, version 1.24.1.
 
+> **État (18/12/2026) — 1.25.0** : tour à 360° autour de la maison après le vol des photos. `ouverture.js` : `APPROCHE_TOUR` 1500, `TOUR` 8000, `ZOOM_TOUR` 16,2, `PITCH_TOUR` 60, `cameraTour`, `couronne(maison, n, L)` (rayon 21 % de L au zoom du tour), `echelleDrapeau(y, H)`, `eclatDrapeaux` ; `planFilm(…, camFrance, nPays)` → `tour` {debut, fin, approche}, mouvement `tour: true` (cap + 360 × doux), repère `tour`. `drapeaux.js` : `urlDrapeau`, `chargerDrapeaux`, `dessinerDrapeau` (film). `ZoomInvites.tourner` : phase `tour`, marqueurs `pitchAlignment/rotationAlignment: viewport`, taille et zIndex par la profondeur à chaque image ; `passer()` pendant le tour : la plongée. Serveur : repère `tour` gardé, empreinte `format: 4`. Pas de tour dans `ZoomsPlats`. Jamais essayé sur la vraie installation.
+
 > **État (18/12/2026) — 1.24.2** : faisceaux élargis aux vraies couleurs (`dessinCarte.faisceau` : ruban de bandes jointives `source-over` sur liseré sombre, halo unique `lighter`, option `k` = échelle d'écran passée par `sceneFaisceaux`, `Math.max(0.6, min(1.6, L / 1440))` ; arrivés 4,5 px à 0,75) ; `rvb` du noir → 105 ; empreinte du film `format: 3`. Jamais essayé sur la vraie installation.
 
 > **État (18/12/2026) — 1.24.1** : prêt pour Immich 4 (3.4.3 et 4.0.0). `immich.envoyer_image(cfg, chemin, type_mime, quand)` n'envoie plus `deviceAssetId` ni `deviceId` (paramètre `identifiant` retiré ; seul appelant : `main.py`, envoi des photos). Doublon = statut « duplicate » rendu par Immich (contenu) + `immich_id` gardé en base. Aucune recherche `search/metadata` ni `nextPage` dans l'appli. Test `test_envoi_sans_identifiant_d_appareil`. Jamais essayé sur la vraie installation.

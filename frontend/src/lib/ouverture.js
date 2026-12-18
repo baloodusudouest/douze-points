@@ -216,6 +216,44 @@ export const FONDU_FRANCE = 1000
 export const VUE_FRANCE = 3000
 export const FONDU_ENTREE = FONDU_FRANCE   // nom de la 1.22, gardé
 
+// ---------------------------------------------------------------- 1.25 : le tour à 360° autour de la maison
+// Demande de Julien du 18/12/2026 : quand tous les invités sont réunis à la maison, la caméra s'incline (APPROCHE_TOUR)
+// et fait un tour complet (TOUR) autour d'elle ; les drapeaux de tous les pays de la soirée forment une couronne
+// autour de la maison ; puis la plongée et le 12, comme avant.
+export const APPROCHE_TOUR = 1500
+export const TOUR = 8000
+export const ZOOM_TOUR = 16.2
+export const PITCH_TOUR = 60
+
+export function cameraTour(maison, bearing = 0) {
+  return { center: [maison[0], maison[1]], zoom: ZOOM_TOUR, pitch: PITCH_TOUR, bearing }
+}
+
+/** Les pieds des drapeaux : un cercle autour de la maison, d'un rayon de 21 % de la largeur de l'écran au zoom du tour
+ * (Web Mercator, tuiles de 512 px). */
+export function couronne(maison, n, L) {
+  const lat = (maison[1] * Math.PI) / 180
+  const mpp = (78271.517 * Math.cos(lat)) / 2 ** ZOOM_TOUR
+  const R = 0.21 * L * mpp
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2
+    return [maison[0] + (R * Math.sin(a)) / (111320 * Math.cos(lat)), maison[1] + (R * Math.cos(a)) / 111320]
+  })
+}
+
+/** La taille d'un drapeau selon sa hauteur à l'écran (vue inclinée) : plus petit au fond, plus grand devant. */
+export function echelleDrapeau(y, H) {
+  const u = Math.min(1, Math.max(0, (y - H * 0.2) / (H * 0.65)))
+  return 0.62 + 0.6 * u
+}
+
+/** L'apparition des drapeaux : en 600 ms à `debut`, disparition en 500 ms à `fin`. */
+export function eclatDrapeaux(t, debut, fin) {
+  if (t < debut) return 0
+  const monte = Math.min(1, (t - debut) / 600)
+  return t < fin ? monte : monte * Math.max(0, 1 - (t - fin) / 500)
+}
+
 /** La caméra MapLibre qui montre exactement le cadre c de la carte embarquée sur un écran large de L pixels : même
  * centre, même échelle (Web Mercator, tuiles de 512 px ; au centre, Mercator et la projection embarquée coïncident). */
 export function cameraFrance(c, L) {
@@ -239,7 +277,7 @@ export function eclatPoint(t, allume, eteint) {
 
 /** Le plan du film après les faisceaux (temps en ms depuis le début du film) : mouvements de caméra, apparition de
  * chaque lieu, convergence, vol des photos, plongée, fondu ; et les repères des étapes (s) pour la télécommande. */
-export function planFilm(groupes, maison, dureeFaisceaux, camConvergence, camFrance = null) {
+export function planFilm(groupes, maison, dureeFaisceaux, camConvergence, camFrance = null, nPays = 0) {
   const d = dureeZoom(groupes.length)
   const depart = camFrance ? { ...camFrance } : { center: maison, zoom: DEPART_CARTE, pitch: 0, bearing: 0 }
   const mouvements = [], apparitions = []
@@ -262,12 +300,23 @@ export function planFilm(groupes, maison, dureeFaisceaux, camConvergence, camFra
   mouvements.push({ debut: t, fin: t + 1400, de: cam, vers: cc })
   const volPhotos = { debut: t + 1500, fin: t + 1500 + VOL_PHOTOS }
   const arrivee = volPhotos.fin
-  const plongee = arrivee + 900
-  mouvements.push({ debut: plongee, fin: plongee + 1700, de: cc, vers: { center: maison, ...PLONGEE } })
+  // 1.25 : le tour à 360° (s'il y a des pays), puis la plongée
+  let plongee = arrivee + 900, tour = null, avantPlongee = cc
+  if (nPays) {
+    const approche = { debut: arrivee + 600, fin: arrivee + 600 + APPROCHE_TOUR }
+    const ct = cameraTour(maison, 0)
+    mouvements.push({ debut: approche.debut, fin: approche.fin, de: cc, vers: ct })
+    tour = { debut: approche.fin, fin: approche.fin + TOUR, approche }
+    mouvements.push({ debut: tour.debut, fin: tour.fin, de: ct, vers: ct, tour: true })
+    plongee = tour.fin + 200
+    avantPlongee = ct
+  }
+  mouvements.push({ debut: plongee, fin: plongee + 1700, de: avantPlongee, vers: { center: maison, ...PLONGEE } })
   const fondu = { debut: plongee + 1250, fin: plongee + 1900 }
   const duree = fondu.fin
   return { depart, mouvements, apparitions, convergence, volPhotos, arrivee, plongee, fondu, duree, debutCarte: dureeFaisceaux, france,
-    reperes: { zooms: dureeFaisceaux / 1000, convergence: convergence / 1000, plongee: plongee / 1000 } }
+    tour, reperes: { zooms: dureeFaisceaux / 1000, convergence: convergence / 1000, plongee: plongee / 1000,
+                     ...(tour ? { tour: tour.approche.debut / 1000 } : {}) } }
 }
 
 /** La caméra du plan au temps t (ms). */
@@ -275,6 +324,7 @@ export function cameraA(plan, t, taille) {
   let cam = plan.depart
   for (const m of plan.mouvements) {
     if (t < m.debut) break
+    if (t < m.fin && m.tour) return { ...m.de, bearing: (m.de.bearing ?? 0) + 360 * doux((t - m.debut) / (m.fin - m.debut)) }
     if (t < m.fin) return vol(m.de, m.vers, doux((t - m.debut) / (m.fin - m.debut)), taille)
     cam = m.vers
   }
@@ -283,7 +333,7 @@ export function cameraA(plan, t, taille) {
 
 /** Le repère suivant (s) après la position p (s) dans le film ; null : plus de repère (la fin). */
 export function repereSuivant(reperes, p) {
-  const r = ['zooms', 'convergence', 'plongee'].map((k) => reperes?.[k]).filter((x) => Number.isFinite(x) && x > p + 0.05)
+  const r = ['zooms', 'convergence', 'tour', 'plongee'].map((k) => reperes?.[k]).filter((x) => Number.isFinite(x) && x > p + 0.05)
   return r.length ? Math.min(...r) : null
 }
 

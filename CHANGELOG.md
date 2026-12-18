@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.25.0 — 18 décembre 2026 (tour à 360° autour de la maison, couronne des drapeaux)
+Demande de Julien du 18/12/2026 : « à la fin, où tous les invités se rapprochent, un 360° autour de la maison avec tous les drapeaux des pays participants, ensuite zoom et 12 points ». Choix : couronne autour, caméra inclinée en 3D, 8 s, photos gardées au centre.
+- Une fois les photos des invités arrivées à la maison, la caméra s'incline (60°, zoom 16,2, en 1,5 s) et fait un **tour complet** (8 s) autour de la maison. Les **drapeaux de tous les pays de la soirée** sont plantés en couronne autour d'elle, debout face à la caméra, plus grands devant que derrière, et flottent ; les photos restent groupées au centre ; les traits de lumière se cachent. Puis la plongée et le 12, comme avant.
+- Direct (`ZoomInvites.tourner`, phase `tour`, marqueurs `[data-drapeau-tour]`) et film (`planFilm(…, nPays)` : `tour`, mouvement `tour: true` dans `cameraA` ; `Tournage` dessine la couronne avec `dessinerDrapeau` de `drapeaux.js`, derrière ou devant la maison selon la profondeur). Repère `tour` dans le film (télécommande « Passer l'étape » : vol des photos → tour → plongée) ; le serveur garde ce repère. Empreinte du film `format: 4` : **« Vidéo à refaire »**.
+- Sans fond de carte (carte embarquée, `ZoomsPlats`) : pas de tour (pas de 3D), comme avant.
+- Tests : `ouverture.test.mjs` (couronne, caméra, plan), `test_ecrans_ouverture_121.py` (phase `tour`, drapeaux), `test_film_122.py` (repère `tour`).
+- **Jamais essayé sur la vraie installation** (vraies tuiles en 3D inclinée, fluidité du tour sur le PC de la télé).
+
 ## 1.24.2 — 18 décembre 2026 (faisceaux plus larges, aux vraies couleurs des drapeaux)
 Demande de Julien du 18/12/2026 : « les faisceaux montrent peu les couleurs du drapeau ».
 - Cause : bandes de 3 px (2,2 px une fois arrivées, à 28 % d'opacité) dessinées en addition de lumière (`lighter`) avec un halo par bande : les couleurs se mêlaient et blanchissaient.

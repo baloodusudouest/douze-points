@@ -101,3 +101,13 @@ def test_soiree_supprimee_film_supprime(avec_carnet, tmp_path):
     deposer(c, sid, emp)
     assert c.request("DELETE", f"/api/soirees/{sid}", json={"confirmation": True}).status_code == 200
     assert not any((tmp_path / "films").iterdir())
+
+
+def test_125_repere_du_tour_garde(avec_carnet):
+    """1.25 : le repère du tour à 360° est gardé (la télécommande passe du vol des photos au tour, puis à la plongée)."""
+    c = avec_carnet
+    sid = soiree_avec(c)
+    emp = c.get(f"/api/soirees/{sid}/ouverture").json()["empreinte"]
+    r = deposer(c, sid, emp, reperes=json.dumps({"zooms": 8.2, "convergence": 31.5, "tour": 36.0, "plongee": 46.2}))
+    assert r.status_code == 200
+    assert r.json()["reperes"] == {"zooms": 8.2, "convergence": 31.5, "tour": 36.0, "plongee": 46.2}

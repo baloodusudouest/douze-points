@@ -13,12 +13,15 @@
   // (`cadreFrance`, caméra `cameraFrance`) ; quand ses tuiles sont là, `onfrance` (OuvertureSoiree fait alors le fondu
   // enchaîné depuis la carte embarquée) ; puis chaque adresse s'allume en point lumineux pendant VUE_FRANCE, et le
   // premier zoom part (les points s'éteignent).
+  // 1.25 (demande de Julien du 18/12/2026) : une fois les invités réunis à la maison, la caméra s'incline et fait un tour
+  // complet autour d'elle (`tourner`), les drapeaux de tous les pays de la soirée en couronne autour ; puis la plongée.
   import { onMount, onDestroy, mount, unmount } from 'svelte'
   import maplibregl from 'maplibre-gl'
   import 'maplibre-gl/dist/maplibre-gl.css'
   import PhotoGroupe from './PhotoGroupe.svelte'
   import { dureeZoom, zoomDuLieu, invitesDu, doux, vuesAPrechauffer, capDuLieu, PLONGEE, cameraFrance, allumagePoints,
-           FONDU_FRANCE, VUE_FRANCE } from './ouverture.js'
+           FONDU_FRANCE, VUE_FRANCE, cameraTour, couronne, echelleDrapeau, APPROCHE_TOUR, TOUR } from './ouverture.js'
+  import { urlDrapeau } from './drapeaux.js'
 
   // `actif` : l'étape des zooms est arrivée (avant : préchauffage, caché)
   let { donnees, maison, cadreFrance = null, actif = false, onetape = () => {}, onfin = () => {}, onechec = () => {},
@@ -33,6 +36,7 @@
   let arretPrechauffage = false
   const reperes = []                      // { marqueur, composant, depart: [lon, lat] }
   const points = []                       // 1.24 : les points des adresses sur la vue de la France
+  const drapeaux = []                     // 1.25 : la couronne du tour à 360°
   const minuteries = new Set()
   const groupes = donnees.groupes
   const sans = donnees.sans_lieu.map((id) => donnees.invites.find((g) => g.id === id)).filter(Boolean)
@@ -200,8 +204,64 @@
       sauter = () => { for (const r of volants) r.marqueur.setLngLat(maison); ok() }
     })
     chez.el.classList.add('arrive')
-    await attendre(900)
+    await attendre(600)
+    await tourner()
     await plonger()
+  }
+
+  // 1.25 : le tour à 360° autour de la maison, les drapeaux en couronne
+  async function tourner() {
+    const pays = (donnees.pays || []).filter((p) => urlDrapeau(p.code))
+    if (fini || phase !== 'convergence' || !pays.length) return
+    phase = 'tour'
+    try { carte.setLayoutProperty('traces', 'visibility', 'none'); carte.setLayoutProperty('traces-halo', 'visibility', 'none') } catch { /* rien */ }
+    const L = boite.clientWidth || window.innerWidth, H = boite.clientHeight || window.innerHeight
+    couronne(maison, pays.length, L).forEach((pos, i) => {
+      const el = document.createElement('div')
+      el.dataset.drapeauTour = pays[i].code
+      const dedans = el.appendChild(document.createElement('div'))
+      dedans.className = 'drapeau-tour'
+      dedans.style.animationDelay = `${Math.round((i / pays.length) * 500)}ms`
+      dedans.appendChild(document.createElement('span')).className = 'mat'
+      const img = dedans.appendChild(document.createElement('img'))
+      img.src = urlDrapeau(pays[i].code); img.alt = ''
+      const marqueur = new maplibregl.Marker({ element: el, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' })
+        .setLngLat(pos).addTo(carte)
+      drapeaux.push({ marqueur, el, dedans, pos })
+    })
+    let vivant = true
+    const tailles = () => {
+      if (!vivant || fini) return
+      for (const d of drapeaux) {
+        const q = carte.project(d.pos)
+        d.dedans.style.setProperty('--echelle', echelleDrapeau(q.y, H).toFixed(3))
+        d.el.style.zIndex = String(Math.round(q.y))
+      }
+      requestAnimationFrame(tailles)
+    }
+    requestAnimationFrame(tailles)
+    carte.easeTo({ ...cameraTour(maison, carte.getBearing()), duration: APPROCHE_TOUR, essential: true })
+    await attendre(APPROCHE_TOUR + 40)
+    if (!fini && phase === 'tour') {
+      const b0 = carte.getBearing(), debut = performance.now()
+      await new Promise((ok) => {
+        const pas = (t) => {
+          if (fini || phase !== 'tour') return ok()
+          const u = Math.min(1, (t - debut) / TOUR)
+          carte.jumpTo({ bearing: b0 + 360 * doux(u) })
+          if (u < 1) requestAnimationFrame(pas)
+          else ok()
+        }
+        requestAnimationFrame(pas)
+        sauter = ok
+      })
+    }
+    for (const d of drapeaux) d.dedans.classList.add('s-eteint')
+    const id = setTimeout(() => {
+      minuteries.delete(id); vivant = false
+      for (const d of drapeaux.splice(0)) { try { d.marqueur.remove() } catch { /* rien */ } }
+    }, 900)
+    minuteries.add(id)
   }
 
   // 1.21.1 : plongée rapide jusqu'à la maison, puis la carte s'efface (le 12 arrive en zoom fondu)
@@ -232,7 +292,7 @@
       carte?.stop()
       sauter?.()
       if (enCours) setTimeout(() => { if (!fini) { phase = 'zooms-passes'; converger() } }, 0)
-    } else if (phase === 'convergence') {
+    } else if (phase === 'convergence' || phase === 'tour') {
       sauter?.()
     } else finir()
   }
@@ -262,6 +322,7 @@
     for (const id of minuteries) clearTimeout(id)
     for (const r of reperes) { try { unmount(r.composant); r.marqueur.remove() } catch { /* déjà parti */ } }
     for (const p of points) { try { p.marqueur.remove() } catch { /* déjà parti */ } }
+    for (const d of drapeaux) { try { d.marqueur.remove() } catch { /* déjà parti */ } }
     try { carte?.remove() } catch { /* rien */ }
   })
 </script>
@@ -292,6 +353,26 @@
   }
   :global(.point-adresse.s-eteint) { animation: point-eteint 600ms ease forwards; }
   @keyframes point-allume { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+  /* 1.25 : un drapeau de la couronne du tour (même dessin que dessinerDrapeau de drapeaux.js, pour le film) */
+  :global(.drapeau-tour) {
+    position: relative; width: 76px; height: 118px; transform-origin: 0 100%;
+    transform: scale(var(--echelle, 1)); animation: drapeau-monte 600ms ease-out both; pointer-events: none;
+  }
+  :global(.drapeau-tour .mat) {
+    position: absolute; left: 0; bottom: 0; width: 3.2px; height: 118px; margin-left: -1.6px; border-radius: 2px;
+    background: rgb(235 230 225 / 0.95); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  }
+  :global(.drapeau-tour .mat)::before {
+    content: ''; position: absolute; top: -4px; left: -2.6px; width: 8.4px; height: 8.4px; border-radius: 50%; background: #f3d27a;
+  }
+  :global(.drapeau-tour img) {
+    position: absolute; left: 0; top: 3px; width: 76px; height: 57px; border-radius: 2px; object-fit: cover;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.45); animation: drapeau-flotte 2.4s ease-in-out infinite alternate;
+    transform-origin: 0 50%;
+  }
+  :global(.drapeau-tour.s-eteint) { animation: point-eteint 500ms ease forwards; }
+  @keyframes drapeau-monte { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes drapeau-flotte { from { transform: skewY(-3deg) scaleX(0.97); } to { transform: skewY(3deg) scaleX(1); } }
   @keyframes point-eteint { from { opacity: 1; } to { opacity: 0; } }
   @keyframes point-anneau { from { transform: scale(0.3); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
 </style>

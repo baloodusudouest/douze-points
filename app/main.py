@@ -3444,7 +3444,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 3,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 4,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360°
     }
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
@@ -3493,7 +3493,7 @@ async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", du
     d = _nombre(duree, "Durée", 900)
     try:
         r = json.loads(reperes)
-        r = {k: round(_nombre(r[k], "Repère", 900), 3) for k in ("zooms", "convergence", "plongee") if k in r}
+        r = {k: round(_nombre(r[k], "Repère", 900), 3) for k in ("zooms", "convergence", "tour", "plongee") if k in r}   # 1.25 : tour
     except (ValueError, TypeError, AttributeError):
         raise HTTPException(422, "Repères invalides.")
     annonce = request.headers.get("content-length")

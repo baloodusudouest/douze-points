@@ -102,7 +102,13 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     p.locator('[data-ouverture="convergence"]').wait_for(state="attached", timeout=20000)
     p.wait_for_timeout(2500)
     tele.verifier("ouverture-3-convergence")
-    # 1.21.1 : les photos arrivées chez nous, plongée rapide sur la maison, fondu, puis le 12 en zoom fondu
+    # 1.25 : les photos arrivées chez nous, le tour à 360° avec la couronne des drapeaux de la soirée
+    p.locator('[data-zooms="carte"][data-phase="tour"]').wait_for(state="attached", timeout=15000)
+    p.locator("[data-drapeau-tour]").first.wait_for(state="attached", timeout=3000)
+    assert p.locator("[data-drapeau-tour]").count() >= 3
+    p.wait_for_timeout(4000)
+    tele.verifier("ouverture-3a-tour-des-drapeaux")
+    # 1.21.1 : plongée rapide sur la maison, fondu, puis le 12 en zoom fondu
     p.locator('[data-zooms="carte"][data-phase="plongee"]').wait_for(state="attached", timeout=15000)
     p.locator(".entree-douze").wait_for(state="attached", timeout=6000)
     p.wait_for_timeout(500)

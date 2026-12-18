@@ -191,3 +191,33 @@ test('1.24 : la vue de la France — caméra au cadre des faisceaux, points allu
   assert.equal(p.france.points.length, 1)
   assert.equal(p.france.fin, 8000 + FONDU_FRANCE + VUE_FRANCE)
 })
+
+test('1.25 : le tour à 360° — couronne, caméra, plan du film', async () => {
+  const { couronne, cameraTour, echelleDrapeau, eclatDrapeaux, TOUR, APPROCHE_TOUR, ZOOM_TOUR, PITCH_TOUR } = await import('./ouverture.js')
+  const maison = [0.6, 44.15]
+  const c = couronne(maison, 4, 1920)
+  assert.equal(c.length, 4)
+  // tous à la même distance de la maison (≈ 21 % de 1920 px au zoom du tour)
+  const m = mercator(maison, ZOOM_TOUR)
+  const d = c.map((p) => { const q = mercator(p, ZOOM_TOUR); return Math.hypot(q[0] - m[0], q[1] - m[1]) })
+  for (const x of d) assert.ok(Math.abs(x - 0.21 * 1920) < 4, `rayon ${x}`)
+  assert.ok(c[0][1] > maison[1])                                     // le premier au nord
+  assert.deepEqual(couronne(maison, 0, 1920), [])
+  assert.deepEqual(cameraTour(maison, 30), { center: maison, zoom: ZOOM_TOUR, pitch: PITCH_TOUR, bearing: 30 })
+  assert.ok(echelleDrapeau(1000, 1080) > echelleDrapeau(200, 1080))   // plus grand devant
+  assert.equal(eclatDrapeaux(0, 100, 900), 0)
+  assert.equal(eclatDrapeaux(800, 100, 900), 1)
+  assert.equal(eclatDrapeaux(1500, 100, 900), 0)
+  // le film : approche, tour complet (cap 0 → 360 → 0), plongée après le tour ; sans pays, comme avant
+  const gr = [{ lieu: { lat: 48.1, lon: -1.7, precision: 'maison' } }]
+  const sans = planFilm(gr, maison, 8000, { center: [1, 46], zoom: 5.5 }, null, 0)
+  const avec = planFilm(gr, maison, 8000, { center: [1, 46], zoom: 5.5 }, null, 25)
+  assert.equal(sans.tour, null)
+  assert.equal(avec.plongee - sans.plongee, 600 + APPROCHE_TOUR + TOUR + 200 - 900)
+  const t0 = avec.tour.debut
+  assert.equal(cameraA(avec, t0 + 1).pitch, PITCH_TOUR)
+  assert.ok(Math.abs(cameraA(avec, t0 + TOUR / 2).bearing - 180) < 1)
+  assert.equal(cameraA(avec, avec.tour.fin + 50).bearing, 0)
+  assert.ok(avec.reperes.tour > avec.reperes.convergence && avec.reperes.tour < avec.reperes.plongee)
+  assert.equal(repereSuivant(avec.reperes, avec.reperes.convergence + 1), avec.reperes.tour)
+})
