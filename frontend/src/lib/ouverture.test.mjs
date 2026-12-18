@@ -106,7 +106,8 @@ test('préchauffage (1.21.1) : trois vues par lieu, la dernière est celle d\'ar
   assert.notEqual(capDuLieu(0), capDuLieu(1))
 })
 
-import { mercator, inverse, vol, planFilm, cameraA, repereSuivant, etapeDuFilm, FONDU_ENTREE } from './ouverture.js'
+import { mercator, inverse, vol, planFilm, cameraA, repereSuivant, etapeDuFilm, FONDU_FRANCE, VUE_FRANCE, cameraFrance,
+  allumagePoints, eclatPoint, cadre as cadreDe, projeter as projeterDans } from './ouverture.js'
 
 test('film (1.22) : mercator et son inverse', () => {
   for (const p of [[0.6, 44.2], [-1.7, 48.1], [151.2, -33.9]]) {
@@ -134,7 +135,7 @@ test('film (1.22) : le plan', () => {
   const cc = { center: [1, 46], zoom: 5.5 }
   const p = planFilm(gr, [0.6, 44.2], 8000, cc)
   assert.equal(p.apparitions.length, 2)
-  assert.equal(p.mouvements[0].debut, 8000 + FONDU_ENTREE)
+  assert.equal(p.mouvements[0].debut, 8000 + FONDU_FRANCE + VUE_FRANCE)   // 1.24 : fondu, puis la vue de la France
   assert.ok(p.apparitions[0] < p.apparitions[1] && p.apparitions[1] < p.convergence)
   assert.ok(p.convergence < p.volPhotos.debut && p.volPhotos.fin === p.arrivee && p.arrivee < p.plongee)
   assert.equal(p.duree, p.fondu.fin)
@@ -148,7 +149,7 @@ test('film (1.22) : le plan', () => {
   assert.equal(fin.zoom, PLONGEE.zoom)
   // sans lieu : convergence dès le début de la carte
   const vide = planFilm([], [0.6, 44.2], 5000, cc)
-  assert.equal(vide.convergence, 5000 + FONDU_ENTREE)
+  assert.equal(vide.convergence, 5000 + FONDU_FRANCE)                      // sans lieu : pas de vue de la France
 })
 
 test('film (1.22) : repères et étapes', () => {
@@ -159,4 +160,34 @@ test('film (1.22) : repères et étapes', () => {
   assert.equal(etapeDuFilm(r, 3), 'carte')
   assert.equal(etapeDuFilm(r, 9), 'zooms')
   assert.equal(etapeDuFilm(r, 31), 'convergence')
+})
+
+test('1.24 : la vue de la France — caméra au cadre des faisceaux, points allumés un à un', () => {
+  // la caméra MapLibre montre le même cadre : un point du cadre tombe au même pixel (Mercator, tuiles de 512 px)
+  const c = cadreDe([[0.6, 44.2], [-1.7, 48.1], [5.4, 43.3]], { largeurMin: 9, marge: 0.2 })
+  const L = 1920, H = 1080
+  const cam = cameraFrance(c, L)
+  for (const pt of [[-1.7, 48.1], [5.4, 43.3], [0.6, 44.2]]) {
+    const a = projeterDans(c, pt[0], pt[1], L, H)
+    const m0 = mercator(cam.center, cam.zoom), m1 = mercator(pt, cam.zoom)
+    const b = [L / 2 + m1[0] - m0[0], H / 2 + m1[1] - m0[1]]
+    assert.ok(Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 40, `${pt} : ${a} / ${b}`)   // vertical : à l'échelle de la France
+  }
+  assert.equal(cam.pitch, 0)
+  // allumage : dans les 60 % de la vue, 450 ms d'écart au plus
+  const q = allumagePoints(3, { debut: 1000 })
+  assert.deepEqual(q, [1250, 1700, 2150])
+  const beaucoup = allumagePoints(20)
+  assert.ok(beaucoup.at(-1) <= 250 + VUE_FRANCE * 0.6 + 1)
+  assert.deepEqual(allumagePoints(0), [])
+  // éclat : 0 avant, 1 allumé, s'éteint après la fin de la vue
+  assert.equal(eclatPoint(900, 1000, 4000), 0)
+  assert.equal(eclatPoint(2000, 1000, 4000), 1)
+  assert.equal(eclatPoint(4700, 1000, 4000), 0)
+  // le film garde la vue de la France : la caméra y est immobile, sur le cadre des faisceaux
+  const gr = [{ lieu: { lat: 48.1, lon: -1.7, precision: 'maison' } }]
+  const p = planFilm(gr, [0.6, 44.2], 8000, { center: [1, 46], zoom: 5.5 }, cam)
+  assert.deepEqual(cameraA(p, 8000 + FONDU_FRANCE + 1500), cam)
+  assert.equal(p.france.points.length, 1)
+  assert.equal(p.france.fin, 8000 + FONDU_FRANCE + VUE_FRANCE)
 })

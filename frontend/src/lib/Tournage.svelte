@@ -9,12 +9,15 @@
   // La musique de la carte (son « carte » de l'hôte) est mélangée au film. Encodage WebCodecs (VP9, repli VP8 ; Opus),
   // conteneur WebM (webm-muxer), puis envoi au NAS avec l'empreinte des données, la durée et les repères des étapes.
   // Ultron : onglet caché → la carte ne se dessine plus : le tournage attend que l'onglet revienne au premier plan.
+  // 1.24 : la vue de la France (même cadre que la fin des faisceaux, fondu enchaîné de FONDU_FRANCE, adresses allumées
+  // une à une pendant VUE_FRANCE), comme l'animation en direct.
   import { onMount, onDestroy } from 'svelte'
   import maplibregl from 'maplibre-gl'
   import 'maplibre-gl/dist/maplibre-gl.css'
   import { Muxer, ArrayBufferTarget } from 'webm-muxer'
   import { api } from './api.js'
-  import { cadre, arrivee, planFilm, cameraA, invitesDu, doux, FONDU_ENTREE } from './ouverture.js'
+  import { cadre, arrivee, planFilm, cameraA, invitesDu, doux, FONDU_FRANCE, cameraFrance, eclatPoint } from './ouverture.js'
+  import { pointAdresse } from './dessinCarte.js'
   import { creerSceneFaisceaux } from './sceneFaisceaux.js'
   import { chargerPortraits, groupe, maison as dessinerMaison, trait, attribution } from './dessinPhotos.js'
 
@@ -105,7 +108,7 @@
 
     message = 'Ouverture de la carte…'
     carte = new maplibregl.Map({
-      container: boiteCarte, style: donnees.tuiles, center: chez, zoom: 5.2, interactive: false, attributionControl: false,
+      container: boiteCarte, style: donnees.tuiles, ...cameraFrance(cadreFrance, L), interactive: false, attributionControl: false,
       fadeDuration: 0, pixelRatio: 1, maxTileCacheSize: 6000, refreshExpiredTiles: false,
       canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
     })
@@ -117,7 +120,7 @@
     const bornes = tous.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(tous[0], tous[0]))
     const cc = carte.cameraForBounds(bornes, { padding: { top: H * 0.13, bottom: H * 0.13, left: L * 0.1, right: L * 0.1 } }) ?? { center: chez, zoom: 5.5 }
     const camConv = { center: [cc.center.lng ?? cc.center[0], cc.center.lat ?? cc.center[1]], zoom: Math.min(13, cc.zoom), pitch: 0, bearing: 0 }
-    const plan = planFilm(donnees.groupes, chez, scene.duree, camConv)
+    const plan = planFilm(donnees.groupes, chez, scene.duree, camConv, cameraFrance(cadreFrance, L))
     const duree = plan.duree / 1000
     total = Math.ceil(duree * FPS)
 
@@ -170,9 +173,9 @@
           derniere = cam
         }
         composer(g, carte, plan, t, donnees, images, sans, chez)
-        if (t < plan.debutCarte + FONDU_ENTREE) {
+        if (t < plan.debutCarte + FONDU_FRANCE) {
           g.save()
-          g.globalAlpha = 1 - doux((t - plan.debutCarte) / FONDU_ENTREE)
+          g.globalAlpha = 1 - doux((t - plan.debutCarte) / FONDU_FRANCE)
           g.drawImage(finFaisceaux, 0, 0)
           g.restore()
         }
@@ -237,6 +240,11 @@
     const p = (lnglat) => { const q = carte.project(lnglat); return [q.x, q.y] }
     const m = p(chez)
     const effacement = t >= plan.plongee ? 1 - Math.min(1, (t - plan.plongee) / 500) : 1
+    // 1.24 : les points des adresses sur la vue de la France (éteints au départ du premier zoom)
+    if (t < plan.france.fin + 700) {
+      donnees.groupes.forEach((gr, i) => pointAdresse(g, p([gr.lieu.lon, gr.lieu.lat]),
+        eclatPoint(t, plan.france.points[i], plan.france.fin), t - plan.france.points[i], { k }))
+    }
     // les traits de lumière (du vol des photos jusqu'à la plongée)
     if (t >= plan.volPhotos.debut && t < plan.plongee) for (const gr of donnees.groupes) trait(g, p([gr.lieu.lon, gr.lieu.lat]), m)
     // chez nous et les invités sans lieu

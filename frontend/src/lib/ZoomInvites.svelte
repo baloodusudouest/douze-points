@@ -9,14 +9,20 @@
   //   - fin : quand les photos sont arrivées chez nous, plongée rapide jusqu'à la maison, puis la carte s'efface
   //     (zoom fondu) et OuvertureSoiree fait entrer le 12 avec ses projecteurs.
   // Ultron (constat 7) : sans WebGL, ou sans carte prête au bout de 5 s, `onechec` : OuvertureSoiree passe à ZoomsPlats.
+  // 1.24 (demande de Julien du 18/12/2026) : la vue de la France. La carte part du même cadre que la fin des faisceaux
+  // (`cadreFrance`, caméra `cameraFrance`) ; quand ses tuiles sont là, `onfrance` (OuvertureSoiree fait alors le fondu
+  // enchaîné depuis la carte embarquée) ; puis chaque adresse s'allume en point lumineux pendant VUE_FRANCE, et le
+  // premier zoom part (les points s'éteignent).
   import { onMount, onDestroy, mount, unmount } from 'svelte'
   import maplibregl from 'maplibre-gl'
   import 'maplibre-gl/dist/maplibre-gl.css'
   import PhotoGroupe from './PhotoGroupe.svelte'
-  import { dureeZoom, zoomDuLieu, invitesDu, doux, vuesAPrechauffer, capDuLieu, PLONGEE } from './ouverture.js'
+  import { dureeZoom, zoomDuLieu, invitesDu, doux, vuesAPrechauffer, capDuLieu, PLONGEE, cameraFrance, allumagePoints,
+           FONDU_FRANCE, VUE_FRANCE } from './ouverture.js'
 
   // `actif` : l'étape des zooms est arrivée (avant : préchauffage, caché)
-  let { donnees, maison, actif = false, onetape = () => {}, onfin = () => {}, onechec = () => {} } = $props()
+  let { donnees, maison, cadreFrance = null, actif = false, onetape = () => {}, onfin = () => {}, onechec = () => {},
+        onfrance = () => {} } = $props()
 
   let boite = $state()
   let carte = null
@@ -26,6 +32,7 @@
   let prechauffage = null                 // promesse du préchauffage en cours
   let arretPrechauffage = false
   const reperes = []                      // { marqueur, composant, depart: [lon, lat] }
+  const points = []                       // 1.24 : les points des adresses sur la vue de la France
   const minuteries = new Set()
   const groupes = donnees.groupes
   const sans = donnees.sans_lieu.map((id) => donnees.invites.find((g) => g.id === id)).filter(Boolean)
@@ -82,7 +89,45 @@
       await calme(2500)
       prechauffe++
     }
-    if (!fini) carte.jumpTo({ center: maison, zoom: 5.2, pitch: 0, bearing: 0 })   // la vue de départ des zooms
+    if (!fini) carte.jumpTo(vueFrance())   // la vue de départ des zooms
+  }
+
+  /** 1.24 : la vue de la France, au cadre exact de la fin des faisceaux (sinon chez nous de loin, comme en 1.21). */
+  function vueFrance() {
+    const L = boite?.clientWidth || window.innerWidth || 1920
+    return cadreFrance ? cameraFrance(cadreFrance, L) : { center: maison, zoom: 5.2, pitch: 0, bearing: 0 }
+  }
+
+  function pointAdresse(lieu) {
+    // MapLibre place le marqueur par son `transform` : le dessin animé est dans un enfant
+    const el = document.createElement('div')
+    el.dataset.pointAdresse = ''
+    el.appendChild(document.createElement('div')).className = 'point-adresse'
+    const marqueur = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(lieu).addTo(carte)
+    points.push({ marqueur, el })
+  }
+
+  function eteindrePoints() {
+    for (const p of points) p.el.firstChild?.classList.add('s-eteint')
+    const id = setTimeout(() => { minuteries.delete(id); for (const p of points.splice(0)) { try { p.marqueur.remove() } catch { /* rien */ } } }, 700)
+    minuteries.add(id)
+  }
+
+  /** La vue de la France : la carte posée sur le cadre des faisceaux, ses tuiles chargées (1,5 s au plus), le fondu
+   * (OuvertureSoiree), puis les adresses s'allument une à une. */
+  async function voirLaFrance() {
+    carte.jumpTo(vueFrance())
+    await calme(1500)
+    if (fini) return
+    onfrance()
+    await attendre(FONDU_FRANCE)
+    if (fini || phase !== 'france' || !groupes.length) return
+    const quand = allumagePoints(groupes.length)
+    groupes.forEach((gr, i) => {
+      const id = setTimeout(() => { minuteries.delete(id); if (!fini && phase === 'france') pointAdresse([gr.lieu.lon, gr.lieu.lat]) }, quand[i])
+      minuteries.add(id)
+    })
+    await attendre(VUE_FRANCE)
   }
 
   async function demarrer() {
@@ -93,8 +138,11 @@
     arretPrechauffage = true
     if (prechauffage) await Promise.race([prechauffage, attendre(2600)])
     if (fini) return
-    carte.jumpTo({ center: maison, zoom: 5.2, pitch: 0, bearing: 0 })
-    if (phase === 'convergence-demandee' || !groupes.length) { converger(); return }
+    if (phase === 'convergence-demandee') { carte.jumpTo(vueFrance()); onfrance(); converger(); return }
+    phase = 'france'
+    await voirLaFrance()
+    if (fini || phase !== 'france') return
+    if (!groupes.length) { converger(); return }
     phase = 'zooms'
     jouer()
   }
@@ -103,6 +151,7 @@
   async function jouer() {
     // les lieux, un par un : 55 % de vol, 45 % de pause sur les photos
     for (let i = 0; i < groupes.length && !fini && phase === 'zooms'; i++) {
+      if (i === 0) eteindrePoints()
       const gr = groupes[i]
       const z = zoomDuLieu(gr.lieu)
       await voler({ center: [gr.lieu.lon, gr.lieu.lat], zoom: z.zoom, pitch: z.pitch, bearing: capDuLieu(i),
@@ -118,6 +167,7 @@
     if (fini || phase === 'convergence' || phase === 'plongee') return
     phase = 'convergence'
     onetape('convergence')
+    eteindrePoints()
     // tous les lieux vus (même ceux sautés par la télécommande), chez nous, et les invités sans lieu déjà là
     for (let i = reperes.length; i < groupes.length; i++) repere(invitesDu(groupes[i], donnees), [groupes[i].lieu.lon, groupes[i].lieu.lat], 120)
     const tous = [maison, ...groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])]
@@ -175,8 +225,9 @@
 
   /** Télécommande « Passer l'étape » : des zooms à la convergence, de la convergence à la plongée, puis au « 12 ». */
   export function passer() {
-    if (phase === 'zooms' || phase === 'chargement') {
-      const enCours = phase === 'zooms'
+    if (phase === 'zooms' || phase === 'chargement' || phase === 'france') {
+      const enCours = phase === 'zooms' || phase === 'france'
+      if (phase === 'france') onfrance()   // le fondu n'attend plus les tuiles
       phase = 'convergence-demandee'
       carte?.stop()
       sauter?.()
@@ -192,7 +243,7 @@
     minuteries.add(garde)
     try {
       carte = new maplibregl.Map({
-        container: boite, style: donnees.tuiles, center: [maison[0], maison[1]], zoom: 5.2, pitch: 0, interactive: false,
+        container: boite, style: donnees.tuiles, ...vueFrance(), interactive: false,
         attributionControl: { compact: true }, fadeDuration: 0, maxPitch: 70, maxTileCacheSize: 4000,
         refreshExpiredTiles: false,
       })
@@ -210,6 +261,7 @@
     fini = true
     for (const id of minuteries) clearTimeout(id)
     for (const r of reperes) { try { unmount(r.composant); r.marqueur.remove() } catch { /* déjà parti */ } }
+    for (const p of points) { try { p.marqueur.remove() } catch { /* déjà parti */ } }
     try { carte?.remove() } catch { /* rien */ }
   })
 </script>
@@ -228,4 +280,18 @@
   :global(.maplibregl-marker.s-efface) { opacity: 0; transition: opacity 500ms ease; }
   @keyframes lueur { 0% { transform: scale(1); } 40% { transform: scale(1.8); filter: brightness(1.8); } 100% { transform: scale(1.25); } }
   :global(.maplibregl-ctrl-attrib) { opacity: 0.55; font-size: 10px; }
+  /* 1.24 : point d'une adresse sur la vue de la France (même dessin que pointAdresse de dessinCarte.js) */
+  :global(.point-adresse) {
+    position: relative; width: 44px; height: 44px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, #fff0f8 0 5px, rgb(229 85 159 / 0.75) 6px, rgb(229 85 159 / 0) 22px);
+    animation: point-allume 400ms ease-out both;
+  }
+  :global(.point-adresse)::after {
+    content: ''; position: absolute; inset: 16px; border-radius: 50%; border: 2.5px solid rgb(229 85 159 / 0.85);
+    animation: point-anneau 1100ms ease-out both;
+  }
+  :global(.point-adresse.s-eteint) { animation: point-eteint 600ms ease forwards; }
+  @keyframes point-allume { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+  @keyframes point-eteint { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes point-anneau { from { transform: scale(0.3); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
 </style>

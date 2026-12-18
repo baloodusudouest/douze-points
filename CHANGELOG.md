@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.24.0 — 18 décembre 2026 (la vue de la France, entre les pays et les maisons)
+Demande de Julien du 18/12/2026 : à l'ouverture, on passait de la carte des faisceaux au premier zoom d'un coup. Choix : points des adresses, fondu cadré, 3 s, film et direct.
+- **Vue de la France** : la carte embarquée des faisceaux finit sur le cadre de la France ; la carte en ligne est posée sur **le même cadre** (`cameraFrance` : même centre, même échelle) et reste cachée dessous jusqu'à ce que ses tuiles soient là ; puis **fondu enchaîné d'une seconde** (`FONDU_FRANCE`). La France reste **3 s** (`VUE_FRANCE`) : chaque adresse s'y allume en **point lumineux**, l'une après l'autre ; les points s'éteignent quand la caméra part vers la première maison.
+- Même chose sur la carte embarquée sans Internet (`ZoomsPlats`, points dessinés par `pointAdresse` de `dessinCarte.js`) et dans le **film de l'ouverture** (`planFilm` : `france`, camFrance ; `Tournage` : points). Le film déjà tourné passe à **« Vidéo à refaire »** (empreinte `format: 2`).
+- Télécommande « Passer l'étape » pendant la vue de la France : la convergence, comme pendant les zooms.
+- Sans adresse (tous posés chez nous) : fondu, puis la convergence directement.
+- Tests : `ouverture.test.mjs` (caméra au cadre, allumage, plan du film), `test_ecrans_ouverture_121.py` (voile, phase `france`, points).
+- **Jamais essayé sur la vraie installation** (vraies tuiles : léger décalage des côtes au bord du cadre pendant le fondu, les deux projections ne coïncident qu'au centre).
+
 ## 1.23.0 — 13 décembre 2026 (contrat 4 : nombres « À traiter » lus par l'Anneau ; maison.py 0.12.0)
 - **Contrat 4** (choix de Julien du 13/12/2026) : `GET /api/maison/a-traiter` (session ou `ANNEAU_CLE`, jamais le jeton commun) rend les tuiles de l'écran « À traiter » avec leur nombre, pour l'écran « À traiter » de l'Anneau. Tuile publiée : **Soirées à clôturer** (`a-cloturer`), le même calcul que `/api/a-traiter` (soirées dévoilées pas encore clôturées). Écran : `#/a-traiter?tuile=a-cloturer` ouvre l'écran et met la liste « À clôturer » en avant (`AllerALaTuile`) ; le routeur ignore ce qui suit « ? ».
 - Le calcul gardé 60 s est oublié après tout geste d'écriture réussi sur `/api/…` (dévoilement, vrais votes, clôture, suppression).

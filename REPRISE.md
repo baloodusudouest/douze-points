@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 13/12/2026, version 1.23.0.
+À lire en premier. Mis à jour le 18/12/2026, version 1.24.0.
+
+> **État (18/12/2026) — 1.24.0** : vue de la France entre les faisceaux et les zooms (demande de Julien). `ouverture.js` : `FONDU_FRANCE` (1 s), `VUE_FRANCE` (3 s), `cameraFrance(cadre, L)` (caméra MapLibre au cadre exact de la carte embarquée), `allumagePoints`, `eclatPoint` ; `FONDU_ENTREE` = alias ; `planFilm(…, camFrance)` rend `france` {debut, fin, points}. `ZoomInvites` : props `cadreFrance`, `onfrance` ; phase `france` (`voirLaFrance` : jumpTo, `calme(1500)`, `onfrance`, fondu, points `[data-point-adresse]` en marqueurs, `eteindrePoints` au premier vol ou à la convergence ; le dessin animé est dans un enfant : MapLibre place le marqueur par son `transform`). `OuvertureSoiree` : `voile` ('plein' → 'fondu' → '') garde `CarteFaisceaux` au-dessus jusqu'à `onfrance` (garde 6 s), `data-voile`. `ZoomsPlats` : `vueFrance` avant les zooms. `Tournage` : carte posée et plan sur `cameraFrance`, points dans `composer`. `dessinCarte.pointAdresse`. Serveur : empreinte du film `format: 2` (films déjà tournés à refaire). Jamais essayé sur la vraie installation.
 
 > **État (13/12/2026) — 1.23.0** : contrat 4, « À traiter » lu par l'Anneau (`maison.py` 0.12.0). Serveur : `_tuiles_a_traiter()` et `A_TRAITER` (`main.py`, après `monter_services`), une tuile `a-cloturer` « Soirées à clôturer » = `a_traiter()["nombre"]` (même calcul que l'écran) ; `A_TRAITER.oublier()` par un middleware après tout geste d'écriture réussi sur `/api/`. Interface : `AllerALaTuile` dans `pages/ATraiter.svelte`, `id="a-cloturer"` sur la liste « À clôturer », routeur de `App.svelte` coupé au « ? ». Tests : `test_a_traiter_123.py`, `test_ecrans_a_traiter_123.py`. Jamais essayé sur la vraie installation.
 

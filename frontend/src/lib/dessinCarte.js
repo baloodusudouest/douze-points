@@ -152,3 +152,26 @@ export function trace(g, a, b, t, { couleur = '229, 85, 159', alpha = 0.8 } = {}
   g.stroke()
   g.restore()
 }
+
+/** 1.24 : le point lumineux d'une adresse sur la vue de la France. `eclat` 0 → 1 (eclatPoint d'ouverture.js), `age`
+ * (ms depuis l'allumage) pour l'anneau qui s'élargit une fois ; `k` : échelle (1 pour un écran de 1920 px). Même
+ * dessin que `.point-adresse` de ZoomInvites (carte en ligne). */
+export function pointAdresse(g, [x, y], eclat, age, { couleur = '229, 85, 159', k = 1 } = {}) {
+  if (eclat <= 0) return
+  g.save()
+  g.globalCompositeOperation = 'lighter'
+  const halo = g.createRadialGradient(x, y, 0, x, y, 22 * k)
+  halo.addColorStop(0, `rgba(${couleur}, ${0.75 * eclat})`)
+  halo.addColorStop(1, `rgba(${couleur}, 0)`)
+  g.fillStyle = halo
+  g.beginPath(); g.arc(x, y, 22 * k, 0, Math.PI * 2); g.fill()
+  const u = Math.min(1, Math.max(0, age / 1100))
+  if (u < 1) {
+    g.strokeStyle = `rgba(${couleur}, ${(1 - u) * 0.85 * eclat})`
+    g.lineWidth = 2.5 * k
+    g.beginPath(); g.arc(x, y, (6 + 30 * u) * k, 0, Math.PI * 2); g.stroke()
+  }
+  g.fillStyle = `rgba(255, 240, 248, ${eclat})`
+  g.beginPath(); g.arc(x, y, 5 * k, 0, Math.PI * 2); g.fill()
+  g.restore()
+}

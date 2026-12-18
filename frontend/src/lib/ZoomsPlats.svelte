@@ -3,10 +3,11 @@
   // pas de WebGL, tuiles absentes au bout de 5 s, ou DOUZE_POINTS_TUILES vide) : la carte se rapproche de chaque lieu,
   // ses photos s'allument, puis toutes filent vers chez nous. Même calendrier que ZoomInvites.
   // 1.21.1 : puis plongée rapide sur chez nous et fondu (le 12 arrive ensuite en zoom fondu).
+  // 1.24 : d'abord la vue de la France (VUE_FRANCE), les adresses s'y allument une à une, comme sur la carte en ligne.
   import { onMount, onDestroy } from 'svelte'
   import PhotoGroupe from './PhotoGroupe.svelte'
-  import { cadre, projeter, interpoler, doux, dureeZoom, invitesDu } from './ouverture.js'
-  import { regler, terres, onde, trace } from './dessinCarte.js'
+  import { cadre, projeter, interpoler, doux, dureeZoom, invitesDu, allumagePoints, eclatPoint, VUE_FRANCE } from './ouverture.js'
+  import { regler, terres, onde, trace, pointAdresse } from './dessinCarte.js'
 
   let { donnees, monde, cadreFrance, maison, onetape = () => {}, onfin = () => {} } = $props()
 
@@ -28,8 +29,11 @@
   const cadres = groupes.map((gr) => cadre([[gr.lieu.lon, gr.lieu.lat]], { largeurMin: gr.lieu.precision === 'maison' ? 0.35 : 1.1, marge: 0 }))
   const cadreTous = cadre([maison, ...groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])], { largeurMin: 3 })
 
-  // le calendrier : pour chaque lieu, 55 % de vol puis 45 % de pause photos ; puis le recul et la convergence
-  let debutConvergence = groupes.length * duree
+  // le calendrier : la vue de la France, puis pour chaque lieu, 55 % de vol puis 45 % de pause photos ; puis le recul
+  // et la convergence
+  const vueFrance = groupes.length ? VUE_FRANCE : 0
+  const allumages = allumagePoints(groupes.length)
+  let debutConvergence = vueFrance + groupes.length * duree
   function cadreA(ms) {
     if (phase === 'plongee') {
       const t = Math.min(1, (ms - debutPlongee) / PLONGER)
@@ -40,7 +44,9 @@
       const depart = cadres.at(-1) ?? cadreFrance
       return interpoler(depart, cadreTous, doux(t))
     }
-    const i = Math.floor(ms / duree), dans = (ms % duree) / duree
+    if (ms < vueFrance) return cadreFrance
+    const z = ms - vueFrance
+    const i = Math.floor(z / duree), dans = (z % duree) / duree
     const depart = i === 0 ? cadreFrance : cadres[i - 1]
     return interpoler(depart, cadres[i], doux(Math.min(1, dans / 0.55)))
   }
@@ -54,9 +60,13 @@
     c = cadreA(ms)
     terres(r.g, monde, c, L, H, { notre })
     if (phase === 'zooms') {
-      const i = Math.min(groupes.length - 1, Math.floor(ms / duree))
+      // 1.24 : les points des adresses (allumés sur la France, éteints au départ du premier zoom)
+      groupes.forEach((gr, k) => pointAdresse(r.g, projeter(c, gr.lieu.lon, gr.lieu.lat, L, H),
+        eclatPoint(ms, allumages[k], vueFrance), ms - allumages[k], { k: L / 1920 }))
+      const z = Math.max(0, ms - vueFrance)
+      const i = ms < vueFrance ? -1 : Math.min(groupes.length - 1, Math.floor(z / duree))
       const visibles = []
-      for (let k = 0; k <= i; k++) if (k < i || (ms % duree) / duree >= 0.5) visibles.push(k)
+      for (let k = 0; k <= i; k++) if (k < i || (z % duree) / duree >= 0.5) visibles.push(k)
       if (visibles.length !== montres.length) montres = visibles
       if (ms >= debutConvergence) { phase = 'convergence'; montres = groupes.map((_, k) => k); onetape('convergence') }
     }

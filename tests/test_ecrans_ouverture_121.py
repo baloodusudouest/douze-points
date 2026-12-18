@@ -87,6 +87,13 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     p.wait_for_function("() => +document.querySelector('[data-zooms=\"carte\"]')?.dataset.prechauffe > 0", timeout=10000)
     p.locator('[data-ouverture="zooms"]').wait_for(state="attached", timeout=15000)
     assert tuiles, "le style des tuiles a été demandé"
+    # 1.24 : la vue de la France — la carte embarquée reste au-dessus, puis fondu ; les adresses s'allument une à une
+    p.locator('[data-voile="fondu"]').wait_for(state="attached", timeout=8000)
+    p.locator('[data-zooms="carte"][data-phase="france"]').wait_for(state="attached", timeout=5000)
+    p.locator("[data-point-adresse]").first.wait_for(state="attached", timeout=5000)
+    p.wait_for_timeout(1500)
+    assert p.locator("[data-voile]").count() == 0
+    tele.verifier("ouverture-1b-vue-de-la-france")
     # même adresse : un seul repère avec deux photos
     p.locator("[data-groupe]").first.wait_for(timeout=10000)
     groupes = p.locator("[data-groupe]").evaluate_all("els => els.map(e => e.dataset.groupe)")

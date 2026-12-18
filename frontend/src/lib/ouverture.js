@@ -204,17 +204,49 @@ export function vol(a, b, k, { largeur = 1920, hauteur = 1080, courbe = 1.42 } =
   return { center: centre, zoom, pitch: (a.pitch ?? 0) + ((b.pitch ?? 0) - (a.pitch ?? 0)) * k, bearing: (a.bearing ?? 0) + dB * k }
 }
 
-export const FONDU_ENTREE = 600         // passage de la carte embarquée (faisceaux) à la carte en ligne
 export const VOL_PHOTOS = 3000
-export const DEPART_CARTE = 5.2         // zoom de départ des zooms (la France)
+export const DEPART_CARTE = 5.2         // zoom de départ des zooms quand le cadre de la France n'est pas connu
+
+// ---------------------------------------------------------------- 1.24 : la vue de la France
+// Demande de Julien du 18/12/2026 : on passait des faisceaux (carte embarquée) au premier zoom d'un coup. Désormais la
+// carte embarquée finit sur le cadre de la France (`cadreFrance`), la carte en ligne est posée sur exactement le même
+// cadre (`cameraFrance`), un fondu enchaîné de FONDU_FRANCE fait passer de l'une à l'autre, puis la vue de la France
+// reste VUE_FRANCE : chaque adresse s'y allume en point lumineux, l'une après l'autre ; puis le premier zoom part.
+export const FONDU_FRANCE = 1000
+export const VUE_FRANCE = 3000
+export const FONDU_ENTREE = FONDU_FRANCE   // nom de la 1.22, gardé
+
+/** La caméra MapLibre qui montre exactement le cadre c de la carte embarquée sur un écran large de L pixels : même
+ * centre, même échelle (Web Mercator, tuiles de 512 px ; au centre, Mercator et la projection embarquée coïncident). */
+export function cameraFrance(c, L) {
+  const k = Math.cos((c.lat0 * Math.PI) / 180)
+  return { center: [c.u0 / k, c.v0], zoom: Math.log2((L * k * 360) / (c.W * TUILE)), pitch: 0, bearing: 0 }
+}
+
+/** Les instants (ms) où chaque adresse s'allume sur la vue de la France : de `debut` + 250 ms, sur 60 % de la vue au
+ * plus, 450 ms d'écart au plus. */
+export function allumagePoints(n, { debut = 0, duree = VUE_FRANCE } = {}) {
+  const ecart = n > 1 ? Math.min(450, (duree * 0.6) / (n - 1)) : 0
+  return Array.from({ length: n }, (_, i) => Math.round(debut + 250 + i * ecart))
+}
+
+/** L'éclat (0 → 1) d'un point d'adresse au temps t : il s'allume en 400 ms à `allume`, s'éteint en 600 ms à `eteint`. */
+export function eclatPoint(t, allume, eteint) {
+  if (t < allume) return 0
+  const monte = Math.min(1, (t - allume) / 400)
+  return t < eteint ? monte : monte * Math.max(0, 1 - (t - eteint) / 600)
+}
 
 /** Le plan du film après les faisceaux (temps en ms depuis le début du film) : mouvements de caméra, apparition de
  * chaque lieu, convergence, vol des photos, plongée, fondu ; et les repères des étapes (s) pour la télécommande. */
-export function planFilm(groupes, maison, dureeFaisceaux, camConvergence) {
+export function planFilm(groupes, maison, dureeFaisceaux, camConvergence, camFrance = null) {
   const d = dureeZoom(groupes.length)
-  const depart = { center: maison, zoom: DEPART_CARTE, pitch: 0, bearing: 0 }
+  const depart = camFrance ? { ...camFrance } : { center: maison, zoom: DEPART_CARTE, pitch: 0, bearing: 0 }
   const mouvements = [], apparitions = []
-  let t = dureeFaisceaux + FONDU_ENTREE, cam = depart
+  // 1.24 : fondu vers la carte en ligne, puis la vue de la France (s'il y a des lieux)
+  const france = { debut: dureeFaisceaux, fin: dureeFaisceaux + FONDU_FRANCE + (groupes.length ? VUE_FRANCE : 0),
+    points: allumagePoints(groupes.length, { debut: dureeFaisceaux + FONDU_FRANCE }) }
+  let t = france.fin, cam = depart
   groupes.forEach((gr, i) => {
     const z = zoomDuLieu(gr.lieu)
     const vers = { center: [gr.lieu.lon, gr.lieu.lat], zoom: z.zoom, pitch: z.pitch, bearing: capDuLieu(i) }
@@ -234,7 +266,7 @@ export function planFilm(groupes, maison, dureeFaisceaux, camConvergence) {
   mouvements.push({ debut: plongee, fin: plongee + 1700, de: cc, vers: { center: maison, ...PLONGEE } })
   const fondu = { debut: plongee + 1250, fin: plongee + 1900 }
   const duree = fondu.fin
-  return { depart, mouvements, apparitions, convergence, volPhotos, arrivee, plongee, fondu, duree, debutCarte: dureeFaisceaux,
+  return { depart, mouvements, apparitions, convergence, volPhotos, arrivee, plongee, fondu, duree, debutCarte: dureeFaisceaux, france,
     reperes: { zooms: dureeFaisceaux / 1000, convergence: convergence / 1000, plongee: plongee / 1000 } }
 }
 
