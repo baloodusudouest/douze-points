@@ -9,15 +9,32 @@ export function urlDrapeau(code) {
   return c ? IMAGES[`/node_modules/flag-icons/flags/4x3/${c}.svg`] ?? null : null
 }
 
-/** Les images des drapeaux, prêtes à dessiner (film) : code → HTMLImageElement ; un drapeau qui ne charge pas est omis. */
+// 1.26.1 (capture de Julien du 18/12/2026 : des aplats et des drapeaux blancs au lieu des vrais) : les SVG de
+// flag-icons n'ont pas de largeur ni de hauteur, seulement un viewBox 640 × 480 ; le navigateur leur donne alors 300 × 150
+// et y loge le drapeau au milieu, si bien que les tranches du dessin ondulé tombaient sur les marges ou sur une seule
+// bande. Chaque drapeau est donc chargé avec sa taille écrite (640 × 480), puis rendu une fois dans un canvas 4:3.
+export const LARGEUR_DRAPEAU = 320
+export const HAUTEUR_DRAPEAU = 240
+
+/** Les drapeaux, prêts à dessiner (film) : code → canvas 4:3 ; un drapeau qui ne charge pas est omis. */
 export async function chargerDrapeaux(codes) {
   const sortie = new Map()
   await Promise.all(codes.map(async (code) => {
     const src = urlDrapeau(code)
     if (!src) return
-    const img = new Image()
-    img.src = src
-    try { await img.decode(); sortie.set(code, img) } catch { /* drapeau omis */ }
+    let lien = null
+    try {
+      const texte = await (await fetch(src)).text()
+      const avecTaille = texte.replace(/<svg\b/, '<svg width="640" height="480" preserveAspectRatio="none"')
+      lien = URL.createObjectURL(new Blob([avecTaille], { type: 'image/svg+xml' }))
+      const img = new Image()
+      img.src = lien
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = LARGEUR_DRAPEAU; c.height = HAUTEUR_DRAPEAU
+      c.getContext('2d').drawImage(img, 0, 0, LARGEUR_DRAPEAU, HAUTEUR_DRAPEAU)
+      sortie.set(code, c)
+    } catch { /* drapeau omis */ } finally { if (lien) URL.revokeObjectURL(lien) }
   }))
   return sortie
 }
@@ -47,8 +64,8 @@ export function dessinerDrapeau(g, img, x, y, { echelle = 1, alpha = 1, k = 1, a
   for (let i = 0; i < tranches; i++) {
     const u = i / tranches
     const dy = Math.sin(u * Math.PI * 2 + age / 260) * 3.2 * e * u
-    g.drawImage(img, (img.naturalWidth || 640) * u, 0, (img.naturalWidth || 640) / tranches, img.naturalHeight || 480,
-                x + l * u, haut + dy, l / tranches + 0.6, h)
+    const lw = img.width || LARGEUR_DRAPEAU, lh = img.height || HAUTEUR_DRAPEAU
+    g.drawImage(img, lw * u, 0, lw / tranches, lh, x + l * u, haut + dy, l / tranches + 0.6, h)
   }
   g.restore()
 }

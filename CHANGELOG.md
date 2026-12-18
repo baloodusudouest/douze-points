@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.26.1 — 18 décembre 2026 (les vrais drapeaux dans le film)
+Capture de Julien du 18/12/2026 : dans le tour à 360° du film, les drapeaux étaient des aplats de couleur ou blancs.
+- Cause : les SVG de flag-icons n'ont qu'un viewBox (640 × 480), sans largeur ni hauteur ; le navigateur leur donne 300 × 150 et y loge le drapeau au milieu ; le dessin ondulé (`dessinerDrapeau`, en tranches) prenait donc ses tranches dans les marges ou sur une seule bande.
+- `chargerDrapeaux` charge chaque SVG avec sa taille écrite (640 × 480) et le rend une fois dans un canvas 320 × 240 ; les tranches sont prises dans ce canvas. L'animation en direct (images HTML) n'était pas touchée.
+- Vérifié sur une image du film d'essai (tour, 960 × 540). Film à refaire. **Jamais essayé sur la vraie installation.**
+
 ## 1.26.0 — 18 décembre 2026 (une minute pile, musique jusqu'au mode d'emploi, fond satellite)
 Demandes de Julien du 18/12/2026. Choix : musique jusqu'au mode d'emploi ; les zooms s'adaptent ; satellite au choix dans Réglages ; noms des villes.
 - **Une minute pile** des faisceaux au logo 12 posé (`ouverture.minutage`) : faisceaux, vue de la France, convergence, tour et entrée du 12 gardent leur durée ; les zooms sur les maisons se partagent le reste (2 à 9 s chacun) ; ce qui reste encore allonge le tour (plusieurs tours complets, même vitesse : `toursDe`), ou le raccourcit jusqu'à 4 s s'il y a beaucoup de lieux (au-delà d'une quinzaine de lieux, la minute déborde). Le film tombe pile (`planFilm(…, minute)`) ; en direct, des tuiles qui tardent peuvent ajouter quelques secondes. Sans tour (carte embarquée), les zooms prennent tout.
