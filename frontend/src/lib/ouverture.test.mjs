@@ -221,3 +221,53 @@ test('1.25 : le tour à 360° — couronne, caméra, plan du film', async () => 
   assert.ok(avec.reperes.tour > avec.reperes.convergence && avec.reperes.tour < avec.reperes.plongee)
   assert.equal(repereSuivant(avec.reperes, avec.reperes.convergence + 1), avec.reperes.tour)
 })
+
+test('1.26 : une minute pile — les zooms se partagent le temps, le reste va au tour', async () => {
+  const o = await import('./ouverture.js')
+  for (const n of [1, 2, 4, 6, 9, 12]) {
+    const m = o.minutage({ nLieux: n, faisceauxMs: 8700 })
+    assert.equal(m.total, o.MINUTE, `n=${n}`)
+    assert.ok(m.zoom >= o.ZOOM_MIN && m.zoom <= o.ZOOM_MAX)
+    const gr = Array.from({ length: n }, (_, i) => ({ lieu: { lat: 44 + i / 10, lon: 0.5, precision: 'maison' } }))
+    const p = o.planFilm(gr, [0.6, 44.15], 8700, { center: [1, 46], zoom: 5 }, null, 25, m)
+    assert.equal(p.duree + o.ENTREE_DOUZE, o.MINUTE, `film n=${n}`)
+    // le tour garde la même vitesse : un tour complet par 8 s environ
+    const fin = p.mouvements.find((x) => x.tour)
+    assert.equal(fin.tours, o.toursDe(m.tour))
+    assert.ok(Math.abs(o.cameraA(p, fin.fin - 1).bearing - 360 * fin.tours) < 1)
+  }
+  // beaucoup de lieux : zooms au plus court, tour raccourci, la minute peut déborder
+  const trop = o.minutage({ nLieux: 30, faisceauxMs: 8700 })
+  assert.equal(trop.zoom, o.ZOOM_MIN)
+  assert.equal(trop.tour, o.TOUR_MIN)
+  assert.ok(trop.total > o.MINUTE)
+  // sans tour (carte embarquée) : les zooms prennent tout
+  const plats = o.minutage({ nLieux: 4, faisceauxMs: 8700, tour: false })
+  assert.equal(plats.tour, 0)
+  assert.ok(plats.zoom > o.minutage({ nLieux: 4, faisceauxMs: 8700 }).zoom)
+  assert.equal(o.toursDe(8000), 1)
+  assert.equal(o.toursDe(28500), 4)
+})
+
+test('1.26 : style satellite — photos IGN sur la France, Sentinel-2 dessous, noms des villes en blanc', async () => {
+  const { styleSatellite, bornesDuCadre, BORNES_FRANCE, CREDIT_IGN, CREDIT_EOX } = await import('./satellite.js')
+  const base = { glyphs: 'https://g/{fontstack}/{range}.pbf', sprite: 'https://s/sprite', sources: { openmaptiles: { type: 'vector', url: 'https://t' }, autre: {} },
+    layers: [{ id: 'water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water' },
+             { id: 'label_city', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', paint: { 'text-color': '#333' } },
+             { id: 'label_country_1', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place' }] }
+  const st = await styleSatellite(base, { france: 'https://ign/{z}/{x}/{y}', monde: 'https://eox/{z}/{y}/{x}' })
+  assert.deepEqual(st.layers.map((l) => l.id), ['fond', 'monde', 'france', 'label_city'])
+  assert.equal(st.layers[3].paint['text-color'], '#ffffff')
+  assert.deepEqual(st.sources.france.bounds, BORNES_FRANCE)
+  assert.equal(st.sources.france.attribution, CREDIT_IGN)
+  assert.equal(st.sources.monde.attribution, CREDIT_EOX)
+  assert.ok(st.sources.openmaptiles && !st.sources.autre)
+  assert.equal(st.glyphs, base.glyphs)
+  // style de base injoignable : les photos seules, sans police
+  const seul = await styleSatellite({}, { france: 'f', monde: 'm' })
+  assert.deepEqual(seul.layers.map((l) => l.id), ['fond', 'monde', 'france'])
+  assert.equal(seul.glyphs, undefined)
+  // bornes d'un cadre : autour du centre, dans les limites du monde
+  const b = bornesDuCadre({ lat0: 46, u0: 2 * Math.cos(46 * Math.PI / 180), v0: 46, W: 10 }, 1920, 1080, 0)
+  assert.ok(Math.abs((b[0] + b[2]) / 2 - 2) < 1e-6 && Math.abs((b[1] + b[3]) / 2 - 46) < 1e-6)
+})

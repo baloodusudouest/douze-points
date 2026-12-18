@@ -2,15 +2,17 @@
 // CarteFaisceaux (temps réel) et par le tournage du film (image par image). Un faisceau part de chaque pays de la soirée
 // vers notre pays, aux couleurs de son drapeau ; à l'arrivée du dernier, notre pays s'illumine ; puis la carte plonge
 // vers la France (`cadreFrance`).
-import { cadre, projeter, interpoler, doux, calendrierFaisceaux, faisceaux, arrivee } from './ouverture.js'
+import { cadre, projeter, interpoler, doux, calendrierFaisceaux, faisceaux, arrivee, PLONGEE_FRANCE, cadrePays } from './ouverture.js'
 import { terres, faisceau, onde } from './dessinCarte.js'
+import { dessinerMosaique, creditSatellite } from './satellite.js'
 
-export const PLONGEE_FRANCE = 1700
+export { PLONGEE_FRANCE }   // 1.26 : la constante vit dans ouverture.js (minutage d'une minute pile)
 
-export function creerSceneFaisceaux({ donnees, monde, cadreFrance }) {
+// 1.26 : `fonds` (satellite.fondsFaisceaux) : les mosaïques Sentinel-2 sous les frontières ; null : la carte dessinée
+export function creerSceneFaisceaux({ donnees, monde, cadreFrance, fonds = null }) {
   const liste = faisceaux(donnees, monde)
   const cible = monde.pays[donnees.notre_pays]?.c ?? arrivee(donnees, monde)
-  const cadreEurope = cadre([...liste.map((f) => f.de), cible], { marge: 0.12, largeurMin: 18 })
+  const cadreEurope = cadrePays(donnees, monde)
   const cal = calendrierFaisceaux(liste.length)
   const allumes = new Set(liste.map((f) => f.code))
   const notre = donnees.notre_pays
@@ -25,9 +27,23 @@ export function creerSceneFaisceaux({ donnees, monde, cadreFrance }) {
     fond.height = Math.round(H * rapport)
     const g = fond.getContext('2d')
     g.setTransform(rapport, 0, 0, rapport, 0, 0)
-    terres(g, monde, cadreEurope, L, H, { allumes, notre })
+    fondDe(g, cadreEurope, L, H, 0)
     cleFond = cle
     return fond
+  }
+
+  // le fond d'un cadre : la carte dessinée, ou les images satellite (la France, plus fine, par-dessus pendant la plongée)
+  function fondDe(g, c, L, H, france) {
+    if (!fonds) { terres(g, monde, c, L, H, { allumes, notre }); return }
+    g.save()
+    g.fillStyle = '#0b0a09'
+    g.fillRect(0, 0, L, H)
+    dessinerMosaique(g, fonds.pays, c, L, H)
+    if (fonds.france && france > 0) dessinerMosaique(g, fonds.france, c, L, H, france)
+    g.fillStyle = 'rgba(8, 6, 10, 0.3)'           // un voile : les faisceaux ressortent
+    g.fillRect(0, 0, L, H)
+    g.restore()
+    terres(g, monde, c, L, H, { allumes, notre, remplir: false })
   }
 
   /** Dessine l'image du temps ms (0 → duree) dans g (déjà à l'échelle : L × H en pixels CSS, `rapport` pixels réels par
@@ -57,7 +73,7 @@ export function creerSceneFaisceaux({ donnees, monde, cadreFrance }) {
     } else {
       const t = Math.min(1, (ms - cal.fin) / PLONGEE_FRANCE)
       const c = interpoler(cadreEurope, cadreFrance, doux(t))
-      terres(g, monde, c, L, H, { allumes, notre })
+      fondDe(g, c, L, H, doux(t))
       const b = projeter(c, cible[0], cible[1], L, H)
       for (const f of liste) {
         const a = projeter(c, f.de[0], f.de[1], L, H)
@@ -66,5 +82,10 @@ export function creerSceneFaisceaux({ donnees, monde, cadreFrance }) {
     }
   }
 
-  return { nombre: liste.length, duree: cal.fin + PLONGEE_FRANCE, dessiner }
+  function dessinerAvecCredit(g, ms, L, H, rapport = 1) {
+    dessiner(g, ms, L, H, rapport)
+    if (fonds) creditSatellite(g, L, H)
+  }
+
+  return { nombre: liste.length, duree: cal.fin + PLONGEE_FRANCE, dessiner: dessinerAvecCredit, cadrePays: cadreEurope }
 }

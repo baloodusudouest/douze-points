@@ -17,8 +17,9 @@
   import { Muxer, ArrayBufferTarget } from 'webm-muxer'
   import { api } from './api.js'
   import { cadre, arrivee, planFilm, cameraA, invitesDu, doux, FONDU_FRANCE, cameraFrance, eclatPoint, couronne, echelleDrapeau,
-           eclatDrapeaux } from './ouverture.js'
+           eclatDrapeaux, minutage, cadrePays } from './ouverture.js'
   import { urlDrapeau, chargerDrapeaux, dessinerDrapeau } from './drapeaux.js'
+  import { styleCarte, fondsFaisceaux, creditSatellite } from './satellite.js'
   import { pointAdresse } from './dessinCarte.js'
   import { creerSceneFaisceaux } from './sceneFaisceaux.js'
   import { chargerPortraits, groupe, maison as dessinerMaison, trait, attribution } from './dessinPhotos.js'
@@ -103,7 +104,10 @@
     const chez = arrivee(donnees, monde)
     const points = donnees.groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])
     const cadreFrance = cadre([chez, ...points], { largeurMin: 9, marge: 0.2 })
-    const scene = creerSceneFaisceaux({ donnees, monde, cadreFrance })
+    // 1.26 : images satellite (réglage) pour la carte des faisceaux ; injoignables : la carte dessinée
+    if (donnees.fond_carte === 'satellite') message = 'Images satellite…'
+    const fonds = await fondsFaisceaux(donnees, cadrePays(donnees, monde), cadreFrance, L, H).catch(() => null)
+    const scene = creerSceneFaisceaux({ donnees, monde, cadreFrance, fonds })
     message = 'Photos des invités…'
     const images = await chargerPortraits(donnees.invites)
     // 1.25 : les drapeaux de la couronne du tour à 360°
@@ -114,7 +118,7 @@
 
     message = 'Ouverture de la carte…'
     carte = new maplibregl.Map({
-      container: boiteCarte, style: donnees.tuiles, ...cameraFrance(cadreFrance, L), interactive: false, attributionControl: false,
+      container: boiteCarte, style: (await styleCarte(donnees)) || donnees.tuiles, ...cameraFrance(cadreFrance, L), interactive: false, attributionControl: false,
       fadeDuration: 0, pixelRatio: 1, maxTileCacheSize: 6000, refreshExpiredTiles: false,
       canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
     })
@@ -126,7 +130,9 @@
     const bornes = tous.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(tous[0], tous[0]))
     const cc = carte.cameraForBounds(bornes, { padding: { top: H * 0.13, bottom: H * 0.13, left: L * 0.1, right: L * 0.1 } }) ?? { center: chez, zoom: 5.5 }
     const camConv = { center: [cc.center.lng ?? cc.center[0], cc.center.lat ?? cc.center[1]], zoom: Math.min(13, cc.zoom), pitch: 0, bearing: 0 }
-    const plan = planFilm(donnees.groupes, chez, scene.duree, camConv, cameraFrance(cadreFrance, L), paysTour.length)
+    // 1.26 : une minute pile (le film + l'entrée du 12)
+    const minute = minutage({ nLieux: donnees.groupes.length, faisceauxMs: scene.duree, tour: paysTour.length > 0 })
+    const plan = planFilm(donnees.groupes, chez, scene.duree, camConv, cameraFrance(cadreFrance, L), paysTour.length, minute)
     const duree = plan.duree / 1000
     total = Math.ceil(duree * FPS)
 
@@ -185,7 +191,8 @@
           g.drawImage(finFaisceaux, 0, 0)
           g.restore()
         }
-        attribution(g, L, H)
+        if (donnees.fond_carte === 'satellite') creditSatellite(g, L, H)
+        else attribution(g, L, H)
       }
       const vf = new VideoFrame(sortie, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) })
       encodeur.encode(vf, { keyFrame: i % (FPS * 2) === 0 })

@@ -111,6 +111,12 @@ export function faisceaux(donnees, monde) {
     .map((p) => ({ code: p.code, de: monde.pays[p.code].c, vers: cible, couleurs: p.couleurs?.length ? p.couleurs : [[229, 85, 159]] }))
 }
 
+/** Le cadre de la carte des pays (tous les points de départ et notre pays). */
+export function cadrePays(donnees, monde) {
+  const cible = monde?.pays?.[donnees?.notre_pays]?.c ?? arrivee(donnees, monde)
+  return cadre([...faisceaux(donnees, monde).map((f) => f.de), cible], { marge: 0.12, largeurMin: 18 })
+}
+
 /** Les invités d'un groupe, dans l'ordre de la liste des invités. */
 export function invitesDu(groupe, donnees) {
   const parId = new Map((donnees?.invites ?? []).map((g) => [g.id, g]))
@@ -254,6 +260,47 @@ export function eclatDrapeaux(t, debut, fin) {
   return t < fin ? monte : monte * Math.max(0, 1 - (t - fin) / 500)
 }
 
+// ---------------------------------------------------------------- 1.26 : une minute pile
+// Demande de Julien du 18/12/2026 : des faisceaux au logo 12 posé, l'ouverture dure une minute pile. Faisceaux, vue de
+// la France, convergence, tour et 12 gardent leur durée ; les zooms sur les maisons se partagent le reste (entre
+// ZOOM_MIN et ZOOM_MAX chacun) ; ce qui reste encore va au tour (qui raccourcit jusqu'à TOUR_MIN s'il y a beaucoup de
+// lieux). Le film tombe pile ; en direct, les tuiles qui tardent peuvent ajouter quelques secondes.
+export const MINUTE = 60000
+export const ENTREE_DOUZE = 1100            // l'entrée du 12 (zoom fondu de .entree-douze) : le logo est posé
+export const ZOOM_MIN = 2000
+export const ZOOM_MAX = 9000
+export const TOUR_MIN = 4000
+export const PLONGEE_FRANCE = 1700          // fin des faisceaux : plongée de la carte embarquée vers la France
+
+/** Le nombre de tours complets d'un tour de `ms` : un tour par TOUR environ (la vitesse reste la même). */
+export function toursDe(ms) {
+  return Math.max(1, Math.round(ms / TOUR))
+}
+
+/** La durée de la scène des faisceaux (carte embarquée), plongée vers la France comprise. */
+export function dureeFaisceaux(donnees, monde) {
+  return calendrierFaisceaux(faisceaux(donnees, monde).length).fin + PLONGEE_FRANCE
+}
+
+/** Après le dernier zoom, jusqu'à la fin du fondu de la plongée (même calendrier que planFilm). */
+export function apresZooms(tour) {
+  return tour ? 1500 + VOL_PHOTOS + 600 + APPROCHE_TOUR + tour + 200 + 1900 : 1500 + VOL_PHOTOS + 900 + 1900
+}
+
+/** Le minutage d'une minute pile : durée de chaque zoom et du tour (ms). `tour` faux : sans tour (carte embarquée). */
+export function minutage({ nLieux, faisceauxMs, tour = true }) {
+  const tour0 = tour ? TOUR : 0
+  const fixe = faisceauxMs + FONDU_FRANCE + (nLieux ? VUE_FRANCE : 0) + apresZooms(tour0) + ENTREE_DOUZE
+  let reste = MINUTE - fixe, zoom = 0
+  if (nLieux) {
+    zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.floor(reste / nLieux)))
+    reste -= zoom * nLieux
+  }
+  const t = tour ? Math.max(TOUR_MIN, tour0 + reste) : 0
+  return { zoom, tour: t,
+    total: faisceauxMs + FONDU_FRANCE + (nLieux ? VUE_FRANCE : 0) + zoom * nLieux + apresZooms(t) + ENTREE_DOUZE }
+}
+
 /** La caméra MapLibre qui montre exactement le cadre c de la carte embarquée sur un écran large de L pixels : même
  * centre, même échelle (Web Mercator, tuiles de 512 px ; au centre, Mercator et la projection embarquée coïncident). */
 export function cameraFrance(c, L) {
@@ -277,8 +324,9 @@ export function eclatPoint(t, allume, eteint) {
 
 /** Le plan du film après les faisceaux (temps en ms depuis le début du film) : mouvements de caméra, apparition de
  * chaque lieu, convergence, vol des photos, plongée, fondu ; et les repères des étapes (s) pour la télécommande. */
-export function planFilm(groupes, maison, dureeFaisceaux, camConvergence, camFrance = null, nPays = 0) {
-  const d = dureeZoom(groupes.length)
+export function planFilm(groupes, maison, dureeFaisceaux, camConvergence, camFrance = null, nPays = 0, minute = null) {
+  const d = minute?.zoom || dureeZoom(groupes.length)
+  const dureeTour = minute?.tour || TOUR
   const depart = camFrance ? { ...camFrance } : { center: maison, zoom: DEPART_CARTE, pitch: 0, bearing: 0 }
   const mouvements = [], apparitions = []
   // 1.24 : fondu vers la carte en ligne, puis la vue de la France (s'il y a des lieux)
@@ -306,8 +354,8 @@ export function planFilm(groupes, maison, dureeFaisceaux, camConvergence, camFra
     const approche = { debut: arrivee + 600, fin: arrivee + 600 + APPROCHE_TOUR }
     const ct = cameraTour(maison, 0)
     mouvements.push({ debut: approche.debut, fin: approche.fin, de: cc, vers: ct })
-    tour = { debut: approche.fin, fin: approche.fin + TOUR, approche }
-    mouvements.push({ debut: tour.debut, fin: tour.fin, de: ct, vers: ct, tour: true })
+    tour = { debut: approche.fin, fin: approche.fin + dureeTour, approche }
+    mouvements.push({ debut: tour.debut, fin: tour.fin, de: ct, vers: ct, tour: true, tours: toursDe(dureeTour) })
     plongee = tour.fin + 200
     avantPlongee = ct
   }
@@ -324,7 +372,7 @@ export function cameraA(plan, t, taille) {
   let cam = plan.depart
   for (const m of plan.mouvements) {
     if (t < m.debut) break
-    if (t < m.fin && m.tour) return { ...m.de, bearing: (m.de.bearing ?? 0) + 360 * doux((t - m.debut) / (m.fin - m.debut)) }
+    if (t < m.fin && m.tour) return { ...m.de, bearing: (m.de.bearing ?? 0) + 360 * (m.tours || 1) * doux((t - m.debut) / (m.fin - m.debut)) }
     if (t < m.fin) return vol(m.de, m.vers, doux((t - m.debut) / (m.fin - m.debut)), taille)
     cam = m.vers
   }

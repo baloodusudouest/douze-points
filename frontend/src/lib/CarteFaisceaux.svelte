@@ -8,12 +8,13 @@
   import { regler } from './dessinCarte.js'
 
   // `cadreFrance` : le cadre où la carte finit ; `onfin` : appelé une fois la plongée finie
-  let { donnees, monde, cadreFrance, onfin = () => {} } = $props()
+  // 1.26 : `fonds` : les images satellite (satellite.fondsFaisceaux) ; null : la carte dessinée
+  let { donnees, monde, cadreFrance, fonds = null, onfin = () => {} } = $props()
 
   let canvas = $state()
   let raf = 0, t0 = 0, fini = false
   // svelte-ignore state_referenced_locally
-  const scene = creerSceneFaisceaux({ donnees, monde, cadreFrance })
+  const scene = creerSceneFaisceaux({ donnees, monde, cadreFrance, fonds })
 
   function image(maintenant) {
     if (fini) return

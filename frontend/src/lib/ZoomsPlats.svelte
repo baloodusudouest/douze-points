@@ -9,7 +9,7 @@
   import { cadre, projeter, interpoler, doux, dureeZoom, invitesDu, allumagePoints, eclatPoint, VUE_FRANCE } from './ouverture.js'
   import { regler, terres, onde, trace, pointAdresse } from './dessinCarte.js'
 
-  let { donnees, monde, cadreFrance, maison, onetape = () => {}, onfin = () => {} } = $props()
+  let { donnees, monde, cadreFrance, maison, onetape = () => {}, onfin = () => {}, minute = null } = $props()
 
   let canvas = $state()
   let L = $state(1920), H = $state(1080)
@@ -23,7 +23,7 @@
 
   const groupes = donnees.groupes
   const sans = donnees.sans_lieu.map((id) => donnees.invites.find((g) => g.id === id)).filter(Boolean)
-  const duree = dureeZoom(groupes.length)
+  const duree = minute?.zoom || dureeZoom(groupes.length)     // 1.26 : minute pile (sans tour : pas de 3D ici)
   const CONVERGENCE = 3200
   const notre = donnees.notre_pays
   const cadres = groupes.map((gr) => cadre([[gr.lieu.lon, gr.lieu.lat]], { largeurMin: gr.lieu.precision === 'maison' ? 0.35 : 1.1, marge: 0 }))

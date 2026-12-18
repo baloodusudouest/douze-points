@@ -29,6 +29,9 @@ def test_tourner_puis_jouer_le_film(serveur, navigateur, api, lieux, tmp_path):
     connecter(api)
     assert api.put("/api/sons/carte", content=wav_de_demo()).status_code == 200      # la musique de la carte
     sid = soiree_prete(api, "Film de l'ouverture")
+    # 1.26 : le film d'essai sur le fond dessiné (le satellite est servi par les tests de l'ouverture en direct) ; une
+    # minute pile à 6 images par seconde : 360 images
+    assert api.put("/api/reglages", json={"fond_carte": "dessin"}).status_code == 200
 
     # ---------------- sur le PC : préparer la vidéo
     pc = Ecran(navigateur, PC)
@@ -45,7 +48,7 @@ def test_tourner_puis_jouer_le_film(serveur, navigateur, api, lieux, tmp_path):
     p.locator('[data-tournage="tournage"]').wait_for(state="attached", timeout=20000)
     p.wait_for_timeout(1500)
     pc.verifier("film-2-tournage")
-    p.locator('[data-tournage="fini"]').wait_for(state="attached", timeout=180000)
+    p.locator('[data-tournage="fini"]').wait_for(state="attached", timeout=300000)
     assert "Film prêt" in p.locator("[data-tournage-message]").inner_text()
     pc.verifier("film-3-fini")
     p.get_by_role("button", name="Fermer").click()

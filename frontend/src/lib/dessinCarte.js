@@ -33,10 +33,13 @@ export function regler(canvas) {
 }
 
 /** Fond et terres. `allumes` : pays de la soirée (un peu plus clairs) ; `notre` : notre pays (teinté). */
-export function terres(g, monde, c, L, H, { allumes = new Set(), notre = '', fond = '#0b0a09' } = {}) {
+export function terres(g, monde, c, L, H, { allumes = new Set(), notre = '', fond = '#0b0a09', remplir = true } = {}) {
+  // 1.26 : `remplir` faux : sur une image satellite, seulement les frontières et notre pays teinté
   g.save()
-  g.fillStyle = fond
-  g.fillRect(0, 0, L, H)
+  if (remplir) {
+    g.fillStyle = fond
+    g.fillRect(0, 0, L, H)
+  }
   const k = Math.cos(c.lat0 * Math.PI / 180)
   const demi = c.W / 2 / k, haut = c.W * (H / L) / 2
   const vue = [c.u0 / k - demi * 1.1, c.v0 - haut * 1.2, c.u0 / k + demi * 1.1, c.v0 + haut * 1.2]
@@ -54,10 +57,15 @@ export function terres(g, monde, c, L, H, { allumes = new Set(), notre = '', fon
       }
       g.closePath()
     }
-    g.fillStyle = code === notre ? '#3b1f2e' : allumes.has(code) ? '#2a2521' : '#17140f'
-    g.fill()
-    g.strokeStyle = code === notre ? 'rgba(229, 85, 159, 0.55)' : 'rgba(242, 236, 226, 0.09)'
-    g.lineWidth = code === notre ? 1.6 : 0.8
+    if (remplir) {
+      g.fillStyle = code === notre ? '#3b1f2e' : allumes.has(code) ? '#2a2521' : '#17140f'
+      g.fill()
+    } else if (code === notre) {
+      g.fillStyle = 'rgba(229, 85, 159, 0.2)'
+      g.fill()
+    }
+    g.strokeStyle = code === notre ? 'rgba(229, 85, 159, 0.7)' : `rgba(242, 236, 226, ${remplir ? 0.09 : 0.28})`
+    g.lineWidth = code === notre ? 1.8 : 0.8
     g.stroke()
   }
   g.restore()

@@ -36,8 +36,16 @@
     volumeSons = r.volume_sons ?? 70
     notrePays = r.notre_pays ?? 'FR'
     lumieres = r.lumieres_salon ?? true
+    fondCarte = r.fond_carte ?? 'satellite'
     sons.regler(r)
     charges = true
+  }
+  // 1.26 : le fond de carte de l'ouverture : satellite (photos IGN, Sentinel-2) ou dessin
+  let fondCarte = $state('satellite')
+  let fondErreur = $state('')
+  async function reglerFond(v) {
+    fondErreur = ''
+    try { prendre(await api.put('/api/reglages', { fond_carte: v })) } catch (x) { fondErreur = x.message; prendre(await api.get('/api/reglages')) }
   }
   // 1.15 : les lumières du salon suivent le dévoilement (webhook de Home Assistant)
   let lumieres = $state(true)
@@ -200,7 +208,7 @@
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
-    notre_pays: 'Notre pays' }
+    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -380,6 +388,17 @@
     {#if video?.fichier}<Button variant="outline" size="sm" onclick={retirerVideo} aria-label="Retirer la vidéo du générique">Retirer</Button>{/if}
   </div>
   <p class="mt-1 text-xs text-muted-foreground">mp4 ou webm, 400 Mo au plus. Gardée sur le NAS, jamais sauvegardée avec les réglages.</p>
+  <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-fond-carte>
+    <legend class="px-1 text-sm font-medium">Fond de carte</legend>
+    <div class="flex flex-wrap gap-x-4 gap-y-1">
+      <label class="flex items-center gap-2 text-sm"><input type="radio" name="fond-carte" value="satellite" checked={fondCarte === 'satellite'}
+        onchange={() => reglerFond('satellite')} /> Satellite</label>
+      <label class="flex items-center gap-2 text-sm"><input type="radio" name="fond-carte" value="dessin" checked={fondCarte === 'dessin'}
+        onchange={() => reglerFond('dessin')} /> Dessin</label>
+    </div>
+    <p class="mt-1 text-xs text-muted-foreground">Satellite : photos aériennes de l'IGN en France (jusqu'aux toits), images Sentinel-2 ailleurs, avec les noms des villes. Dessin : la carte dessinée et le plan OpenStreetMap. Changer de fond : le film est à refaire.</p>
+    {#if fondErreur}<p class="mt-1 text-sm text-destructive" role="alert">{fondErreur}</p>{/if}
+  </fieldset>
   {#if videoMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{videoMessage}</p>{/if}
   <div class="mt-4 flex flex-wrap items-center gap-2">
     <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeEssai} aria-label="Soirée de l'essai" onfocus={lireSoireesEssai}>

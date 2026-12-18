@@ -23,7 +23,8 @@
   import Ouverture from './Ouverture.svelte'
   import CarteFaisceaux from './CarteFaisceaux.svelte'
   import ZoomsPlats from './ZoomsPlats.svelte'
-  import { premiere, suivante, cadre, arrivee, repereSuivant, etapeDuFilm, FONDU_FRANCE } from './ouverture.js'
+  import { premiere, suivante, cadre, arrivee, repereSuivant, etapeDuFilm, FONDU_FRANCE, minutage, dureeFaisceaux, cadrePays } from './ouverture.js'
+  import { fondsFaisceaux } from './satellite.js'
 
   let { donnees, version = 0, tele = false, essai = false, commande = null, onfini = () => {} } = $props()
 
@@ -43,6 +44,13 @@
   const film = donnees.film?.a_jour && donnees.soiree_id > 0 ? donnees.film : null
   const adresseFilm = film ? `/api/soirees/${donnees.soiree_id}/ouverture/film?v=${film.version}` : null
   let cadreFrance = $state(null)
+  // 1.26 : les images satellite de la carte des faisceaux (préparées pendant le générique) ; undefined : en cours,
+  // null : la carte dessinée (réglage « dessin », ou images injoignables, ou plus de 4 s d'attente à l'étape carte)
+  let fonds = $state(undefined)
+  let gardeFonds
+  // 1.26 : une minute pile des faisceaux au logo 12 posé (les zooms se partagent le temps restant)
+  const minute = $derived(monde ? minutage({ nLieux: donnees.groupes.length, faisceauxMs: dureeFaisceaux(donnees, monde), tour: (donnees.pays || []).length > 0 }) : null)
+  const minutePlats = $derived(monde ? minutage({ nLieux: donnees.groupes.length, faisceauxMs: dureeFaisceaux(donnees, monde), tour: false }) : null)
   // 1.24 : la carte embarquée reste au-dessus de la carte en ligne après les faisceaux : '' (rien), 'plein', 'fondu'
   let voile = $state('')
   let gardeVoile
@@ -59,9 +67,13 @@
     if ((e === 'zooms' || e === 'convergence') && !aDesInvites) e = 'douze'
     etape = e
     if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
+    if (e === 'carte' && fonds === undefined) { clearTimeout(gardeFonds); gardeFonds = setTimeout(() => { if (fonds === undefined) fonds = null }, 4000) }
     if (e === 'carte' && film && !repli) lancerFilm()
     else if (e === 'carte' && donnees.son_carte && !muet) sons.boucle('carte')
-    if (e === 'douze' || e === 'fini') sons.arreter('carte')
+    // 1.26 (demande de Julien du 18/12/2026) : la musique de la carte continue pendant le 12, jusqu'au mode d'emploi ;
+    // après le film (qui porte la musique), elle reprend là où le film s'arrête
+    if (e === 'douze' && filmJoue && donnees.son_carte && !muet) sons.boucle('carte', { depuis: videoFilm?.currentTime || film?.duree || 0 })
+    if (e === 'fini') sons.arreter('carte', { fondu: 1.5 })
     if (e === 'generique') lancerVideo()
     if (e === 'zooms' && !modeZooms && (!film || repli)) choisirZooms()
     if (e === 'zooms' && modeZooms === 'carte' && !filmJoue) {
@@ -193,6 +205,8 @@
     const points = donnees.groupes.map((gr) => [gr.lieu.lon, gr.lieu.lat])
     const m = arrivee(donnees, monde)
     cadreFrance = cadre([m, ...points], { largeurMin: 9, marge: 0.2 })
+    fondsFaisceaux(donnees, cadrePays(donnees, monde), cadreFrance, window.innerWidth || 1920, window.innerHeight || 1080)
+      .then((f) => { if (fonds === undefined) fonds = f }, () => { if (fonds === undefined) fonds = null })
     if (!muet && donnees.groupes.length && !film) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
     aller(premiere(donnees))
   })
@@ -201,6 +215,7 @@
     clearTimeout(gardeVideo)
     clearTimeout(gardeFilm)
     clearTimeout(gardeVoile)
+    clearTimeout(gardeFonds)
     generique.arreter()
     sons.arreter('carte')
   })
@@ -212,7 +227,7 @@
   <!-- la carte en ligne : montée tôt (préchauffage des tuiles), cachée tant que l'étape n'est pas aux zooms -->
   {#if monde && modeZooms === 'carte' && ZoomInvites && etape !== 'douze' && etape !== 'fini'}
     <div class="calque" class:cache={etape !== 'zooms' && etape !== 'convergence'}>
-      <ZoomInvites bind:this={zooms} {donnees} {maison} {cadreFrance} actif={etape === 'zooms' || etape === 'convergence'}
+      <ZoomInvites bind:this={zooms} {donnees} {maison} {cadreFrance} {minute} actif={etape === 'zooms' || etape === 'convergence'}
                    onfrance={leverVoile}
                    onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }}
                    onfin={() => aller('douze')} onechec={echecCarte} />
@@ -225,10 +240,10 @@
     <!-- 1.22 : le film de l'ouverture (faisceaux, invités, chez nous, plongée), musique comprise -->
     <div class="video calque-haut" use:accrocherFilm data-film-ouverture></div>
     {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
-  {:else if (etape === 'carte' || voile) && monde && cadreFrance}
-    <div class="calque-haut" class:voile-fondu={voile === 'fondu'} data-voile={voile}><CarteFaisceaux bind:this={composant} {donnees} {monde} {cadreFrance} onfin={() => aller('zooms')} /></div>
+  {:else if (etape === 'carte' || voile) && monde && cadreFrance && fonds !== undefined}
+    <div class="calque-haut" class:voile-fondu={voile === 'fondu'} data-voile={voile} data-fond={fonds ? 'satellite' : 'dessin'}><CarteFaisceaux bind:this={composant} {donnees} {monde} {cadreFrance} {fonds} onfin={() => aller('zooms')} /></div>
   {:else if (etape === 'zooms' || etape === 'convergence') && monde && modeZooms === 'plats'}
-    <ZoomsPlats bind:this={composant} {donnees} {monde} cadreFrance={cadreFrance} {maison}
+    <ZoomsPlats bind:this={composant} {donnees} {monde} cadreFrance={cadreFrance} {maison} minute={minutePlats}
                 onetape={(e) => { if (e === 'convergence' && etape === 'zooms') aller('convergence') }} onfin={() => aller('douze')} />
   {:else if etape === 'douze'}
     <!-- 1.21.1 : après la plongée sur la maison, le 12 arrive en zoom fondu, avec ses projecteurs -->

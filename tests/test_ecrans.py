@@ -50,7 +50,11 @@ def serveur(tmp_path_factory):
     main.ETAT["cfg"] = Config(password=MOT_DE_PASSE, data=tmp_path_factory.mktemp("demo"), static=STATIQUE,
                               attente_connexion=False, limite_invite=100000,
                               carnet_url="http://carnet.exemple", carnet_jeton="jeton-de-test",
-                              immich_url="http://immich.exemple", immich_cle="cle-de-test")
+                              immich_url="http://immich.exemple", immich_cle="cle-de-test",
+                              # 1.26 : jamais de vraies images satellite dans les tests (adresse fermée : refus immédiat ;
+                              # un test qui les veut sert SATELLITE_ESSAI lui-même)
+                              satellite_france=SATELLITE_ESSAI + "/ign/{z}/{x}/{y}.jpg",
+                              satellite_monde=SATELLITE_ESSAI + "/eox/{z}/{y}/{x}.jpg")
     # 1.6 : Immich est remplacé par un faux (tests/test_photos_16.py)
     from tests.test_photos_16 import FauxImmich
     vrai_client = immich.CLIENT
@@ -146,6 +150,9 @@ def image_de_demo(taille: str, texte: str) -> dict:
     png = (b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", largeur, hauteur, 8, 2, 0, 0, 0))
            + bloc(b"IDAT", zlib.compress(ligne * hauteur)) + bloc(b"IEND", b""))
     return {"name": f"{texte}.png", "mimeType": "image/png", "buffer": png}
+
+
+SATELLITE_ESSAI = "http://127.0.0.1:9/satellite"
 
 
 class Ecran:

@@ -20,12 +20,13 @@
   import 'maplibre-gl/dist/maplibre-gl.css'
   import PhotoGroupe from './PhotoGroupe.svelte'
   import { dureeZoom, zoomDuLieu, invitesDu, doux, vuesAPrechauffer, capDuLieu, PLONGEE, cameraFrance, allumagePoints,
-           FONDU_FRANCE, VUE_FRANCE, cameraTour, couronne, echelleDrapeau, APPROCHE_TOUR, TOUR } from './ouverture.js'
+           FONDU_FRANCE, VUE_FRANCE, cameraTour, couronne, echelleDrapeau, APPROCHE_TOUR, TOUR, toursDe } from './ouverture.js'
   import { urlDrapeau } from './drapeaux.js'
+  import { styleCarte } from './satellite.js'
 
   // `actif` : l'étape des zooms est arrivée (avant : préchauffage, caché)
   let { donnees, maison, cadreFrance = null, actif = false, onetape = () => {}, onfin = () => {}, onechec = () => {},
-        onfrance = () => {} } = $props()
+        onfrance = () => {}, minute = null } = $props()
 
   let boite = $state()
   let carte = null
@@ -40,7 +41,9 @@
   const minuteries = new Set()
   const groupes = donnees.groupes
   const sans = donnees.sans_lieu.map((id) => donnees.invites.find((g) => g.id === id)).filter(Boolean)
-  const duree = dureeZoom(groupes.length)
+  // 1.26 : une minute pile : la durée de chaque zoom et du tour vient du minutage (OuvertureSoiree)
+  const duree = minute?.zoom || dureeZoom(groupes.length)
+  const dureeTour = minute?.tour || TOUR
   let sauter = null                       // la fonction qui raccourcit l'attente en cours
 
   const attendre = (ms) => new Promise((ok) => {
@@ -247,8 +250,8 @@
       await new Promise((ok) => {
         const pas = (t) => {
           if (fini || phase !== 'tour') return ok()
-          const u = Math.min(1, (t - debut) / TOUR)
-          carte.jumpTo({ bearing: b0 + 360 * doux(u) })
+          const u = Math.min(1, (t - debut) / dureeTour)
+          carte.jumpTo({ bearing: b0 + 360 * toursDe(dureeTour) * doux(u) })
           if (u < 1) requestAnimationFrame(pas)
           else ok()
         }
@@ -297,13 +300,17 @@
     } else finir()
   }
 
-  onMount(() => {
+  onMount(async () => {
     if (!webgl() || !donnees.tuiles) { onechec(); return }
     const garde = setTimeout(() => { if (!pret && !fini) { fini = true; onechec() } }, 5000)
     minuteries.add(garde)
+    // 1.26 : satellite (photos IGN, Sentinel-2, noms des villes) ou dessin (OpenFreeMap), selon Réglages
+    const style = await styleCarte(donnees)
+    if (fini) return
+    if (!style) { clearTimeout(garde); fini = true; onechec(); return }
     try {
       carte = new maplibregl.Map({
-        container: boite, style: donnees.tuiles, ...vueFrance(), interactive: false,
+        container: boite, style, ...vueFrance(), interactive: false,
         attributionControl: { compact: true }, fadeDuration: 0, maxPitch: 70, maxTileCacheSize: 4000,
         refreshExpiredTiles: false,
       })

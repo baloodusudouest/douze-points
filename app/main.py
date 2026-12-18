@@ -101,7 +101,12 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "notre_pays": "FR",
                     # 1.15 : les lumières du salon suivent le dévoilement (webhook de Home Assistant), oui par défaut ;
                     # rien ne part sans l'adresse du webhook
-                    "lumieres_salon": True}
+                    "lumieres_salon": True,
+                    # 1.26 : fond de carte de l'ouverture : « satellite » (photos IGN en France, Sentinel-2 ailleurs, noms
+                    # des villes) ou « dessin » (la carte dessinée et le plan OpenStreetMap) ; satellite par défaut
+                    # (choix de Julien, 18/12/2026)
+                    "fond_carte": "satellite"}
+FONDS_CARTE = ("satellite", "dessin")
 DUREES = {"duree_depart": (2, 600), "duree_jury": (2, 600), "duree_public": (2, 120), "duree_revelation": (5, 300),
           "duree_podium": (2, 600), "duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
@@ -635,6 +640,10 @@ def changer_reglages(cx, corps: dict) -> dict:
         if not isinstance(corps["lumieres_salon"], bool):
             raise HTTPException(400, "Les lumières du salon sont oui ou non (vrai ou faux).")
         propres["lumieres_salon"] = corps["lumieres_salon"]
+    if "fond_carte" in corps:                             # 1.26 : satellite ou dessin
+        if corps["fond_carte"] not in FONDS_CARTE:
+            raise HTTPException(400, "Le fond de carte est « satellite » ou « dessin ».")
+        propres["fond_carte"] = corps["fond_carte"]
     if "notre_pays" in corps:                             # 1.12 : notre pays, sans points
         v = corps["notre_pays"]
         if v is None:
@@ -3332,7 +3341,10 @@ def _medias_ouverture() -> dict:
     son = _fichier_son("carte")
     return {"generique": {"present": bool(v), "version": int(v.stat().st_mtime) if v else 0},
             "son_carte": bool(son), "son_carte_version": int(son.stat().st_mtime) if son else 0,
-            "tuiles": cfg().tuiles}
+            "tuiles": cfg().tuiles,
+            # 1.26 : fond satellite (adresses des tuiles : photos IGN de la France, Sentinel-2 d'EOX pour le monde)
+            "fond_carte": _reglage_auto("fond_carte"),
+            "satellite": {"france": cfg().satellite_france, "monde": cfg().satellite_monde}}
 
 
 def _donnees_ouverture(soiree_id: int) -> dict:
@@ -3444,7 +3456,8 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 4,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360°
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 5,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile
+        "fond": d.get("fond_carte", "dessin"),
     }
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 

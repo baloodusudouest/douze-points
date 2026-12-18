@@ -447,54 +447,59 @@ export function ecouterSon(nom) {
 }
 
 // ---------------------------------------------------------------- les boucles : attente, tambour
-export function boucle(nom) {
+// 1.26 : `depuis` (s) : reprendre le fichier à cette position (la musique de la carte après le film qui la portait) ;
+// `fondu` (s) à l'arrêt (la musique de la carte s'efface en 1,5 s quand le mode d'emploi arrive)
+export function boucle(nom, { depuis = 0 } = {}) {
   if (silence) return
   trace(nom)
   if (!BOUCLES.has(nom)) return
   voulues.add(nom)
-  if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom)
+  if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom, depuis)
 }
 
-export function arreter(nom) {
+export function arreter(nom, { fondu = 0.25 } = {}) {
   voulues.delete(nom)
-  arreterBoucle(nom)
+  arreterBoucle(nom, fondu)
 }
 
 export function arreterTout() {
   for (const nom of [...voulues]) arreter(nom)
 }
 
-function arreterBoucle(nom) {
+function arreterBoucle(nom, fondu = 0.25) {
   const b = boucles.get(nom)
-  if (b) { boucles.delete(nom); b.arreter() }
+  if (b) { boucles.delete(nom); b.arreter(fondu) }
 }
 
-function demarrerBoucle(nom) {
+function demarrerBoucle(nom, depuis = 0) {
   if (!actifs || !ctx || ctx.state !== 'running') return
-  const b = construireBoucle(nom, ctx.currentTime + 0.02, false)
+  const b = construireBoucle(nom, ctx.currentTime + 0.02, false, depuis)
   if (b) boucles.set(nom, b)
 }
 
-function construireBoucle(nom, t, force) {
+function construireBoucle(nom, t, force, depuis = 0) {
   const tampon = tampons.get(nom)
   const dest = sortie(t, force, tampon ? null : nom)
   let fin
   if (tampon) {
     const src = ctx.createBufferSource()
     src.buffer = tampon; src.loop = nom !== 'carte'
-    src.connect(dest); src.start(t)
+    src.connect(dest)
+    const pos = Math.max(0, Number(depuis) || 0)
+    if (pos && !src.loop && pos >= tampon.duration) { dest.disconnect(); return null }   // le morceau est déjà fini
+    src.start(t, src.loop ? pos % tampon.duration : pos)
     fin = () => src.stop()
   } else if (SANS_FABRIQUE.has(nom)) fin = () => {}      // 1.21 : pas de fichier déposé : silence
   else fin = nom === 'tambour' ? tambour(dest, t) : attente(dest, t)
   const v = { fin: Infinity, boucle: true, arret: () => {} }
   voix.push(v)
   return {
-    arreter() {
+    arreter(fondu = 0.25) {
       const maintenant = ctx.currentTime
       dest.gain.cancelScheduledValues(maintenant)
       dest.gain.setValueAtTime(dest.gain.value, maintenant)
-      dest.gain.linearRampToValueAtTime(0, maintenant + 0.25)
-      setTimeout(() => { try { fin() } catch { /* déjà arrêté */ } dest.disconnect() }, 400)
+      dest.gain.linearRampToValueAtTime(0, maintenant + fondu)
+      setTimeout(() => { try { fin() } catch { /* déjà arrêté */ } dest.disconnect() }, fondu * 1000 + 150)
       const i = voix.indexOf(v)
       if (i >= 0) voix.splice(i, 1)
     },

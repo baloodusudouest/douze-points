@@ -13,7 +13,7 @@ import pytest
 
 from app import carnet, main
 from tests.conftest import connecter
-from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, SATELLITE_ESSAI, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
 
 TELE = {"width": 1920, "height": 1080}
 PERSONNES = [
@@ -23,6 +23,30 @@ PERSONNES = [
     {"carnet_id": "O-4", "prenom": "Dorian", "nom": "Dorian ESSAI", "lieu": None},
     {"carnet_id": "O-9", "prenom": "Moi", "nom": "Moi ESSAI", "lieu": {"lat": 44.2, "lon": 0.62, "precision": "maison"}, "moi": True},
 ]
+def _tuile_jpeg(couleur):
+    """1.26 : une fausse tuile satellite (256 px, en dégradé) : aucun réseau dans les tests."""
+    import io
+
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (256, 256), couleur)
+    d = ImageDraw.Draw(im)
+    for i in range(0, 256, 32):
+        d.line([(i, 0), (i, 255)], fill=tuple(min(255, c + 25) for c in couleur), width=2)
+    sortie = io.BytesIO()
+    im.save(sortie, "JPEG", quality=70)
+    return sortie.getvalue()
+
+
+TUILE_IGN, TUILE_EOX = _tuile_jpeg((88, 104, 62)), _tuile_jpeg((40, 70, 90))
+CORS = {"Access-Control-Allow-Origin": "*"}
+
+
+def router_satellite(page, vues):
+    """1.26 : les tuiles satellite d'essai (le serveur de démonstration pointe vers SATELLITE_ESSAI, fermé)."""
+    page.route(SATELLITE_ESSAI + "/ign/**", lambda r: (vues.append("ign"), r.fulfill(status=200, content_type="image/jpeg", body=TUILE_IGN, headers=CORS)))
+    page.route(SATELLITE_ESSAI + "/eox/**", lambda r: (vues.append("eox"), r.fulfill(status=200, content_type="image/jpeg", body=TUILE_EOX, headers=CORS)))
+
+
 STYLE_VIDE = {"version": 8, "sources": {}, "layers": [{"id": "fond", "type": "background", "paint": {"background-color": "#1d1b19"}}]}
 
 
@@ -74,10 +98,14 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     tuiles = []
     tele.page.route("https://tiles.openfreemap.org/**", lambda r: (tuiles.append(r.request.url),
                     r.fulfill(status=200, content_type="application/json", body=json.dumps(STYLE_VIDE))))
+    satellite = []
+    router_satellite(tele.page, satellite)                         # 1.26 : satellite par défaut
     ouvrir_accueil(tele, serveur, sid)
     p = tele.page
     # tout le monde est là : l'ouverture part seule (pas de générique déposé : la carte d'abord)
     p.locator('[data-ouverture="carte"]').wait_for(state="attached", timeout=8000)
+    p.locator('[data-fond="satellite"]').wait_for(state="attached", timeout=8000)   # images satellite sous les faisceaux
+    assert "eox" in satellite
     assert p.locator("[data-carte-faisceaux]").get_attribute("data-carte-faisceaux") == "5"     # 6 pays, sans la France
     p.wait_for_timeout(2600)
     tele.verifier("ouverture-1-faisceaux")
@@ -91,6 +119,7 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     p.locator('[data-voile="fondu"]').wait_for(state="attached", timeout=8000)
     p.locator('[data-zooms="carte"][data-phase="france"]').wait_for(state="attached", timeout=5000)
     p.locator("[data-point-adresse]").first.wait_for(state="attached", timeout=5000)
+    assert "ign" in satellite                                      # photos aériennes de la France sur la carte en ligne
     p.wait_for_timeout(1500)
     assert p.locator("[data-voile]").count() == 0
     tele.verifier("ouverture-1b-vue-de-la-france")
@@ -108,8 +137,10 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     assert p.locator("[data-drapeau-tour]").count() >= 3
     p.wait_for_timeout(4000)
     tele.verifier("ouverture-3a-tour-des-drapeaux")
+    # 1.26 : la minute pile allonge le tour quand il y a peu de lieux : « Passer l'étape » mène à la plongée
+    p.locator("[data-passer-etape]").click()
     # 1.21.1 : plongée rapide sur la maison, fondu, puis le 12 en zoom fondu
-    p.locator('[data-zooms="carte"][data-phase="plongee"]').wait_for(state="attached", timeout=15000)
+    p.locator('[data-zooms="carte"][data-phase="plongee"]').wait_for(state="attached", timeout=8000)
     p.locator(".entree-douze").wait_for(state="attached", timeout=6000)
     p.wait_for_timeout(500)
     tele.verifier("ouverture-3b-entree-du-12")
