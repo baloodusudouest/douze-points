@@ -46,7 +46,7 @@ def test_routes_des_sons(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
     liste = client.get("/api/sons").json()
-    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 9 and not any(x["fichier"] for x in liste)
+    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 10 and not any(x["fichier"] for x in liste)
     for nom, contenu in (("fanfare", MP3), ("point", M4A), ("tambour", OGG), ("douze", WAV)):
         r = client.put(f"/api/sons/{nom}", content=contenu, headers={"Content-Type": "application/octet-stream"})
         assert r.status_code == 200, (nom, r.text)

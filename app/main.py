@@ -108,7 +108,12 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "fond_carte": "satellite",
                     # 1.27 : ouverture « Terre la nuit » : zooms un par un sur la maison de chaque invité avant la vue
                     # de toutes les maisons ; non par défaut, comme la maquette choisie (Julien, 18/12/2026)
-                    "zooms_maisons": False}
+                    "zooms_maisons": False,
+                    # 1.28 : l'ouverture jouée après le générique : « terre » (La Terre la nuit, 1.27) ou « hymne »
+                    # (le son « hymne » de l'hôte, ses quatre parties : ce soir, défilé des drapeaux, invités, 12) ;
+                    # décalage des affichages sur la musique (ms) ; tag Immich des photos « carte postale » des invités
+                    "ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points"}
+STYLES_OUVERTURE = ("terre", "hymne")
 FONDS_CARTE = ("satellite", "dessin")
 DUREES = {"duree_depart": (2, 600), "duree_jury": (2, 600), "duree_public": (2, 120), "duree_revelation": (5, 300),
           "duree_podium": (2, 600), "duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
@@ -362,7 +367,7 @@ def _soiree(cx, soiree_id: int):
 def _chansons(cx, soiree_id: int) -> list[dict]:
     return [dict(r) for r in cx.execute(
         "SELECT id, ordre, pays, code_pays, artiste, titre, officiel_jury, officiel_public, officiel_rang, officiel_qualifie, "
-        "hors_points FROM chanson WHERE soiree_id=? ORDER BY ordre", (soiree_id,))]
+        "hors_points, statut FROM chanson WHERE soiree_id=? ORDER BY ordre", (soiree_id,))]
 
 
 # ================================================================ 1.12 : notre pays, sans points
@@ -647,6 +652,18 @@ def changer_reglages(cx, corps: dict) -> dict:
         if corps["fond_carte"] not in FONDS_CARTE:
             raise HTTPException(400, "Le fond de carte est « satellite » ou « dessin ».")
         propres["fond_carte"] = corps["fond_carte"]
+    if "ouverture_style" in corps:                        # 1.28 : La Terre la nuit ou l'hymne
+        if corps["ouverture_style"] not in STYLES_OUVERTURE:
+            raise HTTPException(400, "L'ouverture est « terre » ou « hymne ».")
+        propres["ouverture_style"] = corps["ouverture_style"]
+    if "hymne_decalage_ms" in corps:                      # 1.28 : recalage des affichages sur l'hymne
+        v = corps["hymne_decalage_ms"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not -5000 <= v <= 5000:
+            raise HTTPException(400, "Le décalage de l'hymne va de −5000 à 5000 ms.")
+        propres["hymne_decalage_ms"] = int(v)
+    if "hymne_tag" in corps:                              # 1.28 : tag Immich des photos « carte postale »
+        v = " ".join(str(corps["hymne_tag"] or "").split())[:60]
+        propres["hymne_tag"] = v
     if "zooms_maisons" in corps:                          # 1.27 : zooms un par un sur chaque maison
         if not isinstance(corps["zooms_maisons"], bool):
             raise HTTPException(400, "Les zooms un par un sont oui ou non (vrai ou faux).")
@@ -700,7 +717,8 @@ def reglages_ecrire(corps: dict = Body(...)):
 # sachet salue chaque arrivée (1.16), l'ouverture « tout le monde est là » prend la suite (1.21)
 SONS = ("attente", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
-        "carte")                         # 1.21 : musique de la carte et des zooms (fichier de l'hôte seulement)
+        "carte",                         # 1.21 : musique de la carte et des zooms (fichier de l'hôte seulement)
+        "hymne")                         # 1.28 : hymne d'ouverture (fichier de l'hôte seulement, repères dans lib/hymne.js)
 SON_MAX = 5 * 1024 * 1024
 TYPES_SON = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 
@@ -1143,10 +1161,21 @@ def _nombre_colle(v: str, ligne: int, nom: str, bas: int, haut: int) -> int | No
     return int(v)
 
 
+def lire_statut(texte) -> str:
+    """1.28 : « Big 5 », « big5 », « Big Five » → big5 ; « Hôte », « organisateur », « host » → hote ; sinon vide."""
+    t = cle_pays(str(texte or "")).replace(" ", "")
+    if t.startswith("big"):
+        return "big5"
+    if t.startswith(("hote", "host", "organis", "paysorganis", "paysh")):
+        return "hote"
+    return ""
+
+
 def lire_collage(texte: str) -> list[dict]:
     """Une chanson par ligne ; champs séparés par une tabulation ou un point-virgule : pays, artiste, titre.
     1.13 : puis, si le concours a déjà eu lieu, les vrais votes : points du jury, points du public, rang final
     (colonnes vides sinon). Une ligne d'en-tête « Pays;Artiste;… » est ignorée.
+    1.28 : puis le statut, « Big 5 » ou « Hôte » (qualifiés d'office), vide sinon.
     Un numéro de passage en tête de ligne est accepté et ignoré : c'est l'ordre des lignes qui compte.
     0.8 : une ligne copiée d'un site de fans, « 🇧🇹 Bhutan: Artiste - Titre », est aussi comprise : le drapeau
     donne le code du pays, puis le pays avant « : », l'artiste et le titre de part et d'autre de « - »."""
@@ -1161,7 +1190,7 @@ def lire_collage(texte: str) -> list[dict]:
             continue
         if ligne.strip().startswith("```"):                              # 1.13 : le bloc de code d'une IA
             continue
-        champs = [c for c in champs] + ["", "", "", "", "", ""]
+        champs = [c for c in champs] + ["", "", "", "", "", "", ""]
         pays, artiste, titre, code = champs[0], champs[1], champs[2], ""
         m = DRAPEAU_EN_TETE.match(pays)
         if m:
@@ -1174,7 +1203,8 @@ def lire_collage(texte: str) -> list[dict]:
             chansons.append({"pays": pays.strip(), "artiste": artiste.strip(), "titre": titre.strip(), "code_pays": code,
                              "jury": _nombre_colle(champs[3], numero, "le jury", 0, 9999),
                              "public": _nombre_colle(champs[4], numero, "le public", 0, 9999),
-                             "rang": _nombre_colle(champs[5], numero, "le rang", 1, 99)})
+                             "rang": _nombre_colle(champs[5], numero, "le rang", 1, 99),
+                             "statut": lire_statut(champs[6])})
             passages.append(passage)
     # 1.13.1 : l'ordre de passage en tête de ligne. Donné pour toutes les chansons, sans doublon : la liste est
     # rangée d'après lui ; sinon c'est l'ordre des lignes qui compte (comme avant).
@@ -1208,10 +1238,11 @@ def chansons_remplacer(soiree_id: int, corps: dict = Body(...)):
                 raise HTTPException(422, f"Ligne {i + 1} : il manque le pays.")
             # 1.13 : les vrais votes collés avec la liste (concours déjà passé) sont enregistrés tout de suite
             cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, officiel_jury, "
-                       "officiel_public, officiel_rang) VALUES(?,?,?,?,?,?,?,?,?)",
+                       "officiel_public, officiel_rang, statut) VALUES(?,?,?,?,?,?,?,?,?,?)",
                        (soiree_id, i + 1, pays, str(c.get("code_pays") or "")[:2].upper() or None,
                         str(c.get("artiste") or "").strip()[:120], str(c.get("titre") or "").strip()[:120],
-                        _entier_ou_rien(c.get("jury")), _entier_ou_rien(c.get("public")), _entier_ou_rien(c.get("rang"))))
+                        _entier_ou_rien(c.get("jury")), _entier_ou_rien(c.get("public")), _entier_ou_rien(c.get("rang")),
+                        lire_statut(c.get("statut"))))
         return {"chansons": _chansons(cx, soiree_id)}
 
 
@@ -3340,8 +3371,23 @@ def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
         vus.add(code)
         d = lumieres.drapeau(code)
         sortie.append({"code": code, "nom": c.get("pays") or code, "couleurs": d["couleurs"], "sens": d["sens"],
-                       "artiste": c.get("artiste") or ""})   # 1.27 : affiché quand le pays s'allume sur le globe
+                       "artiste": c.get("artiste") or "",   # 1.27 : affiché quand le pays s'allume sur le globe
+                       "statut": c.get("statut") or ""})     # 1.28 : big5, hote (regroupés dans le défilé de l'hymne)
     return sortie
+
+
+BIG5 = ("DE", "ES", "FR", "IT", "GB")
+
+
+def statuts_devines(pays: list[dict], concours: str) -> list[dict]:
+    """1.28 : une liste collée avant la 1.28 n'a pas de statut ; pour l'Eurovision (pas le Junior), les cinq grands
+    sont connus d'avance (le pays hôte, lui, ne se devine pas). Une liste qui a au moins un statut reste telle quelle."""
+    if any(p.get("statut") for p in pays):
+        return pays
+    c = cle_pays(concours or "")
+    if "eurovision" in c and "junior" not in c:
+        return [{**p, "statut": "big5" if p["code"] in BIG5 else ""} for p in pays]
+    return pays
 
 
 def _medias_ouverture() -> dict:
@@ -3353,6 +3399,11 @@ def _medias_ouverture() -> dict:
             # 1.26 : fond satellite (adresses des tuiles : photos IGN de la France, Sentinel-2 d'EOX pour le monde)
             "fond_carte": _reglage_auto("fond_carte"),
             "zooms_maisons": bool(_reglage_auto("zooms_maisons")),
+            # 1.28 : l'ouverture jouée (terre ou hymne), le fichier de l'hymne et le recalage des affichages
+            "ouverture_style": _reglage_auto("ouverture_style") or "terre",
+            "hymne": {"present": bool(_fichier_son("hymne")),
+                      "version": int(_fichier_son("hymne").stat().st_mtime) if _fichier_son("hymne") else 0,
+                      "decalage_ms": int(_reglage_auto("hymne_decalage_ms") or 0)},
             "satellite": {"france": cfg().satellite_france, "monde": cfg().satellite_monde}}
 
 
@@ -3378,7 +3429,10 @@ def _donnees_ouverture(soiree_id: int) -> dict:
                 "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait"} for r in lignes]
     groupes, sans = grouper_lieux(invites, chez_moi)
     d = {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
-         "pays": _pays_de_la_soiree(chansons), "invites": invites, "groupes": groupes, "sans_lieu": sans,
+         "pays": statuts_devines(_pays_de_la_soiree(chansons), s["concours"]),
+         # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
+         "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
+         "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "", "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["empreinte"] = empreinte_film(d)
     d["film"] = _etat_film(soiree_id, d["empreinte"])
@@ -3442,10 +3496,75 @@ def ouverture_essai(soiree_id: int = 0):
     groupes, sans = grouper_lieux(invites, chez_moi)
     pays = [{"code": c, "nom": c, **{k: v for k, v in (("couleurs", lumieres.drapeau(c)["couleurs"]),
                                                        ("sens", lumieres.drapeau(c)["sens"]))}} for c in ESSAI_PAYS]
+    pays = statuts_devines(pays, "Eurovision")          # 1.28 : le défilé de l'hymne regroupe les Big 5
     return JSONResponse({"soiree_id": 0, "nom": "Essai de l'ouverture", "essai": True, "notre_pays": notre_pays() or "FR",
-                         "pays": pays, "invites": invites, "groupes": groupes, "sans_lieu": sans, "chez_moi": chez_moi,
+                         "pays": pays, "logo": "", "apero": "", "invites": invites, "groupes": groupes, "sans_lieu": sans, "chez_moi": chez_moi,
                          **_medias_ouverture(), "etat": {"version": 0, "etape": "fini", "saut": 0, "geste": ""}},
                         headers=AUCUN_CACHE)
+
+
+# ---------------------------------------------------------------- 1.28 : les photos « carte postale » de l'hymne
+# Choix de Julien (19/12/2026) : autour du prénom de chaque invité, des photos où Immich le reconnaît et qui portent le
+# tag des réglages (« 12points » par défaut), tirées au hasard. Immich n'est appelé que par le serveur ; l'écran reçoit
+# des adresses de vignettes servies ici, seulement pour les photos tirées (aucune autre photo ne passe).
+CARTES_PAR_INVITE = 5
+VIGNETTES: dict[str, float] = {}             # id de photo Immich tirée → moment du tirage
+VIGNETTES_MAX = 400
+
+
+def _autoriser_vignette(asset: str) -> None:
+    if len(VIGNETTES) >= VIGNETTES_MAX and asset not in VIGNETTES:
+        del VIGNETTES[min(VIGNETTES, key=VIGNETTES.get)]
+    VIGNETTES[asset] = time.monotonic()
+
+
+@app.get("/api/soirees/{soiree_id}/ouverture/cartes")
+def ouverture_cartes(soiree_id: int):
+    """Pour chaque invité (id de participation) : les adresses de ses photos « carte postale » (vide sans Immich, sans
+    tag, sans personne Immich liée dans carnet, ou sans photo). `message` dit pourquoi il n'y en a aucune."""
+    tag_nom = str(_reglage_auto("hymne_tag") or "").strip()
+    if not tag_nom:
+        return {"cartes": {}, "message": "Aucun tag réglé (Réglages › Ouverture)."}
+    if not immich.regle(cfg()) or not carnet.regle(cfg()):
+        return {"cartes": {}, "message": "Immich ou carnet n'est pas relié."}
+    with lecture(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+        lignes = cx.execute("SELECT p.id, i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
+                            "WHERE p.soiree_id=? AND p.etat != 'ecarte'", (soiree_id,)).fetchall()
+    try:
+        personnes = {str(p.get("carnet_id")): p.get("immich_id") for p in carnet.personnes(cfg())}
+        tag = immich.tag_id(cfg(), tag_nom)
+        if not tag:
+            return {"cartes": {}, "message": f"Le tag « {tag_nom} » n'existe pas dans Immich."}
+        cartes = {}
+        for r in lignes:
+            personne = personnes.get(str(r["carnet_id"])) if r["carnet_id"] else None
+            if not personne:
+                continue
+            ids = immich.au_hasard(cfg(), personne, tag, CARTES_PAR_INVITE)
+            for a in ids:
+                _autoriser_vignette(a)
+            cartes[str(r["id"])] = [f"/api/ouverture/vignettes/{a}" for a in ids]
+    except (immich.ImmichErreur, httpx.HTTPError) as e:
+        logging.getLogger("douze-points").info("Cartes postales de l'hymne : %s", type(e).__name__)
+        return {"cartes": {}, "message": "Immich ou carnet ne répond pas."}
+    return JSONResponse({"cartes": cartes, "message": "" if cartes else "Aucune photo trouvée avec ce tag."},
+                        headers=AUCUN_CACHE)
+
+
+@app.get("/api/ouverture/vignettes/{asset}")
+def ouverture_vignette(asset: str):
+    """Une photo tirée pour l'hymne (seulement celles-là), en taille d'aperçu."""
+    if asset not in VIGNETTES:
+        raise HTTPException(404, "Photo inconnue.")
+    try:
+        trouve = immich.vignette(cfg(), asset)
+    except (immich.ImmichErreur, httpx.HTTPError):
+        raise HTTPException(502, "Immich ne répond pas.")
+    if not trouve:
+        raise HTTPException(404, "Photo inconnue.")
+    octets, genre = trouve
+    return Response(octets, media_type=genre, headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
 # ---------------------------------------------------------------- 1.22 : le film de l'ouverture, préparé avant
@@ -3467,6 +3586,9 @@ def empreinte_film(d: dict) -> str:
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
         "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 6,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
+        # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
+        "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),
+        "logo": d.get("logo", ""), "apero": d.get("apero", ""), "statuts": [p.get("statut", "") for p in d["pays"]],
         "artistes": [p.get("artiste", "") for p in d["pays"]],
     }
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]

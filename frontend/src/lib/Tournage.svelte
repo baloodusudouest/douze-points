@@ -27,6 +27,9 @@
   import { creerSceneGlobe } from './sceneGlobe.js'
   import { chargerPortraits, groupe, maison as dessinerMaison, trait, attribution } from './dessinPhotos.js'
   import { dessinerMelange, dessinerDouze } from './douze12.js'
+  import { morceaux, assembler } from './hymne.js'
+  import { chargerHymne } from './chargerHymne.js'
+  import { creerSceneHymne } from './sceneHymne.js'
 
   // `onpret` : le film est arrivé au NAS (la page relit son état) ; `onfini` : la fenêtre se ferme
   let { soireeId, onpret = () => {}, onfini = () => {} } = $props()
@@ -102,6 +105,7 @@
       throw new Error("Ce navigateur ne sait pas fabriquer de vidéo (WebCodecs) : utilise Chrome ou Edge récent sur le PC.")
     }
     const donnees = await api.get(`/api/soirees/${soireeId}/ouverture`)
+    if (donnees.ouverture_style === 'hymne' && donnees.hymne?.present) return tournerHymne(donnees)   // 1.28
     if (!donnees.tuiles) throw new Error('Aucun fond de carte (DOUZE_POINTS_TUILES vide) : le film ne peut pas être tourné.')
     const empreinte = donnees.empreinte
     const monde = (await import('./monde.json')).default
@@ -240,6 +244,82 @@
     etat = 'fini'
     message = `Film prêt : ${Math.round(duree)} s, ${Math.max(1, Math.round(film.size / 1048576))} Mo` +
       (incompletes ? ` (${incompletes} image(s) prise(s) avant la fin du chargement des cartes)` : '') + '.'
+    return r
+  }
+
+  // 1.28 : le film de l'hymne d'ouverture : la scène de l'hymne image par image, et la musique adaptée au nombre de pays
+  async function tournerHymne(donnees) {
+    message = 'Drapeaux, photos et hymne…'
+    const tout = await chargerHymne(donnees)
+    if (!tout.brut) throw new Error("Le fichier de l'hymne ne se lit pas (Réglages › Sons).")
+    const d = tout.d
+    const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images })
+    const duree = d.fin / 1000
+    total = Math.ceil(duree * FPS)
+    const video = await codecVideo()
+    if (!video) throw new Error('Ce navigateur ne sait pas encoder en VP9 ni en VP8.')
+    // la musique : décodée à 48 kHz, adaptée au nombre de pays, en stéréo
+    const Hors = window.OfflineAudioContext || window.webkitOfflineAudioContext
+    const brut = await new Hors(2, 1, 48000).decodeAudioData(tout.brut.slice(0))
+    const canaux = [brut.getChannelData(0), brut.getChannelData(Math.min(1, brut.numberOfChannels - 1))]
+    const son = assembler(canaux, 48000, morceaux(d.delta)).canaux
+    const avecSon = typeof AudioEncoder !== 'undefined' &&
+      (await AudioEncoder.isConfigSupported({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 })).supported
+    const muxer = new Muxer({
+      target: new ArrayBufferTarget(), firstTimestampBehavior: 'offset',
+      video: { codec: video.piste, width: L, height: H, frameRate: FPS },
+      ...(avecSon ? { audio: { codec: 'A_OPUS', numberOfChannels: 2, sampleRate: 48000 } } : {}),
+    })
+    let erreurEncodage = null
+    encodeur = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { erreurEncodage = e } })
+    encodeur.configure(video.config)
+    const sortie = document.createElement('canvas')
+    sortie.width = L; sortie.height = H
+    const g = sortie.getContext('2d')
+    const vue = apercu.getContext('2d')
+    etat = 'tournage'
+    message = 'Tournage…'
+    for (let i = 0; i < total; i++) {
+      if (annule) return
+      await auPremierPlan()
+      if (erreurEncodage) throw erreurEncodage
+      scene.dessiner(g, (i * 1000) / FPS, L, H, 1)
+      const vf = new VideoFrame(sortie, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) })
+      encodeur.encode(vf, { keyFrame: i % (FPS * 2) === 0 })
+      vf.close()
+      while (encodeur.encodeQueueSize > 3) await attendre(4)
+      if (i % 2 === 0) vue.drawImage(sortie, 0, 0, apercu.width, apercu.height)
+      image = i + 1
+    }
+    etat = 'encodage'
+    message = 'Fin de l’encodage…'
+    await encodeur.flush()
+    if (erreurEncodage) throw erreurEncodage
+    if (avecSon) {
+      encodeurSon = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => { erreurEncodage = e } })
+      encodeurSon.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 })
+      const n = Math.min(son[0].length, Math.ceil(duree * 48000)), pas = 960
+      for (let p = 0; p < n; p += pas) {
+        const k = Math.min(pas, n - p)
+        const planaire = new Float32Array(k * 2)
+        planaire.set(son[0].subarray(p, p + k), 0)
+        planaire.set(son[1].subarray(p, p + k), k)
+        const a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: k, numberOfChannels: 2,
+          timestamp: Math.round((p * 1e6) / 48000), data: planaire })
+        encodeurSon.encode(a)
+        a.close()
+        if (encodeurSon.encodeQueueSize > 20) await attendre(2)
+      }
+      await encodeurSon.flush()
+      if (erreurEncodage) throw erreurEncodage
+    }
+    muxer.finalize()
+    const film = new Blob([muxer.target.buffer], { type: 'video/webm' })
+    etat = 'envoi'
+    message = 'Envoi au NAS…'
+    const r = await envoyer(film, { empreinte: donnees.empreinte, duree: duree.toFixed(3), reperes: JSON.stringify(d.reperes), incompletes: 0 })
+    etat = 'fini'
+    message = `Film prêt : ${Math.round(duree)} s, ${Math.max(1, Math.round(film.size / 1048576))} Mo (hymne).`
     return r
   }
 

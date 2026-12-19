@@ -24,7 +24,7 @@ def test_regie_fermee_sans_connexion(client):
 
 
 def test_collage_de_la_liste(client):
-    sans = {"jury": None, "public": None, "rang": None}       # 1.13 : pas de vrais votes dans ces listes
+    sans = {"jury": None, "public": None, "rang": None, "statut": ""}   # 1.13 : pas de vrais votes ; 1.28 : pas de statut
     lignes = main.lire_collage("1. ; France ; Une artiste ; Un titre\nSuède\tUn groupe\tUn autre titre\n\n3\tItalie")
     assert lignes == [{"pays": "France", "artiste": "Une artiste", "titre": "Un titre", "code_pays": "", **sans},
                       {"pays": "Suède", "artiste": "Un groupe", "titre": "Un autre titre", "code_pays": "", **sans},

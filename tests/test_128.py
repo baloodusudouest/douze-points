@@ -1,0 +1,85 @@
+"""1.28 : l'hymne d'ouverture côté serveur : colonne Statut de la liste collée (Big 5, Hôte), Big 5 devinés pour une
+ancienne liste de l'Eurovision, réglages (style, décalage, tag), photos « carte postale » tirées dans Immich (faux
+Immich), vignettes servies seulement pour les photos tirées, empreinte du film. Aucun réseau."""
+from __future__ import annotations
+
+import dataclasses
+import json
+
+import httpx
+
+from app import carnet, immich, main
+from tests.conftest import connecter
+from tests.test_ouverture_121 import PERSONNES, avec_carnet, soiree_avec  # noqa: F401  (fixture réutilisée)
+
+
+def test_128_statut_de_la_liste_collee():
+    l = main.lire_collage("1;Italie;A;T;;;;Big 5\n2;Autriche;B;T;;;;Hôte\n3;Suède;C;T;;;;\n4;France;D;T;;;;big five")
+    assert [c["statut"] for c in l] == ["big5", "hote", "", "big5"]
+    assert main.lire_collage("Suède;A;T")[0]["statut"] == ""
+    assert main.lire_statut("Pays organisateur") == "hote" and main.lire_statut("") == ""
+
+
+def test_128_statut_garde_et_big5_devines(avec_carnet):
+    c = avec_carnet
+    sid = soiree_avec(c, pays=("Suède", "Italie", "France"))
+    pays = c.get(f"/api/soirees/{sid}/ouverture").json()["pays"]
+    assert {p["code"]: p["statut"] for p in pays} == {"SE": "", "IT": "big5", "FR": "big5"}      # devinés (Eurovision)
+    assert main.statuts_devines([{"code": "FR", "statut": ""}], "Intervision") == [{"code": "FR", "statut": ""}]
+    assert main.statuts_devines([{"code": "FR", "statut": ""}], "Junior Eurovision")[0]["statut"] == ""
+
+
+def test_128_reglages_et_donnees(avec_carnet):
+    c = avec_carnet
+    sid = soiree_avec(c)
+    r = c.get("/api/reglages").json()
+    assert r["ouverture_style"] == "terre" and r["hymne_decalage_ms"] == 0 and r["hymne_tag"] == "12points"
+    emp = c.get(f"/api/soirees/{sid}/ouverture").json()["empreinte"]
+    assert c.put("/api/reglages", json={"ouverture_style": "autre"}).status_code == 400
+    assert c.put("/api/reglages", json={"hymne_decalage_ms": 9000}).status_code == 400
+    assert c.put("/api/reglages", json={"ouverture_style": "hymne", "hymne_decalage_ms": -120, "hymne_tag": "  12  points "}).status_code == 200
+    d = c.get(f"/api/soirees/{sid}/ouverture").json()
+    assert d["ouverture_style"] == "hymne" and d["hymne"] == {"present": False, "version": 0, "decalage_ms": -120}
+    assert c.get("/api/reglages").json()["hymne_tag"] == "12 points"
+    assert d["empreinte"] != emp and d["logo"] == "" and d["apero"] == ""
+    c.put("/api/reglages", json={"ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points"})
+
+
+def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
+    c = avec_carnet
+    personnes = [dict(p, immich_id=f"personne-{p['carnet_id']}") if p["carnet_id"] in ("C-1", "C-3") else p for p in PERSONNES]
+    monkeypatch.setattr(carnet, "appeler", lambda url, jeton: json.loads(json.dumps(personnes)))
+    carnet.oublier()
+    appels = []
+
+    def faux(req: httpx.Request) -> httpx.Response:
+        appels.append((req.method, req.url.path))
+        if req.url.path == "/api/tags":
+            return httpx.Response(200, json=[{"id": "t-1", "name": "12points", "value": "12points"}])
+        if req.url.path == "/api/search/random":
+            corps = json.loads(req.content)
+            assert corps["tagIds"] == ["t-1"] and corps["size"] == main.CARTES_PAR_INVITE
+            p = corps["personIds"][0]
+            return httpx.Response(200, json=[{"id": f"{p}-photo-{i}"} for i in range(3)])
+        if req.url.path.startswith("/api/assets/") and req.url.path.endswith("/thumbnail"):
+            return httpx.Response(200, content=b"\xff\xd8jpeg", headers={"content-type": "image/jpeg"})
+        return httpx.Response(404)
+
+    monkeypatch.setattr(immich, "CLIENT", httpx.Client(transport=httpx.MockTransport(faux)))
+    main.ETAT["cfg"] = dataclasses.replace(main.ETAT["cfg"], immich_url="http://immich.exemple", immich_cle="cle-de-test")
+    sid = soiree_avec(c)
+    r = c.get(f"/api/soirees/{sid}/ouverture/cartes").json()
+    assert len(r["cartes"]) == 2 and all(len(v) == 3 for v in r["cartes"].values()) and r["message"] == ""
+    url = next(iter(r["cartes"].values()))[0]
+    v = c.get(url)
+    assert v.status_code == 200 and v.headers["content-type"] == "image/jpeg"
+    assert c.get("/api/ouverture/vignettes/une-photo-pas-tiree").status_code == 404     # seulement les photos tirées
+    # pas de tag réglé : aucune photo, sans appeler Immich
+    c.put("/api/reglages", json={"hymne_tag": ""})
+    n = len(appels)
+    assert c.get(f"/api/soirees/{sid}/ouverture/cartes").json() == {"cartes": {}, "message": "Aucun tag réglé (Réglages › Ouverture)."}
+    assert len(appels) == n
+    c.put("/api/reglages", json={"hymne_tag": "inconnu"})
+    assert "n'existe pas" in c.get(f"/api/soirees/{sid}/ouverture/cartes").json()["message"]
+    c.put("/api/reglages", json={"hymne_tag": "12points"})
+    connecter(c)

@@ -16,6 +16,7 @@ import httpx
 PERMISSIONS = ("asset.upload", "asset.update", "album.read", "album.create", "albumAsset.create",
                "tag.read", "tag.create", "tag.asset")
 PERMISSIONS_PORTRAITS = ("person.read",)                # 1.16 : facultative (portraits des cartes d'arrivée)
+PERMISSIONS_CARTES = ("asset.read", "asset.view")        # 1.28 : facultatives (photos « carte postale » de l'hymne)
 DELAI = httpx.Timeout(10.0, read=60.0, write=120.0)     # une photo de 25 Mo sur le réseau de la stack
 DELAI_PORTRAIT = httpx.Timeout(3.0)                     # 1.16 : la carte n'attend pas un Immich lent
 CLIENT: httpx.Client | None = None                      # tests : un faux Immich
@@ -120,6 +121,31 @@ def portrait(cfg, immich_id: str) -> tuple[bytes, str] | None:
     return r.content, genre
 
 
+def tag_id(cfg, nom: str) -> str | None:
+    """1.28 : l'identifiant du tag `nom` (valeur ou nom exact), ou None s'il n'existe pas."""
+    tags = _json(_appel(cfg, "GET", "/api/tags"), 200) or []
+    t = next((t for t in tags if isinstance(t, dict) and nom in (t.get("value"), t.get("name"))), None)
+    return str(t["id"]) if t else None
+
+
+def au_hasard(cfg, personne: str, tag: str, n: int) -> list[str]:
+    """1.28 : jusqu'à `n` photos tirées au hasard où Immich reconnaît `personne` et qui portent le tag."""
+    r = _json(_appel(cfg, "POST", "/api/search/random",
+                     json={"personIds": [personne], "tagIds": [tag], "type": "IMAGE", "size": n}), 200) or []
+    return [str(a["id"]) for a in r if isinstance(a, dict) and a.get("id")][:n]
+
+
+def vignette(cfg, asset: str) -> tuple[bytes, str] | None:
+    """1.28 : l'aperçu d'une photo (taille « preview »), ou None si Immich ne la connaît pas."""
+    r = _appel(cfg, "GET", f"/api/assets/{asset}/thumbnail", params={"size": "preview"}, timeout=DELAI_PORTRAIT)
+    if r.status_code in (400, 404):
+        return None
+    if r.status_code != 200:
+        _json(r, 200)
+    genre = r.headers.get("content-type", "").split(";")[0].strip()
+    return (r.content, genre) if genre.startswith("image/") and r.content else None
+
+
 def verifier(cfg) -> dict:
     """Pour l'écran Connexion : version d'Immich, permissions de la clé, celles qui manquent."""
     if not regle(cfg):
@@ -135,9 +161,13 @@ def verifier(cfg) -> dict:
     manque = [] if "all" in perms else [p for p in PERMISSIONS if p not in perms]
     version = ".".join(str(v.get(k, "")) for k in ("major", "minor", "patch")) if v else ""
     sans_portraits = [] if "all" in perms else [p for p in PERMISSIONS_PORTRAITS if p not in perms]
+    sans_cartes = [] if "all" in perms else [p for p in PERMISSIONS_CARTES if p not in perms]
     message = "" if not manque else "Permissions manquantes : " + ", ".join(manque)
     if sans_portraits:       # 1.16 : facultative, ne rend pas la fiche rouge
         message = (message + " " if message else "") + ("Portraits des cartes d'arrivée : permission "
                                                         + ", ".join(sans_portraits) + " manquante (initiale à la place).")
+    if sans_cartes:          # 1.28 : facultatives aussi
+        message = (message + " " if message else "") + ("Photos « carte postale » de l'hymne : permission(s) "
+                                                        + ", ".join(sans_cartes) + " manquante(s).")
     return {"regle": True, "ok": not manque, "version": version, "manque": manque, "sans_portraits": sans_portraits,
-            "message": message}
+            "sans_cartes": sans_cartes, "message": message}

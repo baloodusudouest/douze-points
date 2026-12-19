@@ -14,7 +14,7 @@
 // (bloqué, muet) ; ecouterSon(nom) pour « Écouter » dans les Réglages ; decoder(octets) pour vérifier un fichier.
 
 export const NOMS = ['attente', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
-  'ouverture', 'carte']
+  'ouverture', 'carte', 'hymne']
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
   point: 'Un pays reçoit ses points',
@@ -25,11 +25,12 @@ export const LIBELLES = {
   applaudissements: 'Applaudissements',
   ouverture: "Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)",
   carte: "Musique de la carte (ouverture « tout le monde est là » : faisceaux, zooms, chez nous)",
+  hymne: "Hymne d'ouverture (Réglages › Ouverture › L'hymne : ce soir, défilé des drapeaux, invités, 12)",
 }
 // 1.21 : « carte » se lance et s'arrête comme une boucle (arrêt en fondu à la fin des zooms), mais le fichier de l'hôte
 // n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix de Julien, « un son que je dépose »)
 const BOUCLES = new Set(['attente', 'tambour', 'carte'])
-export const SANS_FABRIQUE = new Set(['carte'])
+export const SANS_FABRIQUE = new Set(['carte', 'hymne'])
 const CLE_MUET = 'douze-points:muet'
 const ECART = 0.09              // secondes entre deux sons d'une rafale
 const VOIX_MAX = 6
@@ -110,6 +111,11 @@ function creer() {
   for (const nom of octets.keys()) decoderFichier(nom)
   return ctx
 }
+
+/** 1.28 : le contexte audio (créé si besoin) et la sortie générale (volume et muet des Réglages), pour l'hymne
+ * d'ouverture, joué hors des sons nommés. null : pas de son (aperçu muet, navigateur sans Web Audio). */
+export function contexte() { return silence ? null : creer() }
+export function sortieGenerale() { return general }
 
 /** Un geste de l'utilisateur (clic, toucher, touche) : crée le contexte et le relance. */
 export function debloquer() {

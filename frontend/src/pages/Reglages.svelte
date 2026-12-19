@@ -38,6 +38,9 @@
     lumieres = r.lumieres_salon ?? true
     fondCarte = r.fond_carte ?? 'satellite'
     zoomsMaisons = r.zooms_maisons ?? false
+    styleOuverture = r.ouverture_style ?? 'terre'
+    decalageHymne = r.hymne_decalage_ms ?? 0
+    tagHymne = r.hymne_tag ?? '12points'
     sons.regler(r)
     charges = true
   }
@@ -47,6 +50,12 @@
   async function reglerFond(v) {
     fondErreur = ''
     try { prendre(await api.put('/api/reglages', { fond_carte: v })) } catch (x) { fondErreur = x.message; prendre(await api.get('/api/reglages')) }
+  }
+  // 1.28 : l'ouverture jouée (La Terre la nuit ou l'hymne), le recalage de l'hymne, le tag Immich des cartes postales
+  let styleOuverture = $state('terre'), decalageHymne = $state(0), tagHymne = $state('12points')
+  async function reglerOuverture(corps) {
+    fondErreur = ''
+    try { prendre(await api.put('/api/reglages', corps)) } catch (x) { fondErreur = x.message; prendre(await api.get('/api/reglages')) }
   }
   // 1.27 : ouverture « Terre la nuit » : zooms un par un sur chaque maison (non par défaut)
   let zoomsMaisons = $state(false)
@@ -215,7 +224,7 @@
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
-    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture' }
+    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -395,6 +404,27 @@
     {#if video?.fichier}<Button variant="outline" size="sm" onclick={retirerVideo} aria-label="Retirer la vidéo du générique">Retirer</Button>{/if}
   </div>
   <p class="mt-1 text-xs text-muted-foreground">mp4 ou webm, 400 Mo au plus. Gardée sur le NAS, jamais sauvegardée avec les réglages.</p>
+  <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-style-ouverture>
+    <legend class="px-1 text-sm font-medium">Après le générique</legend>
+    <div class="flex flex-wrap gap-x-4 gap-y-1">
+      <label class="flex items-center gap-2 text-sm"><input type="radio" name="style-ouverture" value="terre" checked={styleOuverture === 'terre'}
+        onchange={() => reglerOuverture({ ouverture_style: 'terre' })} /> La Terre la nuit</label>
+      <label class="flex items-center gap-2 text-sm"><input type="radio" name="style-ouverture" value="hymne" checked={styleOuverture === 'hymne'}
+        onchange={() => reglerOuverture({ ouverture_style: 'hymne' })} /> L'hymne</label>
+    </div>
+    <p class="mt-1 text-xs text-muted-foreground">L'hymne : le son « Hymne d'ouverture » (Réglages › Sons) ; « Ce soir », le nom et le logo de la soirée, le défilé des drapeaux (un pays par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Sans fichier déposé : la Terre la nuit.</p>
+    {#if styleOuverture === 'hymne'}
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        <label class="grid gap-1 text-sm">Décalage des affichages (ms)
+          <input class="saisie" type="number" step="10" min="-5000" max="5000" value={decalageHymne} data-decalage-hymne
+                 onchange={(e) => reglerOuverture({ hymne_decalage_ms: Math.round(+e.currentTarget.value || 0) })} /></label>
+        <label class="grid gap-1 text-sm">Tag Immich des cartes postales
+          <input class="saisie" type="text" maxlength="60" value={tagHymne} data-tag-hymne
+                 onchange={(e) => reglerOuverture({ hymne_tag: e.currentTarget.value })} /></label>
+      </div>
+      <p class="mt-1 text-xs text-muted-foreground">Positif : les affichages arrivent plus tard. Photos « carte postale » : celles du tag où Immich reconnaît l'invité (sa fiche carnet liée à Immich), tirées au hasard. Le film est à refaire après un changement.</p>
+    {/if}
+  </fieldset>
   <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-fond-carte>
     <legend class="px-1 text-sm font-medium">Fond de carte</legend>
     <div class="flex flex-wrap gap-x-4 gap-y-1">

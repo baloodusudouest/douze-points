@@ -22,11 +22,14 @@
   // Réglages, toutes les maisons, faisceaux, tour avec drapeaux et visages, mélange en 12 doré). Le 12 est dans l'ouverture
   // (et dans le film) : la musique ne se coupe plus ; elle s'éteint au mode d'emploi. Sans carte en ligne, le globe va
   // jusqu'au bout (choix de Julien).
+  // 1.28 (demandes de Julien du 19/12/2026) : au choix dans Réglages, l'hymne d'ouverture à la place (CarteHymne : son
+  // « hymne » de l'hôte ; ce soir, défilé des drapeaux, invités, 12) ; il porte sa musique : pas de musique de la carte.
   import { onMount, onDestroy } from 'svelte'
   import { api } from './api.js'
   import * as sons from './sons.js'
   import * as generique from './generique.js'
   import CarteGlobe from './CarteGlobe.svelte'
+  import CarteHymne from './CarteHymne.svelte'
   import { premiere, suivante, cadre, arrivee, repereSuivant, etapeDuFilm, FONDU_FRANCE, cameraFrance, deroule, paysDuPlusLoin } from './ouverture.js'
 
   let { donnees, version = 0, tele = false, essai = false, commande = null, onfini = () => {} } = $props()
@@ -72,11 +75,11 @@
     if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
     if (e === 'carte' && !t0) t0 = performance.now()
     if (e === 'carte' && film && !repli) lancerFilm()
-    else if (e === 'carte' && donnees.son_carte && !muet) sons.boucle('carte')
+    else if (e === 'carte' && donnees.son_carte && !muet && !hymne) sons.boucle('carte')
     // la musique de la carte va jusqu'au mode d'emploi (le film la porte lui-même, 12 compris)
     if (e === 'fini') sons.arreter('carte', { fondu: 1.5 })
     if (e === 'generique') lancerVideo()
-    if (e === 'zooms' && !modeZooms && (!film || repli)) choisirZooms()
+    if (e === 'zooms' && !modeZooms && (!film || repli) && !hymne) choisirZooms()
     if (e === 'zooms' && modeZooms === 'carte' && !filmJoue && !globeComplet) {
       voile = 'plein'
       clearTimeout(gardeVoile)
@@ -171,6 +174,8 @@
     if (donnees.son_carte && !muet) sons.boucle('carte')
   }
   const filmJoue = $derived(!!film && !repli)
+  // 1.28 : l'hymne (réglage « hymne » et fichier déposé) ; sinon la Terre la nuit
+  const hymne = donnees.ouverture_style === 'hymne' && !!donnees.hymne?.present
 
   // ---------------------------------------------------------------- 3-4. les zooms
   function webgl() {
@@ -214,7 +219,7 @@
     if (!enLigne) modeZooms = 'plats'
     d = deroule({ nPays: paysDuPlusLoin(donnees, monde).length, nLieux: donnees.groupes.length,
                   zooms: !!donnees.zooms_maisons, enLigne, tour: (donnees.pays || []).length > 0 })
-    if (!muet && enLigne && !film) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
+    if (!muet && enLigne && !film && !hymne) choisirZooms()      // monte la carte en ligne tout de suite : préchauffage
     aller(premiere(donnees))
   })
   onDestroy(() => {
@@ -226,7 +231,7 @@
     sons.arreter('carte')
   })
 
-  const NOMS = { generique: 'Générique', carte: 'La Terre', zooms: 'Les invités', convergence: 'Chez nous', douze: 'Douze points' }
+  const NOMS = { generique: 'Générique', carte: hymne ? 'L\'hymne' : 'La Terre', zooms: 'Les invités', convergence: hymne ? 'Tous ensemble' : 'Chez nous', douze: 'Douze points' }
 </script>
 
 <div class="ouverture-soiree fixed inset-0 z-[60] bg-[#0b0a09]" data-ouverture={etape} data-zooms-mode={filmJoue ? 'film' : modeZooms}>
@@ -247,6 +252,13 @@
     <!-- 1.22 : le film de l'ouverture (faisceaux, invités, chez nous, plongée), musique comprise -->
     <div class="video calque-haut" use:accrocherFilm data-film-ouverture></div>
     {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
+  {:else if hymne && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')}
+    <!-- 1.28 : l'hymne d'ouverture -->
+    <div class="calque-haut">
+      <CarteHymne bind:this={composant} {donnees}
+                  onetape={(e) => { if (ETAPES_FILM.indexOf(e) > ETAPES_FILM.indexOf(etape)) aller(e) }}
+                  onfin={() => aller('fini')} />
+    </div>
   {:else if (etape === 'carte' || voile || (globeComplet && (etape === 'zooms' || etape === 'convergence'))) && monde && d}
     <!-- 1.27 : la Terre la nuit ; sans carte en ligne, jusqu'au 12 doré -->
     <div class="calque-haut" class:voile-fondu={voile === 'fondu'} data-voile={voile}>

@@ -5,6 +5,7 @@
   // 1.17 : selon l'émission. Demi-finale : seulement les pays en compétition dans cette demi ; les pays déjà qualifiés
   // (« Big 5 » et pays organisateur) sont exclus même s'ils passent sur scène (vu le 05/12/2026 : l'IA les avait mis,
   // sans votes). Finale : tous les finalistes, eux compris.
+  // 1.28 : colonne Statut (Big 5, Hôte) : l'hymne d'ouverture regroupe ces pays quand le défilé manque de mesures.
   import { Button } from '$lib/components/ui/button/index.js'
   let { titre = '', emission = '', children } = $props()   // titre : le nom de la soirée ; emission : demi1, demi2, finale, unique ; children : l'intitulé du champ
 
@@ -23,12 +24,13 @@
   let prompt = $derived(`Donne-moi la liste des chansons de « ${titre || 'nom du concours, ville, année, finale ou demi-finale'} », dans l'ordre de passage.
 
 Une ligne par chanson, colonnes séparées par un point-virgule, dans cet ordre :
-Ordre;Pays;Artiste;Titre;Jury;Public;Rang
+Ordre;Pays;Artiste;Titre;Jury;Public;Rang;Statut
 
 ${quelles}
 - Pays en français (France, Suède, Royaume-Uni…).
 - Si le concours a déjà eu lieu : Jury = points du jury, Public = points du télévote, Rang = place au classement ${demi ? 'de cette demi-finale' : 'final'}.
-- S'il n'a pas encore eu lieu : laisse ces trois colonnes vides (1;Pays;Artiste;Titre;;;).
+- S'il n'a pas encore eu lieu : laisse ces trois colonnes vides (1;Pays;Artiste;Titre;;;;).
+- Statut : « Big 5 » pour les cinq grands pays qualifiés d'office (Allemagne, Espagne, France, Italie, Royaume-Uni), « Hôte » pour le pays organisateur, vide pour tous les autres. Pour un concours sans Big 5 ni pays qualifié d'office (Intervision…), laisse la colonne vide partout.
 - Pas de ligne d'en-tête, aucun autre texte : seulement les lignes, dans un bloc de code.`)
 
   async function copier() {

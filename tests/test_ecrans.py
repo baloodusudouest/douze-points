@@ -846,7 +846,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, les 9 sons, écouter, remplacer, revenir
         sons = p.get_by_role("list", name="Les sons")
         sons.locator("li").nth(8).wait_for()
-        assert sons.locator("li").count() == 9           # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord
+        assert sons.locator("li").count() == 10          # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord ; 1.28 : hymne
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
