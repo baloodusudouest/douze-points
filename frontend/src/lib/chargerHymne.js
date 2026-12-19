@@ -37,7 +37,7 @@ function image(src, delai = 6000) {
 
 /** { d, drapeaux, images: { logo, apero, portraits, cartes }, famille (police), brut (ArrayBuffer du fichier, ou null), message }. */
 export async function chargerHymne(donnees, { delai = 6000 } = {}) {
-  const d = deroule(donnees.pays ?? [], donnees.hymne?.decalage_ms ?? 0)
+  const d = deroule(donnees.pays ?? [], donnees.hymne?.decalage_ms ?? 0, donnees.hymne?.reperes ?? null)   // 1.31 : repères calés
   const cartesUrls = donnees.soiree_id > 0
     ? api.get(`/api/soirees/${donnees.soiree_id}/ouverture/cartes`).catch(() => ({ cartes: {}, message: 'Photos indisponibles.' }))
     : Promise.resolve({ cartes: {}, message: '' })

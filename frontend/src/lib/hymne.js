@@ -7,26 +7,58 @@
 // Big 5 : Intervision), la musique s'allonge en répétant des mesures du défilé. Moins de pays : la musique se raccourcit
 // en retirant des mesures. Les raccords tombent sur les mesures, avec un fondu de quelques millisecondes.
 
-export const HYMNE = {
+export const HYMNE_BASE = Object.freeze({
   duree: 99600,
   coups: [230, 880, 1560, 2000, 2640, 3640],          // les cuivres de l'ouverture
   titre: 3640,                                        // 1.28.4 : le nom de la soirée, sur le dernier coup de cuivres
   impact: 7050,                                       // 1.28.4 : le drapeau du pays hôte qui flotte (le nom avant)
   montee: 10510,                                      // le logo de la soirée : le coup de 10,51 s (1.28.3 ; 12,4 avant)
-  competition: 13020,                                 // 1.29.1 : « En compétition ce soir », sur le coup de 13,02 s
-  drop: 17720,                                        // début du défilé
-  finDefile: 55130,
+  // 1.30.1 : repères des écrans calés par Julien sur la page « Calage de l'hymne » (19/12/2026)
+  competition: 13928,                                 // « En compétition ce soir »
+  drop: 17358,                                        // début du défilé (écran)
+  finDefile: 54692,
+  // les raccords de la musique restent sur les mesures mesurées dans le fichier (drop à 17,72 s) : couper ailleurs
+  // s'entendrait ; seuls les écrans suivent le calage
+  coupe: { drop: 17720, finDefile: 55130 },
   mesures: 22,                                        // mesures du défilé
   relance: 10,                                        // première mesure de la relance (34,7 s)
   outro: 18,                                          // première des quatre mesures de fin de défilé (48,3 s)
-  invites: { titre: 55130, cartes: 62060, finCartes: 82290, ensemble: 84700, fin: 92800 },
+  invites: { titre: 54692, cartes: 61375, finCartes: 81675, ensemble: 84925, fin: 93292 },
   // 1.28.3 : la partie des invités est un peu plus rapide (environ 142 BPM) : 12 mesures de 62,06 à 82,29 s
   mesuresInvites: 12,
-  noir: 92800,
+  noir: 93292,
   accord: 95200,
   sting: 97130,
+})
+/** 1.31 : les repères joués : ceux de l'appli, ou ceux calés par l'hôte (Réglages › Calage de l'hymne). */
+export const HYMNE = structuredClone(HYMNE_BASE)
+export let MESURE = (HYMNE.finDefile - HYMNE.drop) / HYMNE.mesures       // 1697 ms : une mesure à l'écran
+export const MESURE_AUDIO = (HYMNE.coupe.finDefile - HYMNE.coupe.drop) / HYMNE.mesures   // 1700,5 ms : dans le fichier
+
+/** Les repères des écrans qu'on peut caler (ms), avec leur place dans HYMNE. */
+export const CALABLES = ['cesoir', 'titre', 'impact', 'montee', 'competition', 'drop', 'finDefile', 'cartes', 'finCartes', 'ensemble', 'noir', 'accord', 'sting']
+/** Les repères de l'appli, à plat (la forme de la page de calage et du réglage `hymne_reperes`). */
+export function reperesDeBase() {
+  const b = HYMNE_BASE
+  return { coups: [...b.coups], cesoir: b.coups[0], titre: b.titre, impact: b.impact, montee: b.montee, competition: b.competition,
+           drop: b.drop, finDefile: b.finDefile, cartes: b.invites.cartes, finCartes: b.invites.finCartes,
+           ensemble: b.invites.ensemble, noir: b.noir, accord: b.accord, sting: b.sting }
 }
-export const MESURE = (HYMNE.finDefile - HYMNE.drop) / HYMNE.mesures     // 1700,5 ms
+/** 1.31 : applique des repères calés (objet à plat, ou null : ceux de l'appli). Les valeurs absentes ou fausses gardent
+ * celles de l'appli ; les raccords de la musique (`coupe`, mesures du fichier) ne bougent jamais. */
+export function appliquerReperes(r) {
+  Object.assign(HYMNE, structuredClone(HYMNE_BASE))
+  const v = (k) => (r && Number.isFinite(r[k]) && r[k] >= 0 && r[k] <= HYMNE_BASE.duree ? Math.round(r[k]) : null)
+  if (r && Array.isArray(r.coups) && r.coups.length && r.coups.every((c) => Number.isFinite(c) && c >= 0 && c < 20000)) HYMNE.coups = r.coups.map(Math.round)
+  if (v('cesoir') != null) HYMNE.coups = [v('cesoir'), ...HYMNE.coups.filter((c) => c > v('cesoir'))]
+  for (const k of ['titre', 'impact', 'montee', 'competition', 'drop', 'finDefile', 'noir', 'accord', 'sting']) if (v(k) != null) HYMNE[k] = v(k)
+  for (const k of ['cartes', 'finCartes', 'ensemble']) if (v(k) != null) HYMNE.invites[k] = v(k)
+  HYMNE.invites.titre = HYMNE.finDefile
+  HYMNE.invites.fin = HYMNE.noir
+  if (!(HYMNE.finDefile - HYMNE.drop > HYMNE.mesures * 500)) { HYMNE.drop = HYMNE_BASE.drop; HYMNE.finDefile = HYMNE_BASE.finDefile; HYMNE.invites.titre = HYMNE.finDefile }
+  if (!(HYMNE.invites.finCartes > HYMNE.invites.cartes)) { HYMNE.invites.cartes = HYMNE_BASE.invites.cartes; HYMNE.invites.finCartes = HYMNE_BASE.invites.finCartes }
+  MESURE = (HYMNE.finDefile - HYMNE.drop) / HYMNE.mesures
+}
 export const FONDU_RACCORD = 0.012                                       // s, à chaque raccord de mesures
 const RETRAIT_MAX = 16                                                   // 6 pays au moins
 
@@ -59,7 +91,7 @@ export function planDefile(pays) {
 
 /** Les morceaux du fichier (ms, dans l'ordre) qui font la musique adaptée à `delta` mesures. */
 export function morceaux(delta) {
-  const B = (k) => Math.round(HYMNE.drop + k * MESURE)
+  const B = (k) => Math.round(HYMNE.coupe.drop + k * MESURE_AUDIO)
   if (!delta) return [[0, HYMNE.duree]]
   if (delta < 0) {
     const r = Math.min(RETRAIT_MAX, -delta)
@@ -79,9 +111,10 @@ export function morceaux(delta) {
 }
 
 /** Le déroulé, une fois la musique adaptée : temps (ms) de chaque carton du défilé et des repères qui suivent. */
-export function deroule(pays, decalage = 0) {
+export function deroule(pays, decalage = 0, reperes = undefined) {
+  if (reperes !== undefined) appliquerReperes(reperes)
   const plan = planDefile(pays)
-  const d = plan.delta * MESURE
+  const d = plan.delta * MESURE_AUDIO                       // la musique s'allonge ou se raccourcit de mesures du fichier
   const apres = (t) => t + d + decalage
   return {
     ...plan,

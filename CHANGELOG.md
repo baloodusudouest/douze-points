@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.31.0 — 19 décembre 2026 (calage de l'hymne dans Réglages, carte du sachet, bords aux couleurs des drapeaux)
+Demandes et calage de Julien du 19/12/2026.
+- **Repères calés par Julien** (page de calage) : « En compétition ce soir » 13,93 s, défilé des pays 17,36 → 54,69 s (22 mesures de 1 697 ms), « Les invités » 54,69 s, cartes des invités 61,38 → 81,68 s, « Tous ensemble » 84,93 s, noir 93,29 s. Les raccords de la musique (pays en plus ou en moins) restent sur les mesures mesurées dans le fichier (`HYMNE.coupe`, `MESURE_AUDIO`) : seuls les écrans suivent le calage.
+- **Réglages › Ouverture › « Ouvrir le calage de l'hymne »** (`#/reglages/calage`, bouton « Revenir aux réglages ») : l'hymne déposé, la frise de sa forme d'onde, les tapes (Espace ou TAPE ; 8 tapes donnent le tempo et la grille des temps et des mesures), les écrans à faire glisser (aimantés sur les tapes, les temps ou les mesures), un aperçu de l'écran en cours, puis **Enregistrer** (réglage `hymne_reperes`, vérifié : des millisecondes seulement) ou « Revenir aux repères de l'appli ». L'hymne et le film prennent les repères enregistrés (film à refaire). Les tapes restent dans le navigateur.
+- **Invités : la carte du sachet au centre** (photo de l'arrivée ou portrait, prénom, Jury ou Public, cadre or ou argent), entourée des photos « carte postale ».
+- **Pendant le 12, les bords de l'écran scintillent des couleurs des drapeaux de la soirée** (une couleur par case, qui change à chaque temps) : la Hue Sync Box les reprend autour de la télé.
+- **Jamais essayé sur la vraie installation.**
+
 ## 1.30.0 — 19 décembre 2026 (l'hymne seule ouverture, export et import de la configuration, « En compétition ce soir »)
 Demandes de Julien du 19/12/2026.
 - **L'hymne est la seule ouverture.** « La Terre la nuit » n'est plus proposée dans Réglages (ni son fond de carte ni ses zooms) : elle reste dans le code, en sommeil, avec ses réglages. La variable de la stack `DOUZE_POINTS_TERRE_EN_CHOIX=1` la remet en choix ; l'explication est repliée tout en bas de Réglages (« Remettre « La Terre la nuit » en choix d'ouverture »). L'ancien réglage « terre » est ignoré tant que la variable manque.

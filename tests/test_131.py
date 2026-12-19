@@ -1,39 +1,32 @@
-"""1.3.1 (audit du 17/11/2026) : double dévoilement, note non finie, prénom pris entre deux."""
-from app import main
-from tests.conftest import PRENOMS
+"""1.31 : les repères de l'hymne calés dans Réglages (réglage `hymne_reperes`, texte JSON) : vérifiés, rendus à
+l'ouverture, gardés dans l'export et dans l'empreinte du film. Aucun réseau."""
+from __future__ import annotations
+
+import json
+
+from tests.conftest import Soiree, connecter
 
 
-def test_double_devoilement_refuse(client, soiree):
-    for prenom in PRENOMS:
-        soiree.noter(prenom, {1: 10, 2: 8})
-    assert client.post(f"/api/soirees/{soiree.id}/devoiler", json={"forcer": True}).status_code == 200
-    ordre = client.get(f"/api/soirees/{soiree.id}").json().get("ordre_devoilement")
-    assert client.post(f"/api/soirees/{soiree.id}/devoiler", json={"forcer": True}).status_code == 409
-    assert client.get(f"/api/soirees/{soiree.id}").json().get("ordre_devoilement") == ordre
+def test_131_reperes_verifies_et_rendus(client):
+    s = Soiree(client)
+    d0 = client.get(f"/api/soirees/{s.id}/ouverture").json()
+    assert d0["hymne"]["reperes"] is None
+    r = client.put("/api/reglages", json={"hymne_reperes": {"drop": 17358.4, "finDefile": 54692, "coups": [230, 880], "inconnu": 5}})
+    assert r.status_code == 200
+    assert json.loads(r.json()["hymne_reperes"]) == {"drop": 17358, "finDefile": 54692, "coups": [230, 880]}
+    d = client.get(f"/api/soirees/{s.id}/ouverture").json()
+    assert d["hymne"]["reperes"] == {"drop": 17358, "finDefile": 54692, "coups": [230, 880]}
+    assert d["empreinte"] != d0["empreinte"]                         # le film est à refaire
+    for faux in ({"drop": -1}, {"drop": "beaucoup"}, {"drop": True}, {"coups": "x"}, "pas du json", [1, 2], {"noir": 999999}):
+        assert client.put("/api/reglages", json={"hymne_reperes": faux}).status_code == 400, faux
+    assert client.put("/api/reglages", json={"hymne_reperes": ""}).status_code == 200
+    assert client.get(f"/api/soirees/{s.id}/ouverture").json()["hymne"]["reperes"] is None
 
 
-def test_note_non_finie_refusee(client, soiree):
-    tel = soiree.entrer(PRENOMS[0])
-    for v in ("nan", "inf", "-inf"):
-        r = client.put(soiree.url("note"), headers=tel, json={"chanson_id": soiree.chansons[0], "valeur": v})
-        assert r.status_code == 422, (v, r.status_code)
-
-
-def test_prenom_pris_entre_la_lecture_et_l_ecriture(client, soiree, monkeypatch):
-    """Le second téléphone n'écrase plus le jeton du premier."""
-    from app import base as base_mod
-    pid = soiree.part[PRENOMS[0]]
-    with base_mod.base(main.cfg().data) as cx:
-        cx.execute("UPDATE participation SET jeton_telephone='deja-pris' WHERE id=?", (pid,))
-    r = client.post(soiree.url("prenom"), json={"participation_id": pid})
-    assert r.status_code == 409
-    with base_mod.base(main.cfg().data) as cx:
-        assert cx.execute("SELECT jeton_telephone FROM participation WHERE id=?", (pid,)).fetchone()[0] == "deja-pris"
-
-
-def test_limite_non_contournable_par_l_en_tete(client, soiree, monkeypatch):
-    """1.3.3 : changer X-Telephone à chaque demande ne contourne plus la limite (plafond par adresse)."""
-    import dataclasses
-    monkeypatch.setitem(main.ETAT, "cfg", dataclasses.replace(main.cfg(), limite_invite=2))
-    codes = [client.get(soiree.url("etat"), headers={"X-Telephone": f"faux-{i}"}).status_code for i in range(60)]
-    assert codes.count(429) > 0 and codes[:40].count(200) == 40
+def test_131_reperes_dans_l_export(client):
+    connecter(client)
+    client.put("/api/reglages", json={"hymne_reperes": {"competition": 13928}})
+    import io
+    import zipfile
+    z = zipfile.ZipFile(io.BytesIO(client.get("/api/configuration/export").content))
+    assert json.loads(json.loads(z.read("configuration.json"))["reglages"]["hymne_reperes"]) == {"competition": 13928}

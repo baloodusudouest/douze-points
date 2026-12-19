@@ -112,7 +112,8 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # 1.28 : l'ouverture jouée après le générique : « terre » (La Terre la nuit, 1.27) ou « hymne »
                     # (le son « hymne » de l'hôte, ses quatre parties : ce soir, défilé des drapeaux, invités, 12) ;
                     # décalage des affichages sur la musique (ms) ; tag Immich des photos « carte postale » des invités
-                    "ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points"}
+                    "ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points",
+                    "hymne_reperes": ""}            # 1.31 : repères des écrans calés par l'hôte (JSON), vide : ceux de l'appli
 STYLES_OUVERTURE = ("terre", "hymne")
 
 
@@ -631,6 +632,34 @@ def _ha_webhook(v) -> str:
     return v
 
 
+REPERES_CLES = ("cesoir", "titre", "impact", "montee", "competition", "drop", "finDefile", "cartes", "finCartes",
+                 "ensemble", "noir", "accord", "sting")
+
+
+def _reperes_hymne(v) -> str:
+    """1.31 : les repères calés, gardés en texte JSON (un réglage reste simple : il part dans la sauvegarde de
+    l'Anneau et l'export) ; vide : ceux de l'appli. Seuls des nombres de millisecondes dans la durée de l'hymne."""
+    if v in (None, "", {}):
+        return ""
+    if isinstance(v, str):
+        try:
+            v = json.loads(v)
+        except ValueError:
+            raise HTTPException(400, "Les repères de l'hymne sont illisibles.")
+    if not isinstance(v, dict):
+        raise HTTPException(400, "Les repères de l'hymne sont illisibles.")
+    def ms(x):
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 120000:
+            raise HTTPException(400, "Un repère de l'hymne est faux (millisecondes entre 0 et 120 000).")
+        return int(round(x))
+    propres = {k: ms(v[k]) for k in REPERES_CLES if k in v}
+    if "coups" in v:
+        if not isinstance(v["coups"], list) or len(v["coups"]) > 20:
+            raise HTTPException(400, "Les coups de « Ce soir » sont faux.")
+        propres["coups"] = [ms(c) for c in v["coups"]]
+    return json.dumps(propres, separators=(",", ":")) if propres else ""
+
+
 def changer_reglages(cx, corps: dict) -> dict:
     """Vérifie tout avant d'écrire (une valeur fausse : 400, rien n'est changé). Clés inconnues ignorées.
     Le journal garde la valeur du pas, jamais l'adresse du webhook."""
@@ -672,6 +701,8 @@ def changer_reglages(cx, corps: dict) -> dict:
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not -5000 <= v <= 5000:
             raise HTTPException(400, "Le décalage de l'hymne va de −5000 à 5000 ms.")
         propres["hymne_decalage_ms"] = int(v)
+    if "hymne_reperes" in corps:                          # 1.31 : Réglages › Calage de l'hymne
+        propres["hymne_reperes"] = _reperes_hymne(corps["hymne_reperes"])
     if "hymne_tag" in corps:                              # 1.28 : tag Immich des photos « carte postale »
         v = " ".join(str(corps["hymne_tag"] or "").split())[:60]
         propres["hymne_tag"] = v
@@ -3809,6 +3840,7 @@ def _medias_ouverture() -> dict:
             "hymne": {"present": bool(_fichier_son("hymne")),
                       "version": int(_fichier_son("hymne").stat().st_mtime) if _fichier_son("hymne") else 0,
                       "decalage_ms": int(_reglage_auto("hymne_decalage_ms") or 0),
+                      "reperes": json.loads(_reglage_auto("hymne_reperes") or "null"),      # 1.31
                       # la police déposée par l'hôte (Arsenica) ; 0 : Gloock, embarquée
                       "police": int(_fichier_police().stat().st_mtime) if _fichier_police() else 0},
             "satellite": {"france": cfg().satellite_france, "monde": cfg().satellite_monde}}

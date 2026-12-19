@@ -48,10 +48,10 @@ function contenir(g, img, cx, cy, w, h) {
   g.drawImage(img, cx - (iw * e) / 2, cy - (ih * e) / 2, iw * e, ih * e)
 }
 
-function texte(g, mot, x, y, taille, { poids = 800, couleur = '#fff', align = 'center', alpha = 1, espace = 0, base = 'middle' } = {}) {
+function texte(g, mot, x, y, taille, { poids = 800, couleur = '#fff', align = 'center', alpha = 1, espace = 0, base = 'middle', police = '' } = {}) {
   g.save()
   g.globalAlpha *= alpha
-  g.font = `${poids} ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`
+  g.font = police ? `${poids} ${Math.round(taille)}px ${police}` : `${poids} ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`
   g.fillStyle = couleur
   g.textAlign = align
   g.textBaseline = base
@@ -93,6 +93,44 @@ function rond(g, img, prenom, x, y, r, { jury = false, alpha = 1 } = {}) {
   g.restore()
   g.lineWidth = Math.max(2, r * 0.07); g.strokeStyle = jury ? '#e8c26a' : '#f2ece2'
   g.beginPath(); g.arc(x, y, r * 0.97, 0, Math.PI * 2); g.stroke()
+  g.restore()
+}
+
+/** 1.31 (demande de Julien du 19/12/2026) : la carte du sachet de l'arrivée, comme Sachet.svelte : photo pleine carte
+ * (prise à l'arrivée ou portrait d'Immich ; sinon l'initiale sur la teinte du prénom), cadre argent (public) ou or
+ * (jury), prénom et pastille « Jury » / « Public » en bas. `h` : hauteur de la carte (format 50 × 71,1). */
+const SANS = 'Inter, system-ui, sans-serif'                          // la police de la carte du sachet
+export function carteSachet(g, img, prenom, jury, x, y, h, alpha = 1) {
+  if (alpha <= 0) return
+  const w = h * 0.703, r = h * 0.034, m = h * 0.0112, x0 = x - w / 2, y0 = y - h / 2
+  const arrondi = (a, b, l, ht, ra) => { g.beginPath(); g.roundRect ? g.roundRect(a, b, l, ht, ra) : g.rect(a, b, l, ht) }
+  g.save()
+  g.globalAlpha *= alpha
+  g.shadowColor = jury ? 'rgba(255, 200, 90, 0.45)' : 'rgba(200, 210, 230, 0.4)'; g.shadowBlur = h * 0.08
+  const cadre = g.createLinearGradient(x0, y0, x0 + w, y0 + h)
+  const teintes = jury ? ['#fff4bf', '#e9bb4c', '#a8721b', '#ffe28f', '#c58f2b', '#fff0b0'] : ['#ffffff', '#c9ced6', '#8c939e', '#eef1f5', '#a9b0ba', '#f7f8fa']
+  teintes.forEach((c, i) => cadre.addColorStop(i / (teintes.length - 1), c))
+  g.fillStyle = cadre; arrondi(x0, y0, w, h, r); g.fill()
+  g.shadowBlur = 0
+  g.save(); arrondi(x0 + m, y0 + m, w - 2 * m, h - 2 * m, r * 0.75); g.clip()
+  if (img) couvrir(g, img, x0 + m, y0 + m, w - 2 * m, h - 2 * m)
+  else {
+    let t = 0; for (const c of prenom || '') t = (t * 31 + c.charCodeAt(0)) % 360
+    const gr = g.createLinearGradient(x0, y0, x0 + w, y0 + h)
+    gr.addColorStop(0, `hsl(${t}, 55%, 42%)`); gr.addColorStop(1, `hsl(${(t + 40) % 360}, 60%, 18%)`)
+    g.fillStyle = gr; g.fillRect(x0, y0, w, h)
+    texte(g, (prenom || '?').slice(0, 1).toUpperCase(), x, y - h * 0.06, h * 0.37, { poids: 200, couleur: 'rgba(255, 255, 255, 0.92)', police: SANS })
+  }
+  const ombre = g.createLinearGradient(0, y0 + h * 0.55, 0, y0 + h)
+  ombre.addColorStop(0, 'rgba(0, 0, 0, 0)'); ombre.addColorStop(1, 'rgba(0, 0, 0, 0.7)')
+  g.fillStyle = ombre; g.fillRect(x0, y0 + h * 0.55, w, h * 0.45)
+  g.restore()
+  texte(g, prenom || '', x, y0 + h * 0.8, h * 0.097, { poids: 900, couleur: '#ffffff', police: SANS })
+  const pl = h * 0.2, ph = h * 0.048, py = y0 + h * 0.875
+  const pastille = g.createLinearGradient(x - pl / 2, py, x + pl / 2, py + ph)
+  pastille.addColorStop(0, jury ? '#ffe28f' : '#f3f5f8'); pastille.addColorStop(1, jury ? '#c58f2b' : '#a9b0ba')
+  g.fillStyle = pastille; arrondi(x - pl / 2, py, pl, ph, ph / 2); g.fill()
+  texte(g, jury ? 'Jury' : 'Public', x, py + ph / 2, h * 0.032, { poids: 900, couleur: jury ? '#2c1d04' : '#1b2028', police: SANS })
   g.restore()
 }
 
@@ -198,8 +236,8 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       texte(g, hote.nom || hote.code, L / 2, H * 0.84, 64 * k, { poids: 400, alpha: a, couleur: CREME })
       flash(g, L, H, t, d.impact, 420)
     } else {
-      // le logo de la soirée pendant la montée (les rayons qui se resserrent jusqu'au drop), puis, sur le coup de
-      // 13,02 s, « En compétition ce soir » (1.29.1, demande de Julien du 19/12/2026 : texte seul, avant les pays)
+      // le logo de la soirée pendant la montée (les rayons qui se resserrent jusqu'au drop), puis « En compétition ce soir »
+      // (repère calé par Julien) (1.29.1, demande de Julien du 19/12/2026 : texte seul, avant les pays)
       const u = lin(t, d.montee, d.drop)
       g.save(); g.translate(L / 2, H / 2); g.globalAlpha = 0.2 + 0.6 * u
       for (let i = 0; i < 24; i++) {
@@ -329,9 +367,9 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
         postale(g, img, px * L + versBord * (1 - doux(a)) * L * 0.08, py * H + deriver * 6 * k, w, h,
           ang + (1 - a) * ang * 2, a)
       })
+      // 1.31 : au centre, la carte du sachet de son arrivée (photo, prénom, Jury ou Public)
       const a = lin(age, -40, 80) * sortie
-      rond(g, portraits.get(inv.id), inv.prenom, L / 2, H * 0.44, 120 * k, { jury: inv.jury, alpha: a })
-      texte(g, inv.prenom, L / 2, H * 0.68, 110 * k, { poids: 400, alpha: a, couleur: couleurTitre([18, 58, 60]) })
+      carteSachet(g, portraits.get(inv.id), inv.prenom, inv.jury, L / 2, H * 0.5, H * 0.7 * (0.94 + 0.06 * doux(a)), a)
       return
     }
     if (t < v.ensemble) { texte(g, 'Tous ensemble…', L / 2, H / 2, 110 * k, { poids: 400, couleur: couleurTitre([18, 58, 60]), alpha: lin(t, v.finCartes - 40, v.finCartes + 120) }); return }
@@ -353,6 +391,41 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       rond(g, portraits.get(inv.id), inv.prenom, x, y, r, { jury: inv.jury, alpha: ai })
       texte(g, inv.prenom, x, y + r * 1.45, Math.max(14, r * 0.4), { poids: 600, alpha: ai })
     })
+  }
+
+  // 1.31 (demande de Julien du 19/12/2026) : pendant le 12, les bords de l'écran scintillent des couleurs des drapeaux
+  // de la soirée (la Hue Sync Box les reprend autour de la télé). Chaque case change de couleur à chaque temps.
+  const PALETTE = (() => {
+    const vues = new Set(), sortie = []
+    for (const c of d.cartons) for (const p of c.pays) for (const col of p.couleurs ?? []) {
+      const [r, v, b] = col
+      if (Math.max(r, v, b) < 40) continue                     // le noir ne se voit pas sur les lumières
+      const cle = col.join(',')
+      if (!vues.has(cle)) { vues.add(cle); sortie.push(cle) }
+    }
+    return sortie.length ? sortie : ['229,85,159', '233,185,73', '122,60,255']
+  })()
+  const CASES = Array.from({ length: 40 }, (_, i) => ({ phase: (i * 0.618) % 1, decal: (i * 7) % PALETTE.length }))
+  function bordsScintillants(g, t, L, H, fin) {
+    const e = Math.min(L, H) * 0.09, tps = MESURE / 4
+    const n = Math.floor((t - d.accord) / tps), dans = ((t - d.accord) % tps) / tps
+    const tour = 2 * (L + H), pas = tour / CASES.length
+    g.save()
+    g.globalAlpha = fin * lin(t, d.accord, d.accord + 200)
+    CASES.forEach((c, i) => {
+      const couleur = PALETTE[(c.decal + n + i) % PALETTE.length]
+      const eclat = 0.45 + 0.55 * Math.abs(Math.sin(Math.PI * (dans + c.phase))) * (0.6 + 0.4 * Math.exp(-dans * 4))
+      let pos = i * pas, x, y, w, h, gx, gy
+      if (pos < L) { x = pos; y = 0; w = pas; h = e; gx = 0; gy = 1 }
+      else if ((pos -= L) < H) { x = L - e; y = pos; w = e; h = pas; gx = -1; gy = 0 }
+      else if ((pos -= H) < L) { x = L - pos - pas; y = H - e; w = pas; h = e; gx = 0; gy = -1 }
+      else { pos -= L; x = 0; y = H - pos - pas; w = e; h = pas; gx = 1; gy = 0 }
+      const ax = gx > 0 ? x : gx < 0 ? x + w : x, ay = gy > 0 ? y : gy < 0 ? y + h : y
+      const gr = g.createLinearGradient(ax, ay, ax + gx * e, ay + gy * e)
+      gr.addColorStop(0, `rgba(${couleur}, ${eclat})`); gr.addColorStop(1, `rgba(${couleur}, 0)`)
+      g.fillStyle = gr; g.fillRect(x, y, w + 1, h + 1)
+    })
+    g.restore()
   }
 
   // ---------------------------------------------------------------- 4. le 12
@@ -377,6 +450,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     }
     g.restore()
     flash(g, L, H, t, d.accord, 500, 0.9)
+    bordsScintillants(g, t, L, H, fin)
     // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
     if (FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', L - 30 * k, H - 30 * k, 18 * k,
       { poids: 400, couleur: 'rgba(242, 236, 226, 0.6)', align: 'right', alpha: fin * lin(t, d.accord + 600, d.accord + 1200) })

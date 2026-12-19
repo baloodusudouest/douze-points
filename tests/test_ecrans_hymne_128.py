@@ -160,7 +160,7 @@ def test_hymne_dans_le_film(serveur, navigateur, api, lieux, tmp_path):
         film = api.get(f"/api/soirees/{sid}/ouverture").json()["film"]
         assert film["a_jour"] and abs(film["duree"] - 99.6) < 0.3
         r = film["reperes"]
-        assert 55 < r["zooms"] < r["convergence"] < r["plongee"] < film["duree"]
+        assert 54 < r["zooms"] < r["convergence"] < r["plongee"] < film["duree"]
         chemin = tmp_path / "film.webm"
         chemin.write_bytes(api.get(f"/api/soirees/{sid}/ouverture/film").content)
         sonde = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_format", "-of", "json", str(chemin)],

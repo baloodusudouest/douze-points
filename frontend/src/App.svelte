@@ -1,6 +1,7 @@
 <script>
   // Régie de Douze points. Navigation commune aux applis maison : rail à gauche sur PC,
   // barre d'icônes collée en bas sur iPhone. Les écrans des invités sont dans src/invite (voir main.js).
+  import CalageHymne from './pages/CalageHymne.svelte'
   import { onMount } from 'svelte'
   import { fly } from 'svelte/transition'
   import Mic from '@lucide/svelte/icons/mic-vocal'
@@ -34,6 +35,9 @@
   let connecte = $state(null) // null : on ne sait pas encore
   let session = $state({ version: '' })
   let page = $state(lirePage())
+  // 1.31 : « #/reglages/calage » : la page de calage de l'hymne, sous Réglages
+  let sous = $state(lireSous())
+  function lireSous() { return location.hash.replace('#/', '').split('?')[0].split('/')[1] ?? '' }
 
   function lirePage() {
     const p = location.hash.replace('#/', '').split('?')[0].split('/')[0]      // 1.5 : « #/soiree/<id> » ouvre cette soirée
@@ -65,7 +69,7 @@
 
 {#if !ecranTele}<Ouverture />{/if}
 
-<svelte:window onhashchange={() => { if (location.hash.startsWith('#/tele') !== ecranTele) location.reload(); else page = lirePage() }} />
+<svelte:window onhashchange={() => { if (location.hash.startsWith('#/tele') !== ecranTele) location.reload(); else { page = lirePage(); sous = lireSous() } }} />
 
 {#if connecte === false}
   {#if apercu}<p class="grid h-screen place-items-center bg-black text-muted-foreground">Connexion nécessaire.</p>
@@ -102,10 +106,12 @@
     <main
       class="mx-auto max-w-5xl px-[max(1rem,env(safe-area-inset-left))] pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-10"
     >
-      {#key page}
+      {#key page + '/' + sous}
         <div in:fly={{ y: 6, duration: 180 }}>
           {#if page === 'a-traiter'}
             <ATraiter onnombre={(n) => (aTraiter = n)} />
+          {:else if page === 'reglages' && sous === 'calage'}
+            <CalageHymne />
           {:else if page === 'reglages'}
             <Reglages {session} {deconnecter} />
           {:else if page === 'connexion'}

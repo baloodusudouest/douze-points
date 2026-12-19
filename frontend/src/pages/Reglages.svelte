@@ -521,6 +521,10 @@
         {#if police?.fichier}<Button variant="outline" size="sm" onclick={retirerPolice} aria-label="Retirer la police de l'hymne">Retirer</Button>{/if}
       </div>
       <p class="mt-1 text-xs text-muted-foreground">Arsenica (Zetafonts, l'Eurovision 2022) : la version d'essai (licence CC BY-NC, usage privé, crédit affiché à la fin de l'hymne) ou une licence achetée ; gardée sur le NAS, jamais dans l'appli. Fichier conseillé : ArsenicaTrial-Medium.ttf (lisible de loin) ; les chiffres restent en Gloock (barrés dans la version d'essai). woff2, woff, otf ou ttf, 5 Mo au plus.{#if policeMessage} {policeMessage}{/if}</p>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <a class="bouton-lien" href="#/reglages/calage" data-ouvrir-calage>Ouvrir le calage de l'hymne</a>
+        <span class="text-xs text-muted-foreground">Taper le rythme et faire glisser les écrans sur la musique.</span>
+      </div>
       <p class="mt-1 text-xs text-muted-foreground">Positif : les affichages arrivent plus tard. Photos « carte postale » : celles du tag où Immich reconnaît l'invité (sa fiche carnet liée à Immich), tirées au hasard. Le film est à refaire après un changement.</p>
     {/if}
   </fieldset>
