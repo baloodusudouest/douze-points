@@ -1,13 +1,16 @@
 // 1.28 (demandes de Julien du 19/12/2026) : l'hymne d'ouverture, dessiné au temps voulu sur un canvas : utilisé en direct
 // (CarteHymne) et par le tournage du film (image par image). Tout ne dépend que du temps : deux passages au même
 // instant donnent la même image (confettis compris).
+// 1.28.3 (film de Julien du 19/12/2026 : « le son est en avance sur l'image ») : le film était bien calé, mais les
+// fondus (0,5 à 0,9 s) faisaient arriver l'image après le coup qu'on entend. Chaque changement est désormais complet sur
+// le temps fort : entrées de 120 ms au plus, glissement du défilé fini sur la mesure, invités sur les temps.
 //   - ouverture : « Ce soir » sur les cuivres, puis le nom de la soirée, puis son logo pendant la montée ;
 //   - défilé : un carton par mesure (drapeau, nom, artiste, rang) ; les Big 5 et le pays hôte regroupés à la fin si
 //     le défilé manque de mesures ;
 //   - invités : le prénom entouré de ses photos « carte postale » (Immich, tag des réglages), puis la photo de
 //     l'apéro « tous ensemble » avec tous les visages ;
 //   - le 12 doré sur l'accord final, avec les confettis.
-import { cartonA, MESURE } from './hymne.js'
+import { cartonA, MESURE, debutsInvites } from './hymne.js'
 import { dessinerDouze } from './douze12.js'
 
 // 1.28 : la police des textes (Arsenica déposée par l'hôte, sinon Gloock) et la couleur de Douze points pour les titres,
@@ -92,13 +95,20 @@ function rond(g, img, prenom, x, y, r, { jury = false, alpha = 1 } = {}) {
   g.restore()
 }
 
-/** Une photo façon carte postale : bord blanc, ombre, légère rotation. */
+/** La taille d'une photo entière (son propre format, portrait ou paysage) dans une boîte de bw × bh. */
+export function tailleEntiere(img, bw, bh) {
+  const iw = img?.naturalWidth || img?.width || 4, ih = img?.naturalHeight || img?.height || 3
+  const e = Math.min(bw / iw, bh / ih)
+  return [iw * e, ih * e]
+}
+
+/** Une photo façon carte postale : bord blanc, ombre, légère rotation. La photo est entière (1.28.3 : plus rognée). */
 function postale(g, img, x, y, w, h, angle, alpha) {
   if (alpha <= 0) return
   g.save()
   g.globalAlpha *= alpha
   g.translate(x, y); g.rotate(angle)
-  const b = w * 0.05
+  const b = Math.max(w, h) * 0.04
   g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = w * 0.08; g.shadowOffsetY = w * 0.02
   g.fillStyle = '#f7f3ec'; g.fillRect(-w / 2 - b, -h / 2 - b, w + 2 * b, h + 2 * b + b * 1.6)
   g.shadowBlur = 0; g.shadowOffsetY = 0
@@ -142,11 +152,11 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       // « Ce soir », qui frappe avec les cuivres
       const dernier = d.coups.filter((c) => c <= t).pop() ?? -1e9
       const pulse = 1 + 0.12 * Math.exp(-(t - dernier) / 120)
-      texte(g, 'CE SOIR', L / 2, H / 2, 190 * k * pulse, { poids: 400, couleur: couleurTitre([42, 18, 96]), espace: 18 * k * lin(t, 0, d.impact), alpha: lin(t, 0, 250) })
+      texte(g, 'CE SOIR', L / 2, H / 2, 190 * k * pulse, { poids: 400, couleur: couleurTitre([42, 18, 96]), espace: 18 * k * lin(t, 0, d.impact), alpha: lin(t, d.coups[0] - 60, d.coups[0] + 40) })
       for (const c of d.coups) flash(g, L, H, t, c, 260, 0.6)
     } else if (t < d.montee) {
       // le nom de la soirée
-      const u = lin(t, d.impact, d.impact + 500)
+      const u = lin(t, d.impact - 40, d.impact + 80)
       const nom = donnees.nom || ''
       const taille = 92 * k
       const ls = lignes(g, nom, L * 0.8, taille)
@@ -165,11 +175,12 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       g.restore()
       const e = 0.75 + 0.3 * doux(u)
       if (logo) {
-        g.save(); g.globalAlpha = lin(t, d.montee, d.montee + 600)
+        g.save(); g.globalAlpha = lin(t, d.montee - 40, d.montee + 80)
         g.shadowColor = 'rgba(255, 255, 255, 0.35)'; g.shadowBlur = 40 * k * u
         contenir(g, logo, L / 2, H / 2, L * 0.42 * e, H * 0.6 * e)
         g.restore()
-      } else dessinerDouze(g, L / 2, H * 0.47, 230 * k * e, lin(t, d.montee, d.montee + 600))
+      } else dessinerDouze(g, L / 2, H * 0.47, 230 * k * e, lin(t, d.montee - 40, d.montee + 80))
+      flash(g, L, H, t, d.montee, 300, 0.5)
     }
   }
 
@@ -190,7 +201,9 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       if (img) g.drawImage(img, x, y, w, hh); else { g.fillStyle = cols[0] || '#e5559f'; g.fillRect(x, y, w, hh) }
       g.restore()
       texte(g, premier.nom || premier.code, L / 2, H * 0.74, 110 * k, { poids: 400, couleur: titre })
-      if (premier.artiste) texte(g, premier.artiste, L / 2, H * 0.83, 40 * k, { poids: 400, couleur: '#ddd3e6' })
+      // 1.28.3 : l'artiste et le titre de la chanson
+      if (premier.artiste) texte(g, premier.artiste, L / 2, H * 0.83, 44 * k, { poids: 400, couleur: '#f2ece2' })
+      if (premier.titre) texte(g, `« ${premier.titre} »`, L / 2, H * 0.9, 36 * k, { poids: 400, couleur: '#ddd3e6' })
       g.save(); g.font = `800 ${Math.round(220 * k)}px Inter, system-ui, sans-serif`; g.lineWidth = 2.5 * k
       g.strokeStyle = 'rgba(255, 255, 255, 0.22)'; g.textBaseline = 'alphabetic'; g.strokeText(premier.code, 50 * k, H - 50 * k); g.restore()
       texte(g, `${rangDe.get(premier.code)} / ${total}`, L - 50 * k, 60 * k, 30 * k, { poids: 600, couleur: '#f6a6cf', align: 'right' })
@@ -208,7 +221,8 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
         if (img) g.drawImage(img, x, y + (1 - a) * 30 * k, w, hh); else { g.fillStyle = '#e5559f'; g.fillRect(x, y, w, hh) }
         g.restore()
         texte(g, p.nom || p.code, x + w / 2, y + hh + 70 * k, 60 * k, { poids: 400, alpha: a, couleur: titre })
-        if (p.artiste) texte(g, p.artiste, x + w / 2, y + hh + 120 * k, 30 * k, { poids: 400, couleur: '#ddd3e6', alpha: a })
+        if (p.artiste) texte(g, p.artiste, x + w / 2, y + hh + 120 * k, 32 * k, { poids: 400, couleur: '#f2ece2', alpha: a })
+        if (p.titre) texte(g, `« ${p.titre} »`, x + w / 2, y + hh + 165 * k, 26 * k, { poids: 400, couleur: '#ddd3e6', alpha: a })
         if (p.statut === 'hote') texte(g, 'hôte', x + w / 2, y - 26 * k, 26 * k, { poids: 600, couleur: '#f3c35a', alpha: a })
       })
       const rangs = c.pays.map((p) => rangDe.get(p.code))
@@ -217,8 +231,11 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   }
 
   function defile(g, t, L, H, k) {
-    const i = cartonA(d, t)
-    const debut = d.cartonsA[i], u = lin(t, debut, debut + 240)
+    // le carton suivant glisse pendant les 160 ms qui précèdent sa mesure : il est en place sur le temps fort
+    const AVANCE = 160
+    const j = cartonA(d, t + AVANCE)
+    const i = j < 0 ? d.cartons.length - 1 : j
+    const debut = d.cartonsA[i] - AVANCE, u = i === 0 ? 1 : lin(t, debut, debut + AVANCE)
     if (i > 0 && u < 1) carton(g, d.cartons[i - 1], L, H, k, t - d.cartonsA[i - 1])
     g.save()
     g.beginPath(); g.rect(L * (1 - doux(u)), 0, L, H); g.clip()
@@ -231,42 +248,49 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   }
 
   // ---------------------------------------------------------------- 3. invités
-  const PLACES = [[-0.33, -0.2, -0.12], [0.33, -0.22, 0.1], [-0.35, 0.22, 0.08], [0.34, 0.24, -0.09], [0, -0.36, 0.03]]
+  // 1.28.3 (capture de Julien du 19/12/2026 : photos rognées, une à moitié hors de l'écran) : quatre places, deux de
+  // chaque côté du prénom ; chaque photo garde son format et tient entière dans sa boîte, bord compris, dans l'écran
+  const PLACES = [[0.18, 0.28, -0.07], [0.82, 0.27, 0.06], [0.19, 0.74, 0.05], [0.81, 0.73, -0.06]]   // centres (fraction de L, H), angle
   function invitesScene(g, t, L, H, k) {
     fond(g, L, H, '#123a3c', '#05080a')
     const v = d.invites
     if (t < v.cartes) {
-      const a = lin(t, v.titre, v.titre + 900)
+      const a = lin(t, v.titre - 40, v.titre + 120)
       texte(g, 'Les invités', L / 2, H * 0.46, 150 * k, { poids: 400, alpha: a, couleur: couleurTitre([18, 58, 60]) })
       texte(g, `${invites.length} à la maison ce soir`, L / 2, H * 0.6, 42 * k, { poids: 400, alpha: a, couleur: '#cfe6e4' })
       return
     }
     if (t < v.finCartes) {
-      const parInvite = (v.finCartes - v.cartes) / Math.max(1, invites.length)
-      const i = Math.min(invites.length - 1, Math.floor((t - v.cartes) / parInvite))
-      const age = t - (v.cartes + i * parInvite)
+      const debuts = debutsInvites(d, invites.length)
+      let i = 0
+      while (i + 1 < debuts.length && t >= debuts[i + 1]) i++
+      const parInvite = (debuts[i + 1] ?? v.finCartes) - debuts[i]
+      const age = t - debuts[i]
+      const temps = (v.finCartes - v.cartes) / 48
       const inv = invites[i]
       if (!inv) return
-      const sortie = 1 - lin(age, parInvite - 300, parInvite)
+      const sortie = 1 - lin(age, parInvite - 80, parInvite)
       const photos = cartes.get(String(inv.id)) ?? []
       photos.slice(0, PLACES.length).forEach((img, j) => {
         const [px, py, ang] = PLACES[j]
-        const a = lin(age, 200 + j * 160, 600 + j * 160) * sortie
+        const a = lin(age, (j + 1) * temps * 0.5 - 60, (j + 1) * temps * 0.5 + 60) * sortie   // une photo par demi-temps
         const deriver = age / parInvite
-        postale(g, img, L / 2 + px * L + (1 - doux(a)) * px * L * 0.4, H / 2 + py * H + deriver * 8 * k, L * 0.2, L * 0.2 * 0.72,
+        const [w, h] = tailleEntiere(img, L * 0.27, H * 0.36)          // boîte d'une colonne : 520 × 390 en 1920 × 1080
+        const versBord = px < 0.5 ? -1 : 1
+        postale(g, img, px * L + versBord * (1 - doux(a)) * L * 0.08, py * H + deriver * 6 * k, w, h,
           ang + (1 - a) * ang * 2, a)
       })
-      const a = lin(age, 0, 400) * sortie
+      const a = lin(age, -40, 80) * sortie
       rond(g, portraits.get(inv.id), inv.prenom, L / 2, H * 0.44, 120 * k, { jury: inv.jury, alpha: a })
       texte(g, inv.prenom, L / 2, H * 0.68, 110 * k, { poids: 400, alpha: a, couleur: couleurTitre([18, 58, 60]) })
       return
     }
-    if (t < v.ensemble) { texte(g, 'Tous ensemble…', L / 2, H / 2, 110 * k, { poids: 400, couleur: couleurTitre([18, 58, 60]), alpha: lin(t, v.finCartes, v.finCartes + 700) }); return }
+    if (t < v.ensemble) { texte(g, 'Tous ensemble…', L / 2, H / 2, 110 * k, { poids: 400, couleur: couleurTitre([18, 58, 60]), alpha: lin(t, v.finCartes - 40, v.finCartes + 120) }); return }
   }
 
   function ensemble(g, t, L, H, k) {
     fond(g, L, H, '#3a2a10', '#07050b')
-    const v = d.invites, a = lin(t, v.ensemble, v.ensemble + 700)
+    const v = d.invites, a = lin(t, v.ensemble - 40, v.ensemble + 120)
     if (apero) {
       const z = 1 + 0.05 * lin(t, v.ensemble, v.fin)
       const w = L * 0.46 * z, hh = w * 0.66
@@ -274,7 +298,8 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     } else texte(g, 'Tous ensemble', L / 2, H * 0.36, 130 * k, { poids: 400, alpha: a, couleur: couleurTitre([58, 42, 16]) })
     const nb = invites.length, r = Math.min(62 * k, (L * 0.86) / Math.max(1, nb) / 2.4)
     invites.forEach((inv, i) => {
-      const ai = lin(t, v.ensemble + 400 + i * 120, v.ensemble + 800 + i * 120)
+      const temps = (v.finCartes - v.cartes) / 48
+      const ai = lin(t, v.ensemble + (i + 1) * temps * 0.5 - 60, v.ensemble + (i + 1) * temps * 0.5 + 60)   // un visage par demi-temps
       const x = L / 2 + (i - (nb - 1) / 2) * r * 2.4, y = H * 0.82
       rond(g, portraits.get(inv.id), inv.prenom, x, y, r, { jury: inv.jury, alpha: ai })
       texte(g, inv.prenom, x, y + r * 1.45, Math.max(14, r * 0.4), { poids: 600, alpha: ai })
@@ -288,7 +313,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     fond(g, L, H, '#2a1d06', '#050403')
     const fin = 1 - lin(t, d.fin - 700, d.fin)
     g.save(); g.globalAlpha = fin
-    dessinerDouze(g, L / 2, H * 0.47, 300 * k * (1 + 0.15 * Math.exp(-(t - d.accord) / 220)), lin(t, d.accord, d.accord + 250))
+    dessinerDouze(g, L / 2, H * 0.47, 300 * k * (1 + 0.15 * Math.exp(-(t - d.accord) / 220)), lin(t, d.accord - 30, d.accord + 40))
     const s = (t - d.accord) / 1000
     for (const c of confettis) {
       const x = L * (0.5 + c.dx + c.vx * s), y = H * (0.5 + c.vy * s + 0.5 * s * s)

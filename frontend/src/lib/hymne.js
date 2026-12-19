@@ -11,13 +11,15 @@ export const HYMNE = {
   duree: 99600,
   coups: [230, 880, 1560, 2000, 2640, 3640],          // les cuivres de l'ouverture
   impact: 7050,                                       // le nom de la soirée
-  montee: 12400,                                      // le logo de la soirée, pendant la montée
+  montee: 10510,                                      // le logo de la soirée : le coup de 10,51 s (1.28.3 ; 12,4 avant)
   drop: 17720,                                        // début du défilé
   finDefile: 55130,
   mesures: 22,                                        // mesures du défilé
   relance: 10,                                        // première mesure de la relance (34,7 s)
   outro: 18,                                          // première des quatre mesures de fin de défilé (48,3 s)
   invites: { titre: 55130, cartes: 62060, finCartes: 82290, ensemble: 84700, fin: 92800 },
+  // 1.28.3 : la partie des invités est un peu plus rapide (environ 142 BPM) : 12 mesures de 62,06 à 82,29 s
+  mesuresInvites: 12,
   noir: 92800,
   accord: 95200,
   sting: 97130,
@@ -96,6 +98,14 @@ export function deroule(pays, decalage = 0) {
     reperes: { zooms: apres(HYMNE.invites.titre) / 1000, convergence: apres(HYMNE.invites.ensemble) / 1000,
                plongee: apres(HYMNE.noir) / 1000 },
   }
+}
+
+/** 1.28.3 : le début (ms) du carton de chaque invité, toujours sur un temps de la musique (48 temps de 62,06 à
+ * 82,29 s, partagés le plus également possible). */
+export function debutsInvites(d, n) {
+  const temps = (d.invites.finCartes - d.invites.cartes) / (HYMNE.mesuresInvites * 4)
+  const tous = HYMNE.mesuresInvites * 4
+  return Array.from({ length: Math.max(1, n) }, (_, i) => d.invites.cartes + Math.round((i * tous) / Math.max(1, n)) * temps)
 }
 
 /** Le carton du défilé au temps t (index), ou -1 hors défilé. */

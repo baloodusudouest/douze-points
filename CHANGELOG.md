@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.28.3 — 19 décembre 2026 (hymne : image sur le temps, photos entières, titres des chansons)
+Retours de Julien du 19/12/2026 sur son film de l'hymne : photos rognées, « le son est en avance sur l'image », il faut les artistes et les titres.
+- **Image sur le temps fort** : le film envoyé était bien synchronisé (son et image mesurés : 0 ms d'écart avec le fichier de l'hymne, flashs sur les coups de cuivres et sur le drop à 20 ms près) ; mais les fondus d'entrée (0,5 à 0,9 s : nom de la soirée, logo, « Les invités », prénoms, « Tous ensemble », le 12) faisaient arriver l'image après le coup entendu. Les entrées sont maintenant complètes en 120 ms autour du temps fort ; le carton du défilé glisse pendant les 160 ms qui précèdent sa mesure (en place sur le temps).
+- Le logo de la soirée arrive sur le coup de 10,51 s (12,4 s avant, sans rien dans la musique).
+- **Invités sur les temps** : leurs cartons commencent sur les 48 temps de la partie (62,06 → 82,29 s, environ 142 BPM), partagés le plus également possible ; les photos entrent une par demi-temps, les visages de « Tous ensemble » aussi.
+- **Photos entières** : chaque photo garde son format (portrait ou paysage) et tient entière dans sa carte postale ; quatre places, deux de chaque côté du prénom, toujours dans l'écran (quatre photos par invité au lieu de cinq).
+- **Défilé** : l'artiste et, dessous, le **titre de la chanson** (« … ») ; aussi sur les cartons regroupés.
+- En direct : la latence de sortie du son (HDMI, Miracast, Bluetooth, d'après le navigateur) est retirée de l'horloge de l'image.
+- Film à refaire. **Jamais essayé sur la vraie installation.**
+
 ## 1.28.2 — 19 décembre 2026 (Arsenica, version d'essai)
 Julien a la version d'essai d'Arsenica (Zetafonts, licence CC BY-NC : usage non commercial, crédit obligatoire, aucune redistribution).
 - Cette version **barre ses chiffres** (« 2026 » devenait quatre ronds barrés) : la police déposée ne couvre plus les chiffres (`unicodeRange`), qui viennent de Gloock.

@@ -3437,6 +3437,7 @@ def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
         d = lumieres.drapeau(code)
         sortie.append({"code": code, "nom": c.get("pays") or code, "couleurs": d["couleurs"], "sens": d["sens"],
                        "artiste": c.get("artiste") or "",   # 1.27 : affiché quand le pays s'allume sur le globe
+                       "titre": c.get("titre") or "",       # 1.28.3 : le titre de la chanson (défilé de l'hymne)
                        "statut": c.get("statut") or ""})     # 1.28 : big5, hote (regroupés dans le défilé de l'hymne)
     return sortie
 
@@ -3574,7 +3575,7 @@ def ouverture_essai(soiree_id: int = 0):
 # Choix de Julien (19/12/2026) : autour du prénom de chaque invité, des photos où Immich le reconnaît et qui portent le
 # tag des réglages (« 12points » par défaut), tirées au hasard. Immich n'est appelé que par le serveur ; l'écran reçoit
 # des adresses de vignettes servies ici, seulement pour les photos tirées (aucune autre photo ne passe).
-CARTES_PAR_INVITE = 5
+CARTES_PAR_INVITE = 4          # 1.28.3 : quatre places autour du prénom
 VIGNETTES: dict[str, float] = {}             # id de photo Immich tirée → moment du tirage
 VIGNETTES_MAX = 400
 

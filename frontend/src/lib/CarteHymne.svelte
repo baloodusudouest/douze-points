@@ -18,7 +18,10 @@
   let raf = 0, fini = false, annonce = ''
   let ctx = null, source = null, tampon = null, debutAudio = 0, debutPage = 0, depart = 0
 
-  const temps = () => (source && ctx ? (ctx.currentTime - debutAudio) * 1000 + depart : performance.now() - debutPage + depart)
+  // 1.28.3 : l'horloge audio avance avant que le son sorte des enceintes (latence de sortie : HDMI, Miracast,
+  // Bluetooth) ; l'image se cale sur ce qu'on entend
+  const latence = () => (ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0)
+  const temps = () => (source && ctx ? (ctx.currentTime - debutAudio - latence()) * 1000 + depart : performance.now() - debutPage + depart)
 
   function jouerDepuis(ms) {
     depart = Math.max(0, ms)

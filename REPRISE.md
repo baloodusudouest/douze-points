@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 19/12/2026, version 1.28.2.
+À lire en premier. Mis à jour le 19/12/2026, version 1.28.3.
+
+> **État (19/12/2026) — 1.28.3** : `HYMNE.montee` 10510, `HYMNE.mesuresInvites` 12, `debutsInvites(d, n)` (48 temps) ; `sceneHymne` : entrées de 120 ms autour du temps, `AVANCE` 160 ms du défilé, `tailleEntiere` + `PLACES` (4, en fractions de L × H) ; `_pays_de_la_soiree` rend `titre` ; `CARTES_PAR_INVITE` 4 ; `CarteHymne.latence()` (outputLatency + baseLatency). Piège : mesurer un film avant de croire à un décalage (ici, fondus trop longs). Jamais essayé sur la vraie installation.
 
 > **État (19/12/2026) — 1.28.2** : `chargerPolice` : FontFace avec `unicodeRange: 'U+0000-002F, U+003A-10FFFF'` (chiffres en Gloock : la version d'essai d'Arsenica les barre) ; crédit Zetafonts dessiné pendant le 12 si `FAMILLE !== 'Gloock'`. Jamais essayé sur la vraie installation.
 
