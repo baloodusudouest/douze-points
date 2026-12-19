@@ -57,7 +57,7 @@
     try {
       await api.put(`/api/soirees/${ouverte.s.id}/officiel`, corps())
       const r = await api.post(`/api/soirees/${ouverte.s.id}/cloturer`, ouverte.s.demi && dateFinale ? { date_finale: dateFinale } : {})
-      message = `Soirée clôturée (résultat officiel n° ${r.version}) · ${r.carnet || 'carnet : rien à envoyer'}.`
+      message = `Soirée clôturée (résultat officiel n° ${r.version}) · ${r.carnet || 'carnet : rien à envoyer'}.` + (r.film ? ` ${r.film}` : '')   // 1.29 : le film dans l'album
       ouverte = null
       await lire()
     } catch (e) { erreur = e.message } finally { occupe = false }

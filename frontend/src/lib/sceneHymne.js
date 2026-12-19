@@ -346,7 +346,12 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     fond(g, L, H, '#2a1d06', '#050403')
     const fin = 1 - lin(t, d.fin - 700, d.fin)
     g.save(); g.globalAlpha = fin
-    dessinerDouze(g, L / 2, H * 0.47, 300 * k * (1 + 0.15 * Math.exp(-(t - d.accord) / 220)), lin(t, d.accord - 30, d.accord + 40))
+    dessinerDouze(g, L / 2, H * 0.4, 260 * k * (1 + 0.15 * Math.exp(-(t - d.accord) / 220)), lin(t, d.accord - 30, d.accord + 40))
+    // 1.29 (choix de Julien du 19/12/2026) : « 12 points, la soirée » et le nom de la soirée sous le 12
+    const at = lin(t, d.accord + 380, d.accord + 470)          // sur le temps suivant l'accord
+    texte(g, 'points, la soirée', L / 2, H * 0.66, 80 * k, { poids: 400, couleur: '#f3c35a', alpha: at })
+    const ls = lignes(g, donnees.nom || '', L * 0.8, 48 * k, 400)
+    ls.forEach((l, i) => texte(g, l, L / 2, H * 0.76 + i * 56 * k, 48 * k, { poids: 400, couleur: ROSE, alpha: lin(t, d.accord + 800, d.accord + 900) }))
     const s = (t - d.accord) / 1000
     for (const c of confettis) {
       const x = L * (0.5 + c.dx + c.vx * s), y = H * (0.5 + c.vy * s + 0.5 * s * s)

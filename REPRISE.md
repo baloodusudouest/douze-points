@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 19/12/2026, version 1.28.4.
+À lire en premier. Mis à jour le 19/12/2026, version 1.29.0.
+
+> **État (19/12/2026) — 1.29.0** : table `film_immich` (base.py) ; `cloturer` → `_film_vers_album` (film à jour seulement, une fois) ; `envoyer_photos` envoie ensuite les films (`_envoyer_film`, `TAG_FILM` « Ouverture », le fichier reste) ; À traiter affiche `r.film`. `ModeEmploi.svelte` : `COMMENTAIRES`, `comDe`, `.com`, `.com-ligne`, `.saisie-com`. `sceneHymne.final` : « points, la soirée » + nom. Jamais essayé sur la vraie installation.
 
 > **État (19/12/2026) — 1.28.4** : `HYMNE.titre` 3640 (nom de la soirée), `impact` 7050 = drapeau du pays hôte (`drapeauFlottant`, 140 bandes), `montee` 10510 = logo. Jamais essayé sur la vraie installation.
 

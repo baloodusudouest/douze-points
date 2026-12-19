@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.29.0 — 19 décembre 2026 (film dans l'album, commentaires au mode d'emploi, « 12 points, la soirée »)
+Demandes de Julien du 19/12/2026.
+- **Le film de l'ouverture dans l'album Immich** : à la clôture de la soirée (À traiter › Clôturer), le film de l'ouverture à jour part dans l'album de la soirée, avec les photos (même file d'envoi, reprise étape par étape : vidéo, album, description « film de l'ouverture », tags « Douze points » et « Ouverture »). Une fois par soirée ; le film reste sur le NAS. Pas de film à jour : le message de clôture le dit. Table `film_immich`.
+- **Mode d'emploi** : on peut écrire un commentaire ; il se voit sous les chansons voisines (au-dessus et en dessous de la note) et dans le classement. Les deux téléphones animés le montrent (commentaires d'exemple, champ de commentaire).
+- **Fin de l'hymne** : sous le 12 doré, « points, la soirée » (sur le temps suivant l'accord), puis le nom de la soirée.
+- **Jamais essayé sur la vraie installation** (envoi d'un film de 100 Mo à Immich compris).
+
 ## 1.28.4 — 19 décembre 2026 (ouverture de l'hymne : nom, drapeau qui flotte, logo)
 Demande de Julien du 19/12/2026 : vers 3 s le titre de la soirée à la place de « Ce soir », vers 7 s le drapeau du pays qui flotte, vers 10 s le logo, vers 17 s les pays.
 - « Ce soir » sur les premiers cuivres ; **le nom de la soirée sur le dernier coup de cuivres (3,64 s)** ; **le drapeau du pays hôte qui flotte au vent** (statut « Hôte » de la liste ; ondulation et ombres des plis, mât, nom du pays) sur l'impact de 7,05 s ; le logo sur le coup de 10,51 s ; les pays au drop (17,72 s). Sans pays hôte : le nom reste jusqu'au logo.

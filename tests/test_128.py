@@ -100,3 +100,37 @@ def test_128_police_de_l_hymne(avec_carnet):
     assert d["hymne"]["police"] > 0 and d["empreinte"] != emp                                     # le film est à refaire
     assert c.delete("/api/polices/hymne").json() == {"fichier": False}
     assert c.get("/api/polices").json()["hymne"]["fichier"] is False
+
+
+def test_129_film_dans_l_album_a_la_cloture(avec_carnet, monkeypatch):
+    c = avec_carnet
+    appels = []
+
+    def faux(req: httpx.Request) -> httpx.Response:
+        appels.append((req.method, req.url.path))
+        if req.url.path == "/api/assets" and req.method == "POST":
+            assert b"video/webm" in req.content
+            return httpx.Response(201, json={"id": "film-1", "status": "created"})
+        if req.url.path == "/api/albums" and req.method == "POST":
+            return httpx.Response(201, json={"id": "album-1"})
+        if req.url.path == "/api/tags" and req.method == "PUT":
+            return httpx.Response(200, json=[{"id": "t", "value": json.loads(req.content)["tags"][0]}])
+        return httpx.Response(200, json=[] if "assets" in req.url.path else {})
+
+    monkeypatch.setattr(immich, "CLIENT", httpx.Client(transport=httpx.MockTransport(faux)))
+    main.ETAT["cfg"] = dataclasses.replace(main.ETAT["cfg"], immich_url="http://immich.exemple", immich_cle="cle-de-test")
+    sid = soiree_avec(c)
+    assert "Pas de film" in main._film_vers_album(sid)                 # aucun film tourné
+    film, meta = main._fichiers_film(sid)
+    film.parent.mkdir(parents=True, exist_ok=True)
+    film.write_bytes(b"\x1a\x45\xdf\xa3" + b"\x00" * 500)
+    meta.write_text(json.dumps({"empreinte": main._donnees_ouverture(sid)["empreinte"], "duree": 60, "reperes": {}}))
+    monkeypatch.setattr(main, "_envoyer_photos_sans_erreur", lambda: None)   # l'envoi se fait ci-dessous, à la main
+    assert "envoyé" in main._film_vers_album(sid)
+    assert "déjà" in main._film_vers_album(sid)                        # une fois par soirée
+    r = main.envoyer_photos()
+    assert r["erreur"] == "" and r["en_attente"] == 0
+    assert ("POST", "/api/assets") in appels and ("PUT", "/api/assets/film-1") in appels
+    assert film.is_file()                                               # le film reste sur le NAS
+    with main.lecture(main.cfg().data) as cx:
+        assert cx.execute("SELECT envoye_le FROM film_immich WHERE soiree_id=?", (sid,)).fetchone()[0]

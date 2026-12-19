@@ -3,6 +3,8 @@
   // là, l'écran d'accueil montre deux téléphones animés : l'écran de notation (la chanson entre ses voisines,
   // comme sur les téléphones) et l'écran de classement (une ligne glissée). Les notes suivent le pas de la soirée
   // (point, demi-point ou quart de point) ; les pays sont ceux de la soirée.
+  // 1.29 (demande de Julien du 19/12/2026) : les commentaires : on peut en écrire un par chanson ; il se voit sous les
+  // chansons voisines (au-dessus et en dessous de la note) et sous la chanson dans le classement.
   import { onMount, onDestroy } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { drapeau, note, BAREME } from '$lib/pays.js'
@@ -15,7 +17,9 @@
     { pays: 'Italie', code_pays: 'it', titre: 'Chanson' }, { pays: 'Espagne', code_pays: 'es', titre: 'Chanson' },
     { pays: 'Grèce', code_pays: 'gr', titre: 'Chanson' }, { pays: 'Malte', code_pays: 'mt', titre: 'Chanson' }]
   const arrondi = (n) => Math.round(n / cran) * cran
-  const notees = $derived(liste.slice(0, 5).map((c, i) => ({ c, note: arrondi([18.5, 17, 15, 13, 12][i]) })))
+  const COMMENTAIRES = ['Quelle voix !', 'Le refrain reste en tête', 'Tenue incroyable', 'Un peu long…', 'Je danse déjà']
+  const notees = $derived(liste.slice(0, 5).map((c, i) => ({ c, note: arrondi([18.5, 17, 15, 13, 12][i]), com: COMMENTAIRES[i] })))
+  const comDe = (c) => notees.find((x) => x.c === c)?.com ?? (c === exemple ? 'Mon coup de cœur' : '')
   const exemple = $derived(liste[5])
   const suite = $derived(notesExemple(cran))
   let k = $state(0)
@@ -46,24 +50,26 @@
     <div class="explication droite-texte">
       <p class="num">1</p><p class="titre">Note chaque chanson sur 20</p>
       <p class="aide">Pendant que tu fais glisser la note, tu vois juste au-dessus et juste en dessous les chansons que tu as déjà notées.</p>
+      <p class="aide">Ajoute un commentaire si tu veux : il s'affiche sous ces chansons voisines et dans ton classement.</p>
     </div>
     <div class="tel" aria-label="Exemple d'écran de notation">
       <p class="petit">Chanson {exemple.ordre ?? 6} sur {chansons.length || 15}</p>
       <p class="pays">{drapeau(exemple.pays, exemple.code_pays)} {exemple.pays}</p>
       <div class="pile">
         <p class="reste">{dessus ? 'Juste au-dessus' : 'Ta meilleure note pour l\'instant'}</p>
-        {#if dessus}<div class="voisine"><span>{drapeau(dessus.c.pays, dessus.c.code_pays)}</span><span class="nom">{dessus.c.pays}</span><span class="n">{note(dessus.note)}</span></div>{/if}
+        {#if dessus}<div class="voisine"><span>{drapeau(dessus.c.pays, dessus.c.code_pays)}</span><span class="nom">{dessus.c.pays}<small class="com">« {dessus.com} »</small></span><span class="n">{note(dessus.note)}</span></div>{/if}
         <div class="carte"><span>{drapeau(exemple.pays, exemple.code_pays)}</span><span class="nom">{exemple.pays}<small>{rang === 1 ? '1re' : rang + 'e'} de tes {notees.length + 1} chansons</small></span><span class="grand">{note(v)}</span></div>
-        {#if dessous}<div class="voisine"><span>{drapeau(dessous.c.pays, dessous.c.code_pays)}</span><span class="nom">{dessous.c.pays}</span><span class="n">{note(dessous.note)}</span></div>{/if}
+        {#if dessous}<div class="voisine"><span>{drapeau(dessous.c.pays, dessous.c.code_pays)}</span><span class="nom">{dessous.c.pays}<small class="com">« {dessous.com} »</small></span><span class="n">{note(dessous.note)}</span></div>{/if}
         <p class="reste">{dessous ? 'Juste en dessous' : 'Ta plus petite note pour l\'instant'}</p>
       </div>
       <div class="curseur"><i style="width: {v * 5}%"></i><b style="left: {v * 5}%"></b></div>
+      <p class="saisie-com">💬 Mon coup de cœur</p>
     </div>
     <div class="tel" aria-label="Exemple d'écran de classement">
       <p class="petit">Rangé d'après tes notes. Glisse une ligne par sa poignée.</p>
       <ol class="rangs" style="height: {classement.length * 1.9}em">
         {#each classement as l (l.c.pays + l.i)}
-          <li class:tenue={l.tenue} style="top: {l.i * 1.9}em"><span class="pts">{l.i < 10 ? BAREME[l.i] : '·'}</span><span class="nom">{drapeau(l.c.pays, l.c.code_pays)} {l.c.pays}</span></li>
+          <li class:tenue={l.tenue} style="top: {l.i * 1.9}em"><span class="pts">{l.i < 10 ? BAREME[l.i] : '·'}</span><span class="nom">{drapeau(l.c.pays, l.c.code_pays)} {l.c.pays}{#if comDe(l.c) && l.i < 6}<small class="com-ligne">« {comDe(l.c)} »</small>{/if}</span></li>
         {/each}
       </ol>
       <span class="bouton">Envoyer mon classement</span>
@@ -77,6 +83,9 @@
 </div>
 
 <style>
+  .com { display: block; font-size: 0.72em; font-style: italic; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .com-ligne { margin-left: 0.5em; font-size: 0.72em; font-style: italic; opacity: 0.7; white-space: nowrap; }
+  .saisie-com { margin-top: 0.6em; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 0.5em; padding: 0.35em 0.6em; font-size: 0.8em; opacity: 0.85; }
   .mode { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--background); padding: 3vh 4vw; }
   .tete h1 { font-size: clamp(1.5rem, 5.5vh, 3rem); font-weight: 300; }
   .tete p { color: var(--muted-foreground); font-size: clamp(0.9rem, 2.8vh, 1.4rem); }

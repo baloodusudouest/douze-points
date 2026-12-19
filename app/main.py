@@ -2450,7 +2450,68 @@ def cloturer(soiree_id: int, corps: dict = Body(default={})):
         cx.execute("INSERT INTO journal_soiree(soiree_id, version, le, contenu) VALUES(?,?,?,?)",
                    (soiree_id, version, le, json.dumps(contenu, ensure_ascii=False)))
         journal(cx, "soiree_cloturee", str(soiree_id), {"version": version})
-    return {"ok": True, "version": version, "carnet": message}
+    film = _film_vers_album(soiree_id)
+    return {"ok": True, "version": version, "carnet": message, "film": film}
+
+
+def _film_vers_album(soiree_id: int) -> str:
+    """1.29 (demande de Julien du 19/12/2026) : à la clôture, le film de l'ouverture (à jour) part dans l'album Immich
+    de la soirée, avec les photos (même file d'envoi, au prochain tour). Une fois par soirée. Rend un message."""
+    if not immich.regle(cfg()):
+        return ""
+    with lecture(cfg().data) as cx:
+        if cx.execute("SELECT 1 FROM film_immich WHERE soiree_id=?", (soiree_id,)).fetchone():
+            return "Film de l'ouverture déjà envoyé dans l'album."
+    try:
+        d = _donnees_ouverture(soiree_id)
+    except HTTPException:
+        return ""
+    if not d["film"].get("a_jour"):
+        return "Pas de film de l'ouverture à jour : rien à envoyer dans l'album."
+    with base(cfg().data) as cx:
+        cx.execute("INSERT OR IGNORE INTO film_immich(soiree_id, le) VALUES(?,?)", (soiree_id, maintenant()))
+        journal(cx, "film_vers_album", str(soiree_id))
+    threading.Thread(target=_envoyer_photos_sans_erreur, daemon=True).start()
+    return "Film de l'ouverture envoyé dans l'album Immich de la soirée."
+
+
+def _envoyer_film(soiree_id: int) -> None:
+    """Le film d'une soirée vers Immich, étape par étape (vidéo, album, description, tags), comme une photo ; le
+    fichier reste sur le NAS (il sert encore à l'ouverture rejouée)."""
+    c = cfg()
+    with base(c.data) as cx:
+        fi = cx.execute("SELECT * FROM film_immich WHERE soiree_id=?", (soiree_id,)).fetchone()
+        s = _soiree(cx, soiree_id)
+    chemin, _ = _fichiers_film(soiree_id)
+    asset = fi["immich_id"]
+    if not asset:
+        if not chemin.is_file():
+            with base(c.data) as cx:
+                cx.execute("UPDATE film_immich SET envoye_le=?, erreur='film disparu' WHERE soiree_id=?", (maintenant(), soiree_id))
+            return
+        asset, _ = immich.envoyer_image(c, chemin, "video/webm", fi["le"])
+        with base(c.data) as cx:
+            cx.execute("UPDATE film_immich SET immich_id=? WHERE soiree_id=?", (asset, soiree_id))
+    if not fi["dans_album"]:
+        with base(c.data) as cx:
+            album = cx.execute("SELECT immich_album FROM soiree WHERE id=?", (soiree_id,)).fetchone()["immich_album"]
+        if not album or not immich.ajouter_album(c, album, [asset]):
+            album = immich.creer_album(c, _nom_album(s), [asset])
+            with base(c.data) as cx:
+                cx.execute("UPDATE soiree SET immich_album=? WHERE id=?", (album, soiree_id))
+        with base(c.data) as cx:
+            cx.execute("UPDATE film_immich SET dans_album=1 WHERE soiree_id=?", (soiree_id,))
+    if not fi["decrit"]:
+        immich.decrire(c, asset, f"Douze points – {s['nom']} – film de l'ouverture")
+        with base(c.data) as cx:
+            cx.execute("UPDATE film_immich SET decrit=1 WHERE soiree_id=?", (soiree_id,))
+    if not fi["tague"]:
+        immich.taguer(c, TAG_SOIREE, [asset])
+        immich.taguer(c, TAG_FILM, [asset])
+        with base(c.data) as cx:
+            cx.execute("UPDATE film_immich SET tague=1 WHERE soiree_id=?", (soiree_id,))
+    with base(c.data) as cx:
+        cx.execute("UPDATE film_immich SET envoye_le=?, erreur='' WHERE soiree_id=?", (maintenant(), soiree_id))
 
 
 def _porte_externe(request: Request) -> None:
@@ -2832,6 +2893,7 @@ PHOTO_MAX = 25 * 1024 * 1024
 PHOTOS_PAR_INVITE = 150                 # plafond par invité et par soirée
 TACHE_IMMICH, PERIODE_IMMICH = "envoi-immich", 600
 TAG_SOIREE, TAG_DUO, TAG_APERO = "Douze points", "Jumeaux de vote", "Apéro"
+TAG_FILM = "Ouverture"                       # 1.29 : le film de l'ouverture, dans l'album de la soirée
 TAG_ARRIVEE = "Arrivée"                 # 1.19 : la photo prise à l'arrivée (Gazette peut la reprendre)
 MARQUES_HEIF = (b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"heif", b"mif1", b"msf1")
 _VERROU_IMMICH = threading.Lock()       # un seul envoi à la fois : jamais deux albums pour une soirée
@@ -3060,8 +3122,24 @@ def envoyer_photos() -> dict:
                     cx.execute("UPDATE photo SET essais=essais+1, erreur=? WHERE id=?", (erreur[:200], pid))
                     journal(cx, "photo_en_attente", str(pid))
                 break
+        # 1.29 : les films de l'ouverture des soirées clôturées, après les photos
+        if not erreur:
+            with base(cfg().data) as cx:
+                films = [r["soiree_id"] for r in cx.execute("SELECT soiree_id FROM film_immich WHERE envoye_le IS NULL")]
+            for sid in films:
+                try:
+                    _envoyer_film(sid)
+                except (httpx.HTTPError, OSError) as e:
+                    erreur = f"Immich injoignable ({type(e).__name__})"
+                except immich.ImmichErreur as e:
+                    erreur = str(e)
+                if erreur:
+                    with base(cfg().data) as cx:
+                        cx.execute("UPDATE film_immich SET essais=essais+1, erreur=? WHERE soiree_id=?", (erreur[:200], sid))
+                    break
         with base(cfg().data) as cx:
-            attente = cx.execute("SELECT COUNT(*) FROM photo WHERE envoyee_le IS NULL").fetchone()[0]
+            attente = (cx.execute("SELECT COUNT(*) FROM photo WHERE envoyee_le IS NULL").fetchone()[0]
+                       + cx.execute("SELECT COUNT(*) FROM film_immich WHERE envoye_le IS NULL").fetchone()[0])
     return {"envoyees": envoyees, "en_attente": attente, "erreur": erreur}
 
 
