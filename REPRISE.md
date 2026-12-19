@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 19/12/2026, version 1.28.1.
+À lire en premier. Mis à jour le 19/12/2026, version 1.28.2.
+
+> **État (19/12/2026) — 1.28.2** : `chargerPolice` : FontFace avec `unicodeRange: 'U+0000-002F, U+003A-10FFFF'` (chiffres en Gloock : la version d'essai d'Arsenica les barre) ; crédit Zetafonts dessiné pendant le 12 si `FAMILLE !== 'Gloock'`. Jamais essayé sur la vraie installation.
 
 > **État (19/12/2026) — 1.28.1** : police de l'hymne : `_type_police`, `_fichier_police`, routes `/api/polices…`, `hymne.police` (mtime) dans `_medias_ouverture` ; `chargerHymne.chargerPolice` (FontFace « Police hymne », sinon Gloock de `@fontsource/gloock`) → `famille` ; `sceneHymne` : `FAMILLE`, `couleurTitre(fond)` (rose si contraste ≥ 3:1, sinon crème). Réglages : bloc « Police des textes ». Jamais essayé sur la vraie installation.
 

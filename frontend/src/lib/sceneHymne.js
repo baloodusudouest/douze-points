@@ -298,6 +298,9 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     }
     g.restore()
     flash(g, L, H, t, d.accord, 500, 0.9)
+    // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
+    if (FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', L - 30 * k, H - 30 * k, 18 * k,
+      { poids: 400, couleur: 'rgba(242, 236, 226, 0.6)', align: 'right', alpha: fin * lin(t, d.accord + 600, d.accord + 1200) })
   }
 
   return {

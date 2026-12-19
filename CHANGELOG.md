@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.28.2 — 19 décembre 2026 (Arsenica, version d'essai)
+Julien a la version d'essai d'Arsenica (Zetafonts, licence CC BY-NC : usage non commercial, crédit obligatoire, aucune redistribution).
+- Cette version **barre ses chiffres** (« 2026 » devenait quatre ronds barrés) : la police déposée ne couvre plus les chiffres (`unicodeRange`), qui viennent de Gloock.
+- **Crédit** demandé par la licence (« Police : Arsenica, par Zetafonts ») en petit, en bas à droite, pendant le 12, quand une police est déposée.
+- Réglages : conseil de fichier (Medium, lisible de loin) et rappel de la licence. Le fichier n'est jamais dans le dépôt.
+- Vérifié en captures avec le vrai fichier d'essai (Regular). **Jamais essayé sur la vraie installation.**
+
 ## 1.28.1 — 19 décembre 2026 (la police et la couleur de l'hymne)
 Demande de Julien du 19/12/2026 : la typographie de l'Eurovision 2022 (Arsenica, Francesco Canovaro, Zetafonts) pour les textes de l'hymne, dans la couleur de Douze points.
 - **Réglages › Ouverture › L'hymne › Police des textes** : l'hôte dépose son fichier de police (woff2, woff, otf, ttf ; 5 Mo au plus), gardé sur le NAS (`<données>/polices/hymne.<ext>`), **jamais dans le dépôt** (Arsenica est payante). Routes `GET/PUT/DELETE /api/polices/hymne`, `GET /api/polices` ; type reconnu aux premiers octets.

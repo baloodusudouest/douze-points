@@ -12,7 +12,9 @@ async function chargerPolice(donnees) {
   const v = donnees.hymne?.police
   if (v && typeof FontFace !== 'undefined') {
     try {
-      const f = new FontFace('Police hymne', `url(/api/polices/hymne?v=${v})`)
+      // 1.28.2 : la version d'essai d'Arsenica (licence CC BY-NC, gratuite pour un usage privé) barre ses chiffres :
+      // les chiffres viennent toujours de Gloock (la police déposée ne couvre que le reste)
+      const f = new FontFace('Police hymne', `url(/api/polices/hymne?v=${v})`, { unicodeRange: 'U+0000-002F, U+003A-10FFFF' })
       document.fonts.add(await f.load())
       return 'Police hymne'
     } catch { /* fichier illisible : Gloock */ }
