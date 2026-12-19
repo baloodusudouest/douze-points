@@ -106,6 +106,8 @@
     }
     const donnees = await api.get(`/api/soirees/${soireeId}/ouverture`)
     if (donnees.ouverture_style === 'hymne' && donnees.hymne?.present) return tournerHymne(donnees)   // 1.28
+    // 1.30 : l'hymne est la seule ouverture (sauf DOUZE_POINTS_TERRE_EN_CHOIX) : sans son fichier, pas de film
+    if (donnees.terre_en_choix === false) throw new Error("Pas de film sans l'hymne : dépose le son « Hymne d'ouverture » dans Réglages › Dévoilement › Sons.")
     if (!donnees.tuiles) throw new Error('Aucun fond de carte (DOUZE_POINTS_TUILES vide) : le film ne peut pas être tourné.')
     const empreinte = donnees.empreinte
     const monde = (await import('./monde.json')).default

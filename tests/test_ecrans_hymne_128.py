@@ -118,6 +118,27 @@ def test_hymne_fin_du_defile_regroupee(serveur, navigateur, api, lieux):
         api.delete("/api/sons/hymne")
 
 
+def test_hymne_en_competition_ce_soir(serveur, navigateur, api, lieux):
+    """1.29.1 : le logo à 10,5 s, puis « En compétition ce soir » sur le coup de 13,02 s, jusqu'au drop."""
+    sid = soiree_finale(api)
+    assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
+    assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
+    tele = Ecran(navigateur, TELE)
+    tele.contexte.add_init_script(FAUX_AUDIO + "\nwindow.__DOUZE_POINTS_HYMNE_DEPART = 11800")
+    try:
+        ouvrir_accueil(tele, serveur, sid)
+        p = tele.page
+        p.locator('[data-hymne="22"]').wait_for(state="attached", timeout=10000)
+        p.wait_for_timeout(300)
+        tele.verifier("hymne-1d-logo")
+        p.wait_for_timeout(1900)
+        tele.verifier("hymne-1e-en-competition")
+    finally:
+        tele.contexte.close()
+        api.put("/api/reglages", json={"ouverture_style": "terre"})
+        api.delete("/api/sons/hymne")
+
+
 @pytest.mark.skipif(not shutil.which("ffprobe"), reason="ffprobe absent")
 def test_hymne_dans_le_film(serveur, navigateur, api, lieux, tmp_path):
     """Le film de l'hymne : 99,6 s (26 pays : la musique n'est pas touchée), repères des invités, de « tous ensemble »

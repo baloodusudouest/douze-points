@@ -72,3 +72,9 @@ test('assembler : longueur et fondus aux raccords', () => {
   assert.equal(canaux[0].length, duree(m) - 12 * (m.length - 1))
   assert.ok(canaux.every((x) => x.every((v) => v <= 1.0001)))
 })
+
+test('1.29.1 : « En compétition ce soir » entre le logo et le drop, décalé avec le réglage', () => {
+  const d = deroule(Array.from({ length: 22 }, (_, i) => ({ code: 'P' + i, statut: '' })), 250)
+  assert.ok(d.montee < d.competition && d.competition < d.drop)
+  assert.equal(d.competition, HYMNE.competition + 250)
+})

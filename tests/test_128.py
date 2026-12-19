@@ -58,7 +58,7 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
             return httpx.Response(200, json=[{"id": "t-1", "name": "12points", "value": "12points"}])
         if req.url.path == "/api/search/random":
             corps = json.loads(req.content)
-            assert corps["tagIds"] == ["t-1"] and corps["size"] == main.CARTES_PAR_INVITE
+            assert corps["tagIds"] == ["t-1"] and corps["size"] == immich.TIRAGE and corps["withPeople"] is True
             p = corps["personIds"][0]
             return httpx.Response(200, json=[{"id": f"{p}-photo-{i}"} for i in range(3)])
         if req.url.path.startswith("/api/assets/") and req.url.path.endswith("/thumbnail"):

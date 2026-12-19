@@ -114,6 +114,16 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # décalage des affichages sur la musique (ms) ; tag Immich des photos « carte postale » des invités
                     "ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points"}
 STYLES_OUVERTURE = ("terre", "hymne")
+
+
+def _style_ouverture() -> str:
+    """1.30 : l'ouverture jouée. Sans DOUZE_POINTS_TERRE_EN_CHOIX : toujours l'hymne (le réglage est ignoré)."""
+    return (_reglage_auto("ouverture_style") or "terre") if cfg().terre_en_choix else "hymne"
+
+
+def _hymne_manquant() -> bool:
+    """1.30 : l'hymne est la seule ouverture et son fichier n'est pas déposé : pas d'ouverture, un avertissement."""
+    return _style_ouverture() == "hymne" and not cfg().terre_en_choix and not _fichier_son("hymne")
 FONDS_CARTE = ("satellite", "dessin")
 DUREES = {"duree_depart": (2, 600), "duree_jury": (2, 600), "duree_public": (2, 120), "duree_revelation": (5, 300),
           "duree_podium": (2, 600), "duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
@@ -326,7 +336,8 @@ def sante(request: Request):
 def session(request: Request):
     return {"connecte": ETAT["sessions"].connecte(request.cookies), "version": __version__,
             "adresse": adresse(), "notification": bool(ETAT["reglages"].get("ha_webhook")),
-            "carnet": carnet.regle(cfg())}
+            "carnet": carnet.regle(cfg()),
+            "terre_en_choix": cfg().terre_en_choix}      # 1.30 : variable de la stack, pas un réglage (jamais sauvegardé)
 
 
 @app.post("/api/connexion")
@@ -850,7 +861,11 @@ async def son_deposer(nom: str, request: Request):
     niveau des autres (ffmpeg, −16 LUFS) ; l'original est gardé ; illisible ou silence : 400, rien n'est remplacé."""
     if nom not in SONS:
         raise HTTPException(404, "Son inconnu.")
-    contenu = await request.body()
+    return await _remplacer_son(nom, await request.body())
+
+
+async def _remplacer_son(nom: str, contenu: bytes, origine: str = "") -> dict:
+    """Le dépôt d'un son (Réglages, ou 1.30 : import d'une configuration)."""
     if len(contenu) > SON_MAX:
         raise HTTPException(413, "Fichier trop lourd : 5 Mo au plus.")
     ext = _type_son(contenu)
@@ -883,7 +898,8 @@ async def son_deposer(nom: str, request: Request):
     f = _fichier_son(nom)
     with base(cfg().data) as cx:
         journal(cx, "son_remplace", nom, {"format": ext, "taille": len(contenu), "nivele": mesure is not None,
-                                          **({"methode": mesure["methode"]} if mesure else {})})
+                                          **({"methode": mesure["methode"]} if mesure else {}),
+                                          **({"origine": origine} if origine else {})})
     return {"nom": nom, "fichier": True, "taille": f.stat().st_size if f else 0, "nivele": mesure is not None}
 
 
@@ -918,13 +934,18 @@ async def police_deposer(request: Request):
     ext = _type_police(contenu)
     if not ext:
         raise HTTPException(415, "Format non reconnu : il faut une police woff2, woff, otf ou ttf.")
+    return _ecrire_police(contenu, ext)
+
+
+def _ecrire_police(contenu: bytes, ext: str, origine: str = "") -> dict:
     dossier = cfg().data / "polices"
     dossier.mkdir(parents=True, exist_ok=True)
     for autre in TYPES_POLICE:
         (dossier / f"hymne.{autre}").unlink(missing_ok=True)
     (dossier / f"hymne.{ext}").write_bytes(contenu)
     with base(cfg().data) as cx:
-        journal(cx, "police_deposee", "hymne", {"format": ext, "taille": len(contenu)})
+        journal(cx, "police_deposee", "hymne", {"format": ext, "taille": len(contenu),
+                                                **({"origine": origine} if origine else {})})
     return {"fichier": True, "format": ext, "taille": len(contenu)}
 
 
@@ -1032,6 +1053,209 @@ def restaurer(corps: dict = Body(...)):
         reglages = changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs}) if diffs else tous_reglages(cx)
         journal(cx, "reglages_restaures", le, {"cles": [d["cle"] for d in diffs]})
     return {"le": le, "restaures": [d["cle"] for d in diffs], "reglages": reglages}
+
+
+# ---------------------------------------------------------------- 1.30 : exporter et importer la configuration
+# Demande de Julien (19/12/2026) : un fichier pour emporter la configuration ailleurs (le bac à sable par exemple).
+# Un zip : configuration.json (les réglages, sans secret ni webhook : mêmes règles que la sauvegarde de l'Anneau),
+# sons/<nom>.<ext> (l'original déposé par l'hôte quand il existe : remis au niveau à l'import), polices/hymne.<ext>,
+# videos/<nom>.<ext>. Ni soirée, ni invité, ni note. L'import montre d'abord ce qui changerait ; rien n'est retiré :
+# un fichier absent du zip reste tel quel ici. Le zip reste privé (police sous licence, vidéo sous droits).
+CONFIG_JSON = "configuration.json"
+IMPORT_MAX = (400 + 64) * 1024 * 1024                # la vidéo (VIDEO_MAX, 400 Mo) et tout le reste
+IMPORT_DUREE = 30 * 60                               # un import en attente se périme au bout d'une demi-heure
+IMPORTS: dict = {}                                   # jeton → {"chemin", "le", "contenu"} (un seul à la fois)
+
+
+def _fichiers_config() -> list[tuple[str, Path]]:
+    """(nom dans le zip, fichier sur le NAS) de tout ce qui s'exporte."""
+    sortie = []
+    for nom in SONS:
+        f = _original_son(nom) or _fichier_son(nom)
+        if f:
+            sortie.append((f"sons/{nom}{f.suffix}", f))
+    if (f := _fichier_police()):
+        sortie.append((f"polices/hymne{f.suffix}", f))
+    for nom in VIDEOS:
+        if (f := _fichier_video(nom)):
+            sortie.append((f"videos/{nom}{f.suffix}", f))
+    return sortie
+
+
+@app.get("/api/configuration/export")
+def configuration_exporter():
+    """Le zip de la configuration (session de l'hôte). Préparé dans le dossier des données, effacé après l'envoi."""
+    import zipfile
+    from starlette.background import BackgroundTask
+    with base(cfg().data) as cx:
+        reglages = maison.reglages_publics(tous_reglages(cx), EXCLUS_SAUVEGARDE)
+    fichiers = _fichiers_config()
+    entete = {"appli": APPLI, "version": __version__, "le": maintenant(), "reglages": reglages,
+              "fichiers": [n for n, _ in fichiers]}
+    chemin = cfg().data / f".export-{secrets.token_hex(6)}.zip"
+    try:
+        with zipfile.ZipFile(chemin, "w", zipfile.ZIP_STORED) as z:       # sons, police et vidéo : déjà compressés
+            z.writestr(CONFIG_JSON, json.dumps(entete, ensure_ascii=False, indent=2), zipfile.ZIP_DEFLATED)
+            for nom, f in fichiers:
+                z.write(f, nom)
+    except Exception:
+        chemin.unlink(missing_ok=True)
+        raise
+    with base(cfg().data) as cx:
+        journal(cx, "configuration_exportee", "", {"reglages": len(reglages), "fichiers": entete["fichiers"]})
+    jour = datetime.now().strftime("%Y-%m-%d")
+    return FileResponse(chemin, media_type="application/zip", filename=f"douze-points-configuration-{jour}.zip",
+                        headers={"Cache-Control": "no-store"}, background=BackgroundTask(chemin.unlink, missing_ok=True))
+
+
+def _lire_import(chemin: Path) -> dict:
+    """Vérifie le zip avant tout : noms permis seulement, tailles, formats reconnus aux premiers octets.
+    Rend {"reglages", "version", "le", "fichiers": [{"zip", "sorte", "nom", "ext", "taille"}]}."""
+    import zipfile
+    try:
+        z = zipfile.ZipFile(chemin)
+    except (zipfile.BadZipFile, OSError):
+        raise HTTPException(415, "Ce n'est pas un fichier de configuration de Douze points (zip attendu).")
+    with z:
+        noms = {i.filename: i for i in z.infolist() if not i.is_dir()}
+        if CONFIG_JSON not in noms:
+            raise HTTPException(415, "Ce zip n'a pas de configuration.json : ce n'est pas un export de Douze points.")
+        if noms[CONFIG_JSON].file_size > 1024 * 1024:
+            raise HTTPException(413, "configuration.json est trop lourd.")
+        try:
+            entete = json.loads(z.read(CONFIG_JSON).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise HTTPException(415, "configuration.json est illisible.")
+        if not isinstance(entete, dict) or entete.get("appli") != APPLI or not isinstance(entete.get("reglages"), dict):
+            raise HTTPException(415, "Ce fichier ne vient pas de Douze points.")
+        fichiers = []
+        for nom, info in sorted(noms.items()):
+            if nom == CONFIG_JSON:
+                continue
+            m = re.fullmatch(r"(sons|polices|videos)/([a-z0-9_]+)\.([a-z0-9]+)", nom)
+            sorte, base_nom, ext = m.groups() if m else ("", "", "")
+            permis = {"sons": (SONS, TYPES_SON, SON_MAX), "polices": (("hymne",), TYPES_POLICE, POLICE_MAX),
+                      "videos": (VIDEOS, TYPES_VIDEO, VIDEO_MAX)}.get(sorte)
+            if not permis or base_nom not in permis[0] or ext not in permis[1]:
+                raise HTTPException(415, f"Fichier inattendu dans le zip : « {nom[:80]} ». Rien n'est importé.")
+            if info.file_size > permis[2]:
+                raise HTTPException(413, f"« {nom} » est trop lourd. Rien n'est importé.")
+            with z.open(info) as f:
+                debut = f.read(16)
+            reconnu = {"sons": _type_son, "polices": _type_police, "videos": _type_video}[sorte](debut)
+            if not reconnu:
+                raise HTTPException(415, f"« {nom} » n'est pas reconnu. Rien n'est importé.")
+            fichiers.append({"zip": nom, "sorte": sorte, "nom": base_nom, "ext": reconnu, "taille": info.file_size})
+    return {"reglages": entete["reglages"], "version": str(entete.get("version", ""))[:20],
+            "le": str(entete.get("le", ""))[:40], "fichiers": fichiers}
+
+
+def _etat_fichiers(fichiers: list[dict]) -> list[dict]:
+    """Pour l'écran : chaque fichier du zip, nouveau ici ou remplaçant celui d'ici."""
+    def present(x):
+        return {"sons": _fichier_son, "polices": lambda _n: _fichier_police(), "videos": _fichier_video}[x["sorte"]](x["nom"])
+    return [{"sorte": x["sorte"], "nom": x["nom"], "taille": x["taille"],
+             "etat": "remplace" if present(x) else "nouveau"} for x in fichiers]
+
+
+def _purger_imports(sauf: str = "") -> None:
+    for j in [j for j, v in IMPORTS.items() if j != sauf]:
+        IMPORTS.pop(j)["chemin"].unlink(missing_ok=True)
+
+
+@app.post("/api/configuration/import")
+async def configuration_recevoir(request: Request):
+    """Reçoit le zip (corps brut, en flux, jamais tout en mémoire) et dit ce qui changerait. Rien n'est appliqué."""
+    annonce = request.headers.get("content-length")
+    if annonce and annonce.isdigit() and int(annonce) > IMPORT_MAX:
+        raise HTTPException(413, "Fichier trop lourd.")
+    _purger_imports()
+    jeton = secrets.token_urlsafe(12)
+    chemin = cfg().data / f".import-{secrets.token_hex(6)}.zip"
+    taille = 0
+    try:
+        with open(chemin, "wb") as sortie:
+            async for morceau in request.stream():
+                taille += len(morceau)
+                if taille > IMPORT_MAX:
+                    raise HTTPException(413, "Fichier trop lourd.")
+                sortie.write(morceau)
+        contenu = await asyncio.get_running_loop().run_in_executor(None, _lire_import, chemin)
+    except BaseException:
+        chemin.unlink(missing_ok=True)
+        raise
+    IMPORTS[jeton] = {"chemin": chemin, "le": time.time(), "contenu": contenu}
+    with base(cfg().data) as cx:
+        diffs = maison.differences(tous_reglages(cx), contenu["reglages"], EXCLUS_SAUVEGARDE)
+    return {"jeton": jeton, "version": contenu["version"], "exporte_le": contenu["le"], "differences": diffs,
+            "fichiers": _etat_fichiers(contenu["fichiers"])}
+
+
+@app.post("/api/configuration/import/{jeton}")
+async def configuration_importer(jeton: str):
+    """Applique l'import vu : réglages d'abord (tous vérifiés avant d'écrire), puis les fichiers un par un."""
+    imp = IMPORTS.get(jeton)
+    if not imp or time.time() - imp["le"] > IMPORT_DUREE:
+        _purger_imports()
+        raise HTTPException(410, "Cet import n'est plus en attente : renvoie le fichier.")
+    import zipfile
+    contenu = imp["contenu"]
+    with base(cfg().data) as cx:
+        diffs = maison.differences(tous_reglages(cx), contenu["reglages"], EXCLUS_SAUVEGARDE)
+        if diffs:
+            changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs})
+    faits, erreurs = [], []
+    try:
+        with zipfile.ZipFile(imp["chemin"]) as z:
+            for x in contenu["fichiers"]:
+                try:
+                    if x["sorte"] == "sons":
+                        await _remplacer_son(x["nom"], z.read(x["zip"]), origine="import")
+                    elif x["sorte"] == "polices":
+                        donnees = z.read(x["zip"])
+                        if _type_police(donnees) != x["ext"]:
+                            raise HTTPException(415, "police non reconnue")
+                        _ecrire_police(donnees, x["ext"], origine="import")
+                    else:
+                        await asyncio.get_running_loop().run_in_executor(None, _importer_video, z, x)
+                    faits.append(x["zip"])
+                except HTTPException as e:
+                    erreurs.append(f"{x['zip']} : {e.detail}")
+    finally:
+        IMPORTS.pop(jeton, None)
+        imp["chemin"].unlink(missing_ok=True)
+    with base(cfg().data) as cx:
+        journal(cx, "configuration_importee", contenu["version"],
+                {"cles": [d["cle"] for d in diffs], "fichiers": faits, "erreurs": len(erreurs)})
+    return {"reglages": [d["cle"] for d in diffs], "fichiers": faits, "erreurs": erreurs}
+
+
+def _importer_video(z, x: dict) -> None:
+    """La vidéo, recopiée du zip par morceaux dans un fichier temporaire du dossier des vidéos, puis renommée."""
+    dossier = _dossier_videos()
+    dossier.mkdir(parents=True, exist_ok=True)
+    temporaire = dossier / f".import-{x['nom']}-{secrets.token_hex(6)}"
+    try:
+        with z.open(x["zip"]) as source, open(temporaire, "wb") as cible:
+            shutil.copyfileobj(source, cible, 1024 * 1024)
+        with open(temporaire, "rb") as f:
+            if _type_video(f.read(16)) != x["ext"]:
+                raise HTTPException(415, "vidéo non reconnue")
+        for autre in TYPES_VIDEO:
+            (dossier / f"{x['nom']}.{autre}").unlink(missing_ok=True)
+        temporaire.replace(dossier / f"{x['nom']}.{x['ext']}")
+    finally:
+        temporaire.unlink(missing_ok=True)
+    with base(cfg().data) as cx:
+        journal(cx, "video_deposee", x["nom"], {"format": x["ext"], "taille": x["taille"], "origine": "import"})
+
+
+@app.delete("/api/configuration/import/{jeton}")
+def configuration_annuler(jeton: str):
+    imp = IMPORTS.pop(jeton, None)
+    if imp:
+        imp["chemin"].unlink(missing_ok=True)
+    return {"annule": bool(imp)}
 
 
 @app.get("/api/concours")
@@ -2328,7 +2552,8 @@ def a_traiter():
             v = cx.execute("SELECT MAX(version) FROM journal_soiree WHERE soiree_id=?", (r["id"],)).fetchone()[0]
             sortie.append({**_resume(r), "cloturee_le": r["cloturee_le"], "version": v, "manques": _manques(r, ch),
                            "demi": r["emission"] in ("demi1", "demi2"), "a_cloturer": not r["cloturee_le"]})
-        return {"soirees": sortie, "nombre": sum(1 for x in sortie if x["a_cloturer"])}
+        return {"soirees": sortie, "nombre": sum(1 for x in sortie if x["a_cloturer"]),
+                "hymne_manquant": _hymne_manquant()}          # 1.30 : un avertissement, sans compter dans la tuile
 
 
 def _figer_images(s, version: int) -> dict:
@@ -2510,8 +2735,43 @@ def _envoyer_film(soiree_id: int) -> None:
         immich.taguer(c, TAG_FILM, [asset])
         with base(c.data) as cx:
             cx.execute("UPDATE film_immich SET tague=1 WHERE soiree_id=?", (soiree_id,))
+    if not fi["visages"]:
+        _visages_du_film(soiree_id, asset)
+        with base(c.data) as cx:
+            cx.execute("UPDATE film_immich SET visages=1 WHERE soiree_id=?", (soiree_id,))
     with base(c.data) as cx:
         cx.execute("UPDATE film_immich SET envoye_le=?, erreur='' WHERE soiree_id=?", (maintenant(), soiree_id))
+
+
+def _visages_du_film(soiree_id: int, asset: str) -> None:
+    """1.30 (demande de Julien du 19/12/2026) : les personnes présentes à la soirée (arrivées par le QR code ou
+    notées sur papier), liées à Immich par leur fiche carnet, rattachées au film comme visages. Sans carnet ou sans
+    permission face.create : l'étape passe (noté au journal), le reste de l'envoi continue."""
+    c = cfg()
+    with lecture(c.data) as cx:
+        presents = [r["carnet_id"] for r in cx.execute(
+            "SELECT i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id WHERE p.soiree_id=? "
+            "AND p.etat != 'ecarte' AND (p.arrive_le IS NOT NULL OR p.papier=1) AND i.carnet_id IS NOT NULL "
+            "AND i.carnet_id != ''", (soiree_id,))]
+    poses, refus = 0, ""
+    try:
+        if presents and carnet.regle(c):
+            liens = {str(p.get("carnet_id")): p.get("immich_id") for p in carnet.personnes(c)}
+            personnes = list(dict.fromkeys(liens[str(x)] for x in presents if liens.get(str(x))))
+            deja = immich.visages(c, asset) if personnes else set()
+            for i, personne in enumerate(p for p in personnes if p not in deja):
+                immich.ajouter_visage(c, asset, personne, len(deja) + i)
+                poses += 1
+    except immich.ImmichErreur as e:
+        if e.statut not in (401, 403):
+            raise                                     # Immich en panne : nouvel essai par la file d'envoi
+        refus = "permission face.read ou face.create manquante"
+    except httpx.HTTPError:
+        raise
+    except Exception as e:                            # carnet injoignable : le film part sans visages
+        refus = f"carnet ({type(e).__name__})"
+    with base(c.data) as cx:
+        journal(cx, "film_visages", str(soiree_id), {"poses": poses, **({"refus": refus} if refus else {})})
 
 
 def _porte_externe(request: Request) -> None:
@@ -3544,7 +3804,8 @@ def _medias_ouverture() -> dict:
             "fond_carte": _reglage_auto("fond_carte"),
             "zooms_maisons": bool(_reglage_auto("zooms_maisons")),
             # 1.28 : l'ouverture jouée (terre ou hymne), le fichier de l'hymne et le recalage des affichages
-            "ouverture_style": _reglage_auto("ouverture_style") or "terre",
+            "ouverture_style": _style_ouverture(),
+            "terre_en_choix": cfg().terre_en_choix,          # 1.30
             "hymne": {"present": bool(_fichier_son("hymne")),
                       "version": int(_fichier_son("hymne").stat().st_mtime) if _fichier_son("hymne") else 0,
                       "decalage_ms": int(_reglage_auto("hymne_decalage_ms") or 0),
@@ -3605,6 +3866,8 @@ def ouverture_lancer(soiree_id: int, corps: dict = Body(default={})):
             return {"lancer": False, "version": _ouverture(soiree_id)["version"]}
         if s["ouverture_le"] and not rejouer:
             return {"lancer": False, "version": _ouverture(soiree_id)["version"]}
+        if _hymne_manquant():          # 1.30 : pas d'ouverture sans hymne ; elle partira quand le fichier sera déposé
+            return {"lancer": False, "version": _ouverture(soiree_id)["version"], "manque": "hymne"}
         cx.execute("UPDATE soiree SET ouverture_le=? WHERE id=?", (maintenant(), soiree_id))
         journal(cx, "ouverture", str(soiree_id), {"rejouee": rejouer})
     o = _ouverture(soiree_id)

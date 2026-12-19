@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.30.0 — 19 décembre 2026 (l'hymne seule ouverture, export et import de la configuration, « En compétition ce soir »)
+Demandes de Julien du 19/12/2026.
+- **L'hymne est la seule ouverture.** « La Terre la nuit » n'est plus proposée dans Réglages (ni son fond de carte ni ses zooms) : elle reste dans le code, en sommeil, avec ses réglages. La variable de la stack `DOUZE_POINTS_TERRE_EN_CHOIX=1` la remet en choix ; l'explication est repliée tout en bas de Réglages (« Remettre « La Terre la nuit » en choix d'ouverture »). L'ancien réglage « terre » est ignoré tant que la variable manque.
+- **Sans fichier d'hymne : pas d'ouverture** (la télé passe au mode d'emploi ; l'ouverture partira dès que le fichier sera déposé) et un avertissement « Hymne manquant » dans Réglages et dans À traiter (sans compter dans la tuile). Pas de film non plus.
+- **Exporter ou importer la configuration** (Réglages) : un zip avec les réglages (sans secret ni webhook, comme la sauvegarde de l'Anneau), les sons déposés (l'original, remis au niveau à l'import), la police de l'hymne et la vidéo du générique. L'import vérifie tout le zip (noms permis seulement, tailles, formats reconnus aux premiers octets), montre ce qui changerait, puis applique sur confirmation ; rien n'est retiré. Pour remettre la configuration dans le bac à sable, par exemple. Routes `GET /api/configuration/export`, `POST /api/configuration/import`, `POST|DELETE /api/configuration/import/{jeton}`.
+- **Hymne : « En compétition ce soir »** : le logo de la soirée s'efface sur le coup de 13,02 s, où apparaît « En compétition ce soir » (texte seul), qui bat sur les temps jusqu'au drop (17,72 s) et au défilé des pays. Aussi dans le film (à refaire).
+- **Réglages › Sons** : la liste des sons s'affiche ou se masque (masquée à l'ouverture de la page).
+- **Photos « carte postale » : seul d'abord.** Immich tire 24 photos de l'invité (avec le tag) et dit combien de personnes y sont ; on garde celles où il est seul, puis les plus petits groupes, pour avoir toujours 4 cartes (Immich ne compte que les visages qu'il a trouvés).
+- **Le film envoyé à la clôture porte les visages des présents** : les invités arrivés (QR code) ou notés sur papier, liés à Immich par leur fiche carnet, sont rattachés au film comme visages (posés à la main, en petites cases ; ceux qu'Immich a déjà trouvés ne sont pas doublés). Le film apparaît alors dans leurs souvenirs. Permissions facultatives de la clé Immich : `face.read`, `face.create` (sans elles : le film part quand même, sans visages, et l'écran Connexion le dit). Colonne `film_immich.visages`.
+- **Jamais essayé sur la vraie installation** (import d'un zip de 400 Mo compris).
+
 ## 1.29.0 — 19 décembre 2026 (film dans l'album, commentaires au mode d'emploi, « 12 points, la soirée »)
 Demandes de Julien du 19/12/2026.
 - **Le film de l'ouverture dans l'album Immich** : à la clôture de la soirée (À traiter › Clôturer), le film de l'ouverture à jour part dans l'album de la soirée, avec les photos (même file d'envoi, reprise étape par étape : vidéo, album, description « film de l'ouverture », tags « Douze points » et « Ouverture »). Une fois par soirée ; le film reste sur le NAS. Pas de film à jour : le message de clôture le dit. Table `film_immich`.

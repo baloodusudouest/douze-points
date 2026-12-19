@@ -4,7 +4,8 @@
 // 1.28.3 (film de Julien du 19/12/2026 : « le son est en avance sur l'image ») : le film était bien calé, mais les
 // fondus (0,5 à 0,9 s) faisaient arriver l'image après le coup qu'on entend. Chaque changement est désormais complet sur
 // le temps fort : entrées de 120 ms au plus, glissement du défilé fini sur la mesure, invités sur les temps.
-//   - ouverture : « Ce soir » sur les cuivres, puis le nom de la soirée, puis son logo pendant la montée ;
+//   - ouverture : « Ce soir » sur les cuivres, puis le nom de la soirée, le drapeau du pays hôte, le logo, puis
+//     « En compétition ce soir » (1.29.1) jusqu'au drop ;
 //   - défilé : un carton par mesure (drapeau, nom, artiste, rang) ; les Big 5 et le pays hôte regroupés à la fin si
 //     le défilé manque de mesures ;
 //   - invités : le prénom entouré de ses photos « carte postale » (Immich, tag des réglages), puis la photo de
@@ -197,7 +198,8 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       texte(g, hote.nom || hote.code, L / 2, H * 0.84, 64 * k, { poids: 400, alpha: a, couleur: CREME })
       flash(g, L, H, t, d.impact, 420)
     } else {
-      // le logo de la soirée pendant la montée, les rayons qui se resserrent
+      // le logo de la soirée pendant la montée (les rayons qui se resserrent jusqu'au drop), puis, sur le coup de
+      // 13,02 s, « En compétition ce soir » (1.29.1, demande de Julien du 19/12/2026 : texte seul, avant les pays)
       const u = lin(t, d.montee, d.drop)
       g.save(); g.translate(L / 2, H / 2); g.globalAlpha = 0.2 + 0.6 * u
       for (let i = 0; i < 24; i++) {
@@ -206,14 +208,28 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
         g.fillRect(L * 0.08 * (1 - u), -2 * k, L * (1.1 - u * 0.6), 4 * k)
       }
       g.restore()
-      const e = 0.75 + 0.3 * doux(u)
-      if (logo) {
-        g.save(); g.globalAlpha = lin(t, d.montee - 40, d.montee + 80)
-        g.shadowColor = 'rgba(255, 255, 255, 0.35)'; g.shadowBlur = 40 * k * u
-        contenir(g, logo, L / 2, H / 2, L * 0.42 * e, H * 0.6 * e)
-        g.restore()
-      } else dessinerDouze(g, L / 2, H * 0.47, 230 * k * e, lin(t, d.montee - 40, d.montee + 80))
-      flash(g, L, H, t, d.montee, 300, 0.5)
+      if (t < d.competition) {
+        const e = 0.75 + 0.3 * doux(lin(t, d.montee, d.competition))
+        const a = lin(t, d.montee - 40, d.montee + 80) * (1 - lin(t, d.competition - 120, d.competition))
+        if (logo) {
+          g.save(); g.globalAlpha = a
+          g.shadowColor = 'rgba(255, 255, 255, 0.35)'; g.shadowBlur = 40 * k * u
+          contenir(g, logo, L / 2, H / 2, L * 0.42 * e, H * 0.6 * e)
+          g.restore()
+        } else dessinerDouze(g, L / 2, H * 0.47, 230 * k * e, a)
+        flash(g, L, H, t, d.montee, 300, 0.5)
+      } else {
+        // le titre bat sur les temps de la montée (une mesure = quatre temps)
+        const temps = MESURE / 4
+        const dernier = d.competition + Math.floor((t - d.competition) / temps) * temps
+        const pulse = 1 + 0.06 * Math.exp(-(t - dernier) / 110)
+        const a = lin(t, d.competition - 40, d.competition + 80)
+        const monte = (1 - doux(a)) * 24 * k
+        const couleur = couleurTitre([42, 18, 96])
+        texte(g, 'EN COMPÉTITION', L / 2, H * 0.44 + monte, 130 * k * pulse, { poids: 400, couleur, espace: 8 * k, alpha: a })
+        texte(g, 'CE SOIR', L / 2, H * 0.6 + monte, 96 * k * pulse, { poids: 400, couleur: CREME, espace: 14 * k, alpha: a })
+        flash(g, L, H, t, d.competition, 320, 0.55)
+      }
     }
   }
 

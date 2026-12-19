@@ -138,6 +138,9 @@ def preparer(data: Path) -> None:
         cx.execute("CREATE TABLE IF NOT EXISTS film_immich(soiree_id INTEGER PRIMARY KEY REFERENCES soiree(id) ON DELETE CASCADE, "
                    "le TEXT NOT NULL, immich_id TEXT, dans_album INTEGER NOT NULL DEFAULT 0, decrit INTEGER NOT NULL DEFAULT 0, "
                    "tague INTEGER NOT NULL DEFAULT 0, envoye_le TEXT, essais INTEGER NOT NULL DEFAULT 0, erreur TEXT NOT NULL DEFAULT '')")
+        # 1.30 : les visages des présents posés sur le film (étape de plus, après les tags)
+        if "visages" not in {r["name"] for r in cx.execute("PRAGMA table_info(film_immich)")}:
+            cx.execute("ALTER TABLE film_immich ADD COLUMN visages INTEGER NOT NULL DEFAULT 0")
         # 1.28 : « big5 » ou « hote » (qualifiés d'office), donné par la liste collée (colonne Statut)
         if "statut" not in colonnes:
             cx.execute("ALTER TABLE chanson ADD COLUMN statut TEXT NOT NULL DEFAULT ''")

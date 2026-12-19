@@ -1,7 +1,9 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 19/12/2026, version 1.29.0.
+À lire en premier. Mis à jour le 19/12/2026, version 1.30.0.
 
+> **État (19/12/2026) — 1.30.0** : `Config.terre_en_choix` (variable `DOUZE_POINTS_TERRE_EN_CHOIX`, faux sur la vraie installation, vrai par défaut dans les tests d'avant la 1.30) ; `_style_ouverture()` (hymne sans la variable), `_hymne_manquant()` (`ouverture/lancer` rend `manque: "hymne"` sans marquer la soirée ; `a-traiter.hymne_manquant`) ; `GET /api/session` ajoute `terre_en_choix` (pas un réglage, jamais sauvegardé). Export / import : `/api/configuration/…` (`_fichiers_config`, `_lire_import`, `IMPORTS` en mémoire, une demi-heure ; `_remplacer_son` et `_ecrire_police` partagés avec les dépôts). Réglages : section « Exporter ou importer la configuration », `<details data-terre-en-sommeil>` en bas, liste des sons repliable (`voirSons`). `immich.au_hasard` : 24 photos `withPeople`, triées par nombre de personnes ; `_visages_du_film` (étape `visages` de `_envoyer_film`, `immich.visages` / `immich.ajouter_visage`, permissions facultatives `face.read`, `face.create`). `HYMNE.competition` (13 020 ms) : « En compétition ce soir ». Tests `test_130.py`, `test_ecrans_130.py`. Jamais essayé sur la vraie installation.
+>
 > **État (19/12/2026) — 1.29.0** : table `film_immich` (base.py) ; `cloturer` → `_film_vers_album` (film à jour seulement, une fois) ; `envoyer_photos` envoie ensuite les films (`_envoyer_film`, `TAG_FILM` « Ouverture », le fichier reste) ; À traiter affiche `r.film`. `ModeEmploi.svelte` : `COMMENTAIRES`, `comDe`, `.com`, `.com-ligne`, `.saisie-com`. `sceneHymne.final` : « points, la soirée » + nom. Jamais essayé sur la vraie installation.
 
 > **État (19/12/2026) — 1.28.4** : `HYMNE.titre` 3640 (nom de la soirée), `impact` 7050 = drapeau du pays hôte (`drapeauFlottant`, 140 bandes), `montee` 10510 = logo. Jamais essayé sur la vraie installation.

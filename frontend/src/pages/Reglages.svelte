@@ -51,8 +51,60 @@
     fondErreur = ''
     try { prendre(await api.put('/api/reglages', { fond_carte: v })) } catch (x) { fondErreur = x.message; prendre(await api.get('/api/reglages')) }
   }
+  // 1.30 (demande de Julien du 19/12/2026) : exporter la configuration dans un fichier, et l'importer ailleurs (le bac
+  // à sable par exemple) : réglages, sons, police et vidéo du générique ; l'import montre d'abord ce qui changerait
+  let importVu = $state(null)          // { jeton, version, exporte_le, differences, fichiers }
+  let importProgression = $state(-1)
+  let importMessage = $state('')
+  let importAttente = $state(false)
+  const NOMS_SORTES = { sons: 'Son', polices: 'Police', videos: 'Vidéo' }
+  function envoyerImport(ev) {
+    const fichier = ev.currentTarget.files?.[0]
+    ev.currentTarget.value = ''
+    if (!fichier) return
+    importMessage = ''
+    importVu = null
+    importProgression = 0
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', '/api/configuration/import')
+    xhr.withCredentials = true
+    xhr.setRequestHeader('Content-Type', 'application/zip')
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) importProgression = Math.round((e.loaded / e.total) * 100) }
+    xhr.onload = () => {
+      importProgression = -1
+      let r = null; try { r = JSON.parse(xhr.responseText) } catch { /* rien */ }
+      if (xhr.status >= 200 && xhr.status < 300 && r) importVu = r
+      else importMessage = r?.detail || `Le serveur a répondu ${xhr.status}.`
+    }
+    xhr.onerror = () => { importProgression = -1; importMessage = "L'envoi a échoué : rien n'est importé." }
+    xhr.send(fichier)
+  }
+  async function appliquerImport() {
+    importAttente = true
+    importMessage = ''
+    try {
+      const r = await api.post(`/api/configuration/import/${importVu.jeton}`, {})
+      importMessage = `Importé : ${r.reglages.length} réglage(s), ${r.fichiers.length} fichier(s).` + (r.erreurs.length ? ` Pas importé : ${r.erreurs.join(' ; ')}.` : '')
+      importVu = null
+      prendre(await api.get('/api/reglages'))
+      await Promise.all([lireSons(), lireVideo(), lirePolice()])
+      await sons.chargerFichiers()
+    } catch (x) { importMessage = x.message } finally { importAttente = false }
+  }
+  async function annulerImport() {
+    const j = importVu?.jeton
+    importVu = null
+    importMessage = 'Import annulé : rien n\'a changé.'
+    try { await api.del(`/api/configuration/import/${j}`) } catch { /* déjà oublié */ }
+  }
+  function tailleLisible(o) { return o >= 1048576 ? `${Math.round(o / 1048576)} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko` }
   // 1.28 : l'ouverture jouée (La Terre la nuit ou l'hymne), le recalage de l'hymne, le tag Immich des cartes postales
   let styleOuverture = $state('terre'), decalageHymne = $state(0), tagHymne = $state('12points')
+  // 1.30 (choix de Julien du 19/12/2026) : l'hymne est la seule ouverture ; « La Terre la nuit » revient en choix avec
+  // la variable DOUZE_POINTS_TERRE_EN_CHOIX=1 de la stack (explication dépliable en bas de la page)
+  let terreEnChoix = $derived(!!session?.terre_en_choix)      // GET /api/session (pas un réglage)
+  let hymneJoue = $derived(!terreEnChoix || styleOuverture === 'hymne')
+  let hymnePresent = $derived(listeSons.some((x) => x.nom === 'hymne' && x.fichier))
   async function reglerOuverture(corps) {
     fondErreur = ''
     try { prendre(await api.put('/api/reglages', corps)) } catch (x) { fondErreur = x.message; prendre(await api.get('/api/reglages')) }
@@ -83,6 +135,8 @@
   let listeSons = $state([])
   let sonsMessage = $state('')
   let enCours = $state('')          // le son dont un fichier part
+  // 1.29.1 (demande de Julien du 19/12/2026) : la liste des sons s'affiche ou se masque (masquée à l'ouverture)
+  let voirSons = $state(false)
   async function lireSons() { try { listeSons = await api.get('/api/sons') } catch (x) { sonsMessage = x.message } }
   async function reglerSons(corps) {
     sonsMessage = ''
@@ -182,6 +236,7 @@
   }
   async function essayerOuverture() {
     essaiMessage = ''
+    if (!terreEnChoix && !hymnePresent) { essaiMessage = "Pas d'ouverture sans l'hymne : dépose le son « Hymne d'ouverture » (Dévoilement › Sons)."; return }
     generique.amorcer()
     try { essaiOuverture = await api.get(`/api/ouverture/essai${soireeEssai ? `?soiree_id=${soireeEssai}` : ''}`) } catch (x) { essaiMessage = x.message }
   }
@@ -385,7 +440,13 @@
              onchange={() => reglerSons({ volume_sons: Number(volumeSons) })} aria-label="Volume des sons" />
       <span class="chiffre w-10 text-right">{volumeSons}</span>
     </label>
-    <ul class="mt-3 grid gap-2" aria-label="Les sons">
+    <button class="mt-3 flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm font-medium"
+            aria-expanded={voirSons} aria-controls="liste-sons" data-afficher-sons onclick={() => (voirSons = !voirSons)}>
+      <span>{voirSons ? 'Masquer les sons' : 'Afficher les sons'} <span class="text-muted-foreground">({listeSons.length})</span></span>
+      <span aria-hidden="true" class="text-muted-foreground transition-transform" style:transform={voirSons ? 'rotate(180deg)' : 'none'}>▾</span>
+    </button>
+    {#if voirSons}
+    <ul class="mt-3 grid gap-2" aria-label="Les sons" id="liste-sons">
       {#each listeSons as s (s.nom)}
         <li class="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
           <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-medium">{sons.LIBELLES[s.nom] ?? s.nom}</span>
@@ -400,6 +461,7 @@
         </li>
       {/each}
     </ul>
+    {/if}
     <div class="mt-3 flex flex-wrap items-center gap-3">
       <Button variant="outline" size="sm" onclick={() => (essai += 1)}>Essayer l'arrivée</Button>
       <span class="text-xs text-muted-foreground">L'ouverture du sachet de l'écran du QR code, avec un invité inventé.</span>
@@ -409,10 +471,17 @@
 </section>
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
   <h2 class="text-lg font-semibold">Ouverture « tout le monde est là »</h2>
-  <p class="mt-1 text-sm text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis les faisceaux des pays vers notre pays, les zooms sur la maison de chaque invité (lieux de carnet, Réglages › Ma fiche pour chez nous) et le « 12 », avant le mode d'emploi. Musique de la carte : le son « Musique de la carte » ci-dessus.</p>
+  {#if terreEnChoix}
+    <p class="mt-1 text-sm text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'ouverture choisie ci-dessous, avant le mode d'emploi.</p>
+  {:else}
+    <p class="mt-1 text-sm text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'hymne : le son « Hymne d'ouverture » (Dévoilement › Sons) ; « Ce soir », le nom de la soirée, le drapeau du pays hôte, le logo, « En compétition ce soir », le défilé des pays (un par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Ensuite, le mode d'emploi.</p>
+    {#if !hymnePresent}
+      <p class="mt-2 rounded-xl border border-destructive/60 px-3 py-2 text-sm" role="alert" data-hymne-manquant>Hymne manquant : sans le son « Hymne d'ouverture », la télé passe directement au mode d'emploi (pas d'ouverture). Dépose-le dans Dévoilement › Sons.</p>
+    {/if}
+  {/if}
   <div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
     <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-medium">Générique (vidéo)</span>
-      <span class="block text-xs text-muted-foreground" data-video-etat>{video?.fichier ? `Vidéo ${video.format} de l'hôte (${Math.max(1, Math.round(video.taille / 1048576))} Mo)` : "Aucune vidéo : l'ouverture commence par la carte"}</span></span>
+      <span class="block text-xs text-muted-foreground" data-video-etat>{video?.fichier ? `Vidéo ${video.format} de l'hôte (${Math.max(1, Math.round(video.taille / 1048576))} Mo)` : (terreEnChoix ? "Aucune vidéo : l'ouverture commence par la carte" : "Aucune vidéo : l'ouverture commence par l'hymne")}</span></span>
     <label class="remplacer">
       <input type="file" accept="video/mp4,video/webm,.mp4,.m4v,.webm" class="sr-only" aria-label="Déposer la vidéo du générique"
              disabled={videoProgression >= 0} onchange={deposerVideo} data-video-fichier />
@@ -422,7 +491,8 @@
   </div>
   <p class="mt-1 text-xs text-muted-foreground">mp4 ou webm, 400 Mo au plus. Gardée sur le NAS, jamais sauvegardée avec les réglages.</p>
   <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-style-ouverture>
-    <legend class="px-1 text-sm font-medium">Après le générique</legend>
+    <legend class="px-1 text-sm font-medium">{terreEnChoix ? 'Après le générique' : "L'hymne"}</legend>
+    {#if terreEnChoix}
     <div class="flex flex-wrap gap-x-4 gap-y-1">
       <label class="flex items-center gap-2 text-sm"><input type="radio" name="style-ouverture" value="terre" checked={styleOuverture === 'terre'}
         onchange={() => reglerOuverture({ ouverture_style: 'terre' })} /> La Terre la nuit</label>
@@ -430,7 +500,8 @@
         onchange={() => reglerOuverture({ ouverture_style: 'hymne' })} /> L'hymne</label>
     </div>
     <p class="mt-1 text-xs text-muted-foreground">L'hymne : le son « Hymne d'ouverture » (Réglages › Sons) ; « Ce soir », le nom et le logo de la soirée, le défilé des drapeaux (un pays par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Sans fichier déposé : la Terre la nuit.</p>
-    {#if styleOuverture === 'hymne'}
+    {/if}
+    {#if hymneJoue}
       <div class="mt-2 grid gap-2 sm:grid-cols-2">
         <label class="grid gap-1 text-sm">Décalage des affichages (ms)
           <input class="saisie" type="number" step="10" min="-5000" max="5000" value={decalageHymne} data-decalage-hymne
@@ -453,6 +524,7 @@
       <p class="mt-1 text-xs text-muted-foreground">Positif : les affichages arrivent plus tard. Photos « carte postale » : celles du tag où Immich reconnaît l'invité (sa fiche carnet liée à Immich), tirées au hasard. Le film est à refaire après un changement.</p>
     {/if}
   </fieldset>
+  {#if terreEnChoix}
   <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-fond-carte>
     <legend class="px-1 text-sm font-medium">Fond de carte</legend>
     <div class="flex flex-wrap gap-x-4 gap-y-1">
@@ -467,8 +539,9 @@
       Zooms un par un sur la maison de chaque invité
     </label>
     <p class="mt-1 text-xs text-muted-foreground">Avant la vue de toutes les maisons (3,5 s par lieu au plus, pris sur le temps des pays : l'ouverture dure toujours une minute). Le film est à refaire.</p>
-    {#if fondErreur}<p class="mt-1 text-sm text-destructive" role="alert">{fondErreur}</p>{/if}
   </fieldset>
+  {/if}
+  {#if fondErreur}<p class="mt-1 text-sm text-destructive" role="alert">{fondErreur}</p>{/if}
   {#if videoMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{videoMessage}</p>{/if}
   <div class="mt-4 flex flex-wrap items-center gap-2">
     <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeEssai} aria-label="Soirée de l'essai" onfocus={lireSoireesEssai}>
@@ -477,7 +550,7 @@
     </select>
     <Button variant="outline" size="sm" onclick={essayerOuverture} data-essayer-ouverture>Essayer l'ouverture</Button>
   </div>
-  <p class="mt-1 text-xs text-muted-foreground">Avec une soirée : ses vrais invités et leurs lieux, pour vérifier les zooms avant le jour J. Rien n'est enregistré.</p>
+  <p class="mt-1 text-xs text-muted-foreground">{terreEnChoix ? 'Avec une soirée : ses vrais invités et leurs lieux, pour vérifier les zooms avant le jour J.' : 'Avec une soirée : ses vrais pays, invités et photos, pour vérifier l\'hymne avant le jour J.'} Rien n'est enregistré.</p>
   {#if essaiMessage}<p class="mt-2 text-sm text-muted-foreground" role="status">{essaiMessage}</p>{/if}
 </section>
 {#if essaiOuverture}
@@ -517,6 +590,44 @@
     {#if !webhook && charges}<p class="mt-2 text-sm text-muted-foreground" role="status">Pas d'adresse : rien n'est envoyé.</p>{/if}
     {#if lumieresErreur}<p class="mt-2 text-sm text-destructive" role="alert">{lumieresErreur}</p>{/if}
   </div>
+</section>
+
+<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
+  <h2 class="text-lg font-semibold">Exporter ou importer la configuration</h2>
+  <p class="mt-1 text-sm text-muted-foreground">Un fichier zip avec les réglages, les sons déposés, la police de l'hymne et la vidéo du générique, pour les remettre ailleurs (le bac à sable par exemple). Ni soirée, ni invité, ni note, ni adresse de webhook. Le fichier reste privé : il contient une police et une vidéo sous droits.</p>
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    <a class="bouton-lien" href="/api/configuration/export" download data-exporter-config>Exporter la configuration</a>
+    <label class="remplacer">
+      <input type="file" accept=".zip,application/zip" class="sr-only" aria-label="Importer une configuration"
+             disabled={importProgression >= 0 || importAttente} onchange={envoyerImport} data-importer-config />
+      <span>{importProgression >= 0 ? `Envoi… ${importProgression} %` : 'Importer une configuration'}</span>
+    </label>
+  </div>
+  {#if importVu}
+    <div class="mt-3 rounded-xl border px-3 py-2" data-import-vu>
+      <p class="text-sm">Exportée {importVu.exporte_le ? `le ${importVu.exporte_le.slice(0, 10)}` : ''}{importVu.version ? ` par la version ${importVu.version}` : ''}. Ce qui changerait ici :</p>
+      {#if importVu.differences.length || importVu.fichiers.length}
+        <ul class="mt-2 grid gap-1 text-sm" aria-label="Ce que l'import changerait">
+          {#each importVu.differences as d (d.cle)}
+            <li><span class="font-medium">{NOMS[d.cle] ?? d.cle}</span> <span class="text-muted-foreground">{montrer(d.cle, d.actuel)} → <span class="text-foreground">{montrer(d.cle, d.sauve)}</span></span></li>
+          {/each}
+          {#each importVu.fichiers as f (f.sorte + f.nom)}
+            <li><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? (sons.LIBELLES[f.nom] ?? f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : 'générique'}</span>
+              <span class="text-muted-foreground">{f.etat === 'remplace' ? 'remplace celui d\'ici' : 'nouveau ici'} ({tailleLisible(f.taille)})</span></li>
+          {/each}
+        </ul>
+        <p class="mt-2 text-xs text-muted-foreground">Rien n'est retiré : un son ou un fichier absent du zip reste tel quel ici.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <Button onclick={appliquerImport} disabled={importAttente} data-appliquer-import>{importAttente ? 'Import…' : 'Importer'}</Button>
+          <Button variant="outline" onclick={annulerImport} disabled={importAttente}>Annuler</Button>
+        </div>
+      {:else}
+        <p class="mt-2 text-sm text-muted-foreground">Rien : cette configuration est déjà celle d'ici.</p>
+        <Button class="mt-2" variant="outline" onclick={annulerImport}>Fermer</Button>
+      {/if}
+    </div>
+  {/if}
+  {#if importMessage}<p class="mt-2 text-sm text-muted-foreground" role="status" data-import-message>{importMessage}</p>{/if}
 </section>
 
 <section class="mt-4 rounded-2xl border bg-card p-5">
@@ -582,6 +693,21 @@
   </p>
 </section>
 
+<!-- 1.30 (demande de Julien du 19/12/2026) : comment remettre « La Terre la nuit » en choix, replié par défaut -->
+<details class="mt-4 rounded-2xl border bg-card px-5 py-3 text-sm" data-terre-en-sommeil>
+  <summary class="cursor-pointer font-medium">{terreEnChoix ? '« La Terre la nuit » est en choix' : 'Remettre « La Terre la nuit » en choix d\'ouverture'}</summary>
+  <div class="mt-2 grid gap-2 text-muted-foreground">
+    <p>Depuis la version 1.30, l'ouverture est l'hymne seul. « La Terre la nuit » (la Terre de nuit, les faisceaux des pays, les zooms sur la maison de chaque invité, le 12) reste dans l'appli, en sommeil : rien n'est perdu, ni ses réglages ni la musique de la carte.</p>
+    <p>Pour la remettre en choix :</p>
+    <ol class="ml-5 list-decimal grid gap-1">
+      <li>Dans Portainer, pile <span class="font-mono text-foreground">homelab</span>, service <span class="font-mono text-foreground">douze-points</span> : ajouter la variable <span class="font-mono text-foreground">DOUZE_POINTS_TERRE_EN_CHOIX=1</span>.</li>
+      <li>Mettre à jour la pile (le conteneur redémarre).</li>
+      <li>Revenir ici : la section « Ouverture » propose de nouveau « La Terre la nuit » ou « L'hymne », avec le fond de carte et les zooms sur les maisons.</li>
+    </ol>
+    <p>Elle a besoin des lieux des invités dans carnet (et de « Ma fiche » pour chez nous) ; sans eux, les invités sont posés chez nous. Pour revenir à l'hymne seul : retirer la variable et mettre à jour la pile.</p>
+  </div>
+</details>
+
 <p class="mt-6 flex items-center justify-between gap-3 text-sm text-muted-foreground">
   <span>Douze points {session.version}</span>
   <Button variant="outline" onclick={deconnecter}>Se déconnecter</Button>
@@ -596,8 +722,9 @@
   .interrupteur[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
   .interrupteur[aria-checked="true"] i { transform: translateX(1.35rem); background: var(--primary-foreground); }
   .interrupteur:focus-visible, .remplacer:focus-within { outline: 3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset: 2px; }
-  .remplacer { display: inline-flex; min-height: 2rem; align-items: center; border-radius: 0.5rem; border: 1px solid var(--border);
+  .remplacer, .bouton-lien { display: inline-flex; min-height: 2rem; align-items: center; border-radius: 0.5rem; border: 1px solid var(--border);
     padding: 0 0.75rem; font-size: 0.875rem; cursor: pointer; }
+  .bouton-lien:focus-visible { outline: 3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .interrupteur, .interrupteur i { transition: none; } }
   .champ-select { width: 100%; max-width: 22rem; min-height: 2.75rem; border-radius: 0.6rem; border: 1px solid var(--border); background: var(--background); padding: 0 0.75rem; color: var(--foreground); }
 </style>

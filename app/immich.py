@@ -5,7 +5,8 @@ du nouvel essai. `CLIENT` se remplace dans les tests par un faux Immich (httpx.M
 
 Permissions de la clé : asset.upload, asset.update, album.read, album.create, albumAsset.create, tag.read, tag.create,
 tag.asset, apiKey.read (contrôle de l'écran Connexion). 1.16 : person.read en plus pour le portrait de la carte
-d'arrivée (facultative : sans elle, la carte montre l'initiale et l'écran Connexion le dit).
+d'arrivée (facultative : sans elle, la carte montre l'initiale et l'écran Connexion le dit). 1.28 : asset.read et
+asset.view (photos « carte postale »), 1.30 : face.read et face.create (visages des présents sur le film), facultatives.
 """
 from __future__ import annotations
 
@@ -17,6 +18,8 @@ PERMISSIONS = ("asset.upload", "asset.update", "album.read", "album.create", "al
                "tag.read", "tag.create", "tag.asset")
 PERMISSIONS_PORTRAITS = ("person.read",)                # 1.16 : facultative (portraits des cartes d'arrivée)
 PERMISSIONS_CARTES = ("asset.read", "asset.view")        # 1.28 : facultatives (photos « carte postale » de l'hymne)
+PERMISSIONS_VISAGES = ("face.read", "face.create")       # 1.30 : facultatives (visages des présents sur le film)
+TIRAGE = 24                                              # 1.30 : photos tirées pour en garder 4 (seul d'abord)
 DELAI = httpx.Timeout(10.0, read=60.0, write=120.0)     # une photo de 25 Mo sur le réseau de la stack
 DELAI_PORTRAIT = httpx.Timeout(3.0)                     # 1.16 : la carte n'attend pas un Immich lent
 CLIENT: httpx.Client | None = None                      # tests : un faux Immich
@@ -129,10 +132,33 @@ def tag_id(cfg, nom: str) -> str | None:
 
 
 def au_hasard(cfg, personne: str, tag: str, n: int) -> list[str]:
-    """1.28 : jusqu'à `n` photos tirées au hasard où Immich reconnaît `personne` et qui portent le tag."""
+    """1.28 : jusqu'à `n` photos tirées au hasard où Immich reconnaît `personne` et qui portent le tag. 1.30 (demande
+    de Julien du 19/12/2026) : les photos où la personne est seule d'abord, puis celles des plus petits groupes, pour
+    en avoir toujours `n` (Immich ne compte que les visages reconnus et nommés ou non : `people` de la photo)."""
     r = _json(_appel(cfg, "POST", "/api/search/random",
-                     json={"personIds": [personne], "tagIds": [tag], "type": "IMAGE", "size": n}), 200) or []
-    return [str(a["id"]) for a in r if isinstance(a, dict) and a.get("id")][:n]
+                     json={"personIds": [personne], "tagIds": [tag], "type": "IMAGE", "size": max(n, TIRAGE),
+                           "withPeople": True}), 200) or []
+    photos = [a for a in r if isinstance(a, dict) and a.get("id")]
+    def nombre(a):
+        gens = a.get("people")
+        return len(gens) if isinstance(gens, list) and gens else 1
+    photos.sort(key=nombre)                                # tri stable : le hasard reste entre photos du même nombre
+    return [str(a["id"]) for a in photos][:n]
+
+
+def visages(cfg, asset: str) -> set[str]:
+    """1.30 : les personnes déjà rattachées à un visage de cette photo ou vidéo."""
+    r = _json(_appel(cfg, "GET", "/api/faces", params={"id": asset}), 200) or []
+    return {str((f.get("person") or {}).get("id")) for f in r if isinstance(f, dict) and (f.get("person") or {}).get("id")}
+
+
+def ajouter_visage(cfg, asset: str, personne: str, case: int) -> None:
+    """1.30 : un visage posé à la main sur le film (case `case` d'une grille de 10 × 10 sur une image de 1000 × 1000),
+    rattaché à la personne : le film apparaît dans ses souvenirs. Immich n'a pas trouvé ce visage lui-même."""
+    x, y = 10 + (case % 10) * 98, 10 + (case // 10 % 10) * 98
+    _json(_appel(cfg, "POST", "/api/faces", json={"assetId": asset, "personId": personne, "imageWidth": 1000,
+                                                 "imageHeight": 1000, "x": x, "y": y, "width": 80, "height": 80}),
+          200, 201, 204)
 
 
 def vignette(cfg, asset: str) -> tuple[bytes, str] | None:
@@ -162,6 +188,7 @@ def verifier(cfg) -> dict:
     version = ".".join(str(v.get(k, "")) for k in ("major", "minor", "patch")) if v else ""
     sans_portraits = [] if "all" in perms else [p for p in PERMISSIONS_PORTRAITS if p not in perms]
     sans_cartes = [] if "all" in perms else [p for p in PERMISSIONS_CARTES if p not in perms]
+    sans_visages = [] if "all" in perms else [p for p in PERMISSIONS_VISAGES if p not in perms]
     message = "" if not manque else "Permissions manquantes : " + ", ".join(manque)
     if sans_portraits:       # 1.16 : facultative, ne rend pas la fiche rouge
         message = (message + " " if message else "") + ("Portraits des cartes d'arrivée : permission "
@@ -169,5 +196,8 @@ def verifier(cfg) -> dict:
     if sans_cartes:          # 1.28 : facultatives aussi
         message = (message + " " if message else "") + ("Photos « carte postale » de l'hymne : permission(s) "
                                                         + ", ".join(sans_cartes) + " manquante(s).")
+    if sans_visages:         # 1.30 : facultatives aussi
+        message = (message + " " if message else "") + ("Visages des présents sur le film : permission(s) "
+                                                        + ", ".join(sans_visages) + " manquante(s).")
     return {"regle": True, "ok": not manque, "version": version, "manque": manque, "sans_portraits": sans_portraits,
-            "sans_cartes": sans_cartes, "message": message}
+            "sans_cartes": sans_cartes, "sans_visages": sans_visages, "message": message}

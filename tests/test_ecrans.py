@@ -844,6 +844,9 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
 
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, les 9 sons, écouter, remplacer, revenir
+        # 1.29.1 : la liste est masquée à l'ouverture ; un bouton l'affiche et la masque
+        assert p.get_by_role("list", name="Les sons").count() == 0
+        p.get_by_role("button", name="Afficher les sons").click()
         sons = p.get_by_role("list", name="Les sons")
         sons.locator("li").nth(8).wait_for()
         assert sons.locator("li").count() == 10          # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord ; 1.28 : hymne

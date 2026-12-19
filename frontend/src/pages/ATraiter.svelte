@@ -69,6 +69,12 @@
 
 <AllerALaTuile pret={liste != null} />
 <h1 class="mb-1 text-2xl font-light tracking-tight">À traiter</h1>
+{#if liste?.hymne_manquant}
+  <!-- 1.30 : l'hymne est la seule ouverture ; un avertissement, sans compter dans la tuile -->
+  <p class="mt-3 rounded-2xl border border-destructive/60 bg-card px-4 py-3 text-sm" role="alert" data-hymne-manquant>
+    <span class="font-medium">Hymne manquant.</span> Sans le son « Hymne d'ouverture », la soirée n'a pas d'ouverture : la télé passe directement au mode d'emploi. Dépose-le dans <a class="underline" href="#/reglages">Réglages › Dévoilement › Sons</a>.
+  </p>
+{/if}
 <p class="mb-4 text-sm text-muted-foreground">Après le dévoilement : les vrais votes du concours, puis la clôture, qui envoie la soirée à carnet et prépare le magazine de Gazette.</p>
 {#if erreur}<p class="mb-3 text-sm text-destructive" role="alert">{erreur}</p>{/if}
 {#if message}<p class="mb-3 text-sm text-primary" role="status">{message}</p>{/if}

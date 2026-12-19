@@ -13,6 +13,7 @@ export const HYMNE = {
   titre: 3640,                                        // 1.28.4 : le nom de la soirée, sur le dernier coup de cuivres
   impact: 7050,                                       // 1.28.4 : le drapeau du pays hôte qui flotte (le nom avant)
   montee: 10510,                                      // le logo de la soirée : le coup de 10,51 s (1.28.3 ; 12,4 avant)
+  competition: 13020,                                 // 1.29.1 : « En compétition ce soir », sur le coup de 13,02 s
   drop: 17720,                                        // début du défilé
   finDefile: 55130,
   mesures: 22,                                        // mesures du défilé
@@ -90,6 +91,7 @@ export function deroule(pays, decalage = 0) {
     titre: HYMNE.titre + decalage,
     impact: HYMNE.impact + decalage,
     montee: HYMNE.montee + decalage,
+    competition: HYMNE.competition + decalage,
     drop: HYMNE.drop + decalage,
     cartonsA: plan.cartons.map((_, i) => HYMNE.drop + decalage + i * MESURE),
     finDefile: apres(HYMNE.finDefile),
