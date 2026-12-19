@@ -5,6 +5,21 @@ import { api } from './api.js'
 import { deroule } from './hymne.js'
 import { chargerDrapeaux } from './drapeaux.js'
 import { chargerPortraits } from './dessinPhotos.js'
+import '@fontsource/gloock/400.css'               // 1.28 : la police libre des textes, sans police déposée
+
+/** La police des textes : celle déposée par l'hôte (Arsenica), sinon Gloock. Rend le nom de famille à utiliser. */
+async function chargerPolice(donnees) {
+  const v = donnees.hymne?.police
+  if (v && typeof FontFace !== 'undefined') {
+    try {
+      const f = new FontFace('Police hymne', `url(/api/polices/hymne?v=${v})`)
+      document.fonts.add(await f.load())
+      return 'Police hymne'
+    } catch { /* fichier illisible : Gloock */ }
+  }
+  try { await document.fonts.load('400 100px Gloock') } catch { /* tant pis : Georgia */ }
+  return 'Gloock'
+}
 
 function image(src, delai = 6000) {
   return new Promise((ok) => {
@@ -18,21 +33,21 @@ function image(src, delai = 6000) {
   })
 }
 
-/** { d, drapeaux, images: { logo, apero, portraits, cartes }, brut (ArrayBuffer du fichier, ou null), message }. */
+/** { d, drapeaux, images: { logo, apero, portraits, cartes }, famille (police), brut (ArrayBuffer du fichier, ou null), message }. */
 export async function chargerHymne(donnees, { delai = 6000 } = {}) {
   const d = deroule(donnees.pays ?? [], donnees.hymne?.decalage_ms ?? 0)
   const cartesUrls = donnees.soiree_id > 0
     ? api.get(`/api/soirees/${donnees.soiree_id}/ouverture/cartes`).catch(() => ({ cartes: {}, message: 'Photos indisponibles.' }))
     : Promise.resolve({ cartes: {}, message: '' })
   const brut = fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
-  const [drapeaux, logo, apero, portraits, c] = await Promise.all([
+  const [drapeaux, logo, apero, portraits, c, famille] = await Promise.all([
     chargerDrapeaux((donnees.pays ?? []).map((p) => p.code), { largeur: 960, hauteur: 720 }).catch(() => new Map()),
     image(donnees.logo, delai), image(donnees.apero, delai),
-    chargerPortraits(donnees.invites ?? [], delai), cartesUrls,
+    chargerPortraits(donnees.invites ?? [], delai), cartesUrls, chargerPolice(donnees),
   ])
   const cartes = new Map()
   await Promise.all(Object.entries(c.cartes ?? {}).map(async ([id, urls]) => {
     cartes.set(id, (await Promise.all(urls.map((u) => image(u, delai)))).filter(Boolean))
   }))
-  return { d, drapeaux, images: { logo, apero, portraits, cartes }, brut: await brut, message: c.message || '' }
+  return { d, drapeaux, images: { logo, apero, portraits, cartes }, famille, brut: await brut, message: c.message || '' }
 }

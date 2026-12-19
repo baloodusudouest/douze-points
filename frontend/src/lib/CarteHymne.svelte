@@ -66,7 +66,7 @@
     const tout = await chargerHymne(donnees)
     if (fini) return
     d = tout.d
-    scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images })
+    scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille })
     ctx = sons.contexte()
     if (ctx && tout.brut) {
       try {

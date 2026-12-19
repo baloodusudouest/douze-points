@@ -253,7 +253,7 @@
     const tout = await chargerHymne(donnees)
     if (!tout.brut) throw new Error("Le fichier de l'hymne ne se lit pas (Réglages › Sons).")
     const d = tout.d
-    const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images })
+    const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille })
     const duree = d.fin / 1000
     total = Math.ceil(duree * FPS)
     const video = await codecVideo()

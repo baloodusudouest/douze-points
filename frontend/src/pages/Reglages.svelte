@@ -125,6 +125,23 @@
   let video = $state(null)            // { fichier, taille, format, version }
   let videoMessage = $state('')
   let videoProgression = $state(-1)   // 0 → 100 pendant l'envoi
+  // 1.28 : la police de l'hymne (Arsenica, payante : le fichier de l'hôte, gardé sur le NAS ; sinon Gloock)
+  let police = $state(null), policeMessage = $state('')
+  async function lirePolice() { try { police = (await api.get('/api/polices')).hymne } catch { police = null } }
+  async function deposerPolice(ev) {
+    const fichier = ev.currentTarget.files?.[0]
+    ev.currentTarget.value = ''
+    if (!fichier) return
+    policeMessage = ''
+    try {
+      const r = await fetch('/api/polices/hymne', { method: 'PUT', body: fichier, credentials: 'same-origin' })
+      const corps = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(corps.detail || `Le serveur a répondu ${r.status}.`)
+      policeMessage = 'Police déposée.'
+    } catch (x) { policeMessage = x.message }
+    lirePolice()
+  }
+  async function retirerPolice() { try { await api.del('/api/polices/hymne'); policeMessage = 'Police retirée : Gloock.' } catch (x) { policeMessage = x.message } lirePolice() }
   async function lireVideo() { try { video = (await api.get('/api/videos'))[0] } catch (x) { videoMessage = x.message } }
   function deposerVideo(ev) {
     const fichier = ev.currentTarget.files?.[0]
@@ -272,7 +289,7 @@
     erreur = ''
     try { await api.put('/api/invites/' + invite.id, corps); await lire() } catch (x) { erreur = x.message }
   }
-  onMount(() => { lire().catch((e) => (erreur = e.message)); lireSons(); lireVideo(); lireSoireesEssai() })
+  onMount(() => { lire().catch((e) => (erreur = e.message)); lireSons(); lireVideo(); lirePolice(); lireSoireesEssai() })
 
   async function ajouter(e) {
     e.preventDefault()
@@ -422,6 +439,17 @@
           <input class="saisie" type="text" maxlength="60" value={tagHymne} data-tag-hymne
                  onchange={(e) => reglerOuverture({ hymne_tag: e.currentTarget.value })} /></label>
       </div>
+      <div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
+        <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-medium">Police des textes</span>
+          <span class="block text-xs text-muted-foreground" data-police-etat>{police?.fichier ? `Police de l'hôte (${police.format})` : 'Gloock (libre, dans l\'appli)'}</span></span>
+        <label class="remplacer">
+          <input type="file" accept=".woff2,.woff,.otf,.ttf,font/woff2,font/woff,font/otf,font/ttf" class="sr-only" aria-label="Déposer la police de l'hymne"
+                 onchange={deposerPolice} data-police-fichier />
+          <span>{police?.fichier ? 'Remplacer la police' : 'Déposer une police'}</span>
+        </label>
+        {#if police?.fichier}<Button variant="outline" size="sm" onclick={retirerPolice} aria-label="Retirer la police de l'hymne">Retirer</Button>{/if}
+      </div>
+      <p class="mt-1 text-xs text-muted-foreground">Arsenica (Zetafonts, l'Eurovision 2022) : police payante, gardée sur le NAS, jamais dans l'appli. woff2, woff, otf ou ttf, 5 Mo au plus.{#if policeMessage} {policeMessage}{/if}</p>
       <p class="mt-1 text-xs text-muted-foreground">Positif : les affichages arrivent plus tard. Photos « carte postale » : celles du tag où Immich reconnaît l'invité (sa fiche carnet liée à Immich), tirées au hasard. Le film est à refaire après un changement.</p>
     {/if}
   </fieldset>

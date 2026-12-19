@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.28.1 — 19 décembre 2026 (la police et la couleur de l'hymne)
+Demande de Julien du 19/12/2026 : la typographie de l'Eurovision 2022 (Arsenica, Francesco Canovaro, Zetafonts) pour les textes de l'hymne, dans la couleur de Douze points.
+- **Réglages › Ouverture › L'hymne › Police des textes** : l'hôte dépose son fichier de police (woff2, woff, otf, ttf ; 5 Mo au plus), gardé sur le NAS (`<données>/polices/hymne.<ext>`), **jamais dans le dépôt** (Arsenica est payante). Routes `GET/PUT/DELETE /api/polices/hymne`, `GET /api/polices` ; type reconnu aux premiers octets.
+- Sans police déposée : **Gloock** (libre, OFL, `@fontsource/gloock`), la plus proche des polices libres essayées.
+- Les titres de l'hymne (« Ce soir », nom de la soirée, pays, Big 5 et pays hôte, « Les invités », prénoms, « Tous ensemble ») sont **en rose Douze points** ; quand le fond ne le laisse pas lire (contraste sous 3:1, fonds aux couleurs des drapeaux), **en crème**. Le 12 reste doré.
+- Film : la police change l'empreinte (film à refaire).
+- **Jamais essayé sur la vraie installation** (ni avec le vrai fichier d'Arsenica).
+
 ## 1.28.0 — 19 décembre 2026 (l'hymne d'ouverture)
 Demandes de Julien du 19/12/2026, d'après son hymne instrumental « United by Music » (quatre parties). Choix : dans Douze points ; au choix dans Réglages avec la Terre la nuit ; photos où l'invité apparaît, tag « 12points » ; trop de pays : regrouper Big 5 et hôte, puis allonger la musique ; peu de pays : raccourcir la musique ; regroupés à la fin du défilé ; aussi dans le film.
 - **Réglages › Ouverture › Après le générique** : « La Terre la nuit » (1.27) ou **« L'hymne »** (son **« Hymne d'ouverture »** à déposer dans Réglages › Sons ; sans fichier : la Terre la nuit). Décalage des affichages (ms, ±5 s) et tag Immich des cartes postales (« 12points » par défaut).

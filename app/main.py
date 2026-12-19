@@ -887,6 +887,71 @@ async def son_deposer(nom: str, request: Request):
     return {"nom": nom, "fichier": True, "taille": f.stat().st_size if f else 0, "nivele": mesure is not None}
 
 
+# ---------------------------------------------------------------- 1.28 : la police de l'hymne
+# Demande de Julien (19/12/2026) : la police de l'Eurovision 2022 (Arsenica, Zetafonts) pour les textes de l'hymne.
+# Police payante : jamais dans le dépôt (public) ; l'hôte dépose son fichier, rangé dans <données>/polices/hymne.<ext>.
+# Sans fichier : Gloock (libre, OFL), embarquée dans l'appli.
+POLICE_MAX = 5 * 1024 * 1024
+TYPES_POLICE = {"woff2": "font/woff2", "woff": "font/woff", "otf": "font/otf", "ttf": "font/ttf"}
+
+
+def _type_police(contenu: bytes) -> str | None:
+    """Reconnue aux premiers octets, jamais au nom du fichier."""
+    debut = contenu[:4]
+    return {b"wOF2": "woff2", b"wOFF": "woff", b"OTTO": "otf", b"\x00\x01\x00\x00": "ttf", b"true": "ttf"}.get(debut)
+
+
+def _fichier_police():
+    dossier = cfg().data / "polices"
+    for ext in TYPES_POLICE:
+        f = dossier / f"hymne.{ext}"
+        if f.is_file():
+            return f
+    return None
+
+
+@app.put("/api/polices/hymne")
+async def police_deposer(request: Request):
+    contenu = await request.body()
+    if len(contenu) > POLICE_MAX:
+        raise HTTPException(413, "Fichier trop lourd : 5 Mo au plus.")
+    ext = _type_police(contenu)
+    if not ext:
+        raise HTTPException(415, "Format non reconnu : il faut une police woff2, woff, otf ou ttf.")
+    dossier = cfg().data / "polices"
+    dossier.mkdir(parents=True, exist_ok=True)
+    for autre in TYPES_POLICE:
+        (dossier / f"hymne.{autre}").unlink(missing_ok=True)
+    (dossier / f"hymne.{ext}").write_bytes(contenu)
+    with base(cfg().data) as cx:
+        journal(cx, "police_deposee", "hymne", {"format": ext, "taille": len(contenu)})
+    return {"fichier": True, "format": ext, "taille": len(contenu)}
+
+
+@app.get("/api/polices/hymne")
+def police_lire():
+    f = _fichier_police()
+    if not f:
+        raise HTTPException(404, "Aucune police déposée : l'hymne utilise Gloock.")
+    return FileResponse(f, media_type=TYPES_POLICE[f.suffix[1:]], headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/polices")
+def polices_lire():
+    f = _fichier_police()
+    return {"hymne": {"fichier": bool(f), "format": f.suffix[1:] if f else "", "taille": f.stat().st_size if f else 0}}
+
+
+@app.delete("/api/polices/hymne")
+def police_retirer():
+    f = _fichier_police()
+    if f:
+        f.unlink(missing_ok=True)
+        with base(cfg().data) as cx:
+            journal(cx, "police_retiree", "hymne")
+    return {"fichier": False}
+
+
 @app.get("/api/sons/{nom}")
 def son_lire(nom: str):
     f = _fichier_son(nom)
@@ -3403,7 +3468,9 @@ def _medias_ouverture() -> dict:
             "ouverture_style": _reglage_auto("ouverture_style") or "terre",
             "hymne": {"present": bool(_fichier_son("hymne")),
                       "version": int(_fichier_son("hymne").stat().st_mtime) if _fichier_son("hymne") else 0,
-                      "decalage_ms": int(_reglage_auto("hymne_decalage_ms") or 0)},
+                      "decalage_ms": int(_reglage_auto("hymne_decalage_ms") or 0),
+                      # la police déposée par l'hôte (Arsenica) ; 0 : Gloock, embarquée
+                      "police": int(_fichier_police().stat().st_mtime) if _fichier_police() else 0},
             "satellite": {"france": cfg().satellite_france, "monde": cfg().satellite_monde}}
 
 

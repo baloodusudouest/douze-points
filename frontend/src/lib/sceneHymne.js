@@ -10,6 +10,16 @@
 import { cartonA, MESURE } from './hymne.js'
 import { dessinerDouze } from './douze12.js'
 
+// 1.28 : la police des textes (Arsenica déposée par l'hôte, sinon Gloock) et la couleur de Douze points pour les titres,
+// remplacée par la crème quand le fond ne la laisse pas lire (contraste sous 3:1)
+let FAMILLE = 'Gloock'
+const ROSE = '#e5559f', CREME = '#f2ece2'
+const lum = ([r, v, b]) => { const c = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }; return 0.2126 * c(r) + 0.7152 * c(v) + 0.0722 * c(b) }
+export function couleurTitre(fond) {
+  const a = lum([229, 85, 159]), b = lum(fond)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 3 ? ROSE : CREME
+}
+
 const doux = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u))
 const lin = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
 const rvb = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`
@@ -37,7 +47,7 @@ function contenir(g, img, cx, cy, w, h) {
 function texte(g, mot, x, y, taille, { poids = 800, couleur = '#fff', align = 'center', alpha = 1, espace = 0, base = 'middle' } = {}) {
   g.save()
   g.globalAlpha *= alpha
-  g.font = `${poids} ${Math.round(taille)}px Inter, system-ui, sans-serif`
+  g.font = `${poids} ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`
   g.fillStyle = couleur
   g.textAlign = align
   g.textBaseline = base
@@ -49,7 +59,7 @@ function texte(g, mot, x, y, taille, { poids = 800, couleur = '#fff', align = 'c
 /** Un texte coupé en lignes pour tenir dans `largeur`. */
 function lignes(g, mot, largeur, taille, poids = 800) {
   g.save()
-  g.font = `${poids} ${Math.round(taille)}px Inter, system-ui, sans-serif`
+  g.font = `${poids} ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`
   const mots = mot.split(/\s+/), sortie = []
   let ligne = ''
   for (const m of mots) {
@@ -97,7 +107,8 @@ function postale(g, img, x, y, w, h, angle, alpha) {
   g.restore()
 }
 
-export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} }) {
+export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {}, famille = 'Gloock' }) {
+  FAMILLE = famille
   const { logo = null, apero = null, portraits = new Map(), cartes = new Map() } = images
   const invites = donnees.invites ?? []
   const n = d.cartons.length
@@ -131,7 +142,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
       // « Ce soir », qui frappe avec les cuivres
       const dernier = d.coups.filter((c) => c <= t).pop() ?? -1e9
       const pulse = 1 + 0.12 * Math.exp(-(t - dernier) / 120)
-      texte(g, 'CE SOIR', L / 2, H / 2, 180 * k * pulse, { espace: 18 * k * lin(t, 0, d.impact), alpha: lin(t, 0, 250) })
+      texte(g, 'CE SOIR', L / 2, H / 2, 190 * k * pulse, { poids: 400, couleur: couleurTitre([42, 18, 96]), espace: 18 * k * lin(t, 0, d.impact), alpha: lin(t, 0, 250) })
       for (const c of d.coups) flash(g, L, H, t, c, 260, 0.6)
     } else if (t < d.montee) {
       // le nom de la soirée
@@ -140,7 +151,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
       const taille = 92 * k
       const ls = lignes(g, nom, L * 0.8, taille)
       ls.forEach((l, i) => texte(g, l, L / 2, H / 2 + (i - (ls.length - 1) / 2) * taille * 1.12 + (1 - doux(u)) * 40 * k, taille,
-        { alpha: u, couleur: i === ls.length - 1 && ls.length > 1 ? '#f6a6cf' : '#fff' }))
+        { poids: 400, alpha: u, couleur: i === ls.length - 1 && ls.length > 1 ? CREME : couleurTitre([42, 18, 96]) }))
       flash(g, L, H, t, d.impact, 420)
     } else {
       // le logo de la soirée pendant la montée, les rayons qui se resserrent
@@ -168,7 +179,9 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
     const cols = (premier.couleurs ?? []).map(rvb)
     // le fond prend la couleur la plus franche du drapeau (pas le blanc), assombrie : le texte blanc reste lisible
     const franche = (premier.couleurs ?? []).filter(([r, v, b]) => Math.min(r, v, b) < 200).sort((a, b) => (Math.max(...b) - Math.min(...b)) - (Math.max(...a) - Math.min(...a)))[0]
-    fond(g, L, H, franche ? `rgba(${franche.map((x) => Math.round(x * 0.55)).join(', ')}, 0.9)` : '#3a0f2a', '#07050b')
+    const sombre = franche ? franche.map((x) => Math.round(x * 0.55)) : [58, 15, 42]
+    fond(g, L, H, `rgba(${sombre.join(', ')}, 0.9)`, '#07050b')
+    const titre = couleurTitre(sombre)
     if (!c.groupe) {
       const img = drapeaux.get(premier.code)
       const w = L * 0.36, hh = w * 0.75, x = L / 2 - w / 2, y = H * 0.12
@@ -176,7 +189,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
       g.shadowColor = 'rgba(0, 0, 0, 0.6)'; g.shadowBlur = 50 * k; g.shadowOffsetY = 18 * k
       if (img) g.drawImage(img, x, y, w, hh); else { g.fillStyle = cols[0] || '#e5559f'; g.fillRect(x, y, w, hh) }
       g.restore()
-      texte(g, (premier.nom || premier.code).toUpperCase(), L / 2, H * 0.74, 96 * k, { espace: 4 * k })
+      texte(g, premier.nom || premier.code, L / 2, H * 0.74, 110 * k, { poids: 400, couleur: titre })
       if (premier.artiste) texte(g, premier.artiste, L / 2, H * 0.83, 40 * k, { poids: 400, couleur: '#ddd3e6' })
       g.save(); g.font = `800 ${Math.round(220 * k)}px Inter, system-ui, sans-serif`; g.lineWidth = 2.5 * k
       g.strokeStyle = 'rgba(255, 255, 255, 0.22)'; g.textBaseline = 'alphabetic'; g.strokeText(premier.code, 50 * k, H - 50 * k); g.restore()
@@ -186,7 +199,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
       const nb = c.pays.length, w = L * (nb === 2 ? 0.3 : 0.24), hh = w * 0.75, ecart = L * 0.05
       const x0 = L / 2 - (nb * w + (nb - 1) * ecart) / 2
       const hote = c.pays.some((p) => p.statut === 'hote'), big = c.pays.some((p) => p.statut === 'big5')
-      texte(g, big && hote ? 'BIG 5 ET PAYS HÔTE' : hote ? 'PAYS HÔTE' : 'BIG 5', L / 2, H * 0.13, 44 * k, { poids: 700, couleur: '#f6a6cf', espace: 6 * k })
+      texte(g, big && hote ? 'Big 5 et pays hôte' : hote ? 'Pays hôte' : 'Big 5', L / 2, H * 0.13, 56 * k, { poids: 400, couleur: titre })
       c.pays.forEach((p, j) => {
         const x = x0 + j * (w + ecart), y = H * 0.24, img = drapeaux.get(p.code)
         const a = lin(t, j * 120, j * 120 + 260)
@@ -194,7 +207,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
         g.shadowColor = 'rgba(0, 0, 0, 0.6)'; g.shadowBlur = 40 * k; g.shadowOffsetY = 14 * k
         if (img) g.drawImage(img, x, y + (1 - a) * 30 * k, w, hh); else { g.fillStyle = '#e5559f'; g.fillRect(x, y, w, hh) }
         g.restore()
-        texte(g, (p.nom || p.code).toUpperCase(), x + w / 2, y + hh + 70 * k, 50 * k, { alpha: a })
+        texte(g, p.nom || p.code, x + w / 2, y + hh + 70 * k, 60 * k, { poids: 400, alpha: a, couleur: titre })
         if (p.artiste) texte(g, p.artiste, x + w / 2, y + hh + 120 * k, 30 * k, { poids: 400, couleur: '#ddd3e6', alpha: a })
         if (p.statut === 'hote') texte(g, 'hôte', x + w / 2, y - 26 * k, 26 * k, { poids: 600, couleur: '#f3c35a', alpha: a })
       })
@@ -224,7 +237,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
     const v = d.invites
     if (t < v.cartes) {
       const a = lin(t, v.titre, v.titre + 900)
-      texte(g, 'Les invités', L / 2, H * 0.46, 130 * k, { alpha: a })
+      texte(g, 'Les invités', L / 2, H * 0.46, 150 * k, { poids: 400, alpha: a, couleur: couleurTitre([18, 58, 60]) })
       texte(g, `${invites.length} à la maison ce soir`, L / 2, H * 0.6, 42 * k, { poids: 400, alpha: a, couleur: '#cfe6e4' })
       return
     }
@@ -245,10 +258,10 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
       })
       const a = lin(age, 0, 400) * sortie
       rond(g, portraits.get(inv.id), inv.prenom, L / 2, H * 0.44, 120 * k, { jury: inv.jury, alpha: a })
-      texte(g, inv.prenom.toUpperCase(), L / 2, H * 0.68, 92 * k, { alpha: a, espace: 4 * k })
+      texte(g, inv.prenom, L / 2, H * 0.68, 110 * k, { poids: 400, alpha: a, couleur: couleurTitre([18, 58, 60]) })
       return
     }
-    if (t < v.ensemble) { texte(g, 'Tous ensemble…', L / 2, H / 2, 90 * k, { poids: 600, alpha: lin(t, v.finCartes, v.finCartes + 700) }); return }
+    if (t < v.ensemble) { texte(g, 'Tous ensemble…', L / 2, H / 2, 110 * k, { poids: 400, couleur: couleurTitre([18, 58, 60]), alpha: lin(t, v.finCartes, v.finCartes + 700) }); return }
   }
 
   function ensemble(g, t, L, H, k) {
@@ -258,7 +271,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {} 
       const z = 1 + 0.05 * lin(t, v.ensemble, v.fin)
       const w = L * 0.46 * z, hh = w * 0.66
       postale(g, apero, L / 2, H * 0.4, w, hh, -0.02, a)
-    } else texte(g, 'Tous ensemble', L / 2, H * 0.36, 110 * k, { alpha: a })
+    } else texte(g, 'Tous ensemble', L / 2, H * 0.36, 130 * k, { poids: 400, alpha: a, couleur: couleurTitre([58, 42, 16]) })
     const nb = invites.length, r = Math.min(62 * k, (L * 0.86) / Math.max(1, nb) / 2.4)
     invites.forEach((inv, i) => {
       const ai = lin(t, v.ensemble + 400 + i * 120, v.ensemble + 800 + i * 120)

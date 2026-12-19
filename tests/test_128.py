@@ -39,7 +39,7 @@ def test_128_reglages_et_donnees(avec_carnet):
     assert c.put("/api/reglages", json={"hymne_decalage_ms": 9000}).status_code == 400
     assert c.put("/api/reglages", json={"ouverture_style": "hymne", "hymne_decalage_ms": -120, "hymne_tag": "  12  points "}).status_code == 200
     d = c.get(f"/api/soirees/{sid}/ouverture").json()
-    assert d["ouverture_style"] == "hymne" and d["hymne"] == {"present": False, "version": 0, "decalage_ms": -120}
+    assert d["ouverture_style"] == "hymne" and d["hymne"] == {"present": False, "version": 0, "decalage_ms": -120, "police": 0}
     assert c.get("/api/reglages").json()["hymne_tag"] == "12 points"
     assert d["empreinte"] != emp and d["logo"] == "" and d["apero"] == ""
     c.put("/api/reglages", json={"ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points"})
@@ -83,3 +83,20 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
     assert "n'existe pas" in c.get(f"/api/soirees/{sid}/ouverture/cartes").json()["message"]
     c.put("/api/reglages", json={"hymne_tag": "12points"})
     connecter(c)
+
+
+def test_128_police_de_l_hymne(avec_carnet):
+    c = avec_carnet
+    sid = soiree_avec(c)
+    emp = c.get(f"/api/soirees/{sid}/ouverture").json()["empreinte"]
+    assert c.get("/api/polices").json() == {"hymne": {"fichier": False, "format": "", "taille": 0}}
+    assert c.get("/api/polices/hymne").status_code == 404
+    assert c.put("/api/polices/hymne", content=b"pas une police").status_code == 415
+    assert c.put("/api/polices/hymne", content=b"wOF2" + b"\x00" * 100).json() == {"fichier": True, "format": "woff2", "taille": 104}
+    assert c.put("/api/polices/hymne", content=b"OTTO" + b"\x00" * 60).json()["format"] == "otf"      # remplace
+    r = c.get("/api/polices/hymne")
+    assert r.status_code == 200 and r.headers["content-type"] == "font/otf"
+    d = c.get(f"/api/soirees/{sid}/ouverture").json()
+    assert d["hymne"]["police"] > 0 and d["empreinte"] != emp                                     # le film est à refaire
+    assert c.delete("/api/polices/hymne").json() == {"fichier": False}
+    assert c.get("/api/polices").json()["hymne"]["fichier"] is False

@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 19/12/2026, version 1.28.0.
+À lire en premier. Mis à jour le 19/12/2026, version 1.28.1.
+
+> **État (19/12/2026) — 1.28.1** : police de l'hymne : `_type_police`, `_fichier_police`, routes `/api/polices…`, `hymne.police` (mtime) dans `_medias_ouverture` ; `chargerHymne.chargerPolice` (FontFace « Police hymne », sinon Gloock de `@fontsource/gloock`) → `famille` ; `sceneHymne` : `FAMILLE`, `couleurTitre(fond)` (rose si contraste ≥ 3:1, sinon crème). Réglages : bloc « Police des textes ». Jamais essayé sur la vraie installation.
 
 > **État (19/12/2026) — 1.28.0** : hymne d'ouverture. `lib/hymne.js` (`HYMNE` : repères mesurés du fichier du 19/12, `MESURE`, `planDefile` : cartons et `delta` de mesures, regroupement Big 5 + hôte par 2-3 à la fin ; `morceaux(delta)` : retrait d'abord dans la relance puis la première vague, ajout en répétant la relance avant les 4 mesures de fin ; `deroule(pays, decalage)` ; `assembler` : raccords à fondu de 12 ms), `chargerHymne.js`, `sceneHymne.js` (tout ne dépend que de t), `CarteHymne.svelte` (`data-hymne`, `data-hymne-son`, `__DOUZE_POINTS_HYMNE_DEPART` pour les tests), `Tournage.tournerHymne`, `sons.contexte()` / `sortieGenerale()`, son `hymne` (`SANS_FABRIQUE`). `OuvertureSoiree` : `hymne` = réglage + fichier ; pas de carte en ligne ni de musique de la carte. Serveur : `chanson.statut`, `lire_statut`, `statuts_devines`, `BIG5`, réglages `ouverture_style` / `hymne_decalage_ms` / `hymne_tag`, routes `…/ouverture/cartes` et `/api/ouverture/vignettes/{photo}` (`VIGNETTES` : seulement les photos tirées), `immich.tag_id`, `au_hasard`, `vignette`, `PERMISSIONS_CARTES`. Jamais essayé sur la vraie installation.
 
