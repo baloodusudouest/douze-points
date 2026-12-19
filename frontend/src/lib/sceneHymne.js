@@ -117,6 +117,29 @@ function postale(g, img, x, y, w, h, angle, alpha) {
   g.restore()
 }
 
+/** 1.28.4 : un drapeau qui flotte au vent (bandes verticales décalées par une onde qui court, ombres des plis),
+ * centré en (cx, cy), large de w. */
+function drapeauFlottant(g, img, cx, cy, w, t, alpha, k) {
+  if (!img || alpha <= 0) return
+  const h = w * 0.75, x0 = cx - w / 2, y0 = cy - h / 2, n = 140
+  const iw = img.width, ih = img.height
+  g.save()
+  g.globalAlpha = alpha
+  // le mât
+  g.fillStyle = '#d9d2c8'; g.fillRect(x0 - 10 * k, y0 - 30 * k, 8 * k, h * 1.55)
+  g.fillStyle = '#f3c35a'; g.beginPath(); g.arc(x0 - 6 * k, y0 - 32 * k, 9 * k, 0, Math.PI * 2); g.fill()
+  for (let i = 0; i < n; i++) {
+    const u = i / n
+    const onde = (v) => Math.sin(v * Math.PI * 3.2 - t / 260) * h * 0.06 * v
+    const dy = onde(u), pente = onde(u + 1 / n) - dy
+    g.drawImage(img, iw * u, 0, iw / n + 1, ih, x0 + w * u, y0 + dy, w / n + 1, h)
+    // ombre ou lumière selon la pente du pli
+    g.fillStyle = pente > 0 ? `rgba(0, 0, 0, ${Math.min(0.35, pente / (h * 0.02) * 0.18)})` : `rgba(255, 255, 255, ${Math.min(0.18, -pente / (h * 0.02) * 0.1)})`
+    g.fillRect(x0 + w * u, y0 + dy, w / n + 1, h)
+  }
+  g.restore()
+}
+
 export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {}, famille = 'Gloock' }) {
   FAMILLE = famille
   const { logo = null, apero = null, portraits = new Map(), cartes = new Map() } = images
@@ -126,6 +149,8 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   let r = 0
   for (const c of d.cartons) for (const p of c.pays) rangDe.set(p.code, ++r)
   const total = r
+  // 1.28.4 : le pays hôte (statut « hote ») pour le drapeau qui flotte de l'ouverture ; aucun : le nom reste
+  const hote = (donnees.pays ?? []).find((p) => p.statut === 'hote' && drapeaux.get(p.code)) ?? null
 
   // les confettis du 12 : positions tirées une fois, puis calculées d'après le temps
   const h = hasard(12)
@@ -148,20 +173,28 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   // ---------------------------------------------------------------- 1. ouverture
   function ouverture(g, t, L, H, k) {
     fond(g, L, H, '#2a1260', '#06040c')
-    if (t < d.impact) {
+    // 1.28.4 (demande de Julien du 19/12/2026) : « Ce soir » sur les premiers cuivres, le nom de la soirée vers 3,6 s,
+    // le drapeau du pays hôte qui flotte vers 7 s, le logo vers 10,5 s, les pays au drop (17,7 s)
+    if (t < d.titre) {
       // « Ce soir », qui frappe avec les cuivres
       const dernier = d.coups.filter((c) => c <= t).pop() ?? -1e9
       const pulse = 1 + 0.12 * Math.exp(-(t - dernier) / 120)
-      texte(g, 'CE SOIR', L / 2, H / 2, 190 * k * pulse, { poids: 400, couleur: couleurTitre([42, 18, 96]), espace: 18 * k * lin(t, 0, d.impact), alpha: lin(t, d.coups[0] - 60, d.coups[0] + 40) })
+      texte(g, 'CE SOIR', L / 2, H / 2, 190 * k * pulse, { poids: 400, couleur: couleurTitre([42, 18, 96]), espace: 18 * k * lin(t, 0, d.titre), alpha: lin(t, d.coups[0] - 60, d.coups[0] + 40) })
       for (const c of d.coups) flash(g, L, H, t, c, 260, 0.6)
-    } else if (t < d.montee) {
+    } else if (t < d.impact || (t < d.montee && !hote)) {
       // le nom de la soirée
-      const u = lin(t, d.impact - 40, d.impact + 80)
+      const u = lin(t, d.titre - 40, d.titre + 80)
       const nom = donnees.nom || ''
       const taille = 92 * k
       const ls = lignes(g, nom, L * 0.8, taille)
-      ls.forEach((l, i) => texte(g, l, L / 2, H / 2 + (i - (ls.length - 1) / 2) * taille * 1.12 + (1 - doux(u)) * 40 * k, taille,
+      ls.forEach((l, i) => texte(g, l, L / 2, H / 2 + (i - (ls.length - 1) / 2) * taille * 1.12 + (1 - doux(u)) * 30 * k, taille,
         { poids: 400, alpha: u, couleur: i === ls.length - 1 && ls.length > 1 ? CREME : couleurTitre([42, 18, 96]) }))
+      flash(g, L, H, t, d.titre, 300, 0.6)
+    } else if (t < d.montee) {
+      // le drapeau du pays hôte qui flotte
+      const a = lin(t, d.impact - 40, d.impact + 80)
+      drapeauFlottant(g, drapeaux.get(hote.code), L / 2, H * 0.45, L * 0.42, t, a, k)
+      texte(g, hote.nom || hote.code, L / 2, H * 0.84, 64 * k, { poids: 400, alpha: a, couleur: CREME })
       flash(g, L, H, t, d.impact, 420)
     } else {
       // le logo de la soirée pendant la montée, les rayons qui se resserrent

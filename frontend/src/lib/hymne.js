@@ -10,7 +10,8 @@
 export const HYMNE = {
   duree: 99600,
   coups: [230, 880, 1560, 2000, 2640, 3640],          // les cuivres de l'ouverture
-  impact: 7050,                                       // le nom de la soirée
+  titre: 3640,                                        // 1.28.4 : le nom de la soirée, sur le dernier coup de cuivres
+  impact: 7050,                                       // 1.28.4 : le drapeau du pays hôte qui flotte (le nom avant)
   montee: 10510,                                      // le logo de la soirée : le coup de 10,51 s (1.28.3 ; 12,4 avant)
   drop: 17720,                                        // début du défilé
   finDefile: 55130,
@@ -86,6 +87,7 @@ export function deroule(pays, decalage = 0) {
     duree: HYMNE.duree + d,
     decalage,
     coups: HYMNE.coups.map((t) => t + decalage),
+    titre: HYMNE.titre + decalage,
     impact: HYMNE.impact + decalage,
     montee: HYMNE.montee + decalage,
     drop: HYMNE.drop + decalage,

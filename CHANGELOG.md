@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.28.4 — 19 décembre 2026 (ouverture de l'hymne : nom, drapeau qui flotte, logo)
+Demande de Julien du 19/12/2026 : vers 3 s le titre de la soirée à la place de « Ce soir », vers 7 s le drapeau du pays qui flotte, vers 10 s le logo, vers 17 s les pays.
+- « Ce soir » sur les premiers cuivres ; **le nom de la soirée sur le dernier coup de cuivres (3,64 s)** ; **le drapeau du pays hôte qui flotte au vent** (statut « Hôte » de la liste ; ondulation et ombres des plis, mât, nom du pays) sur l'impact de 7,05 s ; le logo sur le coup de 10,51 s ; les pays au drop (17,72 s). Sans pays hôte : le nom reste jusqu'au logo.
+- Film à refaire. **Jamais essayé sur la vraie installation.**
+
 ## 1.28.3 — 19 décembre 2026 (hymne : image sur le temps, photos entières, titres des chansons)
 Retours de Julien du 19/12/2026 sur son film de l'hymne : photos rognées, « le son est en avance sur l'image », il faut les artistes et les titres.
 - **Image sur le temps fort** : le film envoyé était bien synchronisé (son et image mesurés : 0 ms d'écart avec le fichier de l'hymne, flashs sur les coups de cuivres et sur le drop à 20 ms près) ; mais les fondus d'entrée (0,5 à 0,9 s : nom de la soirée, logo, « Les invités », prénoms, « Tous ensemble », le 12) faisaient arriver l'image après le coup entendu. Les entrées sont maintenant complètes en 120 ms autour du temps fort ; le carton du défilé glisse pendant les 160 ms qui précèdent sa mesure (en place sur le temps).
