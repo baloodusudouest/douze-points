@@ -1,4 +1,5 @@
 <script>
+  import Repliable from '$lib/components/Repliable.svelte'
   // Les chansons dont le pays n'est pas reconnu : pas de drapeau. L'hôte choisit le pays dans la liste ;
   // « Retenir ce nom » relie le nom inconnu à ce pays pour les prochaines listes collées.
   import { api } from '$lib/api.js'
@@ -24,7 +25,8 @@
     <h2 class="text-lg font-semibold">{sans.length === 1 ? 'Un pays n\'est pas reconnu' : `${sans.length} pays ne sont pas reconnus`}</h2>
     <p class="mt-1 text-sm text-muted-foreground">Ils n'auront pas de drapeau. Choisis le pays qui correspond.</p>
     {#if erreur}<p class="mt-2 text-sm text-destructive">{erreur}</p>{/if}
-    <ul class="mt-3 grid gap-2">
+    <Repliable class="mt-3" titre="Pays à reconnaître" nombre={sans.length} ouvert={true}>
+    <ul class="grid gap-2 p-2">
       {#each sans as c (c.id)}
         <li class="flex flex-wrap items-center gap-2">
           <span class="min-w-0 flex-1 truncate"><span class="text-muted-foreground">{c.ordre}.</span> {c.pays}</span>
@@ -35,6 +37,7 @@
         </li>
       {/each}
     </ul>
+    </Repliable>
     <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" bind:checked={retenir} class="size-4 accent-[var(--primary)]" />
       Retenir ces noms pour les prochaines listes</label>
   </section>

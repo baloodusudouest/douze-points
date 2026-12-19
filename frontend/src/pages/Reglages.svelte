@@ -1,4 +1,5 @@
 <script>
+  import Repliable from '$lib/components/Repliable.svelte'
   // « Réglages » : ce qui n'est pas un service. Toujours en bas : la version et la déconnexion.
   import { onMount } from 'svelte'
   import { api } from '$lib/api.js'
@@ -369,7 +370,8 @@
   <h2 class="text-lg font-semibold">Concours</h2>
   <p class="mt-1 text-sm text-muted-foreground">La liste proposée quand tu crées une soirée. Retirer un concours ne touche pas aux soirées déjà faites.</p>
   {#if erreur}<p class="mt-2 text-sm text-destructive" role="alert">{erreur}</p>{/if}
-  <ul class="mt-3 grid gap-2" aria-label="Concours">
+  <Repliable class="mt-3" titre="Concours proposés" nombre={concours.length}>
+  <ul class="grid gap-2 p-2" aria-label="Concours">
     {#each concours as c (c.id)}
       <li class="flex items-center gap-3 rounded-xl border px-3 py-2">
         <span class="font-medium">{c.nom}</span>
@@ -378,6 +380,7 @@
       </li>
     {/each}
   </ul>
+  </Repliable>
   <form class="mt-4 flex gap-2" onsubmit={ajouter}>
     <input class="saisie flex-1" bind:value={nom} placeholder="Nom du concours" maxlength="60" aria-label="Nom d'un nouveau concours" required />
     <Button type="submit">Ajouter</Button>
@@ -611,7 +614,8 @@
     <div class="mt-3 rounded-xl border px-3 py-2" data-import-vu>
       <p class="text-sm">Exportée {importVu.exporte_le ? `le ${importVu.exporte_le.slice(0, 10)}` : ''}{importVu.version ? ` par la version ${importVu.version}` : ''}. Ce qui changerait ici :</p>
       {#if importVu.differences.length || importVu.fichiers.length}
-        <ul class="mt-2 grid gap-1 text-sm" aria-label="Ce que l'import changerait">
+        <Repliable class="mt-2" titre="Ce que l'import changerait" nombre={importVu.differences.length + importVu.fichiers.length}>
+        <ul class="grid gap-1 p-2 text-sm" aria-label="Ce que l'import changerait">
           {#each importVu.differences as d (d.cle)}
             <li><span class="font-medium">{NOMS[d.cle] ?? d.cle}</span> <span class="text-muted-foreground">{montrer(d.cle, d.actuel)} → <span class="text-foreground">{montrer(d.cle, d.sauve)}</span></span></li>
           {/each}
@@ -620,6 +624,7 @@
               <span class="text-muted-foreground">{f.etat === 'remplace' ? 'remplace celui d\'ici' : 'nouveau ici'} ({tailleLisible(f.taille)})</span></li>
           {/each}
         </ul>
+        </Repliable>
         <p class="mt-2 text-xs text-muted-foreground">Rien n'est retiré : un son ou un fichier absent du zip reste tel quel ici.</p>
         <div class="mt-2 flex flex-wrap gap-2">
           <Button onclick={appliquerImport} disabled={importAttente} data-appliquer-import>{importAttente ? 'Import…' : 'Importer'}</Button>
@@ -648,7 +653,8 @@
   {#if restaurerErreur}<p class="mt-2 text-sm text-destructive" role="alert">{restaurerErreur}</p>{/if}
   {#if ecarts}
     {#if ecarts.length}
-      <ul class="mt-3 grid gap-2" aria-label="Différences avec la sauvegarde">
+      <Repliable class="mt-3" titre="Différences avec la sauvegarde" nombre={ecarts.length}>
+      <ul class="grid gap-2 p-2" aria-label="Différences avec la sauvegarde">
         {#each ecarts as d (d.cle)}
           <li class="flex flex-wrap items-baseline gap-x-2 rounded-xl border px-3 py-2 text-sm">
             <span class="font-medium">{NOMS[d.cle] ?? d.cle}</span>
@@ -656,6 +662,7 @@
           </li>
         {/each}
       </ul>
+      </Repliable>
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <Button onclick={restaurer} disabled={restaurerAttente}>Restaurer ces réglages</Button>
         {#if versionSauvee}<span class="text-sm text-muted-foreground">sauvegardés par la version {versionSauvee}</span>{/if}
@@ -671,7 +678,8 @@
   <h2 class="text-lg font-semibold">Invités : jury ou public</h2>
   <p class="mt-1 text-sm text-muted-foreground">Coche les membres du jury ; les autres sont le public. Au dévoilement « jury puis public », les points du jury arrivent d'abord, chanson par chanson, puis ceux du public en partant du bas du classement. Tous les points comptent pareil.</p>
   {#if invites.length}
-    <ul class="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Invités">
+    <Repliable class="mt-3" titre="Invités" nombre={invites.length}>
+    <ul class="grid gap-2 p-2 sm:grid-cols-2" aria-label="Invités">
       {#each invites as i (i.id)}
         <li class="flex items-center gap-2 rounded-xl border px-3 py-2">
           <span class="mr-auto font-medium">{i.prenom}</span>
@@ -681,6 +689,7 @@
         </li>
       {/each}
     </ul>
+    </Repliable>
   {:else}
     <p class="mt-3 text-sm text-muted-foreground">Aucun invité pour l'instant : ils s'ajoutent en préparant une soirée.</p>
   {/if}

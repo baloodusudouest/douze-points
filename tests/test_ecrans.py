@@ -180,6 +180,15 @@ class Ecran:
             self.page.screenshot(path=f"{CAPTURES}/{nom}.png")
 
 
+
+def ouvrir_liste(page, titre):
+    """1.32 : une liste de plus de 5 éléments est repliée au départ (Repliable) ; on l'ouvre par son en-tête."""
+    bloc = page.locator("details[data-repliable]", has=page.locator("summary", has_text=titre)).first
+    bloc.wait_for(state="attached")
+    if bloc.get_attribute("open") is None:
+        bloc.locator("summary").click()
+
+
 def test_une_soiree_entiere(serveur, navigateur):
     # ---------------- régie, sur PC : préparer
     regie = Ecran(navigateur, PC)
@@ -233,6 +242,21 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.get_by_label("Coller la liste").fill("\n".join(f"{pays} ; Artiste {i} ; Titre {i}" for i, pays in enumerate(PAYS, 1))
                                           + "\nPays de démonstration ; Artiste 15 ; Titre 15")
     p.get_by_role("button", name="Enregistrer la liste").click()
+    # 1.32 : plus de 5 chansons, la liste est repliée au départ ; un clic sur son en-tête l'ouvre, un autre la referme
+    bloc = p.locator("details[data-repliable]", has=p.locator("summary", has_text="Chansons enregistrées"))
+    bloc.wait_for()
+    assert int(bloc.locator("summary span[aria-label]").first.inner_text()) > 5
+    assert bloc.get_attribute("open") is None and not bloc.locator("ol li").first.is_visible()
+    for taille in (PC, TELEPHONE):                                  # PC et iPhone : l'en-tête se touche (44 px), le bloc ne déborde pas
+        p.set_viewport_size(taille)
+        assert bloc.locator("summary").bounding_box()["height"] >= 44
+        bloc.locator("summary").click()
+        assert bloc.get_attribute("open") is not None and bloc.locator("ol li").first.is_visible()
+        assert bloc.bounding_box()["x"] + bloc.bounding_box()["width"] <= taille["width"] + 1      # le bloc ne déborde pas
+        bloc.locator("summary").click()
+        assert bloc.get_attribute("open") is None
+    p.set_viewport_size(PC)
+    ouvrir_liste(p, "Chansons enregistrées")
     p.locator("ol").get_by_text("Autriche").wait_for()
     # un nom inconnu : l'alerte le signale, on le relie à un pays, l'alerte disparaît
     alerte = p.get_by_role("alert", name="Pays sans drapeau")
@@ -957,6 +981,7 @@ def test_grille_papier_saisie_libelle_et_affinites(serveur, navigateur):
     p.get_by_role("button", name="Retour").click()
 
     # corriger un libellé, soirée ouverte
+    ouvrir_liste(p, "Chansons de la soirée")
     p.get_by_role("button", name="Corriger le libellé : France").click()
     formulaire = p.get_by_role("form", name="Corriger le libellé")
     formulaire.get_by_label("Titre").fill("Titre corrigé")

@@ -1,4 +1,5 @@
 <script>
+  import Repliable from '$lib/components/Repliable.svelte'
   // L'écran de travail de l'hôte : préparer la soirée, l'ouvrir, suivre qui a envoyé, dévoiler.
   // Aucune note ni aucun classement n'y apparaît avant le dévoilement : l'hôte note lui aussi.
   import { onMount, onDestroy } from 'svelte'
@@ -284,7 +285,8 @@
 
   {:else if !s}
     {#if actives.length}
-      <ul class="mb-4 grid gap-3 sm:grid-cols-2" aria-label="Soirées">
+      <Repliable class="mb-4" titre="Soirées en cours" nombre={actives.length}>
+      <ul class="grid gap-3 p-2 sm:grid-cols-2" aria-label="Soirées">
         {#each actives as x (x.id)}
           <li><button class="carte" onclick={() => ouvrirSoiree(x.id)}>
             <span class="text-lg font-semibold">{x.nom}</span>
@@ -293,6 +295,7 @@
           </button></li>
         {/each}
       </ul>
+      </Repliable>
       {#if !creation}<Button onclick={() => (creation = true)}>Nouvelle soirée</Button>{/if}
     {/if}
     {#if creation || !actives.length}
@@ -332,7 +335,8 @@
       <section class="rounded-2xl border bg-card p-5">
         <h2 class="text-lg font-semibold">Chansons <span class="font-normal text-muted-foreground">{s.chansons.length || ''}</span></h2>
         {#if s.chansons.length}
-          <ol class="mt-3 grid gap-1 text-sm">
+          <Repliable class="mt-3" titre="Chansons enregistrées" nombre={s.chansons.length}>
+          <ol class="grid gap-1 p-2 text-sm">
             {#each s.chansons as c (c.id)}
               <li class="flex gap-2"><span class="w-6 text-right text-muted-foreground">{c.ordre}</span>
                 <span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
@@ -340,6 +344,7 @@
                 {#if c.hors_points}<span class="ml-auto shrink-0 text-xs text-muted-foreground" title="Réglages › Notre pays">Notre pays, sans points</span>{/if}</li>
             {/each}
           </ol>
+          </Repliable>
         {/if}
         <!-- 1.13 : le « ? » propose un prompt pour obtenir la liste avec une IA (vrais votes compris si le concours est passé) -->
         <div class="mt-4">
@@ -403,7 +408,8 @@
           Grille papier à recopier : <strong>{papiersARecopier.map((p) => p.prenom).join(', ')}</strong>
         </p>
       {/if}
-      <ul class="mt-4 grid gap-2 sm:grid-cols-2">
+      <Repliable class="mt-4" titre="Classements des invités" nombre={s.participants.length}>
+      <ul class="grid gap-2 p-2 sm:grid-cols-2">
         {#each s.participants as p (p.id)}
           <li class="flex items-center gap-3 rounded-xl border px-3 py-2">
             <span class="size-2.5 rounded-full {p.etat === 'envoye' ? 'bg-primary' : p.etat === 'en_cours' ? 'bg-foreground/50' : 'border border-muted-foreground'}"></span>
@@ -429,6 +435,7 @@
           </li>
         {/each}
       </ul>
+      </Repliable>
       {#if aPapier}
         <div class="mt-3 rounded-xl border border-primary/50 p-4 text-sm" role="alertdialog" aria-label="Grille papier pour {aPapier.prenom}">
           <p class="font-medium">Le téléphone de {aPapier.prenom} tient encore son prénom.</p>
@@ -476,7 +483,8 @@
     <section class="mt-4 rounded-2xl border bg-card p-5">
       <h2 class="text-lg font-semibold">Chanson en cours</h2>
       <p class="text-sm text-muted-foreground">Facultatif : touche la chanson qui passe, les téléphones la mettent en avant.</p>
-      <ol class="mt-3 grid gap-1 sm:grid-cols-2">
+      <Repliable class="mt-3" titre="Chansons de la soirée" nombre={s.chansons.length}>
+      <ol class="grid gap-1 p-2 sm:grid-cols-2">
         {#each s.chansons as c (c.id)}
           <li class="flex items-center gap-1"><button class="ligne flex-1" aria-pressed={s.chanson_en_cours === c.id} onclick={() => enCours(s.chanson_en_cours === c.id ? null : c.id)}>
             <span class="w-6 text-right text-muted-foreground">{c.ordre}</span><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
@@ -486,6 +494,7 @@
                   onclick={() => (edition = { id: c.id, pays: c.pays, artiste: c.artiste || '', titre: c.titre || '' })}><Pencil class="size-4" aria-hidden="true" /></button></li>
         {/each}
       </ol>
+      </Repliable>
       {#if edition}
         <form class="mt-4 grid gap-3 rounded-xl border p-4 sm:grid-cols-3" onsubmit={corriger} aria-label="Corriger le libellé">
           <label class="champ">Pays<input bind:value={edition.pays} maxlength="60" required /></label>
@@ -533,7 +542,8 @@
   {#if passees.length}
     <section class="mt-8">
       <h2 class="text-lg font-semibold">Soirées passées</h2>
-      <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+      <Repliable class="mt-3" titre="Soirées terminées" nombre={passees.length}>
+      <ul class="grid gap-2 p-2 sm:grid-cols-2">
         {#each passees as p (p.id)}
           <li class="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3">
             <span class="mr-auto min-w-0 basis-full sm:basis-auto"><span class="font-medium">{p.nom}</span><br /><span class="text-sm text-muted-foreground">{p.concours} {p.annee}, {EMISSIONS[p.emission].toLowerCase()}</span></span>
@@ -543,6 +553,7 @@
           </li>
         {/each}
       </ul>
+      </Repliable>
     </section>
   {/if}
 {/if}

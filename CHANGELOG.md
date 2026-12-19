@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.32.0 — 19 décembre 2026 (listes repliables)
+Demande de Julien du 19/12/2026 : toute liste vit dans un bloc qu'on peut replier, pour moins faire défiler. Ouverte au départ jusqu'à 5 éléments, repliée au-delà ; aucune mémoire de l'état. Socle 0.15.0 (`frontend/src/lib/components/Repliable.svelte`, copié tel quel, plus un `svelte-ignore state_referenced_locally` : l'état de départ est voulu).
+Listes passées dans `Repliable` (écran › liste) :
+- Régie › Soirées › « Soirées en cours », « Chansons enregistrées » (liste collée, brouillon), « Classements des invités » (soirée ouverte), « Chansons de la soirée » (chanson en cours), « Soirées terminées ».
+- Régie › Modifier la soirée › « Ordre de passage ».
+- Régie › À traiter › « À clôturer », « Clôturées ».
+- Régie › alerte des pays sans drapeau › « Pays à reconnaître » (forcée ouverte).
+- Réglages › « Concours proposés », « Invités » (jury ou public), « Différences avec la sauvegarde » (restauration), « Ce que l'import changerait ».
+Laissées telles quelles : navigation, fiche de soirée (rapport imprimable : un bloc replié disparaîtrait de l'impression), écrans du direct (ouverture, scène, dévoilement, sachet, album, photo de groupe, jumeaux, mode d'emploi), page des invités (téléphone : grille de notes, classement, résultats), tableaux de saisie des vrais votes et liste des qualifiés (formulaires), liste des sons de Réglages (déjà un bouton Afficher / Masquer), pastilles de choix, images de l'évènement (4 cases fixes), listes déroulantes.
+Tests : assertions ajoutées à `test_une_soiree_entiere` (liste de plus de 5 chansons repliée au départ, ouverte au clic, refermée ; PC et iPhone, en-tête de 44 px, pas de débordement du bloc) ; helper `ouvrir_liste` dans `tests/test_ecrans.py` pour les tests qui cherchaient une chanson dans une liste maintenant repliée. **Jamais essayé sur la vraie installation** (affichage sur PC et iPhone réels).
+
 ## 1.31.0 — 19 décembre 2026 (calage de l'hymne dans Réglages, carte du sachet, bords aux couleurs des drapeaux)
 Demandes et calage de Julien du 19/12/2026.
 - **Repères calés par Julien** (page de calage) : « En compétition ce soir » 13,93 s, défilé des pays 17,36 → 54,69 s (22 mesures de 1 697 ms), « Les invités » 54,69 s, cartes des invités 61,38 → 81,68 s, « Tous ensemble » 84,93 s, noir 93,29 s. Les raccords de la musique (pays en plus ou en moins) restent sur les mesures mesurées dans le fichier (`HYMNE.coupe`, `MESURE_AUDIO`) : seuls les écrans suivent le calage.

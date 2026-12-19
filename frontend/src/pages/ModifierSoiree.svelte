@@ -1,4 +1,5 @@
 <script>
+  import Repliable from '$lib/components/Repliable.svelte'
   // 1.18 : modifier une soirée déjà créée, au lieu de la supprimer et de la recréer.
   // Jusqu'au dévoilement : informations (concours, ville, année, émission, titre) et chansons (ajouter à sa place,
   // retirer avec confirmation du nombre de notes effacées, monter / descendre dans l'ordre de passage).
@@ -111,7 +112,8 @@
     {#if soiree.etat === 'ouverte'}
       <p class="mt-1 text-xs text-muted-foreground">Soirée en cours : une chanson ajoutée rouvre les classements déjà envoyés ; une chanson retirée emporte ses notes.</p>
     {/if}
-    <ol class="mt-2 grid gap-1" aria-label="Ordre de passage">
+    <Repliable class="mt-2" titre="Ordre de passage" nombre={chansons.length}>
+    <ol class="grid gap-1 p-2" aria-label="Ordre de passage">
       {#each chansons as c, i (c.id)}
         <li class="flex items-center gap-2 rounded-lg border px-2 py-1 text-sm" data-chanson={c.pays}>
           <span class="w-6 text-right text-muted-foreground">{c.ordre}</span>
@@ -122,6 +124,7 @@
         </li>
       {/each}
     </ol>
+    </Repliable>
     {#if aRetirer}
       <div class="mt-3 rounded-xl border border-destructive/60 p-4 text-sm" role="alertdialog" aria-label="Retirer {aRetirer.chanson.pays}">
         <p class="font-medium">Retirer {aRetirer.chanson.pays} ?</p>

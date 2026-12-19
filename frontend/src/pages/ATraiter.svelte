@@ -1,4 +1,5 @@
 <script>
+  import Repliable from '$lib/components/Repliable.svelte'
   // 1.9 : « À traiter » (choix de Julien du 20/11/2026). Après le dévoilement, la soirée attend ses vrais votes :
   // points du jury et du public officiels, rang officiel (ex æquo départagés par le concours), et pour une
   // demi-finale les qualifiés. « Clôturer la soirée » l'envoie à carnet et fige le résultat officiel (le journal lu
@@ -132,8 +133,8 @@
     <p class="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">Rien à traiter : aucune soirée dévoilée pour l'instant.</p>
   {/if}
   {#if aCloturer.length}
-    <h2 class="mb-2 text-sm font-medium text-muted-foreground">À clôturer</h2>
-    <ul id="a-cloturer" class="mb-6 grid gap-2 sm:grid-cols-2">
+    <Repliable class="mb-6" titre="À clôturer" nombre={aCloturer.length}>
+    <ul id="a-cloturer" class="grid gap-2 p-2 sm:grid-cols-2">
       {#each aCloturer as s (s.id)}
         <li><button class="tuile a-faire" onclick={() => ouvrir(s)}>
           <span class="block font-medium">{s.nom}</span>
@@ -142,10 +143,11 @@
         </button></li>
       {/each}
     </ul>
+    </Repliable>
   {/if}
   {#if cloturees.length}
-    <h2 class="mb-2 text-sm font-medium text-muted-foreground">Clôturées</h2>
-    <ul class="grid gap-2 sm:grid-cols-2">
+    <Repliable titre="Clôturées" nombre={cloturees.length}>
+    <ul class="grid gap-2 p-2 sm:grid-cols-2">
       {#each cloturees as s (s.id)}
         <li><button class="tuile" onclick={() => ouvrir(s)}>
           <span class="block font-medium">{s.nom}</span>
@@ -154,6 +156,7 @@
         </button></li>
       {/each}
     </ul>
+    </Repliable>
   {/if}
 {:else}
   <p class="text-sm text-muted-foreground">Lecture…</p>
