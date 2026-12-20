@@ -1,4 +1,5 @@
 <script>
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left'   // 1.33.1 : retour en vrai bouton (le lien débordait de sa pastille)
   import Repliable from '$lib/components/Repliable.svelte'
   // L'écran de travail de l'hôte : préparer la soirée, l'ouvrir, suivre qui a envoyé, dévoiler.
   // Aucune note ni aucun classement n'y apparaît avant le dévoilement : l'hôte note lui aussi.
@@ -292,7 +293,7 @@
   <Accueil soiree={s} onferme={() => (accueil = false)} onrejouer={() => { accueil = false; lancement = 'eteint' }} />
 {:else}
   <header class="mb-5">
-    {#if s}<Button variant="link" class="mb-1 h-auto px-0 text-muted-foreground" onclick={toutes}>Toutes les soirées</Button>{/if}
+    {#if s}<Button variant="outline" class="mb-3" onclick={toutes}><ChevronLeft aria-hidden="true" /> Toutes les soirées</Button>{/if}
     <div class="flex items-start gap-2">
       <h1 class="titre mr-auto">{s ? s.nom : 'Soirées'}</h1>
       {#if s && s.etat !== 'archivee'}

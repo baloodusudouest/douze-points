@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.33.1 — 20 décembre 2026 (« Toutes les soirées » lisible)
+- Remarque de Julien : le retour « Toutes les soirées » débordait de sa pastille. Il devient un vrai bouton à contour, à la hauteur commune, avec une flèche. Bouton du socle 0.17.3 recopié (un lien n'a plus de pourtour). Test d'écran : le texte tient dans le bouton.
+- Jamais essayé sur la vraie installation.
+
 ## 1.33.0 — 20 décembre 2026 (charte commune 0.17.0, refonte de la vue hôte)
 Passage à la charte commune (socle 0.17.1) et refonte de la vue de l'hôte, d'après les remarques de Julien. Les écrans des invités, de la télé et de la cérémonie gardent leur propre mise en page ; seule la vue hôte change de gabarit. La couleur de l'appli (rose) ne change pas.
 

@@ -427,7 +427,10 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.set_viewport_size(PC)
     p.get_by_role("button", name="Fermer").click()
     # une seconde soirée se prépare pendant que la première est en cours ; on passe de l'une à l'autre en cliquant
-    p.get_by_role("button", name="Toutes les soirées").click()
+    retour = p.get_by_role("button", name="Toutes les soirées")
+    # 1.33.1 (Julien) : le retour est un vrai bouton, son texte tient dans sa pastille
+    assert retour.evaluate("e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height >= 36")
+    retour.click()
     p.get_by_role("list", name="Soirées").get_by_role("button", name="Finale de démonstration").wait_for()
     p.get_by_role("button", name="Nouvelle soirée").click()
     p.get_by_label("Ville où le concours est organisé").fill("Villeneuve")
