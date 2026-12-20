@@ -1,0 +1,13 @@
+# Fichiers autorisés à employer BoutonNu (un <button> sans habillage), un chemin par ligne, relatif à frontend/src.
+# Après le chemin, « # » puis la raison. Un écran de l'hôte n'a pas sa place ici : il emploie Button.
+invite/Invite.svelte        # porte des invités : téléphones des invités, grandes cibles tactiles
+invite/QuiEsTu.svelte       # porte des invités : choix du prénom
+invite/Spectacle.svelte     # porte des invités : spectacle pendant le dévoilement
+invite/Photo.svelte         # porte des invités : photo de l'arrivée
+invite/VraisVotes.svelte    # porte des invités : vrais votes, côté invité
+lib/Ouverture.svelte        # ouverture plein écran (télé et téléphones), un seul geste : passer
+lib/OuvertureSoiree.svelte  # ouverture sur la télé : « Toucher pour le son » (geste de la télé)
+lib/BoutonSon.svelte        # son des invités et de la télé (haut-parleur, activer)
+pages/Tele.svelte           # écran télé : « Allumer l'écran télé »
+pages/Devoilement.svelte    # cérémonie plein écran : zone « Pas suivant » sur toute la télé
+pages/Accueil.svelte        # fond plein écran qui ferme le mode d'emploi

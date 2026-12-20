@@ -1,4 +1,5 @@
 <script>
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // Le téléphone d'un invité : choisir son prénom, noter chaque chanson sur 20, ranger son classement, l'envoyer.
   // Tout passe par /invite/<jeton>/api/… ; le serveur ne rend jamais rien des autres avant la fin du dévoilement.
   import { onMount, onDestroy } from 'svelte'
@@ -269,40 +270,40 @@
 <main class="mx-auto min-h-dvh max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
   {#if ferme}
     <div class="grid min-h-[80dvh] place-items-center text-center">
-      <div><p class="flex justify-center text-8xl"><Embleme src={image('logo')} /></p><p class="mt-4 text-lg">Cette soirée est terminée.</p><p class="text-sm text-muted-foreground">Le lien n'est plus valable.</p></div>
+      <div><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} /></p><p class="mt-4 text-intertitre">Cette soirée est terminée.</p><p class="text-secondaire text-muted-foreground">Le lien n'est plus valable.</p></div>
     </div>
 
   {:else if !e}
     <div class="grid min-h-[80dvh] place-items-center text-center">
-      <div><p class="flex justify-center text-8xl"><Embleme src={image('logo')} /></p><p class="mt-4 text-sm text-muted-foreground" role="status">{erreur || 'Ouverture…'}</p></div>
+      <div><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} /></p><p class="mt-4 text-secondaire text-muted-foreground" role="status">{erreur || 'Ouverture…'}</p></div>
     </div>
 
   {:else}
     {#if image('banniere')}<img src={image('banniere')} alt="" class="mx-auto mb-3 block h-auto max-h-36 w-auto max-w-full rounded-xl object-contain" />{/if}
     <header class="mb-4 flex items-start gap-3">
       <div class="min-w-0 flex-1">
-        <h1 class="text-2xl font-light tracking-tight">{e.nom}</h1>
-        <p class="text-sm text-muted-foreground">{e.concours} {e.annee}, {EMISSIONS[e.emission].toLowerCase()}{e.moi ? ` · ${e.moi.prenom}` : ''}{photos && e.photos.soiree ? ` · ${e.photos.soiree} photo${e.photos.soiree > 1 ? 's' : ''}` : ''}</p>
+        <h1 class="text-grand font-light tracking-tight">{e.nom}</h1>
+        <p class="text-secondaire text-muted-foreground">{e.concours} {e.annee}, {EMISSIONS[e.emission].toLowerCase()}{e.moi ? ` · ${e.moi.prenom}` : ''}{photos && e.photos.soiree ? ` · ${e.photos.soiree} photo${e.photos.soiree > 1 ? 's' : ''}` : ''}</p>
       </div>
       {#if photos}<Photo {jeton} {tel} onenvoye={photoRecue} />{/if}
     </header>
-    {#if erreur}<p class="mb-3 rounded-xl border border-destructive/60 px-4 py-2 text-sm" role="alert">{erreur}</p>{/if}
+    {#if erreur}<p class="mb-3 rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="alert">{erreur}</p>{/if}
     {#if e.moi?.chanson_ajoutee && e.etat === 'ouverte'}
       <!-- 1.18 : l'hôte a ajouté une chanson après ton envoi : ton classement est rouvert -->
-      <p class="mb-3 rounded-xl border border-primary/60 bg-card px-4 py-2 text-sm" role="status" data-chanson-ajoutee>
+      <p class="mb-3 rounded-xl border border-primary/60 bg-card px-4 py-2 text-secondaire" role="status" data-chanson-ajoutee>
         <strong>Une chanson a été ajoutée</strong> : note-la, puis renvoie ton classement.
       </p>
     {/if}
     {#if saisie && e.moi && e.etat === 'ouverte'}
-      <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-primary/60 bg-card p-4 text-sm" role="status">
+      <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-primary/60 bg-card p-4 text-secondaire" role="status">
         <p class="mr-auto"><strong>Grille papier de {e.moi.prenom}</strong> : tu recopies ses notes et son classement, puis tu envoies à sa place. Cet onglet est à part : ton propre prénom n'est pas touché.</p>
         <Button variant="outline" size="sm" onclick={finirSaisie}>Fermer la saisie</Button>
       </div>
     {/if}
 
     {#if e.etat === 'brouillon'}
-      <div class="mt-16 text-center"><p class="flex justify-center text-8xl"><Embleme src={image('logo')} /></p><p class="mt-6 text-xl font-light">Ça commence bientôt.</p>
-        <p class="mt-2 text-sm text-muted-foreground">Garde cette page : elle s'ouvrira toute seule quand la soirée commencera.</p>
+      <div class="mt-16 text-center"><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} /></p><p class="mt-6 text-intertitre font-light">Ça commence bientôt.</p>
+        <p class="mt-2 text-secondaire text-muted-foreground">Garde cette page : elle s'ouvrira toute seule quand la soirée commencera.</p>
         {#if image('poster')}<img src={image('poster')} alt="Poster de l'évènement" class="mx-auto mt-6 max-h-[45dvh] rounded-xl object-contain" />{/if}</div>
 
     {:else if e.etat === 'devoilement'}
@@ -315,57 +316,57 @@
           <!-- 1.6.2 : le jumeau toujours, même sans Immich ; « Immortaliser » seulement si les photos sont actives -->
           <Jumeaux {jeton} {tel} moi={e.moi.id} jumeaux={resultats.jumeaux} {photos} onenvoye={(c) => { photoRecue(c); relireResultats() }} />
         {/if}
-        <h2 class="text-lg font-semibold">Le podium de la soirée</h2>
+        <h2 class="text-intertitre font-semibold">Le podium de la soirée</h2>
         <Podium places={resultats.classement.slice(0, 3).map((l) => ({ c: parId[l.chanson], points: l.total }))} />
         {#each resultats.notre_pays || [] as b (b.chanson)}
           <!-- 1.12 : notre pays, après le podium -->
           <div class="mt-4"><NotrePays bilan={b} chanson={parId[b.chanson]} /></div>
         {/each}
         {#if monPodium.length}
-          <p class="mt-4 text-center text-sm text-muted-foreground">Ton podium</p>
+          <p class="mt-4 text-center text-secondaire text-muted-foreground">Ton podium</p>
           <Podium petit places={monPodium.map((p) => ({ c: parId[p.chanson], points: p.points }))} />
         {/if}
         <VraisVotes {resultats} {parId} soiree={estHote ? regie : null} onchange={async () => { resultats = await appel('GET', 'resultats'); luResultats = Date.now() }} />
-        <h2 class="mt-6 text-lg font-semibold">Le classement de la soirée</h2>
+        <h2 class="mt-6 text-intertitre font-semibold">Le classement de la soirée</h2>
         <ol class="mt-3 grid gap-1">
           {#each resultats.classement as l (l.chanson)}
             {@const c = parId[l.chanson]}
             <li class="flex min-h-11 items-center gap-3 rounded-lg px-3 {l.rang === 1 ? 'bg-primary text-primary-foreground' : 'bg-card'}">
-              <span class="w-6 text-right text-sm opacity-70">{l.rang}</span><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
-              <span class="chiffre ml-auto text-xl">{l.total}</span>
+              <span class="w-6 text-right text-secondaire opacity-70">{l.rang}</span><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+              <span class="chiffre ml-auto text-intertitre">{l.total}</span>
             </li>
           {/each}
         </ol>
         {#if resultats.affinites}
-          <h2 class="mt-6 mb-3 text-lg font-semibold">Écarts et affinités</h2>
+          <h2 class="mt-6 mb-3 text-intertitre font-semibold">Écarts et affinités</h2>
           <Affinites compact affinites={resultats.affinites} chansons={parId}
                      prenoms={Object.fromEntries(resultats.invites.map((i) => [i.id, i.prenom]))} />
         {/if}
         {#each resultats.invites as inv (inv.id)}
           <h3 class="mt-6 font-semibold">{inv.prenom}</h3>
-          <ul class="mt-2 grid gap-1 text-sm">
+          <ul class="mt-2 grid gap-1 text-secondaire">
             {#each [...inv.points].reverse() as p}
               {@const c = parId[p.chanson]}
-              <li class="flex gap-2"><span class="chiffre w-7 text-right text-base text-primary">{p.points}</span>
+              <li class="flex gap-2"><span class="chiffre w-7 text-right text-courant text-primary">{p.points}</span>
                 <span class="min-w-0"><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span> <span class="text-muted-foreground">{note(p.note)}/20</span>
                   {#if p.commentaire}<br /><span class="text-muted-foreground">« {p.commentaire} »</span>{/if}</span></li>
             {/each}
           </ul>
         {/each}
-      {:else}<p class="text-sm text-muted-foreground">Lecture des résultats…</p>{/if}
+      {:else}<p class="text-secondaire text-muted-foreground">Lecture des résultats…</p>{/if}
 
     {:else if !e.moi}
       {#if e.etat === 'ouverte'}
         <!-- 1.19 : photos, puis choix de la photo de la carte -->
         <QuiEsTu {jeton} invites={e.invites} onchoisi={arriver} />
       {:else}
-        <h2 class="text-xl font-light">Qui es-tu ?</h2>
+        <h2 class="text-intertitre font-light">Qui es-tu ?</h2>
         <ul class="mt-4 grid grid-cols-2 gap-2">
           {#each e.invites as p (p.id)}
-            <li><button class="prenom" disabled={p.pris} onclick={() => choisir(p)}>{p.prenom}{#if p.pris}<span class="block text-xs font-normal">déjà là</span>{/if}</button></li>
+            <li><BoutonNu class="nu-invite-prenom" disabled={p.pris} onclick={() => choisir(p)}>{p.prenom}{#if p.pris}<span class="block text-petit font-normal">déjà là</span>{/if}</BoutonNu></li>
           {/each}
         </ul>
-        <p class="mt-4 text-sm text-muted-foreground">Ton prénom est grisé alors que ce n'est pas toi ? Demande à l'hôte de le libérer.</p>
+        <p class="mt-4 text-secondaire text-muted-foreground">Ton prénom est grisé alors que ce n'est pas toi ? Demande à l'hôte de le libérer.</p>
       {/if}
       {#if estHote && regie}<div class="mt-6">{@render carteDevoiler()}</div>{/if}
 
@@ -375,8 +376,8 @@
 
     {:else}
       {#if nbNotees === 0 && !saisie}
-        <p class="mb-4 rounded-2xl border bg-card p-4 text-sm">Note chaque chanson sur 20. À la fin, range tes chansons : tes dix premières reçoivent 12, 10, 8, 7… 1 point. C'est ce classement qui compte.{#if hors.size} Comme au concours, notre pays se note et se classe, mais ne reçoit pas de points : ils passent à la chanson suivante.{/if}
-          <button class="mt-1 block text-muted-foreground underline" onclick={() => { e.moi = null; tel = ''; try { saisie ? sessionStorage.removeItem(CLE_SAISIE) : localStorage.removeItem(CLE) } catch { /* rien */ } }}>Ce n'est pas mon prénom</button></p>
+        <p class="mb-4 rounded-2xl border bg-card p-4 text-secondaire">Note chaque chanson sur 20. À la fin, range tes chansons : tes dix premières reçoivent 12, 10, 8, 7… 1 point. C'est ce classement qui compte.{#if hors.size} Comme au concours, notre pays se note et se classe, mais ne reçoit pas de points : ils passent à la chanson suivante.{/if}
+          <BoutonNu class="mt-1 block text-muted-foreground underline" onclick={() => { e.moi = null; tel = ''; try { saisie ? sessionStorage.removeItem(CLE_SAISIE) : localStorage.removeItem(CLE) } catch { /* rien */ } }}>Ce n'est pas mon prénom</BoutonNu></p>
       {/if}
 
       {#if onglet === 'chansons' && saisie && ouverte && !envoye}
@@ -385,52 +386,52 @@
       {:else if onglet === 'chansons'}
         <ol class="grid gap-1.5">
           {#each chansons as c (c.id)}
-            <li><button class="chanson" class:en-cours={e.chanson_en_cours === c.id} onclick={() => ouvrir(c)}>
-              <span class="w-6 shrink-0 text-right text-sm text-muted-foreground">{c.ordre}</span>
-              <span class="shrink-0 text-2xl">{drapeau(c.pays, c.code_pays)}</span>
+            <li><BoutonNu class={['nu-invite-chanson', e.chanson_en_cours === c.id && 'en-cours']} onclick={() => ouvrir(c)}>
+              <span class="w-6 shrink-0 text-right text-secondaire text-muted-foreground">{c.ordre}</span>
+              <span class="shrink-0 text-grand">{drapeau(c.pays, c.code_pays)}</span>
               <span class="min-w-0 flex-1 text-left"><span class="block truncate font-medium">{c.pays}</span>
-                <span class="block truncate text-sm text-muted-foreground">{c.artiste}{c.titre ? ', ' + c.titre : ''}</span></span>
-              {#if notes[c.id]}<span class="chiffre text-2xl">{note(notes[c.id].valeur)}</span>{:else}<span class="text-sm text-primary">Noter</span>{/if}
-            </button></li>
+                <span class="block truncate text-secondaire text-muted-foreground">{c.artiste}{c.titre ? ', ' + c.titre : ''}</span></span>
+              {#if notes[c.id]}<span class="chiffre text-grand">{note(notes[c.id].valeur)}</span>{:else}<span class="text-secondaire text-primary">Noter</span>{/if}
+            </BoutonNu></li>
           {/each}
         </ol>
 
       {:else if onglet === 'classement'}
         {#if !ordre.length}
-          <p class="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">Ton classement apparaîtra ici dès ta première note.</p>
+          <p class="rounded-2xl border bg-card p-4 text-secondaire text-muted-foreground">Ton classement apparaîtra ici dès ta première note.</p>
         {:else}
-          <p class="mb-3 text-sm text-muted-foreground">Rangé d'après tes notes. Glisse une ligne par sa poignée, ou utilise les flèches : tes notes ne changent pas.</p>
+          <p class="mb-3 text-secondaire text-muted-foreground">Rangé d'après tes notes. Glisse une ligne par sa poignée, ou utilise les flèches : tes notes ne changent pas.</p>
           <ol class="grid" style="touch-action: pan-y; grid-template-columns: minmax(0, 1fr)">
             {#each ordre as id, i (id)}
               {@const c = parId[id]}
               <li animate:flip={{ duration: 180 }} class="rang" class:tenu={glisse?.id === id} class:dixieme={id === dixieme && i < ordre.length - 1} class:notre={hors.has(id)} style="height: {HAUTEUR}px">
-                <span class="chiffre w-8 shrink-0 text-right text-xl {pointsMiens[id] ? 'text-primary' : 'text-muted-foreground'}" title={hors.has(id) ? 'notre pays : aucun point' : pointsMiens[id] ? `${pointsMiens[id]} points` : 'aucun point'}>{hors.has(id) ? '0' : pointsMiens[id] || '·'}</span>
+                <span class="chiffre w-8 shrink-0 text-right text-intertitre {pointsMiens[id] ? 'text-primary' : 'text-muted-foreground'}" title={hors.has(id) ? 'notre pays : aucun point' : pointsMiens[id] ? `${pointsMiens[id]} points` : 'aucun point'}>{hors.has(id) ? '0' : pointsMiens[id] || '·'}</span>
                 {#if notes[id]?.commentaire}
                   <!-- 1.11 : le début de son commentaire ; un toucher montre tout -->
-                  <button class="ligne-avis min-w-0 flex-1 text-left" aria-label="Voir le commentaire sur {c.pays}" aria-haspopup="dialog" onclick={() => (feuille = id)}>
+                  <BoutonNu class="nu-invite-ligne-avis min-w-0 flex-1 text-left" aria-label="Voir le commentaire sur {c.pays}" aria-haspopup="dialog" onclick={() => (feuille = id)}>
                     <span class="block truncate">{drapeau(c.pays, c.code_pays)} {c.pays}</span>
-                    <span class="block truncate text-xs text-muted-foreground">{i + 1}{i ? 'e' : 'er'} · noté {note(notes[id]?.valeur)}{#if hors.has(id)} · <span class="notre-marque">Notre pays · 0 pt</span>{/if}</span>
-                    <span class="avis block truncate text-xs">« {notes[id].commentaire} »</span>
-                  </button>
+                    <span class="block truncate text-petit text-muted-foreground">{i + 1}{i ? 'e' : 'er'} · noté {note(notes[id]?.valeur)}{#if hors.has(id)} · <span class="notre-marque">Notre pays · 0 pt</span>{/if}</span>
+                    <span class="avis block truncate text-petit">« {notes[id].commentaire} »</span>
+                  </BoutonNu>
                 {:else}
                   <span class="min-w-0 flex-1"><span class="block truncate">{drapeau(c.pays, c.code_pays)} {c.pays}</span>
-                    <span class="block truncate text-xs text-muted-foreground">{i + 1}{i ? 'e' : 'er'} · noté {note(notes[id]?.valeur)}{#if hors.has(id)} · <span class="notre-marque">Notre pays · 0 pt</span>{/if}</span></span>
+                    <span class="block truncate text-petit text-muted-foreground">{i + 1}{i ? 'e' : 'er'} · noté {note(notes[id]?.valeur)}{#if hors.has(id)} · <span class="notre-marque">Notre pays · 0 pt</span>{/if}</span></span>
                 {/if}
                 {#if ouverte}
-                  <button class="fleche" aria-label="Monter {c.pays}" disabled={i === 0} onclick={() => fleche(id, -1)}><ChevronUp class="size-5" /></button>
-                  <button class="fleche" aria-label="Descendre {c.pays}" disabled={i === ordre.length - 1} onclick={() => fleche(id, 1)}><ChevronDown class="size-5" /></button>
-                  <button class="fleche poignee" aria-label="Glisser {c.pays}" onpointerdown={(ev) => saisir(ev, id)} onpointermove={tirer} onpointerup={lacher} onpointercancel={lacher}><Grip class="size-5" /></button>
+                  <BoutonNu class="nu-invite-fleche" aria-label="Monter {c.pays}" disabled={i === 0} onclick={() => fleche(id, -1)}><ChevronUp class="size-5" /></BoutonNu>
+                  <BoutonNu class="nu-invite-fleche" aria-label="Descendre {c.pays}" disabled={i === ordre.length - 1} onclick={() => fleche(id, 1)}><ChevronDown class="size-5" /></BoutonNu>
+                  <BoutonNu class="nu-invite-fleche nu-invite-poignee" aria-label="Glisser {c.pays}" onpointerdown={(ev) => saisir(ev, id)} onpointermove={tirer} onpointerup={lacher} onpointercancel={lacher}><Grip class="size-5" /></BoutonNu>
                 {/if}
               </li>
             {/each}
           </ol>
-          {#if e.moi.classement_main}<button class="mt-3 text-sm text-muted-foreground underline" onclick={auto}>Reclasser d'après mes notes</button>{/if}
+          {#if e.moi.classement_main}<BoutonNu class="mt-3 text-secondaire text-muted-foreground underline" onclick={auto}>Reclasser d'après mes notes</BoutonNu>{/if}
         {/if}
 
       {:else}
         {#if regie}
           <!-- vue de l'hôte : où en est chacun, sans aucune note -->
-          <p class="mb-3 flex items-center justify-between gap-3 text-sm">
+          <p class="mb-3 flex items-center justify-between gap-3 text-secondaire">
             <span class="text-muted-foreground">{regie.participants.filter((p) => p.etat === 'envoye').length} classements envoyés sur {regie.participants.length}</span>
             <a class="underline" href="/">Retour à la régie</a>
           </p>
@@ -440,8 +441,8 @@
               <li class="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
                 <span class="size-2.5 rounded-full {p.etat === 'envoye' ? 'bg-primary' : p.etat === 'en_cours' ? 'bg-foreground/50' : 'border border-muted-foreground'}"></span>
                 <span class="font-medium">{p.prenom}</span>
-                {#if p.jury}<span class="rounded-full border px-2 text-xs text-muted-foreground">jury</span>{/if}
-                <span class="ml-auto text-sm text-muted-foreground">{p.etat === 'envoye' ? 'A envoyé' : p.etat === 'attendu' ? 'Pas arrivé' : `${p.notees} / ${chansons.length} notées`}</span>
+                {#if p.jury}<span class="rounded-full border px-2 text-petit text-muted-foreground">jury</span>{/if}
+                <span class="ml-auto text-secondaire text-muted-foreground">{p.etat === 'envoye' ? 'A envoyé' : p.etat === 'attendu' ? 'Pas arrivé' : `${p.notees} / ${chansons.length} notées`}</span>
               </li>
             {/each}
           </ul>
@@ -451,7 +452,7 @@
             <li class="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
               <span class="size-2.5 rounded-full {p.envoye ? 'bg-primary' : p.pris ? 'bg-foreground/50' : 'border border-muted-foreground'}"></span>
               <span class="mr-auto font-medium">{p.prenom}</span>
-              <span class="text-sm text-muted-foreground">{p.envoye ? 'A envoyé' : p.pris ? 'Note' : 'Pas arrivé'}</span>
+              <span class="text-secondaire text-muted-foreground">{p.envoye ? 'A envoyé' : p.pris ? 'Note' : 'Pas arrivé'}</span>
             </li>
           {/each}
         </ul>
@@ -462,21 +463,21 @@
       <div class="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur">
         <div class="mx-auto max-w-lg">
           {#if envoye}
-            <p class="flex items-center justify-between gap-3 text-sm"><span class="text-primary">Classement envoyé.</span>
-              <button class="underline text-muted-foreground" onclick={modifier}>Modifier mon classement</button></p>
+            <p class="flex items-center justify-between gap-3 text-secondaire"><span class="text-primary">Classement envoyé.</span>
+              <BoutonNu class="underline text-muted-foreground" onclick={modifier}>Modifier mon classement</BoutonNu></p>
           {:else if saisie && ouverte && onglet === 'chansons'}
             <!-- 1.8 : en saisie, le bouton attend la fin des enregistrements (SaisieGrille.passer) -->
             <Button class="w-full" size="lg" disabled={!nbNotees} onclick={() => grille?.passer()}>Passer au classement</Button>
           {:else if nbNotees && onglet === 'chansons'}
             <!-- d'abord les notes, puis le classement : le gros bouton mène à l'étape suivante -->
-            {#if nbNotees < chansons.length}<p class="mb-1 text-center text-xs text-muted-foreground">{chansons.length - nbNotees} chanson{chansons.length - nbNotees > 1 ? 's' : ''} pas encore notée{chansons.length - nbNotees > 1 ? 's' : ''}</p>{/if}
+            {#if nbNotees < chansons.length}<p class="mb-1 text-center text-petit text-muted-foreground">{chansons.length - nbNotees} chanson{chansons.length - nbNotees > 1 ? 's' : ''} pas encore notée{chansons.length - nbNotees > 1 ? 's' : ''}</p>{/if}
             <Button class="w-full" size="lg" variant={nbNotees < chansons.length ? 'outline' : 'default'} onclick={() => { fiche = null; onglet = 'classement'; scrollTo(0, 0) }}>Passer au classement</Button>
           {:else if nbNotees && onglet === 'classement'}
             <Button class="w-full" size="lg" onclick={() => (confirmer = true)}>Envoyer mon classement</Button>
           {/if}
           <nav class="mt-2 grid grid-cols-3 gap-1" aria-label="Sections">
             {#each [['chansons', `Chansons ${nbNotees}/${chansons.length}`], ['classement', 'Mon classement'], ['invites', 'Les invités']] as [cle, nom]}
-              <button class="onglet" aria-current={onglet === cle ? 'page' : undefined} onclick={() => { onglet = cle; if (cle === 'invites' && estHote) lireRegie() }}>{nom}</button>
+              <BoutonNu class="nu-invite-onglet" aria-current={onglet === cle ? 'page' : undefined} onclick={() => { onglet = cle; if (cle === 'invites' && estHote) lireRegie() }}>{nom}</BoutonNu>
             {/each}
           </nav>
         </div>
@@ -487,10 +488,10 @@
 
 {#snippet voisine(x)}
   <div class="voisine">
-    <span class="text-2xl leading-none">{drapeau(x.c.pays, x.c.code_pays)}</span>
+    <span class="text-grand leading-none">{drapeau(x.c.pays, x.c.code_pays)}</span>
     <span class="min-w-0 flex-1"><span class="block truncate font-medium">{x.c.pays}</span>
-      {#if x.c.titre}<span class="block truncate text-xs text-muted-foreground">{x.c.titre}</span>{/if}</span>
-    <span class="chiffre text-xl">{note(x.note)}</span>
+      {#if x.c.titre}<span class="block truncate text-petit text-muted-foreground">{x.c.titre}</span>{/if}</span>
+    <span class="chiffre text-intertitre">{note(x.note)}</span>
   </div>
 {/snippet}
 
@@ -499,12 +500,12 @@
   {@const restants = regie.participants.filter((p) => p.etat !== 'envoye').length}
   <div class="mb-4 rounded-xl border bg-card p-4">
     {#if restants && !forcerDevoiler}
-      <p class="text-sm text-muted-foreground">{restants} invité{restants > 1 ? 's n\'ont' : ' n\'a'} pas encore envoyé.</p>
-      <button class="mt-2 text-sm underline" onclick={() => (forcerDevoiler = true)}>Dévoiler quand même…</button>
+      <p class="text-secondaire text-muted-foreground">{restants} invité{restants > 1 ? 's n\'ont' : ' n\'a'} pas encore envoyé.</p>
+      <BoutonNu class="mt-2 text-secondaire underline" onclick={() => (forcerDevoiler = true)}>Dévoiler quand même…</BoutonNu>
     {:else}
-      {#if restants}<p class="mb-2 text-sm">Ceux qui n'ont pas envoyé comptent avec leur classement du moment ; ceux qui n'ont rien noté sont écartés.</p>{/if}
-      <button class="suivante w-full" onclick={devoilerDepuisTelephone}>Dévoiler le classement</button>
-      <p class="mt-2 text-xs text-muted-foreground">Le classement s'affichera sur le téléphone de chacun ; c'est toi qui feras avancer.</p>
+      {#if restants}<p class="mb-2 text-secondaire">Ceux qui n'ont pas envoyé comptent avec leur classement du moment ; ceux qui n'ont rien noté sont écartés.</p>{/if}
+      <BoutonNu class="nu-invite-suivante w-full" onclick={devoilerDepuisTelephone}>Dévoiler le classement</BoutonNu>
+      <p class="mt-2 text-petit text-muted-foreground">Le classement s'affichera sur le téléphone de chacun ; c'est toi qui feras avancer.</p>
     {/if}
   </div>
 {/if}
@@ -512,41 +513,41 @@
 
 {#if fiche}
   <div class="fixed inset-0 z-20 flex flex-col bg-background px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
-    <p class="text-sm text-muted-foreground">Chanson {fiche.ordre} sur {chansons.length}</p>
-    <h2 class="text-3xl font-light tracking-tight">{drapeau(fiche.pays, fiche.code_pays)} {fiche.pays}</h2>
+    <p class="text-secondaire text-muted-foreground">Chanson {fiche.ordre} sur {chansons.length}</p>
+    <h2 class="text-titre font-light tracking-tight">{drapeau(fiche.pays, fiche.code_pays)} {fiche.pays}</h2>
     <p class="text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
 
     <!-- 1.9 (choix de Julien, visuel 6b) : la chanson en grande carte, entre ses voisines déjà notées -->
     <div class="my-auto">
-      <p class="mb-1 text-center text-xs text-muted-foreground">{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
+      <p class="mb-1 text-center text-petit text-muted-foreground">{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
       {#if voisins.dessus}{@render voisine(voisins.dessus)}{/if}
       <div class="carte-note" aria-live="polite">
-        <span class="text-3xl leading-none">{drapeau(fiche.pays, fiche.code_pays)}</span>
+        <span class="text-titre leading-none">{drapeau(fiche.pays, fiche.code_pays)}</span>
         <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{fiche.pays}</span>
-          <span class="block text-xs opacity-80">{voisins.rang === 1 ? '1re' : voisins.rang + 'e'} de tes {voisins.notees + 1} chansons</span></span>
+          <span class="block text-petit opacity-80">{voisins.rang === 1 ? '1re' : voisins.rang + 'e'} de tes {voisins.notees + 1} chansons</span></span>
         <span class="chiffre" style="font-size: 4.5rem; line-height: 1">{note(valeur)}</span>
       </div>
-      {#if voisins.egale}<p class="mt-1 text-center text-xs" style="color: #ffd84d">Même note que {drapeau(voisins.egale.c.pays, voisins.egale.c.code_pays)} {voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}</p>{/if}
+      {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que {drapeau(voisins.egale.c.pays, voisins.egale.c.code_pays)} {voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}</p>{/if}
       {#if voisins.dessous}{@render voisine(voisins.dessous)}{/if}
-      <p class="mt-1 text-center text-xs text-muted-foreground">{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
+      <p class="mt-1 text-center text-petit text-muted-foreground">{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
       <div class="mt-4 flex items-center gap-3">
-        <button class="demi" aria-label="Un cran de moins" onclick={() => pas(-1)}>−</button>
+        <BoutonNu class="nu-invite-demi" aria-label="Un cran de moins" onclick={() => pas(-1)}>−</BoutonNu>
         <input type="range" min="0" max="20" step={cran} bind:value={valeur} style="--rempli: {valeur * 5}%" oninput={() => (touche = true)} aria-label="Note sur 20" class="curseur flex-1" />
-        <button class="demi" aria-label="Un cran de plus" onclick={() => pas(1)}>+</button>
+        <BoutonNu class="nu-invite-demi" aria-label="Un cran de plus" onclick={() => pas(1)}>+</BoutonNu>
       </div>
     </div>
 
     <label class="champ">Un mot sur cette chanson (facultatif, signé de ton prénom au dévoilement et dans le magazine de la soirée)
       <textarea bind:value={commentaire} oninput={() => (touche = true)} rows="2" maxlength="280"></textarea>
     </label>
-    {#if erreur}<p class="mt-2 text-sm text-destructive" role="alert">{erreur}</p>{/if}
-    <p class="mt-2 flex min-h-5 items-center text-xs text-muted-foreground">
-      {#if notes[fiche.id]}<button class="underline" onclick={retirer}>Retirer ma note</button>
+    {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
+    <p class="mt-2 flex min-h-5 items-center text-petit text-muted-foreground">
+      {#if notes[fiche.id]}<BoutonNu class="underline" onclick={retirer}>Retirer ma note</BoutonNu>
       {:else if !touche}Pas encore notée : bouge le curseur, ou passe à une autre chanson.{/if}
     </p>
     <div class="mt-2 grid grid-cols-2 gap-2">
       <Button variant="outline" size="lg" onclick={() => enregistrer(0)}>Retour à la liste</Button>
-      <button class="suivante" onclick={() => enregistrer(1)}>{rangFiche >= chansons.length - 1 ? 'Terminer' : 'Suivante'}</button>
+      <BoutonNu class="nu-invite-suivante" onclick={() => enregistrer(1)}>{rangFiche >= chansons.length - 1 ? 'Terminer' : 'Suivante'}</BoutonNu>
     </div>
   </div>
 {/if}
@@ -555,19 +556,19 @@
   {@const c = parId[feuille]}
   {@const r = ordre.indexOf(feuille)}
   <!-- 1.11 : la feuille du commentaire entier ; un toucher à côté, « Fermer » ou Échap la referment -->
-  <button class="fixed inset-0 z-20 cursor-default bg-black/50" aria-label="Fermer le commentaire" onclick={() => (feuille = null)}></button>
+  <BoutonNu class="fixed inset-0 z-20 cursor-default bg-black/50" aria-label="Fermer le commentaire" onclick={() => (feuille = null)}></BoutonNu>
   <div class="feuille fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg rounded-t-2xl border bg-card px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
        role="dialog" aria-modal="true" aria-label="Commentaire sur {c.pays}">
     <div class="flex items-start gap-3">
-      <span class="text-3xl leading-none">{drapeau(c.pays, c.code_pays)}</span>
+      <span class="text-titre leading-none">{drapeau(c.pays, c.code_pays)}</span>
       <div class="min-w-0 flex-1">
-        <p class="truncate text-lg font-medium">{c.pays}</p>
-        <p class="truncate text-sm text-muted-foreground">{c.artiste}{c.titre ? ', ' + c.titre : ''}</p>
+        <p class="truncate text-intertitre font-medium">{c.pays}</p>
+        <p class="truncate text-secondaire text-muted-foreground">{c.artiste}{c.titre ? ', ' + c.titre : ''}</p>
       </div>
-      <span class="chiffre text-3xl">{note(notes[feuille]?.valeur)}</span>
+      <span class="chiffre text-titre">{note(notes[feuille]?.valeur)}</span>
     </div>
-    <p class="mt-1 text-xs text-muted-foreground">{r + 1}{r ? 'e' : 'er'} de ton classement · noté {note(notes[feuille]?.valeur)} sur 20</p>
-    <p class="mt-3 max-h-[40dvh] overflow-y-auto text-base break-words whitespace-pre-line">« {notes[feuille]?.commentaire} »</p>
+    <p class="mt-1 text-petit text-muted-foreground">{r + 1}{r ? 'e' : 'er'} de ton classement · noté {note(notes[feuille]?.valeur)} sur 20</p>
+    <p class="mt-3 max-h-[40dvh] overflow-y-auto text-courant break-words whitespace-pre-line">« {notes[feuille]?.commentaire} »</p>
     <Button class="mt-4 w-full" variant="outline" size="lg" onclick={() => (feuille = null)}>Fermer</Button>
   </div>
 {/if}
@@ -575,11 +576,11 @@
 {#if confirmer}
   <div class="fixed inset-0 z-20 grid place-items-end bg-black/60 p-4 sm:place-items-center" role="alertdialog" aria-label="Envoyer mon classement">
     <div class="w-full max-w-md rounded-2xl border bg-card p-5">
-      <h2 class="text-lg font-semibold">Envoyer mon classement ?</h2>
+      <h2 class="text-intertitre font-semibold">Envoyer mon classement ?</h2>
       {#if nbNotees < chansons.length}
-        <p class="mt-2 text-sm">Tu n'as pas noté {chansons.length - nbNotees} chanson{chansons.length - nbNotees > 1 ? 's' : ''} : elles ne recevront aucun point de toi.</p>
+        <p class="mt-2 text-secondaire">Tu n'as pas noté {chansons.length - nbNotees} chanson{chansons.length - nbNotees > 1 ? 's' : ''} : elles ne recevront aucun point de toi.</p>
       {/if}
-      <p class="mt-2 text-sm text-muted-foreground">Tu pourras encore le modifier tant que le dévoilement n'a pas commencé.</p>
+      <p class="mt-2 text-secondaire text-muted-foreground">Tu pourras encore le modifier tant que le dévoilement n'a pas commencé.</p>
       <div class="mt-4 flex justify-end gap-2"><Button variant="outline" onclick={() => (confirmer = false)}>Pas encore</Button><Button onclick={envoyer}>Envoyer mon classement</Button></div>
     </div>
   </div>
@@ -592,27 +593,27 @@
     box-shadow: 0 0 1.8rem color-mix(in oklab, var(--primary) 25%, transparent); }
   .voisine { display: flex; align-items: center; gap: 0.7rem; min-height: 3.4rem; margin: 0.3rem 0; border-radius: 0.9rem; padding: 0 0.9rem;
     background: var(--card); border: 1px solid var(--border); }
-  .prenom { width: 100%; min-height: 4rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); font-size: 1.15rem; font-weight: 500; }
-  .prenom:disabled { opacity: 0.4; cursor: default; }
-  .chanson { display: flex; width: 100%; min-height: 3.75rem; align-items: center; gap: 0.75rem; border-radius: 0.9rem; border: 1px solid var(--border); background: var(--card); padding: 0.4rem 0.9rem; }
-  .chanson.en-cours { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+  :global(.nu-invite-prenom) { width: 100%; min-height: 4rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); font-size: 1.15rem; font-weight: 500; }
+  :global(.nu-invite-prenom):disabled { opacity: 0.4; cursor: default; }
+  :global(.nu-invite-chanson) { display: flex; width: 100%; min-height: 3.75rem; align-items: center; gap: 0.75rem; border-radius: 0.9rem; border: 1px solid var(--border); background: var(--card); padding: 0.4rem 0.9rem; }
+  :global(.nu-invite-chanson.en-cours) { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
   .rang { display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid var(--border); background: var(--background); }
   .rang.dixieme { border-bottom: 2px solid var(--primary); }
   /* 1.12 : notre pays, classé sans points */
   .notre-marque { color: var(--foreground); }
   .rang.tenu { position: relative; z-index: 1; background: var(--card); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }
-  .fleche { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 0.6rem; color: var(--muted-foreground); }
-  .fleche:disabled { opacity: 0.25; cursor: default; }
-  .poignee { touch-action: none; cursor: grab; }
-  .ligne-avis { display: block; align-self: stretch; padding: 0.35rem 0; border-radius: 0.5rem; }
-  .ligne-avis:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .ligne-avis .avis { color: color-mix(in oklab, var(--foreground) 72%, var(--muted-foreground)); font-style: italic; }
+  :global(.nu-invite-fleche) { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 0.6rem; color: var(--muted-foreground); }
+  :global(.nu-invite-fleche):disabled { opacity: 0.25; cursor: default; }
+  :global(.nu-invite-poignee) { touch-action: none; cursor: grab; }
+  :global(.nu-invite-ligne-avis) { display: block; align-self: stretch; padding: 0.35rem 0; border-radius: 0.5rem; }
+  :global(.nu-invite-ligne-avis):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  :global(.nu-invite-ligne-avis) .avis { color: color-mix(in oklab, var(--foreground) 72%, var(--muted-foreground)); font-style: italic; }
   .feuille { animation: monter-feuille 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   @keyframes monter-feuille { from { transform: translateY(100%); } to { transform: none; } }
   @media (prefers-reduced-motion: reduce) { .feuille { animation: none; } }
-  .onglet { min-height: 2.75rem; border-radius: 0.7rem; font-size: 0.85rem; color: var(--muted-foreground); }
-  .onglet[aria-current="page"] { background: var(--secondary); color: var(--foreground); }
-  .demi { width: 3.25rem; height: 3.25rem; border-radius: 999px; border: 1px solid var(--border); font-size: 1.6rem; font-weight: 300; }
+  :global(.nu-invite-onglet) { min-height: 2.75rem; border-radius: 0.7rem; font-size: 0.85rem; color: var(--muted-foreground); }
+  :global(.nu-invite-onglet[aria-current="page"]) { background: var(--secondary); color: var(--foreground); }
+  :global(.nu-invite-demi) { width: 3.25rem; height: 3.25rem; border-radius: 999px; border: 1px solid var(--border); font-size: 1.6rem; font-weight: 300; }
   /* Le curseur de la note : une barre épaisse, remplie de rose jusqu'à la note, et un gros bouton facile à tenir */
   .curseur { height: 3rem; -webkit-appearance: none; appearance: none; background: transparent; touch-action: none; }
   .curseur::-webkit-slider-runnable-track { height: 1rem; border-radius: 999px;
@@ -625,7 +626,7 @@
     border: 4px solid var(--primary); box-shadow: 0 2px 8px rgb(0 0 0 / 0.45); }
   .curseur:focus-visible { outline: none; }
   .curseur:focus-visible::-webkit-slider-thumb { outline: 3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset: 2px; }
-  .suivante { min-height: 2.75rem; border-radius: 0.6rem; background: #8f6ad8; color: #fff; font-size: 1rem; font-weight: 500; }
-  .suivante:active { transform: translateY(1px); }
-  .suivante:focus-visible { outline: 3px solid color-mix(in oklab, #8f6ad8 50%, transparent); outline-offset: 2px; }
+  :global(.nu-invite-suivante) { min-height: 2.75rem; border-radius: 0.6rem; background: #8f6ad8; color: #fff; font-size: 1rem; font-weight: 500; }
+  :global(.nu-invite-suivante):active { transform: translateY(1px); }
+  :global(.nu-invite-suivante):focus-visible { outline: 3px solid color-mix(in oklab, #8f6ad8 50%, transparent); outline-offset: 2px; }
 </style>

@@ -1,4 +1,5 @@
 <script>
+  import { Button } from '$lib/components/ui/button/index.js'
   // 1.22 : le tournage du film de l'ouverture, dans le navigateur du PC, avant la soirée (choix de Julien du
   // 12/12/2026, dossier douze-points-1.22.0-film-dossier.md). Image par image, à 30 images par seconde en 1920 × 1080 :
   //   - les faisceaux (scène de la carte embarquée, lib/sceneFaisceaux.js) ;
@@ -454,19 +455,19 @@
   <!-- la carte en ligne, à la taille du film, sous le voile (MapLibre la dessine même cachée) -->
   <div class="coulisse" bind:this={boiteCarte} style="width: {L}px; height: {H}px"></div>
   <div class="panneau">
-    <h2 class="text-lg font-semibold">Film de l'ouverture</h2>
+    <h2 class="text-intertitre font-semibold">Film de l'ouverture</h2>
     <canvas bind:this={apercu} width="640" height="360" class="apercu" aria-label="Aperçu du tournage"></canvas>
     <div class="barre" aria-hidden="true"><div style="width: {etat === 'envoi' ? envoi : pourcent}%"></div></div>
-    <p class="text-sm" role="status" data-tournage-message>
+    <p class="text-secondaire" role="status" data-tournage-message>
       {#if etat === 'tournage'}Image {image} sur {total} ({pourcent} %) — chaque image attend ses cartes.{:else if etat === 'envoi'}Envoi au NAS… {envoi} %{:else}{message}{/if}
     </p>
-    {#if cache}<p class="text-sm text-primary" role="alert">Garde cet onglet au premier plan : le tournage est en pause.</p>{/if}
-    <p class="text-xs text-muted-foreground">Le PC peut mettre quelques minutes. Ne ferme pas cet onglet.</p>
+    {#if cache}<p class="text-secondaire text-primary" role="alert">Garde cet onglet au premier plan : le tournage est en pause.</p>{/if}
+    <p class="text-petit text-muted-foreground">Le PC peut mettre quelques minutes. Ne ferme pas cet onglet.</p>
     <div class="mt-3 flex gap-2">
       {#if etat === 'erreur' || etat === 'fini'}
-        <button class="bouton" onclick={() => onfini(null)}>Fermer</button>
+        <Button variant="outline" class="nu-tournage-bouton" onclick={() => onfini(null)}>Fermer</Button>
       {:else}
-        <button class="bouton" onclick={annuler} data-annuler-tournage>Annuler</button>
+        <Button variant="outline" class="nu-tournage-bouton" onclick={annuler} data-annuler-tournage>Annuler</Button>
       {/if}
     </div>
   </div>
@@ -480,5 +481,5 @@
   .apercu { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0.6rem; background: #000; }
   .barre { height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
   .barre div { height: 100%; background: var(--app, #e5559f); transition: width 200ms; }
-  .bouton { border-radius: 0.6rem; border: 1px solid rgb(255 255 255 / 0.2); padding: 0.45rem 1rem; font-size: 0.9rem; }
+  :global(.nu-tournage-bouton) { border-radius: 0.6rem; border: 1px solid rgb(255 255 255 / 0.2); padding: 0.45rem 1rem; font-size: 0.9rem; }
 </style>

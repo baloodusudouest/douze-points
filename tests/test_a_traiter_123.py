@@ -33,7 +33,7 @@ def test_tuile_publiee_et_meme_nombre_que_l_ecran(client, cles):
     s = Soiree(client)
     d = lire(client)
     assert d["contrat"] == maison.CONTRAT_A_TRAITER and d["lien"] == "#/a-traiter"
-    assert [t["id"] for t in d["tuiles"]] == ["a-cloturer"]
+    assert [t["id"] for t in d["tuiles"]] == ["a-cloturer", "hymne", "donnees"]
     assert d["tuiles"][0]["nom"] == "Soirées à clôturer" and d["tuiles"][0]["nombre"] == 0
     connecter(client)
     devoilee(client, s)

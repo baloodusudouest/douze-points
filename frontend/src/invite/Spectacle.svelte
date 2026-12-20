@@ -1,4 +1,5 @@
 <script>
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // Le dévoilement sur le téléphone d'un invité (1.0). On regarde le concours à la télé : chacun suit le
   // classement sur son téléphone, l'hôte fait avancer les pas depuis le sien.
   // Pas 0 : le classement de l'invité, avec ses points. Puis tous les points du jury d'un coup, puis ceux des autres
@@ -130,7 +131,7 @@
 
 <div class="spectacle fixed inset-0 z-20 flex flex-col bg-background px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
   {#if !d}
-    <p class="m-auto text-sm text-muted-foreground">{erreur || 'Le dévoilement commence…'}</p>
+    <p class="m-auto text-secondaire text-muted-foreground">{erreur || 'Le dévoilement commence…'}</p>
   {:else}
     <!-- Le bandeau : ce qui se passe à ce pas -->
     {#key d.pas}
@@ -140,8 +141,8 @@
         {:else if dernierPas && regardezTele}<span>Le dernier vote du public</span>
         {:else if appelee}
           <span class="min-w-0 truncate">{drapeau(parId[appelee.chanson].pays, parId[appelee.chanson].code_pays)} {parId[appelee.chanson].pays} : <b>+{appelee.autres}</b> des autres invités</span>
-          <span class="ml-auto shrink-0 text-xs opacity-75">{d.public.length} sur {d.nb_public}</span>
-        {:else}<span>{d.moi ? 'Ton classement' : 'Le classement'}</span><span class="ml-auto text-xs opacity-75">en attente de l'hôte</span>{/if}
+          <span class="ml-auto shrink-0 text-petit opacity-75">{d.public.length} sur {d.nb_public}</span>
+        {:else}<span>{d.moi ? 'Ton classement' : 'Le classement'}</span><span class="ml-auto text-petit opacity-75">en attente de l'hôte</span>{/if}
       </div>
     {/key}
 
@@ -152,14 +153,14 @@
           <div class="mt-5"><NotrePays bilan={b} chanson={d.notres.find((c) => c.id === b.chanson)} /></div>
         {/each}
         {#if monPodium.length}
-          <p class="mt-5 text-center text-sm text-muted-foreground">Ton podium</p>
+          <p class="mt-5 text-center text-secondaire text-muted-foreground">Ton podium</p>
           <Podium places={monPodium} petit />
         {/if}
       </div>
     {:else if dernierPas && regardezTele}
       <div class="regardez grid min-h-0 flex-1 place-items-center text-center" role="status">
-        <div><p class="text-5xl" aria-hidden="true">📺</p><p class="mt-4 text-3xl font-light">Regardez la télé</p>
-          <p class="mt-2 text-sm text-muted-foreground">Le dernier vote du public arrive.</p></div>
+        <div><p class="text-[clamp(2.5rem,6vw,3.5rem)]" aria-hidden="true">📺</p><p class="mt-4 text-titre font-light">Regardez la télé</p>
+          <p class="mt-2 text-secondaire text-muted-foreground">Le dernier vote du public arrive.</p></div>
       </div>
     {:else if dernierPas}
       {#key d.pas}
@@ -189,16 +190,16 @@
       </ol>
     {/if}
 
-    {#if erreur}<p class="mt-1 text-center text-xs text-destructive" role="alert">{erreur}</p>{/if}
+    {#if erreur}<p class="mt-1 text-center text-petit text-destructive" role="alert">{erreur}</p>{/if}
 
     {#if regie}
       <div class="mt-auto grid gap-2 pt-2 {d.auto?.actif ? 'grid-cols-3' : 'grid-cols-2'}" aria-label="Commandes de l'hôte">
-        <button class="commande" onclick={() => agir('revenir')} disabled={d.pas === 0 || occupe}>Revenir</button>
-        {#if d.auto?.actif}<button class="commande" onclick={() => agir(enPause ? 'reprendre' : 'pause')} disabled={occupe}>{enPause ? 'Reprendre' : 'Pause'}</button>{/if}
+        <BoutonNu class="nu-spectacle-commande" onclick={() => agir('revenir')} disabled={d.pas === 0 || occupe}>Revenir</BoutonNu>
+        {#if d.auto?.actif}<BoutonNu class="nu-spectacle-commande" onclick={() => agir(enPause ? 'reprendre' : 'pause')} disabled={occupe}>{enPause ? 'Reprendre' : 'Pause'}</BoutonNu>{/if}
         {#if fini}
-          <button class="commande suivant" onclick={terminer} disabled={d.etat !== 'devoilement'}>{d.etat === 'devoilement' ? 'Fin du dévoilement' : 'Dévoilement terminé'}</button>
+          <BoutonNu class="nu-spectacle-commande suivant" onclick={terminer} disabled={d.etat !== 'devoilement'}>{d.etat === 'devoilement' ? 'Fin du dévoilement' : 'Dévoilement terminé'}</BoutonNu>
         {:else}
-          <button class="commande suivant" onclick={() => agir('suivant')} disabled={occupe || (dernierPas && regardezTele)}>Suivant</button>
+          <BoutonNu class="nu-spectacle-commande suivant" onclick={() => agir('suivant')} disabled={occupe || (dernierPas && regardezTele)}>Suivant</BoutonNu>
         {/if}
       </div>
     {/if}
@@ -229,7 +230,7 @@
     border-radius: 999px; padding: 0 0.25em; background: var(--pub); color: #fff; font-size: 0.85em; }
   .entete .col.tot { width: calc(3.1 * clamp(9px, calc(var(--h) * 0.46), 1rem)); color: var(--foreground); }
   .entete .col.moi, .entete .col.jury, .entete .col.pub { color: inherit; }
-  .commande { min-height: 2.9rem; border-radius: 0.7rem; border: 1px solid var(--border); font-size: 1rem; }
-  .commande.suivant { border: 0; background: #8f6ad8; color: #fff; font-weight: 500; }
-  .commande:disabled { opacity: 0.45; }
+  :global(.nu-spectacle-commande) { min-height: 2.9rem; border-radius: 0.7rem; border: 1px solid var(--border); font-size: 1rem; }
+  :global(.nu-spectacle-commande.suivant) { border: 0; background: #8f6ad8; color: #fff; font-weight: 500; }
+  :global(.nu-spectacle-commande):disabled { opacity: 0.45; }
 </style>

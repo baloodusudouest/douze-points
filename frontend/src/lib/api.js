@@ -1,8 +1,9 @@
 // Appels à l'API de la régie. Une réponse 401 renvoie à l'écran de connexion.
 export class ErreurApi extends Error {
-  constructor(message, statut) {
+  constructor(message, statut, champ = null) {
     super(message)
     this.statut = statut
+    this.champ = champ
   }
 }
 
@@ -21,7 +22,7 @@ async function appel(methode, chemin, corps) {
   })
   let donnees = null
   try { donnees = await r.json() } catch { /* réponse sans contenu */ }
-  if (!r.ok) throw new ErreurApi(donnees?.detail || `Le serveur a répondu ${r.status}.`, r.status)
+  if (!r.ok) throw new ErreurApi(donnees?.detail || `Le serveur a répondu ${r.status}.`, r.status, donnees?.champ ?? null)
   return donnees
 }
 

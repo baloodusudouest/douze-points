@@ -165,7 +165,7 @@ Volume : `/data` (douze-points.db, sauvegardes/, syntheses/).
 
 ### Régie (l'hôte)
 
-Navigation : rail à gauche sur PC, pilule en bas sur téléphone. Cinq entrées : **Soirée** (ouverture), **Archives**, **Invités**, **Connexion**, **Réglages**. Pas d'entrée « À traiter » : ce qui attend une décision est dans l'écran Soirée.
+Navigation (charte 0.17.0, 1.33) : rail à gauche sur PC, barre d'icônes en bas sur téléphone. Quatre entrées, dans cet ordre : **À traiter** (avec son nombre), **Soirées** (l'écran principal : la liste des soirées en cours, « Nouvelle soirée » dans l'en-tête, puis « Passées »), **Connexion** (une fiche par service : carnet, Immich, Home Assistant, cartes), **Réglages** (en blocs, avec Restaurer, le Journal et les lignes d'état). La version, en bas du rail, ouvre le changelog. Les paragraphes ci-dessous sont l'état d'origine (V1) ; la vue hôte a été refaite en 1.33.
 
 **Soirée**
 - Aucune soirée en cours : **Nouvelle soirée** → concours, année, émission, **nom de l'évènement**, logo facultatif → saisie ou collage de la liste → invités attendus. Dès ce moment : **Écran d'accueil** et **Partager** (le lien existe déjà). Puis **Ouvrir la soirée**.
@@ -347,3 +347,14 @@ Les étapes 1 à 7 font la soirée ; 8 et 9 ne la conditionnent pas.
 - **Grille papier** (`pages/Grille.svelte`) : une page par invité attendu + une vierge, impression du navigateur. **Saisie par l'hôte** : `POST /api/soirees/<id>/saisie` donne `/invite/<jeton>#saisie=<jeton de téléphone>` ; `Invite.svelte` garde ce jeton dans `sessionStorage` (onglet), jamais dans `localStorage`, et retire le « # » de l'adresse. Choix de l'hôte : impression + saisie (plutôt qu'impression seule).
 - **Libellés** : correction soirée ouverte depuis l'écran Soirée (`PUT /api/chansons/<id>`, déjà là côté serveur).
 - Non retenus : ordre du dévoilement modifiable ; écarter un invité à l'écran pendant la soirée.
+
+## Refonte de la vue hôte, 1.33.0 (20/12/2026, charte commune 0.17.0)
+Demandes de Julien du 20/12/2026, pour la vue hôte seulement (les téléphones des invités, la télé, la télécommande et les écrans de cérémonie gardent leur dessin).
+- **Écran principal : Soirées.** La liste des soirées en cours n'est pas dans un bloc repliable (c'est la liste de travail de l'écran) et n'a pas de titre qui répète celui de l'écran. Sous le nom d'une soirée : son état et sa date (« Dévoilée, à clôturer · 20 déc. 2026 »), plus le concours, l'année et l'émission qui répétaient le titre. « Nouvelle soirée » est dans l'en-tête.
+- **Passées** : les soirées archivées et les soirées dévoilées *et clôturées*. Repliable seulement au-delà de 5. Chaque ligne : Fiche, Rejouer, Vrais votes (clôturer à nouveau), Ouvrir, et Supprimer (appui maintenu, ou « Supprimer » puis « Valider » au toucher).
+- **À traiter** : des tuiles avec leur nombre, seulement ce qui attend une décision : « Soirées à clôturer » (dévoilées, pas encore clôturées), « Hymne manquant », « Dossier de données » (le dossier refuse l'écriture). Une soirée clôturée n'y laisse plus rien. « Rien à traiter. » sinon.
+- **Connexion** : le webhook de Home Assistant (secret : « Réglée (…fin) », « Remplacer », « Effacer »), les lumières du salon, le tag Immich et le renvoi des soirées clôturées à carnet sont sur la fiche de leur service. Réglages ne les montre plus.
+- **Réglages** : blocs Soirées (concours, pas de la note, notre pays, jury ou public), Dévoilement (étapes, sons), Ouverture, Exporter ou importer, Restaurer, Journal, état (Données, Écriture, adresse donnée aux invités : réglée ou non, jamais l'adresse).
+- **Grille papier** : N°, Chanson, Note, Rang, Mon mot, avec le plus de place possible pour le mot ; plus de sous-titre qui répète le titre.
+- **Serveur** : Journal commun (`app/journal.py`, `/api/journal`), `/api/etat`, `/api/changelog`, même origine exigée pour toute écriture sous `/api/`, secrets jamais renvoyés.
+

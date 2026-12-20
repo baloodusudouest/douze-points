@@ -1,4 +1,5 @@
 <script>
+  import BoutonMaintenu from '$lib/components/BoutonMaintenu.svelte'
   // Les trois images de l'évènement, déposées par l'hôte : logo, bannière, poster. Toutes facultatives.
   import { Button } from '$lib/components/ui/button/index.js'
   let { soiree, onchange } = $props()
@@ -44,9 +45,9 @@
 </script>
 
 <section class="mt-4 rounded-2xl border bg-card p-5">
-  <h2 class="text-lg font-semibold">Images de l'évènement</h2>
-  <p class="text-sm text-muted-foreground">Facultatif. Glisse une image sur une case, ou choisis-la. PNG, JPEG ou WebP (6 Mo au plus), ou une photo HEIC d'iPhone (25 Mo, rangée en JPEG). Sans logo, c'est le « 12 » de l'appli.</p>
-  {#if erreur}<p class="mt-2 text-sm text-destructive" role="alert">{erreur}</p>{/if}
+  <h2 class="text-intertitre font-semibold">Images de l'évènement</h2>
+  <p class="text-secondaire text-muted-foreground">Facultatif. Glisse une image sur une case, ou choisis-la. PNG, JPEG ou WebP (6 Mo au plus), ou une photo HEIC d'iPhone (25 Mo, rangée en JPEG). Sans logo, c'est le « 12 » de l'appli.</p>
+  {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
   <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
     {#each sortes as s (s.cle)}
       <li class="case flex flex-col gap-2 rounded-xl border p-3" class:survol={survol === s.cle} aria-label="{s.nom} : déposer une image ici"
@@ -56,17 +57,17 @@
           {#if soiree.images[s.cle]}
             <img src="/api/soirees/{soiree.id}/image/{s.cle}?v={soiree.images[s.cle]}" alt="{s.nom} de l'évènement" class="max-h-28 max-w-full object-contain" />
           {:else}
-            <span class="text-sm text-muted-foreground">{survol === s.cle ? 'Lâche l\'image ici' : 'Glisse une image ici'}</span>
+            <span class="text-secondaire text-muted-foreground">{survol === s.cle ? 'Lâche l\'image ici' : 'Glisse une image ici'}</span>
           {/if}
         </div>
-        <p class="text-xs text-muted-foreground">{s.ou}</p>
+        <p class="text-petit text-muted-foreground">{s.ou}</p>
         <div class="mt-auto flex flex-wrap gap-2">
           <label class="depot">
             {envoi === s.cle ? 'Envoi…' : soiree.images[s.cle] ? 'Remplacer' : s.photo ? 'Prendre ou choisir' : 'Choisir une image'}
             <input type="file" accept={s.photo ? 'image/*' : 'image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif'} class="sr-only" aria-label="{s.nom} : choisir une image"
               onchange={(e) => { deposer(s.cle, e.currentTarget.files[0]); e.currentTarget.value = '' }} />
           </label>
-          {#if soiree.images[s.cle]}<Button variant="outline" size="sm" onclick={() => retirer(s.cle)} aria-label="Retirer : {s.nom}">Retirer</Button>{/if}
+          {#if soiree.images[s.cle]}<BoutonMaintenu forme="bouton" nom="Retirer : {s.nom}" onconfirme={() => retirer(s.cle)} />{/if}
         </div>
       </li>
     {/each}

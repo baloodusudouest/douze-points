@@ -35,9 +35,22 @@ def test_131_calage_depuis_les_reglages(serveur, navigateur, api, taille, nom):
         p.locator("#cal-competition").fill("14.00")
         p.locator("#cal-competition").dispatch_event("change")
         assert "pas encore enregistrés" in p.locator("[data-calage-etat]").inner_text()
+        # 1.33 (relecture) : les boutons « Ici » et « Écouter » et la frise sont de vrais éléments, qui répondent
+        assert p.locator("#liste button", has_text="Ici").count() == 13 and p.locator("#mesures button").count() >= 1
+        assert p.locator(".piste .drapeau").count() == 13
+        assert p.locator(".piste .drapeau[data-k='competition']").evaluate("e => parseFloat(e.style.left)") > 0
+        assert p.locator("#liste").evaluate("e => e.innerHTML.toLowerCase().includes('<boutonnu')") is False
+        p.locator("[data-ici='competition']").click()                        # la lecture est à 0 : le repère prend 0,00
+        assert p.locator("#cal-competition").input_value() == "0.00"
+        p.locator("#cal-competition").fill("14.00")
+        p.locator("#cal-competition").dispatch_event("change")
+        p.evaluate("() => { window.__departs = []; const o = AudioBufferSourceNode.prototype.start; "
+                   "AudioBufferSourceNode.prototype.start = function (...a) { window.__departs.push(a[1]); return o.apply(this, a) } }")
+        p.locator("[data-ecouter='competition']").click()                    # la lecture démarre une seconde et demie avant
+        p.wait_for_function("window.__departs.length >= 1", timeout=10000)   # le bouton « Écouter » a lancé le son
         p.locator("[data-enregistrer-calage]").click()
         p.locator("[data-calage-message]").filter(has_text="enregistrés").wait_for()
-        assert json.loads(api.get("/api/reglages").json()["hymne_reperes"])["competition"] == 14000
+        assert json.loads(api.get("/api/reglages").json()["reglages"]["hymne_reperes"])["competition"] == 14000
         e.verifier(f"{nom}-131-calage-enregistre")
         p.locator("[data-retour-reglages]").click()
         p.locator("[data-ouvrir-calage]").wait_for()

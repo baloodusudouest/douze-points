@@ -1,4 +1,5 @@
 <script>
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // 1.20 : l'écran télé. Ouvert sur le PC (« …/#/tele »), recopié sur la télé (Miracast : Windows + K) ; il affiche ce
   // que le serveur lui dit (GET /api/tele, chaque seconde) et la télécommande du téléphone le pilote. Il monte les
   // écrans de la régie (Lancement, Ouverture, Accueil, Devoilement) sans leurs boutons : un seul code par écran.
@@ -87,16 +88,16 @@
     <div class="fixed inset-0 grid place-items-center bg-[#0b0a09] p-6 text-center">
       <div>
         <p class="flex justify-center" style="font-size: clamp(6rem, 30vh, 14rem); line-height: 1"><Logo /></p>
-        <button class="allumer mt-8" onclick={allumer} data-allumer>Allumer l'écran télé</button>
-        <p class="mt-4 text-sm text-muted-foreground">Ensuite, tout se pilote depuis la télécommande du téléphone (écran Soirée).</p>
+        <BoutonNu class="nu-tele-allumer mt-8" onclick={allumer} data-allumer>Allumer l'écran télé</BoutonNu>
+        <p class="mt-4 text-secondaire text-muted-foreground">Ensuite, tout se pilote depuis la télécommande du téléphone (écran Soirée).</p>
       </div>
     </div>
   {:else if repris}
     <div class="fixed inset-0 grid place-items-center bg-[#0b0a09] p-6 text-center" data-repris>
       <div>
-        <p class="text-2xl font-light">Écran repris ailleurs</p>
-        <p class="mt-2 text-sm text-muted-foreground">Un autre écran télé a été allumé : celui-ci se tait.</p>
-        <button class="allumer mt-6" onclick={allumer}>Reprendre ici</button>
+        <p class="text-grand font-light">Écran repris ailleurs</p>
+        <p class="mt-2 text-secondaire text-muted-foreground">Un autre écran télé a été allumé : celui-ci se tait.</p>
+        <BoutonNu class="nu-tele-allumer mt-6" onclick={allumer}>Reprendre ici</BoutonNu>
       </div>
     </div>
   {:else if ecran === 'eteint' && soiree}
@@ -122,11 +123,11 @@
 
 <style>
   .tele { cursor: none; }
-  .allumer {
+  :global(.nu-tele-allumer) {
     cursor: pointer; border-radius: 999px; background: var(--primary); color: var(--primary-foreground);
     padding: 1rem 2.25rem; font-size: 1.35rem; font-weight: 600;
   }
-  .allumer:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
+  :global(.nu-tele-allumer):focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
   .perdu {
     position: fixed; right: 1rem; bottom: 1rem; z-index: 90; border-radius: 999px; background: rgb(0 0 0 / 0.7);
     padding: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--muted-foreground);

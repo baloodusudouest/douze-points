@@ -22,6 +22,8 @@ def test_ouvrir_l_ecran_sur_la_tuile(serveur, navigateur, api):
     p.get_by_role("heading", name="À traiter").wait_for(timeout=10000)
     p.locator("#a-cloturer").wait_for(timeout=10000)
     p.locator("#a-cloturer.tuile-visee").wait_for(timeout=5000)
-    assert p.locator("#a-cloturer").get_by_text("Finale à traiter").count() == 1
+    # 1.33 : la tuile porte le nom et le nombre ; la liste de la tuile ouverte nomme la soirée
+    assert "Soirées à clôturer" in p.locator("#a-cloturer").inner_text() and p.locator("#a-cloturer .chiffre").inner_text() == "1"
+    p.get_by_role("region", name="Soirées à clôturer").get_by_text("Finale à traiter").wait_for()
     ecran.verifier("pc-123-a-traiter-tuile")
     ecran.contexte.close()

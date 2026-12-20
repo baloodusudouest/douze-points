@@ -11,7 +11,7 @@ RACINE = Path(__file__).resolve().parent.parent
 CLE = "cle-anneau-de-test-1234567890"
 IDS = ["carnet", "immich", "home-assistant", "cartes"]   # 1.15 : Home Assistant (lumières du salon)
 CHAMPS = {"id", "nom", "genre", "cible", "etat", "lit", "ecrit", "reglage", "detail", "verifie_le", "guide",
-          "derniere_ecriture", "gestes"}
+          "derniere_ecriture", "gestes", "importe_le", "reglages", "contenu"}
 
 
 def test_forme_du_contrat_3(client):
@@ -48,7 +48,7 @@ def test_verifier_inconnu_et_pas_relie(client):
 
 
 def test_copies_communes_non_retouchees():
-    assert maison.CONTRAT == 3 and maison.VERSION_SOCLE == "0.12.0"
+    assert maison.CONTRAT == 3 and maison.VERSION_SOCLE == "0.17.1"
     assert maison.empreinte_calculee() == maison.empreinte_ecrite()
     for nom in maison.FICHIERS_INTERFACE:
         ecrite, calculee = maison.empreinte_interface(RACINE / "frontend" / "src" / "lib" / "services" / nom)

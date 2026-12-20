@@ -12,7 +12,7 @@
   <section class="notre text-center" class:grand aria-label="Et notre pays ?">
     <p class="titre font-light text-muted-foreground">Et notre pays ?</p>
     <p class="pays mt-1 truncate font-light tracking-tight">{drapeau(chanson.pays, chanson.code_pays)} {chanson.pays}</p>
-    {#if chanson.artiste || chanson.titre}<p class="truncate text-sm text-muted-foreground">{chanson.artiste}{chanson.titre ? ' – ' + chanson.titre : ''}</p>{/if}
+    {#if chanson.artiste || chanson.titre}<p class="truncate text-secondaire text-muted-foreground">{chanson.artiste}{chanson.titre ? ' – ' + chanson.titre : ''}</p>{/if}
     {#if bilan.moyenne !== null && bilan.moyenne !== undefined}
       <p class="chiffre moyenne mt-2">{note(bilan.moyenne)}<span class="sur">/20</span></p>
       <p class="text-muted-foreground">de moyenne pour le groupe</p>
@@ -22,7 +22,7 @@
     {:else}
       <p class="mt-3 text-muted-foreground">Personne ne l'a notée.</p>
     {/if}
-    <p class="mt-3 text-sm text-muted-foreground">Comme au concours, on ne vote pas pour son propre pays : aucun point.</p>
+    <p class="mt-3 text-secondaire text-muted-foreground">Comme au concours, on ne vote pas pour son propre pays : aucun point.</p>
   </section>
 {/if}
 

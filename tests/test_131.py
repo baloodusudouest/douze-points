@@ -13,7 +13,7 @@ def test_131_reperes_verifies_et_rendus(client):
     assert d0["hymne"]["reperes"] is None
     r = client.put("/api/reglages", json={"hymne_reperes": {"drop": 17358.4, "finDefile": 54692, "coups": [230, 880], "inconnu": 5}})
     assert r.status_code == 200
-    assert json.loads(r.json()["hymne_reperes"]) == {"drop": 17358, "finDefile": 54692, "coups": [230, 880]}
+    assert json.loads(r.json()["reglages"]["hymne_reperes"]) == {"drop": 17358, "finDefile": 54692, "coups": [230, 880]}
     d = client.get(f"/api/soirees/{s.id}/ouverture").json()
     assert d["hymne"]["reperes"] == {"drop": 17358, "finDefile": 54692, "coups": [230, 880]}
     assert d["empreinte"] != d0["empreinte"]                         # le film est à refaire

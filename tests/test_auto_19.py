@@ -60,7 +60,7 @@ def test_manuel_tout_au_toucher(client, soiree, temps):
 
 def test_temps_reglables_et_bornes(client, soiree, temps):
     r = client.put("/api/reglages", json={"duree_public": 8, "duree_jury": 20, "duree_revelation": 45})
-    assert r.status_code == 200 and r.json()["duree_public"] == 8
+    assert r.status_code == 200 and r.json()["reglages"]["duree_public"] == 8
     for faux in ({"duree_public": 1}, {"duree_jury": 9999}, {"duree_podium": "15"}, {"duree_selfie": 2.5},
                  {"devoilement_auto": "oui"}):
         assert client.put("/api/reglages", json=faux).status_code == 400, faux

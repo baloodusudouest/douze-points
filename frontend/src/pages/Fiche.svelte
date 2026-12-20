@@ -77,8 +77,8 @@
       <Button onclick={() => window.print()}>Imprimer ou enregistrer en PDF</Button>
     {/if}
   </div>
-  {#if erreur}<p class="mb-3 text-sm text-destructive" role="alert">{erreur}</p>{/if}
-  {#if message}<p class="mb-3 text-sm text-primary print:hidden" role="status">{message}</p>{/if}
+  {#if erreur}<p class="mb-3 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
+  {#if message}<p class="mb-3 text-secondaire text-primary print:hidden" role="status">{message}</p>{/if}
 
   {#if f}
     {#if f.soiree.images.banniere}<img class="banniere" src={image('banniere')} alt="Bannière de l'évènement" />{/if}
@@ -88,17 +88,17 @@
       {:else if f.soiree.images.logo}<img class="logo" src={image('logo')} alt="Logo de l'évènement" />{/if}
       <div class="min-w-0">
       <h1 class="titre">{f.soiree.nom}</h1>
-      <p class="mt-1 text-sm text-muted-foreground">{f.soiree.concours} {f.soiree.annee}, {EMISSIONS[f.soiree.emission].toLowerCase()}{f.soiree.ville ? `, ${f.soiree.ville}` : ''}.
+      <p class="mt-1 text-secondaire text-muted-foreground">{f.soiree.concours} {f.soiree.annee}, {EMISSIONS[f.soiree.emission].toLowerCase()}{f.soiree.ville ? `, ${f.soiree.ville}` : ''}.
         {f.invites.length} classements{f.soiree.forcee ? ', dévoilement forcé' : ''}.</p>
       </div>
     </header>
 
     {#if saisie}
       <section class="mb-6 rounded-2xl border bg-card p-5 print:hidden" aria-label="Vrais votes">
-        <h2 class="text-lg font-semibold">Les vrais votes du concours</h2>
-        <p class="text-sm text-muted-foreground">Les points donnés par le vrai jury et par le vrai public à chaque chanson. Une case vide reste sans valeur.</p>
+        <h2 class="text-intertitre font-semibold">Les vrais votes du concours</h2>
+        <p class="text-secondaire text-muted-foreground">Les points donnés par le vrai jury et par le vrai public à chaque chanson. Une case vide reste sans valeur.</p>
         <div class="mt-3 grid gap-1">
-          <div class="vrai text-xs text-muted-foreground"><span></span><span>Jury</span><span>Public</span></div>
+          <div class="vrai text-petit text-muted-foreground"><span></span><span>Jury</span><span>Public</span></div>
           {#each f.chansons as c (c.id)}
             <div class="vrai">
               <span class="truncate">{c.ordre}. <Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
@@ -159,20 +159,20 @@
       <section class="bloc">
         <h2>Jumeaux de vote et photos</h2>
         {#if j.duos.length}
-          <ul class="grid gap-1 text-sm">
+          <ul class="grid gap-1 text-secondaire">
             {#each j.duos as d (d.cle)}
               <li>{d.invites[0].prenom} {d.reciproques ? '⇄' : '→'} {d.invites[1].prenom} · {d.tranche}{d.photos ? ' · 📸 immortalisés' : ''}</li>
             {/each}
           </ul>
         {/if}
         {#if j.photos.total}
-          <p class="mt-2 text-sm">
+          <p class="mt-2 text-secondaire">
             {j.photos.total} photo{j.photos.total > 1 ? 's' : ''} ce soir, {j.photos.dans_immich === j.photos.total ? 'toutes dans Immich' : `${j.photos.dans_immich} dans Immich`}
             · album « {j.album.nom} »{#if j.album.lien} · <a class="underline" href={j.album.lien} target="_blank" rel="noopener">ouvrir dans Immich</a>{/if}
           </p>
           {#if j.photos.dans_immich < j.photos.total}
-            <p class="mt-1 text-sm text-muted-foreground print:hidden">{j.photos.erreur || 'En cours d’envoi.'}
-              <button class="underline" onclick={renvoyer}>Renvoyer maintenant</button>{#if renvoi} · {renvoi}{/if}</p>
+            <p class="mt-1 text-secondaire text-muted-foreground print:hidden">{j.photos.erreur || 'En cours d’envoi.'}
+              <Button variant="link" class="h-auto p-0" onclick={renvoyer}>Renvoyer maintenant</Button>{#if renvoi} · {renvoi}{/if}</p>
           {/if}
         {/if}
       </section>
@@ -181,7 +181,7 @@
     {#if aOfficiel}
       <section class="bloc">
         <h2>Notre soirée face aux vrais votes</h2>
-        <ul class="grid gap-1 text-sm">
+        <ul class="grid gap-1 text-secondaire">
           {#if f.comparaison.ensemble}<li><strong>Ensemble :</strong> {phrase(f.comparaison.ensemble)}.</li>{/if}
           {#if f.comparaison.jury}<li><strong>Notre jury et le vrai jury :</strong> {phrase(f.comparaison.jury)}.</li>{/if}
           {#if f.comparaison.public}<li><strong>Notre public et le vrai public :</strong> {phrase(f.comparaison.public)}.</li>{/if}
@@ -207,8 +207,8 @@
       {#if f.palmares.length}
         <section class="bloc">
           <h2>Le palmarès des invités</h2>
-          <p class="text-sm text-muted-foreground">Du plus proche au plus loin du vrai classement : l'écart moyen entre son classement et le vrai, chanson par chanson.</p>
-          <ol class="mt-2 grid gap-1 text-sm">
+          <p class="text-secondaire text-muted-foreground">Du plus proche au plus loin du vrai classement : l'écart moyen entre son classement et le vrai, chanson par chanson.</p>
+          <ol class="mt-2 grid gap-1 text-secondaire">
             {#each f.palmares as p, k (p.invite)}
               <li><span class="chiffre inline-block w-6 text-right">{k + 1}</span> <strong>{p.prenom}</strong> : à {note(Math.round(p.ecart_moyen * 10) / 10)} place{p.ecart_moyen >= 2 ? 's' : ''} en moyenne{p.podium_trouve ? `, ${p.podium_trouve} du vrai podium dans le sien` : ''}{p.complet ? '' : ' (n\'a pas tout classé)'}</li>
             {/each}
@@ -216,7 +216,7 @@
         </section>
       {/if}
     {:else}
-      <p class="mb-6 text-sm text-muted-foreground print:hidden">Les vrais votes du jury et du public ne sont pas encore saisis (À traiter) : la comparaison et le palmarès apparaîtront ici.</p>
+      <p class="mb-6 text-secondaire text-muted-foreground print:hidden">Les vrais votes du jury et du public ne sont pas encore saisis (À traiter) : la comparaison et le palmarès apparaîtront ici.</p>
     {/if}
 
     <section class="bloc">
@@ -237,7 +237,7 @@
           </tbody>
         </table>
       </div>
-      <p class="mt-2 text-xs text-muted-foreground">La note sur 20 ; en rose, les points donnés par son classement.</p>
+      <p class="mt-2 text-petit text-muted-foreground">La note sur 20 ; en rose, les points donnés par son classement.</p>
     </section>
 
     <section class="bloc">
@@ -246,7 +246,7 @@
         {@const dits = f.invites.filter((i) => c.invites[i.id]?.commentaire)}
         {#if dits.length}
           <h3>{c.ordre}. <Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</h3>
-          <ul class="mb-3 grid gap-1 text-sm">
+          <ul class="mb-3 grid gap-1 text-secondaire">
             {#each dits as i (i.id)}<li><strong>{i.prenom}</strong> ({note(c.invites[i.id].note)}/20) : {c.invites[i.id].commentaire}</li>{/each}
           </ul>
         {/if}
@@ -256,7 +256,7 @@
       <section class="bloc poster-bloc"><img class="poster" src={image('poster')} alt="Poster de l'évènement" /></section>
     {/if}
   {:else if !erreur}
-    <p class="text-sm text-muted-foreground">Lecture…</p>
+    <p class="text-secondaire text-muted-foreground">Lecture…</p>
   {/if}
 </div>
 

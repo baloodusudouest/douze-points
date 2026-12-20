@@ -1,4 +1,5 @@
 <script>
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // 1.6 : envoyer des photos de la soirée depuis le téléphone d'un invité. Elles partent dans l'album Immich de la
   // soirée (chez l'hôte) ; l'invité ne voit jamais celles des autres.
   // - icône de la soirée : sans `capture`, iOS propose « Photothèque » ou « Prendre une photo », plusieurs à la fois,
@@ -62,17 +63,17 @@
        capture={selfie ? 'user' : undefined} onchange={choisies} aria-hidden="true" tabindex="-1" />
 
 {#if libelle}
-  <button class={classe} onclick={choisir} disabled={enCours}>
+  <BoutonNu class={classe} onclick={choisir} disabled={enCours}>
     {enCours ? `Envoi… ${Math.round(avance * 100)} %` : libelle}
-  </button>
+  </BoutonNu>
 {:else}
-  <button class="icone" onclick={choisir} disabled={enCours} aria-label="Ajouter des photos de la soirée">
+  <BoutonNu class="nu-photo-icone" onclick={choisir} disabled={enCours} aria-label="Ajouter des photos de la soirée">
     {#if enCours}
       <svg viewBox="0 0 36 36" class="size-7" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" stroke-width="3" />
         <circle cx="18" cy="18" r="15" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linecap="round"
                 stroke-dasharray={`${avance * 94.2} 94.2`} transform="rotate(-90 18 18)" /></svg>
     {:else}<Camera class="size-6" />{/if}
-  </button>
+  </BoutonNu>
 {/if}
 
 {#if message || erreur}
@@ -80,9 +81,9 @@
 {/if}
 
 <style>
-  .icone { display: grid; width: 2.75rem; height: 2.75rem; flex-shrink: 0; place-items: center; border-radius: 999px;
+  :global(.nu-photo-icone) { display: grid; width: 2.75rem; height: 2.75rem; flex-shrink: 0; place-items: center; border-radius: 999px;
     border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
-  .icone:active { transform: translateY(1px); }
+  :global(.nu-photo-icone):active { transform: translateY(1px); }
   .avis { position: fixed; left: 1rem; right: 1rem; top: calc(0.75rem + env(safe-area-inset-top)); z-index: 40; margin: 0 auto;
     max-width: 30rem; border-radius: 1rem; border-width: 1px; background: var(--card); padding: 0.75rem 1rem; font-size: 0.9rem;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }

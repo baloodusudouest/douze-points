@@ -1,5 +1,36 @@
 # Journal des versions
 
+## 1.33.0 — 20 décembre 2026 (charte commune 0.17.0, refonte de la vue hôte)
+Passage à la charte commune (socle 0.17.1) et refonte de la vue de l'hôte, d'après les remarques de Julien. Les écrans des invités, de la télé et de la cérémonie gardent leur propre mise en page ; seule la vue hôte change de gabarit. La couleur de l'appli (rose) ne change pas.
+
+### Interface
+- **Navigation** : un rail avec « À traiter » (et le nombre de choses à faire), « Soirées » (l'écran principal), « Connexion » et « Réglages » en dernier. Le lien d'une soirée (`#/soiree/<id>`) renvoie vers Soirées.
+- **Soirées** : la liste des soirées en cours n'est plus repliable et perd son titre ; chaque carte dit l'état et la date au lieu de répéter le titre ; « Nouvelle soirée » est dans l'en-tête. Les soirées dévoilées, clôturées ou archivées vont dans une liste « Passées », repliable seulement au-delà de 5 (avec Fiche, Rejouer, Vrais votes, Ouvrir, Supprimer).
+- **À traiter** : des tuiles avec leur nombre (soirées à clôturer, hymne manquant, dossier de données) ; une soirée clôturée n'y laisse plus rien. Les dates sont écrites en français court. « Saisir les vrais votes » se fait dans un formulaire commun avec Soirées ; le message de fin dit « le résultat officiel est enregistré » au lieu de « résultat n° 1 ».
+- **Grille papier** : colonnes N°, Chanson, Note /20, Rang et « Mon mot », la dernière prend le plus de place pour le commentaire ; le sous-titre qui répétait le titre est retiré, une phrase explique le rang.
+- **Connexion** : une fiche par service. L'adresse du webhook de Home Assistant (affichée seulement par sa fin) et les lumières du salon passent des Réglages à la fiche Home Assistant ; l'envoi vers le carnet et « Renvoyer les soirées clôturées » passent à la fiche carnet.
+- **Réglages** : blocs repliables seulement au-delà de 5 éléments, interrupteurs et boutons communs, Journal commun, bloc « État » (données, écriture, adresse donnée aux invités : réglée ou pas, jamais l'adresse elle-même) et version avec le journal des versions. Chaque bloc de réglages (pas de la note, notre pays, dévoilement et sons, ouverture) a son « Enregistrer » : ce qu'on change reste un brouillon jusque-là, et le Journal se relit après chaque enregistrement. Les dates de sauvegarde et d'export sont écrites en français court.
+- **Suppressions** : « Supprimer cette soirée », « Effacer l'adresse », retirer un concours, un invité de la liste, une image, le film de l'ouverture, la vidéo du générique ou la police de l'hymne se font par appui maintenu (1,5 s à la souris) ou par « Supprimer » puis « Valider » au toucher ; plus de fenêtre de confirmation.
+- Tous les boutons de la vue hôte sont ceux du socle (Calage de l'hymne, « ? » du prompt, jumeaux, commandes de l'hôte pendant le dévoilement, passer l'ouverture côté régie, tournage du film compris) ; seules les vues invités, télé et cérémonie plein écran emploient `BoutonNu` (un bouton sans habillage). Les tailles de texte suivent l'échelle du socle ; le contrôle des boutons (`tools/controle_boutons.py`) n'autorise plus que `ui/button/button.svelte` ; `BoutonNu` n'est permis que dans les fichiers listés, avec leur raison, dans `tools/boutons_nus_permis.txt` (une ligne périmée échoue aussi). La CI échoue si la compilation signale un style qui n'atteint rien (`css_unused_selector`).
+- **Calage de l'hymne** : la liste des écrans et les mesures du défilé sont rendues par Svelte (plus de HTML injecté), avec des boutons du socle ; la frise et ses drapeaux gardent leurs styles. Des styles perdus à la compilation sont rétablis (onglet courant et choix du prénom des invités, aide du prompt, « Passer » et « Tout passer » de l'ouverture).
+
+### Serveur
+- `app/maison.py` et `app/journal.py` (socle 0.17.1) : Journal commun (`/api/maison/journal`, origines écran, automatique, externe), annulation d'un réglage depuis le Journal (seulement s'il n'a pas changé depuis), phrases en français sans prénom, note ni adresse.
+- Le secret du webhook n'est plus renvoyé que sous la forme `{regle, fin}` ; `""` ne change rien, `null` l'efface. `/api/reglages` renvoie `{reglages, noms, secrets, lecture_seule}` ; `/api/restaurer` renvoie le dictionnaire des réglages.
+- Garde d'origine : une écriture venue d'une autre origine que la fiche est refusée. `/api/etat` (version, données, écriture), `/api/changelog` (le `CHANGELOG.md` est copié dans l'image, ligne `COPY` du Dockerfile), tâche horaire de vérification de l'écriture du dossier de données.
+- `/api/a-traiter` ne rend plus que les soirées non clôturées, l'hymne, les données, avec `nombre` et `total` ; `/api/soirees` ajoute `cloturee_le`, `version`, `manques`, `demi`, `a_cloturer`. `GET /api/carnet/envois` et `POST /api/carnet/envoyer` nourrissent la fiche du carnet. L'ancienne route `/api/journal` est retirée.
+- Retirer un concours, une image, le film de l'ouverture ou un invité de la liste est noté au Journal (jamais un prénom). Annuler « Dévoilement automatique » depuis le Journal remet l'horloge du dévoilement comme le changement le fait.
+- L'ancienne table de reprise est reprise ligne à ligne par clé, par lots en arrière-plan.
+- `requirements-dev.txt` : pyflakes ; la CI lance le contrôle des boutons et pyflakes avant les tests.
+- Tests : 16 tests serveur ajoutés (`tests/test_serveur_0133.py`) ; les tests d'écran suivent les nouveaux parcours (PC et iPhone), dont l'appui maintenu et la garde de 600 ms du « Valider ».
+
+### À savoir
+- Pas de mode lecture seule : aucune variable n'existe pour le demander, aucune n'a été inventée. Le rail n'a pas de sélecteur de soirée.
+- « Vienna » et « Vienne » : la ville tapée dans la base de Julien et le titre de la soirée diffèrent ; c'est une donnée à lui, le code ne contient pas « Vienna ». Elle n'est pas touchée.
+- L'explication de la Terre en sommeil garde le nom de sa variable (demandé le 19/12).
+- Non fait : la route historique `/api/services`.
+- **Jamais essayé sur la vraie installation** (ni le webhook de Home Assistant, ni l'envoi vers le carnet, ni l'appui maintenu sur l'iPhone, ni la mise à jour par Watchtower).
+
 ## 1.32.0 — 19 décembre 2026 (listes repliables)
 Demande de Julien du 19/12/2026 : toute liste vit dans un bloc qu'on peut replier, pour moins faire défiler. Ouverte au départ jusqu'à 5 éléments, repliée au-delà ; aucune mémoire de l'état. Socle 0.15.0 (`frontend/src/lib/components/Repliable.svelte`, copié tel quel, plus un `svelte-ignore state_referenced_locally` : l'état de départ est voulu).
 Listes passées dans `Repliable` (écran › liste) :

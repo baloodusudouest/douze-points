@@ -136,8 +136,9 @@ def test_lancee_une_seule_fois_puis_rejouee(avec_carnet):
     r2 = c.post(f"/api/soirees/{sid}/ouverture/lancer", json={"rejouer": True}).json()
     assert r2 == {"lancer": True, "version": 2}
     assert c.get(f"/api/soirees/{sid}/ouverture").json()["etat"] == {"version": 2, "etape": "generique", "saut": 0, "geste": ""}
-    journal = [r for r in c.get("/api/journal").json()] if c.get("/api/journal").status_code == 200 else []
-    assert all("Anouk" not in json.dumps(x) for x in journal)
+    from tests.journal_aide import lignes
+    journal = lignes(c)
+    assert journal and all("Anouk" not in json.dumps(x) for x in journal)
 
 
 def test_jamais_apres_le_devoilement(avec_carnet):

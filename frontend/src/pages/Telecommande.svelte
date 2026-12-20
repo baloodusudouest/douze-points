@@ -77,7 +77,7 @@
     <header class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
         <h1 class="titre">Télécommande</h1>
-        <p class="truncate text-sm text-muted-foreground">{s.nom}</p>
+        <p class="truncate text-secondaire text-muted-foreground">{s.nom}</p>
       </div>
       <Button variant="outline" onclick={onferme}>Fermer</Button>
     </header>
@@ -93,12 +93,12 @@
       {#if tele?.connecte}Écran télé connecté · {surLaTele}{:else}Aucun écran télé{/if}
     </p>
     {#if tele && !tele.connecte}
-      <div class="mt-2 rounded-xl border px-4 py-3 text-sm text-muted-foreground">
+      <div class="mt-2 rounded-xl border px-4 py-3 text-secondaire text-muted-foreground">
         <p>Sur le PC, ouvre <span class="font-mono text-foreground break-all">{adresseTele}</span> (directement, pas dans l'Anneau) et clique « Allumer l'écran télé ».</p>
         <p class="mt-1">Puis recopie l'écran du PC sur la télé : touches Windows + K, et choisis la télé.</p>
       </div>
     {/if}
-    {#if erreur}<p class="mt-3 rounded-xl border border-destructive/60 px-4 py-2 text-sm" role="alert">{erreur}</p>{/if}
+    {#if erreur}<p class="mt-3 rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="alert">{erreur}</p>{/if}
 
     {#if s.etat === 'brouillon' || s.etat === 'ouverte'}
       <section class="bloc" aria-labelledby="t-ouverture">
@@ -114,13 +114,13 @@
       <section class="bloc" aria-labelledby="t-tous-la">
         <h2 id="t-tous-la" class="sous-titre">Ouverture « tout le monde est là »</h2>
         {#if enCoursOuverture}
-          <p class="text-sm text-muted-foreground" data-etape-ouverture={tele.ouverture.etape}>En cours : {NOMS_ETAPES[tele.ouverture.etape]}</p>
+          <p class="text-secondaire text-muted-foreground" data-etape-ouverture={tele.ouverture.etape}>En cours : {NOMS_ETAPES[tele.ouverture.etape]}</p>
           <div class="grille mt-2">
             <Button size="lg" disabled={occupe} onclick={() => commande({ action: 'ouverture', geste: 'etape' })} data-passer-etape>Passer l'étape</Button>
             <Button variant="outline" size="lg" disabled={occupe} onclick={() => commande({ action: 'ouverture', geste: 'tout' })} data-passer-ouverture>Passer l'ouverture</Button>
           </div>
         {:else}
-          <p class="text-sm text-muted-foreground">Elle part seule quand le dernier invité arrive{s.ouverture_le ? ' (déjà jouée ce soir)' : ''}.</p>
+          <p class="text-secondaire text-muted-foreground">Elle part seule quand le dernier invité arrive{s.ouverture_le ? ' (déjà jouée ce soir)' : ''}.</p>
           <Button variant="outline" class="mt-2 w-full" disabled={occupe || !tele?.connecte} onclick={() => commande({ action: 'ouverture', geste: 'rejouer' })} data-rejouer-ouverture>Jouer l'ouverture maintenant</Button>
         {/if}
       </section>
@@ -129,9 +129,9 @@
     {#if s.etat === 'ouverte'}
       <section class="bloc" aria-labelledby="t-devoiler">
         <h2 id="t-devoiler" class="sous-titre">Dévoilement</h2>
-        <p class="text-sm text-muted-foreground">{s.participants.filter((p) => p.etat === 'envoye').length} classement(s) envoyé(s) sur {s.participants.filter((p) => p.etat !== 'ecarte').length}.</p>
+        <p class="text-secondaire text-muted-foreground">{s.participants.filter((p) => p.etat === 'envoye').length} classement(s) envoyé(s) sur {s.participants.filter((p) => p.etat !== 'ecarte').length}.</p>
         {#if forcer}
-          <div class="mt-2 rounded-xl border px-4 py-3 text-sm">
+          <div class="mt-2 rounded-xl border px-4 py-3 text-secondaire">
             <p class="font-medium">Tout le monde n'a pas envoyé.</p>
             {#each forcer.pris as f}<p class="mt-1">{f.prenom} : son classement du moment sera pris ({f.notees} chansons).</p>{/each}
             {#if forcer.ecartes.length}<p class="mt-1">{forcer.ecartes.join(', ')} : rien de noté, ne comptera pas.</p>{/if}
@@ -150,7 +150,7 @@
     {#if s.etat === 'devoilement' || s.etat === 'devoilee'}
       <section class="bloc" aria-labelledby="t-pas">
         <h2 id="t-pas" class="sous-titre">Dévoilement</h2>
-        {#if etatPas}<p class="text-sm text-muted-foreground" data-pas>{etatPas}</p>{/if}
+        {#if etatPas}<p class="text-secondaire text-muted-foreground" data-pas>{etatPas}</p>{/if}
         {#if s.etat === 'devoilement'}
           <div class="grille">
             <Button variant="outline" size="lg" disabled={occupe || pasDv <= 0} onclick={() => pas('revenir')} data-revenir>Revenir</Button>
@@ -169,7 +169,7 @@
     <section class="bloc" aria-labelledby="t-ecran">
       <h2 id="t-ecran" class="sous-titre">Écran</h2>
       {#if soirees.length > 1}
-        <label class="block text-sm text-muted-foreground" for="t-soiree">Soirée pilotée</label>
+        <label class="block text-secondaire text-muted-foreground" for="t-soiree">Soirée pilotée</label>
         <select id="t-soiree" class="saisie mt-1 w-full" value={pilotee} onchange={choisir}>
           {#each soirees as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}
         </select>

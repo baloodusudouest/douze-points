@@ -8,7 +8,7 @@ import dataclasses
 import pytest
 
 from app import main
-from tests.test_ecrans import MOT_DE_PASSE, PC, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import MOT_DE_PASSE, PC, Ecran, enregistrer_bloc, navigateur, serveur  # noqa: F401
 
 IPHONE = {"width": 390, "height": 844}
 
@@ -69,6 +69,7 @@ def test_130_exporter_puis_importer(serveur, navigateur, tmp_path):
         # un réglage change ici, puis l'import le remet
         p.get_by_role("button", name="Au quart de point (12,25)").click()
         p.get_by_role("button", name="Au quart de point (12,25)", pressed=True).wait_for()
+        enregistrer_bloc(p, "pas")
         p.locator("[data-importer-config]").set_input_files(str(fichier))
         p.locator("[data-import-vu]").wait_for()
         assert "Pas de la note" in p.locator("[data-import-vu]").inner_text()

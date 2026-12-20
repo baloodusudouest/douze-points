@@ -1,4 +1,6 @@
 <script>
+  import { Button } from '$lib/components/ui/button/index.js'
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // Le dévoilement, joué sur le téléphone de l'hôte (en paysage, recopié sur la télé) à partir des points figés.
   // Toucher l'écran : pas suivant. Le pas est gardé côté serveur : après une coupure, on reprend où l'on était.
   import { onMount, onDestroy } from 'svelte'
@@ -313,11 +315,11 @@
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
-      <div><p role="alert">{erreur}</p>{#if !tele}<button class="pastille mt-4" onclick={onferme}>Fermer</button>{/if}</div>
+      <div><p role="alert">{erreur}</p>{#if !tele}<Button variant="outline" class="pastille mt-4" onclick={onferme}>Fermer</Button>{/if}</div>
     </div>
   {:else if d}
     <!-- Toute la surface avance d'un pas ; les trois commandes discrètes sont posées par-dessus -->
-    <button class="absolute inset-0 cursor-default" aria-label="Pas suivant" onclick={() => (fini ? null : agir('suivant'))}></button>
+    <BoutonNu class="absolute inset-0 cursor-default" aria-label="Pas suivant" onclick={() => (fini ? null : agir('suivant'))}></BoutonNu>
 
     {#if dernierPas}
       {#key pas}
@@ -336,7 +338,7 @@
     <div class="pointer-events-none relative grid h-full gap-x-8 p-[max(1rem,env(safe-area-inset-top))] landscape:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <div class="min-w-0">
         {#if avecJury}
-          <p class="legende mb-1 flex gap-4 px-3 text-xs text-muted-foreground"><span><i class="pastille-jury"></i>Jury</span><span><i class="pastille-public"></i>Public</span></p>
+          <p class="legende mb-1 flex gap-4 px-3 text-petit text-muted-foreground"><span><i class="pastille-jury"></i>Jury</span><span><i class="pastille-public"></i>Public</span></p>
         {/if}
         <ol class="classement grid content-start overflow-hidden" aria-label="Classement du groupe" style="--h: {hauteurLigne}px">
           {#each tableau as l, i (l.chanson)}
@@ -359,7 +361,7 @@
       <div class="grid min-w-0 content-center justify-items-center overflow-hidden pt-14 text-center portrait:hidden">
         {#if pas === 0}
           <p style="font-size: 30vh; line-height: 1"><Embleme src={d.images.logo ? `/api/soirees/${soiree}/image/logo?v=${d.images.logo}` : null} /></p>
-          <p class="mt-2 text-2xl font-light">Le classement de la soirée</p>
+          <p class="mt-2 text-grand font-light">Le classement de la soirée</p>
           <p class="mt-3 text-muted-foreground">{d.invites.length} classements. Touche l'écran pour commencer.</p>
         {:else if fini && vueNotre}
           <!-- 1.12 : après le podium, « Et notre pays ? » (moyenne du groupe, place aux notes) -->
@@ -369,12 +371,12 @@
             {/each}
           </div>
           {#if !tele}
-          <button class="bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</button>
-          <p class="mt-1.5 text-xs text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
+          <Button variant="outline" class="nu-devoilement-bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</Button>
+          <p class="mt-1.5 text-petit text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
           {/if}
         {:else if fini}
           {@const podium = tableau.slice(0, 3)}
-          <p class="text-xl font-light text-muted-foreground">Le podium de la soirée</p>
+          <p class="text-intertitre font-light text-muted-foreground">Le podium de la soirée</p>
           <!-- le podium : la deuxième à gauche, la première au milieu et plus haut, la troisième à droite -->
           <ol class="podium mt-1" aria-label="Podium">
             {#each [1, 0, 2] as place}
@@ -388,17 +390,17 @@
               {/if}
             {/each}
           </ol>
-          <p class="mt-1 text-sm text-muted-foreground">{podium[0].c.artiste}{podium[0].c.titre ? ', ' + podium[0].c.titre : ''}</p>
+          <p class="mt-1 text-secondaire text-muted-foreground">{podium[0].c.artiste}{podium[0].c.titre ? ', ' + podium[0].c.titre : ''}</p>
           <!-- 1.8 : le bouton des jumeaux sous le podium (avant : en haut à droite) -->
           {#if !tele}
-          <button class="bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</button>
-          <p class="mt-1.5 text-xs text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
+          <Button variant="outline" class="nu-devoilement-bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</Button>
+          <p class="mt-1.5 text-petit text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
           {/if}
         {:else}
           {#key pas}
             {#if courant.phase === 'top'}
               <div class="w-full min-w-0" in:fade={{ duration: 250 }}>
-                <p class="text-lg font-light" style="color: var(--jury)">Les points du jury : le top 5</p>
+                <p class="text-intertitre font-light" style="color: var(--jury)">Les points du jury : le top 5</p>
                 <ol class="top mx-auto mt-3" aria-label="Top 5 du jury">
                   {#each courant.top as t, i (t.chanson)}
                     {@const c = chansons[t.chanson]}
@@ -411,19 +413,19 @@
                     </li>
                   {/each}
                 </ol>
-                <p class="mt-3 text-sm text-muted-foreground">Puis le public, chanson par chanson.</p>
+                <p class="mt-3 text-secondaire text-muted-foreground">Puis le public, chanson par chanson.</p>
               </div>
             {:else if courant.phase}
               {@const c = chansons[courant.chanson]}
               <div class="w-full min-w-0" in:fade={{ duration: 200 }}>
-                <p class="text-lg font-light" style="color: var(--{courant.phase})">{courant.phase === 'jury' ? 'Les points du jury' : 'Les points du public'}</p>
+                <p class="text-intertitre font-light" style="color: var(--{courant.phase})">{courant.phase === 'jury' ? 'Les points du jury' : 'Les points du public'}</p>
                 <p class="mt-1 truncate font-light tracking-tight" style="font-size: clamp(1.3rem, 7vh, 2.6rem); line-height: 1.15">{drapeau(c.pays, c.code_pays)} {c.pays}</p>
-                {#if c.artiste || c.titre}<p class="truncate text-sm text-muted-foreground">{c.artiste}{c.titre ? ' – ' + c.titre : ''}</p>{/if}
+                {#if c.artiste || c.titre}<p class="truncate text-secondaire text-muted-foreground">{c.artiste}{c.titre ? ' – ' + c.titre : ''}</p>{/if}
                 {#if courant.phase === 'jury'}
                   <p class="chiffre mt-1" style="font-size: 18vh; line-height: 1.05; color: var(--jury)" in:scale={{ start: 0.7, duration: 350 }}>{courant.total}</p>
-                  <p class="text-base text-muted-foreground">{courant.total > 1 ? 'points' : 'point'}</p>
+                  <p class="text-courant text-muted-foreground">{courant.total > 1 ? 'points' : 'point'}</p>
                   {#if courant.lot.length}
-                    <p class="mx-auto mt-1 line-clamp-1 max-w-md text-sm text-muted-foreground">{[...courant.lot].sort((x, y) => y.points - x.points).map((p) => `${p.points} de ${p.prenom}`).join(', ')}</p>
+                    <p class="mx-auto mt-1 line-clamp-1 max-w-md text-secondaire text-muted-foreground">{[...courant.lot].sort((x, y) => y.points - x.points).map((p) => `${p.points} de ${p.prenom}`).join(', ')}</p>
                   {/if}
                 {:else}
                   <!-- les points du public s'ajoutent à ceux du jury : 14 + 9 = 23 -->
@@ -431,31 +433,31 @@
                     <span style="color: var(--jury)">{courant.avant}</span><span class="signe">+</span><span class="arrive" style="color: var(--public)">{courant.total}</span>
                   </p>
                   <p class="chiffre" style="font-size: 16vh; line-height: 1.05"><Compteur valeur={courant.avant + courant.total} depart={courant.avant} retard={450} duree={1000} /></p>
-                  <p class="text-base text-muted-foreground">points en tout</p>
+                  <p class="text-courant text-muted-foreground">points en tout</p>
                   {#if auto?.actif}
                     <!-- 1.8 : le temps avant le pays suivant -->
                     <div class="temps mx-auto mt-3" role="timer" aria-label={enPause ? 'Défilement en pause' : `Pays suivant dans ${Math.ceil((resteMs ?? 0) / 1000)} secondes`}>
                       <span class="barre-temps"><i style="width: {enPause ? 0 : 100 - ((resteMs ?? 0) / auto.duree) * 100}%"></i></span>
-                      <span class="text-sm text-muted-foreground">{enPause ? 'En pause' : `${avantDernier ? 'Le dernier vote du public' : 'Pays suivant'} dans ${Math.max(1, Math.ceil((resteMs ?? 0) / 1000))} s`}</span>
+                      <span class="text-secondaire text-muted-foreground">{enPause ? 'En pause' : `${avantDernier ? 'Le dernier vote du public' : 'Pays suivant'} dans ${Math.max(1, Math.ceil((resteMs ?? 0) / 1000))} s`}</span>
                     </div>
                   {/if}
                 {/if}
               </div>
             {:else}
             <div in:fade={{ duration: 200 }}>
-              <p class="text-3xl font-light">{courant.invite.prenom}</p>
+              <p class="text-titre font-light">{courant.invite.prenom}</p>
               {#if !courant.invite.envoye || courant.invite.notees < d.nbChansons}
-                <p class="text-sm text-muted-foreground">{courant.invite.notees} chansons sur {d.nbChansons}</p>
+                <p class="text-secondaire text-muted-foreground">{courant.invite.notees} chansons sur {d.nbChansons}</p>
               {/if}
               {#if courant.annonce}
                 {@const c = chansons[courant.annonce.chanson]}
                 <p class="chiffre mt-1 text-primary" style="font-size: 18vh; line-height: 1.05" in:scale={{ start: 0.7, duration: 350 }}>{courant.annonce.points}</p>
-                <p class="text-lg text-muted-foreground">{courant.annonce.points === 12 ? 'Douze points' : 'points'}</p>
+                <p class="text-intertitre text-muted-foreground">{courant.annonce.points === 12 ? 'Douze points' : 'points'}</p>
                 <p class="mt-1 max-w-full truncate font-light tracking-tight" style="font-size: clamp(1.3rem, 7vh, 2.6rem); line-height: 1.15">{drapeau(c.pays, c.code_pays)} {c.pays}</p>
-                <p class="text-base text-muted-foreground">noté {note(courant.annonce.note)} sur 20</p>
-                {#if courant.annonce.commentaire}<p class="mx-auto mt-1 line-clamp-2 max-w-md text-lg">« {courant.annonce.commentaire} »</p>{/if}
+                <p class="text-courant text-muted-foreground">noté {note(courant.annonce.note)} sur 20</p>
+                {#if courant.annonce.commentaire}<p class="mx-auto mt-1 line-clamp-2 max-w-md text-intertitre">« {courant.annonce.commentaire} »</p>{/if}
               {:else}
-                <p class="mt-6 text-2xl text-muted-foreground">Ses points de 1 à 7</p>
+                <p class="mt-6 text-grand text-muted-foreground">Ses points de 1 à 7</p>
               {/if}
             </div>
             {/if}
@@ -475,17 +477,17 @@
     {/if}
 
     {#if !tele}
-    <div class="absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex items-start justify-end gap-2 px-4 text-xs">
+    <div class="absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex items-start justify-end gap-2 px-4 text-petit">
       <p class="mr-auto self-center text-muted-foreground landscape:hidden">Tourne le téléphone en paysage.</p>
       <p class="geste mr-auto hidden self-center text-muted-foreground portrait:hidden">Glisse vers la droite pour sortir</p>
       {#if auto?.actif && courant?.phase !== 'public'}
         <!-- 1.9 : les autres étapes passent seules aussi : le temps qui reste, discret -->
         <p class="mr-auto self-center text-muted-foreground" role="timer">{enPause ? 'En pause' : `Suite dans ${Math.max(1, Math.ceil((resteMs ?? 0) / 1000))} s`}</p>
       {/if}
-      {#if pas > 0}<button class="commande" onclick={() => agir('revenir')}>Revenir</button>{/if}
-      {#if auto?.actif}<button class="commande" onclick={() => agir(enPause ? 'reprendre' : 'pause')}>{enPause ? 'Reprendre' : 'Pause'}</button>{/if}
-      {#if !fini}<button class="commande" onclick={() => agir('aller', { pas: fin })}>Tout afficher</button>{/if}
-      {#if !fini}<button class="commande" onclick={onferme}>Fermer</button>{/if}
+      {#if pas > 0}<Button variant="outline" class="nu-devoilement-commande" onclick={() => agir('revenir')}>Revenir</Button>{/if}
+      {#if auto?.actif}<Button variant="outline" class="nu-devoilement-commande" onclick={() => agir(enPause ? 'reprendre' : 'pause')}>{enPause ? 'Reprendre' : 'Pause'}</Button>{/if}
+      {#if !fini}<Button variant="outline" class="nu-devoilement-commande" onclick={() => agir('aller', { pas: fin })}>Tout afficher</Button>{/if}
+      {#if !fini}<Button variant="outline" class="nu-devoilement-commande" onclick={onferme}>Fermer</Button>{/if}
       <BoutonSon />
     </div>
     {/if}
@@ -530,11 +532,11 @@
   .top li.premier .points { color: #fff; }
   @keyframes entrer-top { from { opacity: 0; transform: translateX(3rem); } to { opacity: 1; transform: none; } }
 
-  .commande { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
-  .commande.plein { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
-  .bouton-jumeaux { min-height: 3.2rem; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); padding: 0 1.8rem;
+  :global(.nu-devoilement-commande) { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
+  :global(.nu-devoilement-commande.plein) { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  :global(.nu-devoilement-bouton-jumeaux) { min-height: 3.2rem; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); padding: 0 1.8rem;
     font-size: clamp(1rem, 3.4vh, 1.3rem); font-weight: 600; }
-  .bouton-jumeaux:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
+  :global(.nu-devoilement-bouton-jumeaux):focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
   .temps { display: grid; width: min(22rem, 90%); gap: 0.4rem; justify-items: center; }
   .barre-temps { display: block; width: 100%; height: 6px; overflow: hidden; border-radius: 3px; background: var(--muted); }
   .barre-temps i { display: block; height: 100%; background: var(--public); transition: width 0.1s linear; }

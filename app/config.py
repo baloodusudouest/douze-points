@@ -42,6 +42,11 @@ class Config:
     # en sommeil. DOUZE_POINTS_TERRE_EN_CHOIX=1 dans la stack la remet en choix dans Réglages. Vrai par défaut ici
     # pour les tests écrits avant la 1.30 ; faux dans charger() (la vraie installation).
     terre_en_choix: bool = True
+    # 1.33 (charte 0.17.0) : le CHANGELOG.md lu par GET /api/changelog (vide : celui de l'image, /app/CHANGELOG.md)
+    changelog: Path | None = None
+    # Douze points n'a pas de mode lecture seule (il écrit chez carnet, Immich et Home Assistant sans variable pour le
+    # couper) : faux partout, l'annuleur du Journal l'exige tout de même (écart à décider, dit dans CHANGELOG et REPRISE)
+    lecture_seule: bool = False
 
 
 def charger() -> Config:

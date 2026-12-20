@@ -185,7 +185,7 @@ def test_lecteurs_en_parallele_un_seul_envoi(client, soiree, ha, temps):
 
 
 def test_rien_sans_adresse_ni_interrupteur_ni_hors_devoilement(client, soiree, ha, temps):
-    client.put("/api/reglages", json={"ha_webhook": "", "devoilement_auto": False})
+    client.put("/api/reglages", json={"ha_webhook": None, "devoilement_auto": False})
     jury_puis_public(client, soiree)
     lu(client, soiree)
     assert recu(ha) == []
@@ -206,9 +206,9 @@ def test_rien_sans_adresse_ni_interrupteur_ni_hors_devoilement(client, soiree, h
 def test_reglage_lumieres_salon(client):
     from tests.conftest import connecter
     connecter(client)
-    assert client.get("/api/reglages").json()["lumieres_salon"] is True
+    assert client.get("/api/reglages").json()["reglages"]["lumieres_salon"] is True
     assert client.put("/api/reglages", json={"lumieres_salon": "oui"}).status_code == 400
-    assert client.put("/api/reglages", json={"lumieres_salon": False}).json()["lumieres_salon"] is False
+    assert client.put("/api/reglages", json={"lumieres_salon": False}).json()["reglages"]["lumieres_salon"] is False
 
 
 def test_aucune_donnee_personnelle_dans_les_scenes(client, soiree, ha, temps):

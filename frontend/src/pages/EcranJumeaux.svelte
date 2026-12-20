@@ -1,4 +1,5 @@
 <script>
+  import { Button } from '$lib/components/ui/button/index.js'
   // 1.6 : le dernier écran de la télé, après le podium : tous les duos de jumeaux de vote d'un coup (choix de Julien).
   // Relu toutes les 3 s : un duo s'allume dès qu'une photo de lui est arrivée. Les invités sans jumeau
   // n'apparaissent pas (personne n'est montré seul). Jamais de note ni de pourcentage : la tranche seule.
@@ -67,12 +68,12 @@
       <h1 class="font-light tracking-tight" style="font-size: clamp(1.4rem, 6vh, 2.8rem)">Les jumeaux de vote</h1>
       <p class="text-muted-foreground" style="font-size: clamp(0.85rem, 2.8vh, 1.2rem)">Ceux dont les notes se ressemblent le plus.</p>
     </div>
-    {#if !tele}<button class="commande" onclick={onferme}>Fermer</button>{/if}
+    {#if !tele}<Button variant="outline" class="nu-ecranjumeaux-commande" onclick={onferme}>Fermer</Button>{/if}
   </div>
 
   {#if erreur}<p class="mt-6" role="alert">{erreur}</p>
   {:else if j && !j.duos.length}
-    <p class="mt-10 text-center text-xl text-muted-foreground">Pas assez de chansons notées en commun pour former des duos.</p>
+    <p class="mt-10 text-center text-intertitre text-muted-foreground">Pas assez de chansons notées en commun pour former des duos.</p>
   {:else if j}
     <ul class="mosaique my-auto" aria-label="Duos de jumeaux de vote" style="--n: {Math.min(j.duos.length, 4)}">
       {#each j.duos as d, i (d.cle)}
@@ -116,7 +117,7 @@
 </div>
 
 <style>
-  .commande { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
+  :global(.nu-ecranjumeaux-commande) { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
   .mosaique { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.2vw; width: 100%; padding: 2vh 0; }
   @media (orientation: portrait) { .mosaique { grid-template-columns: 1fr; } }
   .duo { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 0.8vh; border-radius: 1rem; border: 1px solid var(--border);

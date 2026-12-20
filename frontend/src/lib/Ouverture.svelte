@@ -1,4 +1,5 @@
 <script>
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // L'ouverture : dans le noir, trois projecteurs viennent se poser sur le « 12 », qui se met à briller,
   // puis sa lumière gagne tout l'écran et laisse voir la page. Jouée une fois par session, 2,6 secondes ;
   // un toucher la passe. Si l'appareil demande moins d'animations, elle n'est pas jouée du tout.
@@ -31,7 +32,7 @@
 </script>
 
 {#if visible}
-  <button class="ouverture" aria-label="Passer l'ouverture" onclick={finir}>
+  <BoutonNu class="nu-ouverture-ouverture" aria-label="Passer l'ouverture" onclick={finir}>
     <span class="halo"></span>
     <svg viewBox="0 0 400 400" aria-hidden="true">
       <defs>
@@ -48,11 +49,11 @@
         <path d="M206 205c0-21.500 16-36 36.500-36s36.500 14.500 36.500 35c0 17-10 28.500-28.500 45.500L206 305h75" />
       </g>
     </svg>
-  </button>
+  </BoutonNu>
 {/if}
 
 <style>
-  .ouverture {
+  :global(.nu-ouverture-ouverture) {
     position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden;
     background: #0b0a09; cursor: default;
     animation: lever 2.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;

@@ -20,8 +20,13 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: cd frontend && npm ci && npx vite build
+      - run: cd frontend && npm ci && npx vite build 2>&1 | tee ../build.log
+        shell: bash
+      - run: "! grep -E 'css_unused_selector|Unused CSS selector' build.log"     # 1.33 : un style qui n'atteint rien est une erreur
+        shell: bash
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg    # 1.21 : niveau des sons
       - run: pip install -r requirements-dev.txt
       - run: python -m playwright install --with-deps chromium
+      - run: python tools/controle_boutons.py                  # 1.33 : un seul composant de bouton, tailles de texte de l'échelle
+      - run: python -m pyflakes app/*.py
       - run: python -m pytest -q -rs

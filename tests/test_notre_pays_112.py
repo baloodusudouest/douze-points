@@ -65,11 +65,11 @@ def noter_france_premiere(s):
 
 
 def test_reglage_par_defaut_et_controle(client, soiree):
-    assert client.get("/api/reglages").json()["notre_pays"] == "FR"
+    assert client.get("/api/reglages").json()["reglages"]["notre_pays"] == "FR"
     for faux in ("FRA", "F", 12, "1A"):
         assert client.put("/api/reglages", json={"notre_pays": faux}).status_code == 400
-    assert client.put("/api/reglages", json={"notre_pays": "be"}).json()["notre_pays"] == "BE"
-    assert client.put("/api/reglages", json={"notre_pays": ""}).json()["notre_pays"] == ""
+    assert client.put("/api/reglages", json={"notre_pays": "be"}).json()["reglages"]["notre_pays"] == "BE"
+    assert client.put("/api/reglages", json={"notre_pays": ""}).json()["reglages"]["notre_pays"] == ""
 
 
 def test_le_telephone_voit_la_marque(client):

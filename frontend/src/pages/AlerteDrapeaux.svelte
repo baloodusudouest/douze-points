@@ -22,9 +22,9 @@
 
 {#if sans.length}
   <section class="mt-4 rounded-2xl border border-primary/60 bg-card p-5" role="alert" aria-label="Pays sans drapeau">
-    <h2 class="text-lg font-semibold">{sans.length === 1 ? 'Un pays n\'est pas reconnu' : `${sans.length} pays ne sont pas reconnus`}</h2>
-    <p class="mt-1 text-sm text-muted-foreground">Ils n'auront pas de drapeau. Choisis le pays qui correspond.</p>
-    {#if erreur}<p class="mt-2 text-sm text-destructive">{erreur}</p>{/if}
+    <h2 class="text-intertitre font-semibold">{sans.length === 1 ? 'Un pays n\'est pas reconnu' : `${sans.length} pays ne sont pas reconnus`}</h2>
+    <p class="mt-1 text-secondaire text-muted-foreground">Ils n'auront pas de drapeau. Choisis le pays qui correspond.</p>
+    {#if erreur}<p class="mt-2 text-secondaire text-destructive">{erreur}</p>{/if}
     <Repliable class="mt-3" titre="Pays à reconnaître" nombre={sans.length} ouvert={true}>
     <ul class="grid gap-2 p-2">
       {#each sans as c (c.id)}
@@ -38,7 +38,7 @@
       {/each}
     </ul>
     </Repliable>
-    <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" bind:checked={retenir} class="size-4 accent-[var(--primary)]" />
+    <label class="mt-3 flex items-center gap-2 text-secondaire"><input type="checkbox" bind:checked={retenir} class="size-4 accent-[var(--primary)]" />
       Retenir ces noms pour les prochaines listes</label>
   </section>
 {/if}

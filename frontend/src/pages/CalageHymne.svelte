@@ -1,4 +1,5 @@
 <script>
+  import { Button } from '$lib/components/ui/button/index.js'
   // 1.31 (demandes de Julien du 19/12/2026) : Réglages › « Calage de l'hymne » (#/reglages/calage). On écoute l'hymne
   // déposé, on tape le rythme (Espace ou le gros bouton : chaque tape pose un repère, 8 tapes donnent le tempo et la
   // grille des temps et des mesures), on fait glisser les écrans sur la frise (aimantés sur les tapes, les temps ou les
@@ -28,6 +29,9 @@
   let pret = $state(false)
   let sansHymne = $state(false)
   let racine
+  let lesMesures = $state([])          // débuts (ms) des mesures du défilé, rendus par {#each}
+  let enMesure = $state(-1)            // la mesure en cours de lecture
+  const gestes = {}                    // les gestes de la page (jouer, ici, écouter), posés au montage
 
   let nettoyer = () => {}
   onDestroy(() => nettoyer())
@@ -194,30 +198,20 @@
     function mesures() {
       const m = mesure()
       el('mesureMs').textContent = `une mesure à l'écran = ${m.toFixed(0)} ms` + (tempo ? ` · tapée : ${(tempo.periode * 4).toFixed(0)} ms` : '')
-      el('mesures').innerHTML = Array.from({ length: MESURES }, (_, i) => {
-        const t = etat.ecrans.drop + i * m
-        return `<button type="button" data-t="${t}">${i + 1}<br>${(t / 1000).toFixed(2)}</button>`
-      }).join('')
+      lesMesures = Array.from({ length: MESURES }, (_, i) => etat.ecrans.drop + i * m)
     }
-    el('mesures').onclick = (e) => { const b = e.target.closest('button'); if (b) jouer(+b.dataset.t / 1000 - 0.3) }
     function liste() {
-      el('liste').innerHTML = ECRANS.map(([groupe, l]) => `<p class="groupe">${groupe}</p>` + l.map(([k, n, c]) =>
-        `<div class="ligne" style="--c:${c}"><span class="nom"><i></i>${n}</span>
-          <input type="number" step="0.01" id="cal-${k}" data-k="${k}" aria-label="${n}, en secondes"> <span class="petit">s</span>
-          <button type="button" data-ici="${k}">Ici</button><button type="button" data-ecouter="${k}">Écouter</button></div>`).join('')).join('')
       ORDRE.forEach(ligne)
       el('coupsTexte').textContent = etat.coups.map((c) => (c / 1000).toFixed(2)).join(' · ') + ' s'
     }
     function ligne(k) { const i = el('cal-' + k); if (i && document.activeElement !== i) i.value = (etat.ecrans[k] / 1000).toFixed(2) }
-    el('liste').onchange = (e) => {
+    gestes.saisie = (e) => {
       const k = e.target.dataset.k
       if (k) { etat.ecrans[k] = Math.max(0, Math.round(+e.target.value * 1000)); if (k === 'cesoir') etat.coups[0] = etat.ecrans.cesoir; change(); dessiner(); mesures() }
     }
-    el('liste').onclick = (e) => {
-      const b = e.target.closest('button'); if (!b) return
-      if (b.dataset.ici) { const k = b.dataset.ici; etat.ecrans[k] = aimanter(maintenant() * 1000); if (k === 'cesoir') etat.coups[0] = etat.ecrans.cesoir; ligne(k); change(); dessiner(); mesures() }
-      if (b.dataset.ecouter) jouer(etat.ecrans[b.dataset.ecouter] / 1000 - 1.5)
-    }
+    gestes.ici = (k) => { etat.ecrans[k] = aimanter(maintenant() * 1000); if (k === 'cesoir') etat.coups[0] = etat.ecrans.cesoir; ligne(k); change(); dessiner(); mesures() }
+    gestes.ecouter = (k) => jouer(etat.ecrans[k] / 1000 - 1.5)
+    gestes.mesure = (t) => jouer(t / 1000 - 0.3)
 
     // ---------------------------------------------------------- aperçu
     let dernier = null, dernierTemps = -1
@@ -239,7 +233,7 @@
       }
       el('temps').textContent = `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(2).padStart(5, '0')}`
       el('tete').style.left = x(ms) + 'px'
-      racine.querySelectorAll('#mesures button').forEach((b) => b.classList.toggle('en', ms >= +b.dataset.t && ms < +b.dataset.t + mesure()))
+      enMesure = lesMesures.findIndex((t) => ms >= t && ms < t + mesure())
       if (lecture && el('suivre').checked) { const px = x(ms); if (px < frise.scrollLeft + 40 || px > frise.scrollLeft + frise.clientWidth - 80) frise.scrollLeft = px - 80 }
     }
     function flash(f) { const e = el('flash'); e.style.transition = 'none'; e.style.opacity = f; requestAnimationFrame(() => { e.style.transition = 'opacity .35s'; e.style.opacity = 0 }) }
@@ -273,13 +267,13 @@
 <div bind:this={racine} class="calage" data-calage>
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <a href="#/reglages" class="retour" data-retour-reglages>← Revenir aux réglages</a>
-    <h1 class="mr-auto text-2xl font-light tracking-tight">Calage de l'hymne</h1>
-    <span class="text-sm text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
+    <h1 class="mr-auto text-grand font-light tracking-tight">Calage de l'hymne</h1>
+    <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
   </div>
   {#if sansHymne}
-    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-sm" role="alert">Aucun hymne déposé : dépose le son « Hymne d'ouverture » dans Réglages › Dévoilement › Sons, puis reviens ici.</p>
+    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">Aucun hymne déposé : dépose le son « Hymne d'ouverture » dans Réglages › Dévoilement › Sons, puis reviens ici.</p>
   {/if}
-  <p class="mb-3 text-sm text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. La musique se coupe toujours aux mêmes mesures : seuls les écrans bougent.</p>
+  <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. La musique se coupe toujours aux mêmes mesures : seuls les écrans bougent.</p>
 
   <section class="ecran" aria-live="off">
     <div><div id="ecranNom" class="nom-ecran">{pret ? '' : 'Chargement…'}</div><div id="ecranSous" class="sous"></div></div>
@@ -288,13 +282,13 @@
   </section>
 
   <div class="transport">
-    <button type="button" class="plein" id="lire">▶ Lecture</button>
-    <button type="button" id="recul">−2 s</button>
-    <button type="button" id="avance">+2 s</button>
+    <Button variant="outline" class="plein" id="lire">▶ Lecture</Button>
+    <Button variant="outline" id="recul">−2 s</Button>
+    <Button variant="outline" id="avance">+2 s</Button>
     <label>Vitesse <select id="vitesse"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option></select></label>
-    <button type="button" id="taper" class="taper">TAPE</button>
-    <button type="button" id="annulerTape">Annuler la tape</button>
-    <button type="button" id="effacerTapes">Effacer les tapes</button>
+    <Button variant="outline" id="taper" class="taper">TAPE</Button>
+    <Button variant="outline" id="annulerTape">Annuler la tape</Button>
+    <Button variant="outline" id="effacerTapes">Effacer les tapes</Button>
     <label title="Ton temps de réaction, retiré de chaque tape">Réaction <input type="number" id="reaction" value="60" step="10"> ms</label>
   </div>
 
@@ -311,28 +305,41 @@
       <p class="chiffre" id="bpm">—</p>
       <p class="petit" id="tempoTexte"></p>
       <div class="ligne"><span class="nom">Grille</span><label class="petit"><input type="checkbox" id="voirGrille" checked> visible</label>
-        <label class="petit">1er temps à <input type="number" id="origine" step="0.01"> s</label><button type="button" id="origineDrop">= le défilé</button></div>
-      <div class="ligne"><span class="nom">Coups de « Ce soir »</span><span class="petit" id="coupsTexte"></span><button type="button" id="coupsDepuisTapes">Prendre les tapes avant le nom</button></div>
+        <label class="petit">1er temps à <input type="number" id="origine" step="0.01"> s</label><Button variant="outline" id="origineDrop">= le défilé</Button></div>
+      <div class="ligne"><span class="nom">Coups de « Ce soir »</span><span class="petit" id="coupsTexte"></span><Button variant="outline" id="coupsDepuisTapes">Prendre les tapes avant le nom</Button></div>
     </section>
     <section class="carte">
       <h2>Le défilé, mesure par mesure</h2>
       <p class="petit">{MESURES} mesures, un pays chacune (la structure du fichier ne change pas). <span id="mesureMs"></span></p>
-      <div id="mesures" class="mesures" aria-label="Mesures du défilé"></div>
+      <div id="mesures" class="mesures" aria-label="Mesures du défilé">
+        {#each lesMesures as t, i (i)}
+          <Button variant="outline" size="sm" data-t={t} class={['mesure', i === enMesure && 'en']} onclick={() => gestes.mesure(t)}>{i + 1}<br>{(t / 1000).toFixed(2)}</Button>
+        {/each}
+      </div>
     </section>
   </div>
 
   <section class="carte mt-4">
     <h2>Les écrans</h2>
-    <div id="liste"></div>
+    <div id="liste" onchange={(e) => gestes.saisie?.(e)}>
+      {#each ECRANS as [groupe, l] (groupe)}
+        <p class="groupe">{groupe}</p>
+        {#each l as [k, n, c] (k)}
+          <div class="ligne" style="--c:{c}"><span class="nom"><i></i>{n}</span>
+            <input type="number" step="0.01" id="cal-{k}" data-k={k} aria-label="{n}, en secondes"> <span class="petit">s</span>
+            <Button variant="outline" size="sm" data-ici={k} onclick={() => gestes.ici(k)}>Ici</Button><Button variant="outline" size="sm" data-ecouter={k} onclick={() => gestes.ecouter(k)}>Écouter</Button></div>
+        {/each}
+      {/each}
+    </div>
   </section>
 
   <div class="mt-4 flex flex-wrap items-center gap-2">
-    <button type="button" class="plein" id="enregistrer" data-enregistrer-calage>Enregistrer les repères</button>
-    <button type="button" id="appli">Revenir aux repères de l'appli</button>
-    <button type="button" id="copier">Copier les repères</button>
+    <Button variant="outline" class="plein" id="enregistrer" data-enregistrer-calage>Enregistrer les repères</Button>
+    <Button variant="outline" id="appli">Revenir aux repères de l'appli</Button>
+    <Button variant="outline" id="copier">Copier les repères</Button>
     <a href="#/reglages" class="retour">Revenir aux réglages</a>
   </div>
-  {#if message}<p class="mt-2 text-sm text-muted-foreground" role="status" data-calage-message>{message}</p>{/if}
+  {#if message}<p class="mt-2 text-secondaire text-muted-foreground" role="status" data-calage-message>{message}</p>{/if}
 </div>
 
 <style>
@@ -365,11 +372,11 @@
   .carte { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; padding: 1rem; }
   .carte h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: .5rem; }
   .chiffre { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .petit, .calage :global(.petit) { font-size: .8rem; color: var(--muted-foreground); }
-  .calage :global(.ligne) { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--border); }
+  .petit, .calage .petit { font-size: .8rem; color: var(--muted-foreground); }
+  .calage .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--border); }
   .calage :global(.ligne .nom) { flex: 1 1 10rem; display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
   .calage :global(.ligne .nom i) { width: .75rem; height: .75rem; border-radius: 3px; background: var(--c); flex: none; }
-  .calage :global(.groupe) { font-size: .8rem; color: var(--muted-foreground); margin: .6rem 0 .1rem; font-weight: 600; }
+  .calage .groupe { font-size: .8rem; color: var(--muted-foreground); margin: .6rem 0 .1rem; font-weight: 600; }
   .mesures { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: .25rem; margin-top: .5rem; }
   .mesures :global(button) { min-height: 2.75rem; padding: 2px; font-size: .75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .mesures :global(button.en) { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }

@@ -181,6 +181,29 @@ class Ecran:
 
 
 
+def supprimer_maintenu(page, bouton):
+    """1.33 : un geste qui efface passe par BoutonMaintenu : appui maintenu 1,5 s à la souris, « Supprimer » puis « Valider »
+    au toucher (selon ce que le navigateur annonce : souris précise ou non)."""
+    if page.evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"):
+        bouton.hover()
+        page.mouse.down()
+        page.wait_for_timeout(2400)
+        page.mouse.up()
+    else:
+        bouton.click()
+        page.get_by_role("button", name="Valider").wait_for()
+        page.wait_for_timeout(750)                 # garde contre le double toucher (600 ms) : « Valider » ne répond pas avant
+        page.get_by_role("button", name="Valider").click()
+
+
+def enregistrer_bloc(page, bloc):
+    """1.33 : chaque bloc de Réglages a son « Enregistrer » (les changements restent un brouillon jusque-là)."""
+    bouton = page.locator(f"[data-enregistrer-bloc='{bloc}']")
+    bouton.scroll_into_view_if_needed()
+    bouton.click()
+    bouton.locator("xpath=..").get_by_text("Enregistré.").wait_for()
+
+
 def ouvrir_liste(page, titre):
     """1.32 : une liste de plus de 5 éléments est repliée au départ (Repliable) ; on l'ouvre par son en-tête."""
     bloc = page.locator("details[data-repliable]", has=page.locator("summary", has_text=titre)).first
@@ -280,7 +303,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     for sorte, taille in (("Logo", "400x160"), ("Bannière", "1200x300"), ("Poster", "600x900")):
         p.get_by_label(f"{sorte} : choisir une image").set_input_files(image_de_demo(taille, sorte))
         p.get_by_alt_text(f"{sorte} de l'évènement").wait_for()
-    p.get_by_role("button", name="Retirer : Bannière").click()
+    supprimer_maintenu(p, p.get_by_role("button", name="Retirer : Bannière"))
     p.get_by_role("button", name="Retirer : Bannière").wait_for(state="detached")
     # la bannière revient par glisser-déposer : une image lâchée sur sa case
     banniere = image_de_demo("1200x300", "Bannière")
@@ -418,8 +441,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.set_viewport_size(PC)
     seconde = p.get_by_role("list", name="Soirées").get_by_role("button").filter(has_text="En préparation")
     seconde.click()
-    p.get_by_role("button", name="Supprimer cette soirée").click()
-    p.get_by_role("alertdialog").get_by_role("button", name="Supprimer la soirée").click()
+    supprimer_maintenu(p, p.get_by_role("button", name="Supprimer cette soirée"))
     p.get_by_role("list", name="Soirées").get_by_role("button", name="Finale de démonstration").click()
     p.get_by_text("classements envoyés").wait_for()
     regie.verifier("pc-4-soiree-ouverte")
@@ -662,7 +684,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.set_viewport_size(TELEPHONE)
     regie.verifier("tel-regie-devoilee")
     p.get_by_role("button", name="Archiver").click()
-    p.get_by_role("heading", name="Soirées passées").wait_for()
+    p.get_by_role("region", name="Soirées passées").wait_for()          # 1.33 : « Passées », sans titre qui répète
     regie.verifier("tel-regie-nouvelle")
     t.get_by_text("Cette soirée est terminée.").wait_for(timeout=10000)
     invite.verifier("tel-10-termine")
@@ -684,6 +706,9 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     p.get_by_role("link", name="Réglages").click()
     p.get_by_role("group", name="Manuel ou automatique").get_by_role("button", name="Manuel").click()
     p.get_by_role("group", name="Manuel ou automatique").get_by_role("button", name="Manuel").and_(p.locator('[aria-pressed="true"]')).wait_for()
+    # 1.33 : un changement reste un brouillon jusqu'à « Enregistrer » du bloc
+    assert p.request.get(f"{serveur}/api/reglages").json()["reglages"]["devoilement_auto"] is True
+    enregistrer_bloc(p, "devoilement")
     for prenom in ("Aglaé", "Barnabé"):
         p.get_by_role("button", name=f"{prenom} : jury").click()
         p.get_by_role("button", name=f"{prenom} : jury", pressed=True).wait_for()
@@ -692,6 +717,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     regie.verifier("pc-10-pas-de-la-note")
     p.get_by_role("button", name="Au demi-point (12,5)").click()
     p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
+    enregistrer_bloc(p, "pas")
     regie.verifier("pc-10-jury")
 
     api = p.request
@@ -768,17 +794,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
             assert h.get_by_role("button", name="Suivant", exact=True).is_disabled()
             hote.verifier("tel-12-hote-regardez-la-tele")
             regie.verifier("paysage-12-compte-a-rebours")
-        suivant.click(position={"x": 300, "y": 150})
-        for phase in ("Les points du public",):
-            if phase not in vus and p.get_by_text(phase).count():
-                vus.add(phase)
-                p.wait_for_timeout(450)
-                regie.verifier("paysage-12-" + phase.rsplit(" ", 1)[1])
-                if phase == "Les points du public":
-                    p.wait_for_timeout(1300)                 # l'addition est faite, la ligne a pris sa place
-                    regie.verifier("paysage-12-public-apres")
-                    # 1.14 : le total du pays qui vient de passer est dans un rond rose
-                    assert p.locator(".rangee .total.fait").count() >= 1
+        # le pas « top » s'affiche un instant après le clic : on le guette avant le clic suivant
         if "top" not in vus and p.get_by_role("list", name="Top 5 du jury").count():
             vus.add("top")
             assert "Les points du public" not in vus                   # entre le jury et le public
@@ -791,6 +807,17 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
             assert p.get_by_role("list", name="Classement du groupe").locator("li").count() == len(PAYS) - 1
             bas = p.get_by_role("list", name="Classement du groupe").locator("li").last.bounding_box()
             assert bas["y"] + bas["height"] <= p.viewport_size["height"]
+        suivant.click(position={"x": 300, "y": 150})
+        for phase in ("Les points du public",):
+            if phase not in vus and p.get_by_text(phase).count():
+                vus.add(phase)
+                p.wait_for_timeout(450)
+                regie.verifier("paysage-12-" + phase.rsplit(" ", 1)[1])
+                if phase == "Les points du public":
+                    p.wait_for_timeout(1300)                 # l'addition est faite, la ligne a pris sa place
+                    regie.verifier("paysage-12-public-apres")
+                    # 1.14 : le total du pays qui vient de passer est dans un rond rose
+                    assert p.locator(".rangee .total.fait").count() >= 1
     assert vus == {"top", "Les points du public", "compte"}
     # 1.11.0 : sur la télé, le top 5 du jury a sonné ; sur le téléphone de l'hôte (page des invités), aucun son
     assert "point" in sons_demandes(p) or "douze" in sons_demandes(p)
@@ -843,9 +870,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     p.get_by_role("button", name="Retour").click()
 
     # supprimer la soirée : confirmation, puis plus rien
-    p.get_by_role("button", name="Supprimer cette soirée").click()
-    regie.verifier("pc-17-supprimer")
-    p.get_by_role("alertdialog").get_by_role("button", name="Supprimer la soirée").click()
+    supprimer_maintenu(p, p.get_by_role("button", name="Supprimer cette soirée"))
     p.get_by_role("heading", name="Nouvelle soirée").wait_for()
     assert httpx.get(f"{serveur}/invite/{jeton}/api/etat").status_code == 404
     regie.verifier("pc-18-apres-suppression")
@@ -880,6 +905,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("switch", name="Sons sur la télé", checked=False).wait_for()
         interrupteur.click()
         p.get_by_role("switch", name="Sons sur la télé", checked=True).wait_for()
+        enregistrer_bloc(p, "devoilement")
         p.get_by_role("button", name="Écouter : Fanfare du gagnant").click()
         assert "fanfare" in sons_demandes(p)
         fichier = p.get_by_label("Remplacer par un fichier : Fanfare du gagnant")
@@ -904,41 +930,66 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_text("Fanfare du gagnant : de nouveau le son de l'appli.").wait_for()
         assert sons.get_by_text("Fichier de l'hôte").count() == 0
 
+        # 1.33 : l'adresse du webhook et les lumières du salon sont sur la fiche de Home Assistant, dans Connexion
+        p.get_by_role("link", name="Connexion").click()
+        p.locator("#tuile-home-assistant").click()
         champ = p.get_by_label("Adresse du webhook de Home Assistant")
         champ.fill("pas une adresse")
         p.get_by_role("button", name="Enregistrer").click()
-        p.get_by_role("alert").filter(has_text="http://").wait_for()
+        p.get_by_role("status").filter(has_text="http://").wait_for()
         champ.fill("http://ha.exemple:8123/api/webhook/essai")
         p.get_by_role("button", name="Enregistrer").click()
-        p.get_by_text("Adresse enregistrée.", exact=True).wait_for()
+        p.get_by_text("Réglage enregistré.", exact=True).wait_for()
+        # un secret n'est jamais relu : seulement « Réglée » et sa fin (§ 3.9)
+        p.get_by_text("Réglée (…ssai)", exact=True).wait_for()
+        assert "ha.exemple" not in p.locator("main").inner_text()
+        assert "ha.exemple" not in p.locator("main").inner_html()
+        assert champ.input_value() == ""
         # 1.15 : les lumières du salon pendant le dévoilement (oui par défaut)
         lum = p.get_by_role("switch", name="Lumières du salon pendant le dévoilement", checked=True)
         lum.wait_for()
         lum.click()
         p.get_by_role("switch", name="Lumières du salon pendant le dévoilement", checked=False).wait_for()
+        p.get_by_role("button", name="Enregistrer").click()
+        p.get_by_text("Réglage enregistré.", exact=True).wait_for()
+        p.get_by_role("switch", name="Lumières du salon pendant le dévoilement", checked=False).wait_for()
         p.get_by_role("switch", name="Lumières du salon pendant le dévoilement").click()
+        p.get_by_role("button", name="Enregistrer").click()
         p.get_by_role("switch", name="Lumières du salon pendant le dévoilement", checked=True).wait_for()
         ecran.verifier(f"{nom}-20-webhook")
+        p.get_by_role("link", name="Réglages").click()
+        p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
 
         p.get_by_role("button", name="Voir les sauvegardes").click()
-        p.get_by_text("Rien à changer : les réglages sont déjà ceux du 2026-11-15.").wait_for()
+        p.get_by_text("Rien à changer : les réglages sont déjà ceux du 15 nov. 2026.").wait_for()
         p.get_by_label("Date de la sauvegarde").select_option("2026-11-14")
         ecarts = p.get_by_role("list", name="Différences avec la sauvegarde")
         ecarts.get_by_text("au quart de point").wait_for()
         assert "Webhook" not in ecarts.inner_text()                  # jamais dans une sauvegarde
         ecran.verifier(f"{nom}-21-restaurer")
         p.get_by_role("button", name="Restaurer ces réglages").click()
-        p.get_by_text("Réglages du 2026-11-14 restaurés : Pas de la note.").wait_for()
+        p.get_by_text("Réglages du 14 nov. 2026 restaurés : Pas de la note.").wait_for()
         p.get_by_role("button", name="Au quart de point (12,25)", pressed=True).wait_for()
         ecran.verifier(f"{nom}-22-restaure")
 
         # retour à l'état de départ
         p.get_by_role("button", name="Au demi-point (12,5)").click()
         p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
-        champ.fill("")
-        p.get_by_role("button", name="Enregistrer").click()
-        p.get_by_text("Adresse effacée : rien n'est envoyé à Home Assistant.").wait_for()
-        p.get_by_text("Pas d'adresse : rien n'est envoyé.").wait_for()
+        enregistrer_bloc(p, "pas")
+        p.get_by_role("link", name="Connexion").click()
+        p.locator("#tuile-home-assistant").click()
+        supprimer_maintenu(p, p.get_by_role("button", name="Effacer l'adresse"))
+        p.get_by_text("Adresse effacée : rien n'est plus envoyé.").wait_for()
+        p.get_by_text("Pas réglée", exact=True).wait_for()
+        # le Journal commun (Réglages) a noté le changement, sans jamais montrer l'adresse
+        p.get_by_role("link", name="Réglages").click()
+        p.get_by_role("heading", name="Journal").first.wait_for()
+        resume = p.locator("summary", has_text="Dernières lignes")
+        resume.wait_for()
+        if resume.locator("xpath=..").get_attribute("open") is None:      # plus de 5 lignes : le bloc est replié
+            resume.click()
+        p.get_by_text("Adresse du webhook de Home Assistant : remplacée.").first.wait_for()
+        assert "ha.exemple" not in p.locator("main").inner_text()
         assert httpx.get(f"{serveur}/externe/sauvegarde").status_code == 404     # sans jeton : porte fermée
         ecran.verifier(f"{nom}-23-fin")
         ecran.contexte.close()
@@ -1053,16 +1104,20 @@ def test_grille_papier_saisie_libelle_et_affinites(serveur, navigateur):
     # 1.9 : « À traiter » (une demi-finale : les qualifiés), puis la clôture
     p.get_by_role("link", name="À traiter").click()
     p.get_by_role("heading", name="À traiter").wait_for()
-    p.get_by_role("button").filter(has_text="Soirée de la grille").first.click()
+    p.get_by_role("button", name="Saisir les vrais votes : Soirée de la grille").click()
     qualifies = p.get_by_role("list", name="Qualifiés").get_by_role("checkbox")
     qualifies.nth(0).check()
     qualifies.nth(2).check()
     p.get_by_text("2 qualifiés cochés").wait_for()
     regie.verifier("pc-34-a-traiter-demi")
     p.get_by_role("button", name="Clôturer la soirée").click()
-    p.get_by_text("Soirée clôturée (résultat officiel n° 1)").wait_for()
-    p.get_by_role("button").filter(has_text="Clôturée le").first.wait_for()
+    p.get_by_text("Soirée clôturée : le résultat officiel est enregistré").wait_for()
+    # 1.33 : une soirée clôturée ne laisse plus rien dans « À traiter » ; elle est dans Soirées › Passées
+    p.get_by_role("button", name="Saisir les vrais votes : Soirée de la grille").wait_for(state="detached")
+    assert "Soirée de la grille" not in p.locator("main").inner_text()
     regie.verifier("pc-34-a-traiter-cloturee")
+    p.get_by_role("link", name="Soirées").click()
+    p.get_by_role("region", name="Soirées passées").get_by_text("Clôturée le").first.wait_for()
 
     # ménage : la soirée de test disparaît
     assert api.delete(f"{serveur}/api/soirees/{soiree}", data={"confirmation": True}).ok

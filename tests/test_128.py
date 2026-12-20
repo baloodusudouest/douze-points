@@ -32,7 +32,7 @@ def test_128_statut_garde_et_big5_devines(avec_carnet):
 def test_128_reglages_et_donnees(avec_carnet):
     c = avec_carnet
     sid = soiree_avec(c)
-    r = c.get("/api/reglages").json()
+    r = c.get("/api/reglages").json()["reglages"]
     assert r["ouverture_style"] == "terre" and r["hymne_decalage_ms"] == 0 and r["hymne_tag"] == "12points"
     emp = c.get(f"/api/soirees/{sid}/ouverture").json()["empreinte"]
     assert c.put("/api/reglages", json={"ouverture_style": "autre"}).status_code == 400
@@ -40,7 +40,7 @@ def test_128_reglages_et_donnees(avec_carnet):
     assert c.put("/api/reglages", json={"ouverture_style": "hymne", "hymne_decalage_ms": -120, "hymne_tag": "  12  points "}).status_code == 200
     d = c.get(f"/api/soirees/{sid}/ouverture").json()
     assert d["ouverture_style"] == "hymne" and d["hymne"] == {"present": False, "version": 0, "decalage_ms": -120, "police": 0, "reperes": None}
-    assert c.get("/api/reglages").json()["hymne_tag"] == "12 points"
+    assert c.get("/api/reglages").json()["reglages"]["hymne_tag"] == "12 points"
     assert d["empreinte"] != emp and d["logo"] == "" and d["apero"] == ""
     c.put("/api/reglages", json={"ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points"})
 

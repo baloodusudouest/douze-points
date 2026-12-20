@@ -1,4 +1,6 @@
 <script>
+  import { Button } from '$lib/components/ui/button/index.js'
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // 1.21 : l'ouverture « tout le monde est là », jouée sur la télé (accueil de l'hôte ou écran télé #/tele) quand le
   // dernier invité attendu est arrivé. Choix de Julien du 11/12/2026 (dossier douze-points-1.21.0-ouverture-dossier.md) :
   //   1. le générique (vidéo de Réglages › Vidéos ; aucune : on passe) ;
@@ -247,11 +249,11 @@
   {/if}
   {#if etape === 'generique'}
     <div class="video calque-haut" use:accrocher></div>
-    {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
+    {#if sonBloque}<BoutonNu class="nu-ouverturesoiree-son" onclick={activerSon} data-son-generique>Toucher pour le son</BoutonNu>{/if}
   {:else if filmJoue && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')}
     <!-- 1.22 : le film de l'ouverture (faisceaux, invités, chez nous, plongée), musique comprise -->
     <div class="video calque-haut" use:accrocherFilm data-film-ouverture></div>
-    {#if sonBloque}<button class="son" onclick={activerSon} data-son-generique>Toucher pour le son</button>{/if}
+    {#if sonBloque}<BoutonNu class="nu-ouverturesoiree-son" onclick={activerSon} data-son-generique>Toucher pour le son</BoutonNu>{/if}
   {:else if hymne && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')}
     <!-- 1.28 : l'hymne d'ouverture -->
     <div class="calque-haut">
@@ -273,8 +275,8 @@
   {#if !tele && etape && etape !== 'fini'}
     <div class="regie">
       <span>{NOMS[etape] ?? ''}</span>
-      <button onclick={passerEtape} data-passer-etape>Passer ›</button>
-      <button onclick={passerTout} data-passer-tout>Tout passer</button>
+      <Button variant="outline" onclick={passerEtape} data-passer-etape>Passer ›</Button>
+      <Button variant="outline" onclick={passerTout} data-passer-tout>Tout passer</Button>
     </div>
   {/if}
 </div>
@@ -287,7 +289,7 @@
   .calque-haut { position: absolute; inset: 0; z-index: 1; }
   .calque-haut.voile-fondu { opacity: 0; transition: opacity 1000ms ease-in-out; pointer-events: none; }
   .video :global(video) { width: 100%; height: 100%; object-fit: contain; background: #000; }
-  .son {
+  :global(.nu-ouverturesoiree-son) {
     position: absolute; left: 50%; bottom: 2rem; transform: translateX(-50%); cursor: pointer; border-radius: 999px;
     background: rgb(0 0 0 / 0.72); color: #f2ece2; padding: 0.7rem 1.4rem; font-size: 1rem; border: 1px solid rgb(255 255 255 / 0.25);
   }
@@ -295,7 +297,7 @@
     position: absolute; left: max(0.75rem, env(safe-area-inset-left)); bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 5;
     display: flex; align-items: center; gap: 0.5rem; cursor: default; font-size: 0.8rem; color: rgb(242 236 226 / 0.7);
   }
-  .regie button {
+  .regie :global(button) {
     cursor: pointer; border-radius: 999px; background: rgb(0 0 0 / 0.55); color: #f2ece2; padding: 0.35rem 0.8rem;
     border: 1px solid rgb(255 255 255 / 0.2);
   }

@@ -16,13 +16,13 @@
   <section class="mb-6 grid gap-3" aria-label="Jumeaux de vote">
     {#each jumeaux.miens as d (d.cle)}
       <div class="duo rounded-2xl border p-4" class:immortalise={d.photos > 0}>
-        <p class="text-xs tracking-wide text-muted-foreground uppercase">{d.reciproques ? 'Jumeaux réciproques' : 'Jumeaux de vote'} · {d.tranche}</p>
-        <p class="mt-1 text-xl font-light">{titre(d)}</p>
-        <p class="mt-1 text-sm text-muted-foreground">Vos notes se ressemblent plus qu'avec n'importe qui d'autre ce soir.</p>
+        <p class="text-petit tracking-wide text-muted-foreground uppercase">{d.reciproques ? 'Jumeaux réciproques' : 'Jumeaux de vote'} · {d.tranche}</p>
+        <p class="mt-1 text-intertitre font-light">{titre(d)}</p>
+        <p class="mt-1 text-secondaire text-muted-foreground">Vos notes se ressemblent plus qu'avec n'importe qui d'autre ce soir.</p>
         {#if !photos}
         {:else if d.photos > 0}
           <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-primary">📸 Immortalisés
-            <Photo {jeton} {tel} duo={autre(d).id} selfie libelle="En reprendre une" classe="text-sm text-muted-foreground underline" {onenvoye} />
+            <Photo {jeton} {tel} duo={autre(d).id} selfie libelle="En reprendre une" classe="text-secondaire text-muted-foreground underline" {onenvoye} />
           </p>
         {:else}
           <Photo {jeton} {tel} duo={autre(d).id} selfie libelle={`Immortaliser avec ${autre(d).prenom}`} classe="immortaliser mt-3" {onenvoye} />
@@ -30,10 +30,10 @@
       </div>
     {/each}
     <!-- 1.8 : le selfie d'un duo s'affiche sur la télé (choix de Julien) : on le dit avant la photo -->
-    {#if photos}<p class="text-xs text-muted-foreground">Votre selfie s'affiche sur la télé, puis part dans l'album de la soirée, chez l'hôte. Personne d'autre ne le voit sur son téléphone.</p>{/if}
+    {#if photos}<p class="text-petit text-muted-foreground">Votre selfie s'affiche sur la télé, puis part dans l'album de la soirée, chez l'hôte. Personne d'autre ne le voit sur son téléphone.</p>{/if}
   </section>
 {:else if !jumeaux.a_jumeau}
-  <p class="mb-6 rounded-2xl border bg-card p-4 text-sm text-muted-foreground">Pas de jumeau de vote ce soir : trop peu de chansons notées en commun avec les autres.</p>
+  <p class="mb-6 rounded-2xl border bg-card p-4 text-secondaire text-muted-foreground">Pas de jumeau de vote ce soir : trop peu de chansons notées en commun avec les autres.</p>
 {/if}
 
 <style>

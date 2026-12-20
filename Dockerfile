@@ -29,6 +29,8 @@ RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
 WORKDIR /app
 COPY app ./app
 COPY --from=interface /app/static ./app/static
+# 1.33 : le changelog est lu par GET /api/changelog (bas du rail)
+COPY CHANGELOG.md ./CHANGELOG.md
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod 755 /entrypoint.sh
 

@@ -21,14 +21,14 @@ def temps(monkeypatch):
 
 def test_reglages_des_sons(client):
     connecter(client)
-    r = client.get("/api/reglages").json()
+    r = client.get("/api/reglages").json()["reglages"]
     assert r["sons"] is True and r["volume_sons"] == 70                  # oui par défaut, volume 70
     r = client.put("/api/reglages", json={"sons": False, "volume_sons": 35})
-    assert r.status_code == 200 and r.json()["sons"] is False and r.json()["volume_sons"] == 35
+    assert r.status_code == 200 and r.json()["reglages"]["sons"] is False and r.json()["reglages"]["volume_sons"] == 35
     for faux in ({"sons": "oui"}, {"sons": 1}, {"volume_sons": 101}, {"volume_sons": -1}, {"volume_sons": 50.5},
                  {"volume_sons": True}, {"volume_sons": "70"}):
         assert client.put("/api/reglages", json=faux).status_code == 400, faux
-    assert client.get("/api/reglages").json()["volume_sons"] == 35       # rien n'a changé
+    assert client.get("/api/reglages").json()["reglages"]["volume_sons"] == 35       # rien n'a changé
 
 
 def test_reglages_des_sons_dans_la_sauvegarde(client, monkeypatch):

@@ -13,7 +13,7 @@ import pytest
 
 from app import carnet, main
 from tests.conftest import connecter
-from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, SATELLITE_ESSAI, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, SATELLITE_ESSAI, TELEPHONE, Ecran, navigateur, serveur, supprimer_maintenu  # noqa: F401
 
 TELE = {"width": 1920, "height": 1080}
 PERSONNES = [
@@ -211,7 +211,7 @@ def test_reglages_video_et_essai(serveur, navigateur, api, lieux):
     tel.verifier("reglages-essai-carte")
     p.locator("[data-passer-tout]").click()
     p.get_by_text("posé(s) chez nous").wait_for(timeout=5000)
-    p.get_by_role("button", name="Retirer la vidéo du générique").click()
+    supprimer_maintenu(p, p.get_by_role("button", name="Retirer la vidéo"))
     p.get_by_text("Générique retiré").wait_for()
     tel.verifier("reglages-essai-fini")
     tel.contexte.close()

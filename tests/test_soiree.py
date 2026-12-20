@@ -264,7 +264,7 @@ def test_pas_de_la_note(client):
     s = Soiree(client, n=3)
     tel = s.entrer("Aglaé")
     noter = lambda v: client.put(s.url("note"), headers=tel, json={"chanson_id": s.chansons[0], "valeur": v})
-    assert client.get("/api/reglages").json() == {"pas_note": 0.5, "ha_webhook": "", **DEV}
+    assert client.get("/api/reglages").json()["reglages"] == {"pas_note": 0.5, "ha_webhook": {"regle": False, "fin": ""}, **DEV}
     assert s.etat("Aglaé")["pas_note"] == 0.5
     assert noter(12.5).status_code == 200 and noter(12.25).status_code == 422
     assert client.put("/api/reglages", json={"pas_note": 0.3}).status_code == 400

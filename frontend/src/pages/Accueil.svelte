@@ -3,6 +3,7 @@
   // recopié sur la télé, et pour partir en image dans une conversation (avec le lien).
   import { EMISSIONS } from '$lib/pays.js'
   import { Button } from '$lib/components/ui/button/index.js'
+  import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   import Embleme from '$lib/Embleme.svelte'
   import Scene from '$lib/Scene.svelte'
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw'
@@ -295,7 +296,7 @@
     <!-- 1.10.3 : le QR code ne déborde plus sur les boutons (petit écran en paysage) : il tient dans la place qui reste -->
     <img src={qr} alt="QR code du lien des invités" class="rounded-2xl" style="height: min(50vh, 70vw); max-height: 100%; width: auto; aspect-ratio: 1" />
   {:else}
-    <p class="max-w-xs rounded-2xl border p-5 text-sm">Aucune adresse pour les invités : l'Anneau ne répond pas, ou sa tuile « Douze points » n'a pas d'adresse locale. Pas de QR code ni de lien.</p>
+    <p class="max-w-xs rounded-2xl border p-5 text-secondaire">Aucune adresse pour les invités : l'Anneau ne répond pas, ou sa tuile « Douze points » n'a pas d'adresse locale. Pas de QR code ni de lien.</p>
   {/if}
 
 </div>
@@ -303,10 +304,10 @@
   {#if !tele}
   <div class="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
     {#if soiree.lien}
-      <input bind:this={champLien} readonly value={soiree.lien} aria-label="Lien des invités" class="saisie w-56 text-xs" style="min-height: 2.25rem; font-size: 0.75rem" />
+      <input bind:this={champLien} readonly value={soiree.lien} aria-label="Lien des invités" class="saisie w-56 text-petit" style="min-height: 2.25rem; font-size: 0.75rem" />
       <Button variant="outline" size="sm" onclick={copier}>Copier le lien</Button>
       <!-- l'hôte note lui aussi : la même page que les invités, sur cet appareil -->
-      <a class="text-xs text-muted-foreground underline" href="/invite/{soiree.jeton_invite}">Passer à la notation</a>
+      <a class="text-petit text-muted-foreground underline" href="/invite/{soiree.jeton_invite}">Passer à la notation</a>
       <Button variant="outline" size="sm" onclick={partager}>Partager l'image</Button>
     {/if}
     <Button variant="outline" size="sm" onclick={montrerMode}>Mode d'emploi</Button>
@@ -315,7 +316,7 @@
     <!-- repartir du noir : l'écran éteint, le bouton, les projecteurs, puis de nouveau cet écran -->
     <Button variant="outline" size="sm" onclick={onrejouer} aria-label="Rejouer le démarrage" title="Rejouer le démarrage"><RotateCcw class="size-4" aria-hidden="true" /></Button>
     <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
-    {#if message}<p class="basis-full text-center text-xs text-muted-foreground" role="status">{message}</p>{/if}
+    {#if message}<p class="basis-full text-center text-petit text-muted-foreground" role="status">{message}</p>{/if}
   </div>
   {/if}
 {#if album}
@@ -338,11 +339,11 @@
 {/if}
 {#if tele === 'apercu' && ouvertureTele && ouvertureTele.etape !== 'fini' && NOMS_ETAPES[ouvertureTele.etape]}
   <div class="fixed inset-0 z-[60] grid place-items-center bg-[#0b0a09]" data-apercu-ouverture={ouvertureTele.etape}>
-    <p class="text-6xl font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
+    <p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
   </div>
 {/if}
 {#if modeEmploi}
-  <button class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></button>
+  <BoutonNu class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></BoutonNu>
   <ModeEmploi {chansons} {cran} {presents} {attendus} />
 {/if}
 </div>

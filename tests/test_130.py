@@ -95,11 +95,11 @@ def test_130_import_voir_puis_appliquer(client, tmp_path):
         vu = c2.post("/api/configuration/import", content=zip_).json()
         assert {d["cle"] for d in vu["differences"]} >= {"pas_note", "hymne_tag"}
         assert {(f["sorte"], f["etat"]) for f in vu["fichiers"]} == {("sons", "nouveau"), ("polices", "nouveau"), ("videos", "nouveau")}
-        assert c2.get("/api/reglages").json()["pas_note"] == 0.5                    # rien d'appliqué encore
+        assert c2.get("/api/reglages").json()["reglages"]["pas_note"] == 0.5                    # rien d'appliqué encore
         fait = c2.post(f"/api/configuration/import/{vu['jeton']}").json()
         assert fait["erreurs"] == [] and len(fait["fichiers"]) == 3
-        r = c2.get("/api/reglages").json()
-        assert r["pas_note"] == 0.25 and r["hymne_tag"] == "fete" and r["ha_webhook"] == ""
+        r = c2.get("/api/reglages").json()["reglages"]
+        assert r["pas_note"] == 0.25 and r["hymne_tag"] == "fete" and r["ha_webhook"] == {"regle": False, "fin": ""}
         assert c2.get("/api/polices").json()["hymne"]["fichier"] is True
         assert c2.get("/api/videos/generique").content == MP4
         assert any(x["nom"] == "hymne" and x["fichier"] for x in c2.get("/api/sons").json())
@@ -134,7 +134,7 @@ def test_130_import_reglage_faux_rien_d_applique(client):
     z = faux_zip({"configuration.json": json.dumps({"appli": "douze-points", "reglages": {"pas_note": 0.25, "hymne_decalage_ms": 99999}})})
     vu = client.post("/api/configuration/import", content=z).json()
     assert client.post(f"/api/configuration/import/{vu['jeton']}").status_code == 400
-    assert client.get("/api/reglages").json()["pas_note"] == 0.5
+    assert client.get("/api/reglages").json()["reglages"]["pas_note"] == 0.5
 
 
 def test_130_export_et_import_demandent_une_session(client):
@@ -238,5 +238,7 @@ def test_130_visages_sans_permission_le_film_part_quand_meme(avec_carnet, monkey
     assert main.envoyer_photos()["erreur"] == ""
     with main.lecture(main.cfg().data) as cx:
         assert cx.execute("SELECT envoye_le FROM film_immich WHERE soiree_id=?", (sid,)).fetchone()[0]
-        j = cx.execute("SELECT detail FROM journal WHERE action='film_visages'").fetchone()[0]
-    assert "face.create" in j
+        pass
+    from tests.journal_aide import lignes
+    j = next(x for x in lignes(c) if "Visages reconnus" in x["phrase"])
+    assert "face.create" in json.dumps(j)

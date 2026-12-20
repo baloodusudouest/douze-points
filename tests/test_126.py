@@ -9,7 +9,7 @@ from tests.test_ouverture_121 import avec_carnet, soiree_avec  # noqa: F401  (fi
 def test_126_fond_de_carte_reglage_et_donnees(avec_carnet):
     c = avec_carnet
     sid = soiree_avec(c)
-    r = c.get("/api/reglages").json()
+    r = c.get("/api/reglages").json()["reglages"]
     assert r["fond_carte"] == "satellite"                                   # par défaut
     d = c.get(f"/api/soirees/{sid}/ouverture").json()
     assert d["fond_carte"] == "satellite"
@@ -17,7 +17,7 @@ def test_126_fond_de_carte_reglage_et_donnees(avec_carnet):
     assert "TILEMATRIX={z}&TILEROW={y}&TILECOL={x}" in d["satellite"]["france"]
     emp = d["empreinte"]
     assert c.put("/api/reglages", json={"fond_carte": "photo"}).status_code == 400
-    assert c.put("/api/reglages", json={"fond_carte": "dessin"}).json()["fond_carte"] == "dessin"
+    assert c.put("/api/reglages", json={"fond_carte": "dessin"}).json()["reglages"]["fond_carte"] == "dessin"
     d2 = c.get(f"/api/soirees/{sid}/ouverture").json()
     assert d2["fond_carte"] == "dessin" and d2["empreinte"] != emp               # le film est à refaire
     essai = c.get("/api/ouverture/essai").json()

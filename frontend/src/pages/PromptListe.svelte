@@ -52,26 +52,26 @@ ${quelles}
 
 <div class="flex flex-wrap items-center gap-2">
   {@render children?.()}
-  <button type="button" class="aide" aria-label="Un prompt pour obtenir la liste des chansons" aria-expanded={ouvert}
-          onclick={() => { ouvert = !ouvert; copie = '' }}>?</button>
+  <Button variant="outline" type="button" class="nu-promptliste-aide" aria-label="Un prompt pour obtenir la liste des chansons" aria-expanded={ouvert}
+          onclick={() => { ouvert = !ouvert; copie = '' }}>?</Button>
   {#if ouvert}
     <div class="bulle" role="dialog" aria-label="Prompt pour obtenir la liste">
-      <p class="text-sm font-medium">Obtenir la liste avec une IA</p>
-      <p class="mt-1 text-xs text-muted-foreground">Copie ce texte dans ChatGPT, Claude ou une autre IA, puis colle sa réponse ici. Les vrais votes, s'ils sont là, rempliront la fiche tout de suite : vérifie-les.</p>
+      <p class="text-secondaire font-medium">Obtenir la liste avec une IA</p>
+      <p class="mt-1 text-petit text-muted-foreground">Copie ce texte dans ChatGPT, Claude ou une autre IA, puis colle sa réponse ici. Les vrais votes, s'ils sont là, rempliront la fiche tout de suite : vérifie-les.</p>
       <textarea bind:this={zone} class="mt-2" readonly rows="11" value={prompt} aria-label="Texte du prompt"></textarea>
       <div class="mt-2 flex items-center gap-2">
         <Button size="sm" onclick={copier}>Copier</Button>
         <Button size="sm" variant="outline" onclick={() => (ouvert = false)}>Fermer</Button>
-        {#if copie}<span class="text-xs text-muted-foreground" role="status">{copie}</span>{/if}
+        {#if copie}<span class="text-petit text-muted-foreground" role="status">{copie}</span>{/if}
       </div>
     </div>
   {/if}
 </div>
 
 <style>
-  .aide { display: inline-grid; width: 1.6rem; height: 1.6rem; place-items: center; border-radius: 999px; border: 1px solid var(--border);
+  :global(.nu-promptliste-aide) { display: inline-grid; width: 1.6rem; height: 1.6rem; place-items: center; border-radius: 999px; border: 1px solid var(--border);
     font-size: 0.85rem; font-weight: 600; color: var(--muted-foreground); }
-  .aide:hover, .aide[aria-expanded='true'] { color: var(--foreground); border-color: var(--primary); }
+  :global(.nu-promptliste-aide:hover), :global(.nu-promptliste-aide[aria-expanded='true']) { color: var(--foreground); border-color: var(--primary); }
   .bulle { flex-basis: 100%; max-width: 34rem;
     border-radius: 1rem; border: 1px solid var(--border); background: var(--card); padding: 0.9rem; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
   textarea { width: 100%; resize: vertical; border-radius: 0.6rem; border: 1px solid var(--border); background: var(--background);

@@ -4,11 +4,16 @@ Deux portes :
 - la régie, sous /api/…, derrière le mot de passe commun (cookie de l'appli ou cookie « maison_session ») ;
 - la porte invité, sous /invite/<jeton>/api/…, ouverte par le jeton de la soirée (QR code). Elle ne rend
   jamais la note, le commentaire ou le classement d'un autre invité, ni un total, avant la fin du dévoilement.
+
+1.33 (socle 0.17.1, charte 0.17.0) : /api/etat, /api/changelog, Journal commun (app/journal.py : /api/journal…, l'ancienne
+table `journal` est reprise sans perte), secrets jamais renvoyés (`ha_webhook` : {regle, fin}), même origine exigée
+pour toute écriture sous /api/, réglages d'un lien sur les fiches de Connexion.
 """
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import contextvars
 import csv
 import hashlib
 import hmac
@@ -20,6 +25,7 @@ import random
 import re
 import secrets
 import shutil
+import sqlite3
 import threading
 import time
 import uuid
@@ -36,6 +42,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import __version__, carnet, ecran, immich, lumieres, maison, resultat
+from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
 from .base import base, fichier, lecture, preparer, sauvegarder
@@ -129,8 +136,20 @@ FONDS_CARTE = ("satellite", "dessin")
 DUREES = {"duree_depart": (2, 600), "duree_jury": (2, 600), "duree_public": (2, 120), "duree_revelation": (5, 300),
           "duree_podium": (2, 600), "duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
+# 1.33 (charte § 3.9) : l'adresse du webhook de Home Assistant (son identifiant vaut secret) n'est JAMAIS renvoyée au
+# navigateur : l'API rend {"regle": bool, "fin": "…"} (maison.Reglages(secrets=…)).
+REGLAGES_SECRETS = ("ha_webhook",)
 # Jamais dans une sauvegarde (maison.est_secret l'écarte déjà ; la liste le dit en clair).
 EXCLUS_SAUVEGARDE = ("ha_webhook",)
+# Les noms affichés des réglages (Réglages, Journal, Restaurer) : une seule table, rendue par GET /api/reglages (« noms »).
+REGLAGES_NOMS = {
+    "pas_note": "Pas de la note", "ha_webhook": "Adresse du webhook de Home Assistant", "devoilement_auto": "Dévoilement automatique",
+    "duree_depart": "Temps du départ", "duree_jury": "Temps du jury", "duree_public": "Temps par pays du public",
+    "duree_revelation": "Durée maximum de la révélation", "duree_podium": "Temps du podium", "duree_selfie": "Selfie en grand",
+    "duree_mode_emploi": "Mode d'emploi sur la télé", "sons": "Sons sur la télé", "volume_sons": "Volume des sons",
+    "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
+    "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
+    "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "hymne_reperes": "Repères de l'hymne"}
 PAS_NOTE = {1.0: "1", 0.5: "0.5", 0.25: "0.25"}
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -148,13 +167,28 @@ async def cycle(app: FastAPI):
     c = ETAT.get("cfg") or charger()
     c.data.mkdir(parents=True, exist_ok=True)
     preparer(c.data)
-    reglages = maison.Reglages(c.data / "reglages.json", REGLAGES_DEFAUTS, REGLAGES_VARIABLES)
-    if reglages.repris:
-        with base(c.data) as cx:
-            for k in reglages.repris:      # le nom de la variable seulement, jamais sa valeur
-                journal(cx, "reglage_repris", k, {"variable": REGLAGES_VARIABLES[k]})
+    # 1.33 : le Journal commun s'ouvre d'abord. Si sa base ne s'ouvre pas, l'appli démarre quand même (journal absent,
+    # routes en 503, aucun geste empêché)
+    ETAT["journal"] = app.state.journal = None
+    try:
+        ETAT["journal"] = app.state.journal = historique.Journal(c.data / "journal.db")
+        ETAT["journal"].annuleur("reglage", _defaire_reglage)
+    except (OSError, sqlite3.Error) as exc:
+        logging.getLogger("douze-points").warning("journal indisponible (%s)", maison.message_erreur(exc))
+    reglages = maison.Reglages(c.data / "reglages.json", REGLAGES_DEFAUTS, REGLAGES_VARIABLES, REGLAGES_SECRETS)
+    for k in reglages.repris:      # le nom de la clé seulement, jamais sa valeur
+        _noter("reglage_repris", f"Réglage « {REGLAGES_NOMS.get(k, 'inconnu')} » repris de la stack (une seule fois).",
+               "automatique", detail=f"Réglage repris de la stack : {REGLAGES_NOMS.get(k, 'inconnu')}")
     ETAT.update(cfg=c, reglages=reglages, sessions=Sessions(APPLI, c.password, _lire_generation(c)),
                 debits=defaultdict(deque))
+    # 1.33 : le dossier de données s'essaie d'abord (au démarrage puis toutes les heures) ; un refus fait échouer le tour,
+    # jamais le démarrage
+    maison.TACHES.declarer(TACHE_DONNEES, PERIODE_DONNEES_S)
+    try:
+        with maison.TACHES.tour(TACHE_DONNEES):
+            verifier_donnees()
+    except OSError:
+        pass                                   # déjà dit : ETAT["donnees_ecriture"] vaut False, la tâche est en erreur
     # 1.4 (socle 0.9.0) : copie cohérente de douze-points.db chaque nuit (heure de Paris, maison.HEURES_COPIE)
     # vers <data>/copies ; c'est la seule tâche de fond de l'appli (tâche « copie-des-bases » dans /health).
     copie = asyncio.create_task(maison.planifier_copie(APPLI, [fichier(c.data)], c.data / "copies",
@@ -166,10 +200,18 @@ async def cycle(app: FastAPI):
     asyncio.get_running_loop().run_in_executor(None, _niveler_anciens)
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
+    taches = [copie, envois, photos, asyncio.create_task(surveiller_donnees())]
+    j = ETAT["journal"]
+    if j is not None:
+        taches.append(asyncio.create_task(j.planifier_purge()))
+        if ETAT.get("reprise_synchrone"):          # tests : tout est repris avant la première requête
+            _reprendre_ancien_historique(j)
+        else:
+            taches.append(asyncio.create_task(_reprendre_en_fond(j)))     # le démarrage n'attend pas
     try:
         yield
     finally:
-        for tache in (copie, envois, photos):     # arrêt propre des boucles
+        for tache in taches:     # arrêt propre des boucles
             tache.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await tache
@@ -180,12 +222,39 @@ app = FastAPI(title=APPLI, version=__version__, lifespan=cycle, docs_url=None, r
 
 # ================================================================ sécurité
 
+def _origine_permise(request: Request) -> None:
+    """Origin / Sec-Fetch-Site ne doivent pas montrer un autre site (appliqué par la garde à toute écriture sous /api/,
+    sauf /api/connexion). Sec-Fetch-Site est posé par le navigateur lui-même : fiable même derrière Tailscale Serve ou un
+    relais qui réécrit Host. Sans lui (vieux navigateur, programme), on compare Origin et Host."""
+    site = request.headers.get("sec-fetch-site")
+    if site:
+        if site not in ("same-origin", "none"):
+            raise HTTPException(403, "Demande venue d'un autre site : refusée.")
+        return
+    origine = request.headers.get("origin")
+    if origine:
+        hote = origine.split("://", 1)[-1].split("/", 1)[0]
+        if hote != request.headers.get("host"):
+            raise HTTPException(403, "Demande venue d'un autre site : refusée.")
+
+
+# 1.33 : d'où vient le geste, pour le Journal : l'écran de l'hôte (/api/…), un téléphone d'invité ou une autre appli
+# (/invite/…, /externe/…), ou une tâche de fond (hors requête : « automatique »)
+_ORIGINE: contextvars.ContextVar[str] = contextvars.ContextVar("douze_points_origine", default="automatique")
+
+
 @app.middleware("http")
 async def garde(request: Request, appel):
     chemin = request.url.path
     if chemin.startswith("/api/"):
         if chemin not in PUBLIQUES and not ETAT["sessions"].connecte(request.cookies):
             return JSONResponse({"detail": "Connexion nécessaire."}, status_code=401)
+        # 1.33 : toute écriture venue d'un autre site est refusée, quelle que soit la route (session par cookie)
+        if request.method not in ("GET", "HEAD", "OPTIONS") and chemin != "/api/connexion":
+            try:
+                _origine_permise(request)
+            except HTTPException as exc:
+                return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     elif chemin.startswith("/invite/") and "/api/" in chemin:
         # Porte invité : un plafond de demandes par téléphone (ou par adresse), sur une minute glissante
         # 1.3.3 : plafond par téléphone (en-tête X-Telephone, ou adresse) ET plafond par adresse (20 téléphones) :
@@ -204,10 +273,30 @@ async def garde(request: Request, appel):
                 return JSONResponse({"detail": "Trop de demandes : attends un instant."}, status_code=429)
         for file, _ in files:
             file.append(t)
-    reponse = await appel(request)
+    jeton_origine = _ORIGINE.set("ecran" if chemin.startswith("/api/") else "externe")
+    try:
+        reponse = await appel(request)
+    finally:
+        _ORIGINE.reset(jeton_origine)
     if "/api/" in chemin:
         reponse.headers["Cache-Control"] = "no-store"
     return reponse
+
+
+class LectureSeule(Exception):
+    """Écriture refusée : l'appli tourne en lecture seule (Config.lecture_seule ; aucune variable ne la pose encore)."""
+
+
+def exiger_ecriture(quoi: str = "") -> None:
+    """À appeler en tête de toute route ou tout annuleur qui écrit chez un service extérieur. Douze points n'a pas de
+    mode lecture seule : la garde existe pour le Journal commun, elle ne refuse rien tant que Config.lecture_seule est faux."""
+    if ETAT["cfg"].lecture_seule:
+        raise LectureSeule(f"Mode lecture seule : rien n'est écrit{' dans ' + quoi if quoi else ''}.")
+
+
+@app.exception_handler(LectureSeule)
+async def _lecture_seule(_: Request, exc: LectureSeule):
+    return JSONResponse({"detail": str(exc)}, status_code=409)
 
 
 # ================================================================ fiches « Connexion » (1.10.0, contrat 3, socle 0.10.0)
@@ -220,7 +309,7 @@ def _essai_carnet():
 
 
 def _essai_immich():
-    PORTRAITS.clear()        # 1.16.1 : une permission ajoutée (person.read) se voit dès la prochaine arrivée
+    PORTRAITS.clear()        # 1.16.1 : une permission ajoutée (lire les personnes) se voit dès la prochaine arrivée
     v = immich.verifier(cfg())
     detail = (f"Immich {v['version']}. " if v.get("version") else "") + (v.get("message") or "Clé et permissions en ordre.")
     return bool(v.get("ok")), detail
@@ -233,16 +322,18 @@ SERVICES.ajouter(
         "personne d'Immich liée, pour le portrait de la carte d'arrivée, et (1.21, carnet ≥ 3.9) le point de "
         "l'adresse de chaque fiche et la fiche « Ma fiche », pour les zooms de l'ouverture (jamais l'adresse écrite, "
         "rien d'écrit dans la base). Rien d'autre.",
-    ecrit="Rien.", regle=lambda: carnet.regle(cfg()), reglage="DOUZE_POINTS_CARNET_URL et MAISON_JETON",
-    essai=_essai_carnet)
+    ecrit="Chaque soirée que tu clôtures : note moyenne, classement et podium de chaque invité, rangés sur sa fiche et "
+          "dans le coffre Contacts. Un envoi raté est réessayé toutes les 10 minutes.",
+    regle=lambda: carnet.regle(cfg()), reglage="DOUZE_POINTS_CARNET_URL et MAISON_JETON",
+    essai=_essai_carnet, geste={"id": "renvoyer", "nom": "Renvoyer les soirées clôturées"})
 SERVICES.ajouter(
     "immich", "Immich",
     lit="La version d'Immich, les permissions de la clé, et (1.16) le portrait des invités reliés à carnet pour leur "
-        "carte d'arrivée sur la télé (permission person.read).",
+        "carte d'arrivée sur la télé (la permission de lire les personnes).",
     ecrit="Les photos de la soirée, dans un album « AAAA-MM-JJ titre de la soirée », avec une description et les "
           "tags « Douze points » (et « Jumeaux de vote » pour les duos).",
     regle=lambda: immich.regle(cfg()), reglage="DOUZE_POINTS_IMMICH_URL et DOUZE_POINTS_IMMICH_CLE",
-    essai=_essai_immich)
+    essai=_essai_immich, reglages_lien=[("hymne_tag", REGLAGES_NOMS["hymne_tag"])])
 
 
 def _essai_home_assistant():
@@ -259,10 +350,11 @@ SERVICES.ajouter(
     "home-assistant", "Home Assistant",
     lit="Rien.",
     ecrit="Pendant le dévoilement, si « Lumières du salon » est oui : le pays en tête et les couleurs de son drapeau, "
-          "à chaque étape, jusqu'au vainqueur. 1.20 : à chaque soirée démarrée, « soirée démarrée » (son numéro "
-          "seul), qui met en pause la garde HDMI 4 du salon jusqu'à 6 h. Jamais un prénom, une note ni un commentaire.",
-    regle=lambda: bool(_reglage_auto("ha_webhook")), reglage="Réglages › Home Assistant (adresse du webhook)",
-    essai=_essai_home_assistant)
+          "à chaque étape, jusqu'au vainqueur. À chaque soirée démarrée : son numéro seul, qui met en pause la garde "
+          "HDMI du salon jusqu'à 6 h. Jamais un prénom, une note ni un commentaire.",
+    regle=lambda: bool(_reglage_auto("ha_webhook")), reglage="l'adresse du webhook, réglée plus bas sur cette fiche",
+    essai=_essai_home_assistant,
+    reglages_lien=[("ha_webhook", REGLAGES_NOMS["ha_webhook"]), ("lumieres_salon", "Lumières du salon pendant le dévoilement")])
 
 
 def _essai_cartes():
@@ -270,7 +362,7 @@ def _essai_cartes():
     tuiles ; sans elles, l'ouverture garde la carte embarquée et saute les zooms)."""
     url = cfg().tuiles
     if not url:
-        return False, "Aucun fond de carte (DOUZE_POINTS_TUILES vide) : l'ouverture se joue sans zoom."
+        return False, "Aucun fond de carte réglé : l'ouverture se joue sans zoom."
     r = httpx.get(url, timeout=6, follow_redirects=True)
     r.raise_for_status()
     return True, "Le style des tuiles répond depuis le NAS. Les tuiles elles-mêmes sont lues par l'écran télé."
@@ -278,7 +370,7 @@ def _essai_cartes():
 
 SERVICES.ajouter(
     "cartes", "Fonds de carte (OpenStreetMap)",
-    lit="1.21 : rien côté serveur. L'écran télé lit les tuiles OpenStreetMap (OpenFreeMap, sans clé ni compte) pour "
+    lit="Rien côté serveur. L'écran télé lit les tuiles OpenStreetMap (OpenFreeMap, sans clé ni compte) pour "
         "les zooms de l'ouverture ; le fournisseur voit les zones zoomées (choix de Julien du 11/12/2026). La carte "
         "d'Europe et les faisceaux sont embarqués dans l'appli et marchent sans Internet.",
     ecrit="Rien.", regle=lambda: bool(cfg().tuiles), reglage="DOUZE_POINTS_TUILES (facultatif)",
@@ -287,10 +379,27 @@ SERVICES.ajouter(
 maison.monter_services(app, SERVICES, lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies))
 
 
+@app.middleware("http")
+async def _meme_origine_des_fiches(request: Request, appel):
+    """1.33 : « Vérifier » d'une fiche (POST /api/maison/services/{id}/verifier) est une écriture comme les autres : le
+    contrôle de même origine de la garde passe AVANT la route du socle (ajouté après `monter_services`, donc plus extérieur).
+    L'Anneau appelle depuis son serveur : aucun en-tête de navigateur, donc rien à refuser."""
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path.startswith(maison.CHEMIN_SERVICES + "/"):
+        try:
+            _origine_permise(request)
+        except HTTPException as exc:
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    return await appel(request)
+
+
 def _tuiles_a_traiter() -> list[dict]:
-    """Contrat 4 (1.23.0) : les tuiles de l'écran « À traiter », lues par l'Anneau. Même calcul que l'écran
-    (`a_traiter()`, la route `/api/a-traiter`) : une tuile, les soirées dévoilées pas encore clôturées."""
-    return [{"id": "a-cloturer", "nom": "Soirées à clôturer", "nombre": a_traiter()["nombre"]}]
+    """Contrat 4 (1.23.0, revu en 1.33) : les tuiles de l'écran « À traiter », lues par l'Anneau. Même calcul que l'écran
+    (`a_traiter()`, la route `/api/a-traiter`) : les soirées dévoilées pas encore clôturées, puis ce qui bloque la prochaine
+    soirée (l'hymne qui manque) et le dossier de données qui refuse l'écriture. Ce que l'hôte n'a plus à décider n'y est pas."""
+    r = a_traiter()
+    return [{"id": "a-cloturer", "nom": "Soirées à clôturer", "nombre": r["nombre"]},
+            {"id": "hymne", "nom": "Hymne manquant", "nombre": len(r["hymne"])},
+            {"id": ID_TUILE_DONNEES, "nom": "Dossier de données", "nombre": len(r["donnees"])}]
 
 
 A_TRAITER = maison.monter_a_traiter(app, _tuiles_a_traiter,
@@ -307,10 +416,221 @@ async def _oublier_a_traiter(request, appel):
     return reponse
 
 
+# ================================================================ Journal commun (1.33, charte § 11)
+# Un seul historique, `journal.db`, routes du socle (GET /api/journal, POST /api/journal/{id}/annuler…). Une ligne par
+# chose faite, en phrase française complète. Origine : « ecran » (un geste de l'hôte), « automatique » (une tâche de
+# fond, la nuit, les essais), « externe » (un téléphone d'invité, une autre appli : /invite, /externe). L'origine vient
+# de l'adresse de la requête (la garde pose _ORIGINE) ; hors requête : « automatique ». Jamais de secret ni de prénom
+# dans une ligne. Seuls les réglages et leur restauration sont annulables (« seulement si inchangé »).
+# L'ancienne table `journal` de la base (action, cible, détail) n'est plus écrite : elle est reprise sans perte.
+
+NOMS_SONS = {"attente": "musique d'attente", "point": "points reçus", "douze": "douze points", "tambour": "tambour",
+             "depasse": "pays dépassé", "fanfare": "fanfare du gagnant", "applaudissements": "applaudissements",
+             "ouverture": "ouverture du sachet", "carte": "musique de la carte", "hymne": "hymne d'ouverture"}
+
+
+def _noter(quoi: str, phrase: str, origine: str | None = None, service: str | None = None, avant: dict | None = None,
+           apres: dict | None = None, annulable: bool = False, detail: str | None = None):
+    """Écrit au Journal commun ; rend le numéro de la ligne (None si le journal est absent ou en panne : une panne du
+    journal n'empêche jamais le geste, il est déjà fait)."""
+    j = ETAT.get("journal")
+    if j is None:
+        return None
+    try:
+        return j.ecrire(quoi, phrase, origine or _ORIGINE.get(), service, avant=avant, apres=apres, annulable=annulable,
+                        detail=detail)
+    except Exception as exc:                                       # noqa: BLE001
+        logging.getLogger("douze-points").warning("geste fait, mais non noté au journal (%s)", maison.message_erreur(exc))
+        return None
+
+
+def _dc(iso) -> str:
+    """Date courte de la charte (« 20 déc. 2026 ») pour une phrase du Journal."""
+    try:
+        return historique.date_courte(iso)
+    except ValueError:
+        return str(iso)
+
+
+def _soiree_nommee(cx, cible) -> str:
+    """« Finale de démonstration » entre guillemets, ou « une soirée » si elle n'existe plus."""
+    try:
+        r = cx.execute("SELECT nom FROM soiree WHERE id=?", (int(cible),)).fetchone()
+    except (TypeError, ValueError, sqlite3.Error):
+        r = None
+    return f"« {r['nom']} »" if r else "une soirée"
+
+
+def _sons(cible) -> str:
+    return NOMS_SONS.get(str(cible), "un son")
+
+
+# action → (phrase d'après (soirée nommée, cible, détail), service, origine imposée ou None)
+PHRASES = {
+    "reglage": (lambda s, c, d: f"Réglage modifié : {REGLAGES_NOMS.get(c, 'un réglage')}.", None, None),
+    "reglage_repris": (lambda s, c, d: f"Réglage « {REGLAGES_NOMS.get(c, 'inconnu')} » repris de la stack (une seule fois).", None, "automatique"),
+    "reglages_restaures": (lambda s, c, d: f"Réglages restaurés depuis la sauvegarde du {_dc(c)}.", None, None),
+    "son_nivele": (lambda s, c, d: f"Son « {_sons(c)} » mis au niveau.", None, "automatique"),
+    "son_remplace": (lambda s, c, d: f"Son « {_sons(c)} » remplacé par un fichier.", None, None),
+    "son_retire": (lambda s, c, d: f"Son « {_sons(c)} » : retour au son de l'appli.", None, None),
+    "police_deposee": (lambda s, c, d: "Police de l'hymne déposée.", None, None),
+    "police_retiree": (lambda s, c, d: "Police de l'hymne retirée : Gloock revient.", None, None),
+    "video_deposee": (lambda s, c, d: "Vidéo du générique déposée.", None, None),
+    "video_retiree": (lambda s, c, d: "Vidéo du générique retirée : l'ouverture commence sans elle.", None, None),
+    "concours_retire": (lambda s, c, d: f"Concours « {(d or {}).get('nom', '?')} » retiré de la liste proposée.", None, None),
+    "image_retiree": (lambda s, c, d: f"Image « {(d or {}).get('sorte', '?')} » retirée de {s}.", None, None),
+    "film_retire": (lambda s, c, d: f"Film de l'ouverture de {s} retiré.", None, None),
+    "invite_retire": (lambda s, c, d: "Un invité retiré de la liste (gardé dans les archives).", None, None),
+    "configuration_exportee": (lambda s, c, d: "Configuration exportée dans un fichier.", None, None),
+    "configuration_importee": (lambda s, c, d: "Configuration importée depuis un fichier.", None, None),
+    "soiree_creee": (lambda s, c, d: f"Soirée {s} créée.", None, None),
+    "soiree_modifiee": (lambda s, c, d: f"Soirée {s} modifiée.", None, None),
+    "chanson_ajoutee": (lambda s, c, d: f"Chanson ajoutée à {s}.", None, None),
+    "chanson_retiree": (lambda s, c, d: f"Chanson retirée de {s}.", None, None),
+    "ordre_modifie": (lambda s, c, d: f"Ordre de passage de {s} modifié.", None, None),
+    "papier": (lambda s, c, d: f"Un invité de {s} note sur papier." if (d or {}).get("papier") else
+               f"Un invité de {s} ne note plus sur papier.", None, None),
+    "saisie_papier": (lambda s, c, d: f"Grille papier recopiée pour un invité de {s}.", None, None),
+    "prenom_libere": (lambda s, c, d: f"Un prénom libéré dans {s} : le téléphone qui le tenait perd la main.", None, None),
+    "soiree_ouverte": (lambda s, c, d: f"Soirée {s} ouverte aux invités.", None, None),
+    "ouverture": (lambda s, c, d: f"Ouverture de {s} rejouée." if (d or {}).get("rejouee") else f"Ouverture de {s} jouée.", None, None),
+    "film_ouverture": (lambda s, c, d: f"Film de l'ouverture de {s} tourné.", None, None),
+    "devoilement_lance": (lambda s, c, d: f"Dévoilement de {s} lancé.", None, None),
+    "defilement_en_pause": (lambda s, c, d: f"Défilement du dévoilement de {s} mis en pause : plus personne ne regardait.", None, "automatique"),
+    "devoilement_termine_seul": (lambda s, c, d: f"Dévoilement de {s} terminé seul.", None, "automatique"),
+    "soiree_cloturee": (lambda s, c, d: f"Soirée {s} clôturée : résultat officiel n° {(d or {}).get('version', '?')}.", None, None),
+    "soiree_supprimee": (lambda s, c, d: f"Soirée {(d or {}).get('nom') and '« ' + d['nom'] + ' »' or s} supprimée ; "
+                                         "une copie de la base est gardée dans les sauvegardes.", None, None),
+    "carnet_envoye": (lambda s, c, d: f"Soirée {s} envoyée à carnet.", "carnet", "automatique"),
+    "carnet_en_attente": (lambda s, c, d: f"Soirée {s} gardée : nouvel envoi à carnet dans 10 minutes.", "carnet", "automatique"),
+    "photo_apero": (lambda s, c, d: f"Photo de l'apéro de {s} déposée.", None, None),
+    "arrivee": (lambda s, c, d: f"Un invité de {s} est arrivé (carte d'arrivée).", None, "externe"),
+    "photo_recue": (lambda s, c, d: f"Photo reçue d'un invité de {s}.", None, "externe"),
+    "photo_en_attente": (lambda s, c, d: "Une photo n'est pas partie dans Immich : nouvel essai dans 10 minutes.", "immich", "automatique"),
+    "album_cree": (lambda s, c, d: f"Album Immich créé pour {s}.", "immich", "automatique"),
+    "photo_perdue": (lambda s, c, d: "Une photo est abandonnée après trop d'essais ratés.", "immich", "automatique"),
+    "film_vers_album": (lambda s, c, d: f"Film de l'ouverture de {s} envoyé dans l'album.", "immich", "automatique"),
+    "film_visages": (lambda s, c, d: f"Visages reconnus posés sur le film de {s}.", "immich", "automatique"),
+}
+
+
+def _phrase(cx, action: str, cible: str, detail: dict | None) -> tuple[str, str | None, str | None]:
+    """(phrase, service, origine imposée) d'un geste de l'ancien vocabulaire (action, cible, détail)."""
+    faire, service, origine = PHRASES.get(action) or (None, None, None)
+    if faire is None:
+        return f"{str(action).replace('_', ' ').capitalize()}.", None, None
+    return faire(_soiree_nommee(cx, cible), cible, detail), service, origine
+
+
 def journal(cx, action: str, cible: str = "", detail: dict | None = None) -> None:
-    """Jamais de prénom ni de note dans le journal : des numéros seulement."""
-    cx.execute("INSERT INTO journal(date, action, cible, detail) VALUES(?,?,?,?)",
-               (maintenant(), action, cible, json.dumps(detail or {}, ensure_ascii=False)))
+    """Écrit un geste au Journal commun (l'ancienne signature est gardée : `cx` sert à nommer la soirée). Jamais de
+    prénom, de note ni de secret : des numéros seulement, dans le détail replié."""
+    phrase, service, origine = _phrase(cx, action, cible, detail)
+    technique = json.dumps(detail, ensure_ascii=False, sort_keys=True) if detail else None
+    _noter(action, phrase, origine, service, detail=f"Geste « {action} »" + (f" · {technique}" if technique else ""))
+
+
+# ---- reprise de l'ancienne table `journal` : sans perte, sans doublon (une clé PAR ligne, jamais de marque globale)
+
+def _cle_reprise(r: dict) -> str:
+    """Clé stable d'une ancienne ligne : son numéro, son action, sa date et son texte (empreinte). Une base restaurée en
+    arrière réutilise des numéros pour d'autres lignes : sans l'empreinte, celles-ci seraient prises pour déjà reprises."""
+    graine = "\x1f".join(str(r.get(k) or "") for k in ("id", "action", "date", "cible", "detail"))
+    return f"douze-points-{r['id']}-{hashlib.sha1(graine.encode()).hexdigest()[:12]}"
+
+
+def _ligne_ancienne(cx, r: dict) -> dict:
+    """Une ligne de l'ancienne table → une ligne du Journal commun (non annulable, jamais purgée)."""
+    try:
+        detail = json.loads(r.get("detail") or "{}")
+    except ValueError:
+        detail = {}
+    if not isinstance(detail, dict):
+        detail = {}
+    action, cible = str(r.get("action") or ""), str(r.get("cible") or "")
+    phrase, service, origine = _phrase(cx, action, cible, detail)
+    if action == "reglage":
+        phrase = f"Réglage modifié : {REGLAGES_NOMS.get(cible, 'un réglage')}."
+        detail = {k: v for k, v in detail.items() if cible != "ha_webhook"}
+    technique = json.dumps(detail, ensure_ascii=False, sort_keys=True) if detail else ""
+    return {"phrase": phrase, "le": r.get("date"), "origine": origine or "ecran", "service": service,
+            "detail": f"Ancien historique, geste « {action} »" + (f" · {technique}" if technique else "")}
+
+
+def _cles_migrees(j) -> set[str]:
+    """Les clés de reprise déjà posées dans journal.db (table `migrations` du module commun)."""
+    try:
+        c = sqlite3.connect(f"file:{j.chemin}?mode=ro", uri=True, timeout=5)
+        try:
+            return {r[0] for r in c.execute("SELECT cle FROM migrations")}
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return set()
+
+
+def _lignes_a_reprendre(j) -> list[dict]:
+    deja = _cles_migrees(j)
+    with lecture(cfg().data) as cx:
+        anciennes = [dict(r) for r in cx.execute("SELECT id, date, action, cible, detail FROM journal ORDER BY id")]
+        return [{**_ligne_ancienne(cx, r), "_cle": _cle_reprise(r)} for r in anciennes if _cle_reprise(r) not in deja]
+
+
+def _reprendre_lot(j, lot: list[dict]) -> int:
+    return sum(j.migrer([{k: v for k, v in x.items() if k != "_cle"}], x["_cle"]) for x in lot)
+
+
+TAILLE_LOT_REPRISE = 200
+
+
+def _reprendre_ancien_historique(j) -> int:
+    """Reprise sans perte d'un seul tenant (tests, petites bases) : chaque ancienne ligne entre au Journal commun, NON
+    annulable et jamais purgée. Toute erreur est notée, jamais bloquante. Rend le nombre de lignes reprises."""
+    try:
+        return _reprendre_lot(j, _lignes_a_reprendre(j))
+    except Exception as exc:                                       # noqa: BLE001
+        logging.getLogger("douze-points").warning("reprise de l'ancien historique ratée (%s)", maison.message_erreur(exc))
+        return 0
+
+
+async def _reprendre_en_fond(j, lot: int = TAILLE_LOT_REPRISE) -> int:
+    """La même reprise, hors du démarrage : par lots, dans un fil, l'appli répond (/health) pendant ce temps."""
+    repris = 0
+    try:
+        restantes = await asyncio.to_thread(_lignes_a_reprendre, j)
+        for i in range(0, len(restantes), lot):
+            repris += await asyncio.to_thread(_reprendre_lot, j, restantes[i:i + lot])
+            await asyncio.sleep(0)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:                                       # noqa: BLE001
+        logging.getLogger("douze-points").warning("reprise de l'ancien historique ratée (%s)", maison.message_erreur(exc))
+    return repris
+
+
+def _defaire_reglage(avant, apres) -> None:
+    """Annuleur du Journal (réglages et restauration) : remet les anciennes valeurs SEULEMENT si les valeurs actuelles
+    sont encore celles de la ligne. Permis en lecture seule : les réglages sont internes à l'appli (charte § 8). Le pas
+    de la note vit dans la base, les autres dans reglages.json."""
+    avant, apres = dict(avant or {}), dict(apres or {})
+    if not apres:
+        raise historique.PlusAnnulable("Cette ligne ne peut plus être annulée.")
+    pas_apres, pas_avant = apres.pop("pas_note", None), avant.pop("pas_note", None)
+    with base(cfg().data) as cx:
+        if pas_apres is not None and float(_reglage(cx, "pas_note") or 0) != float(pas_apres):
+            raise historique.PlusAnnulable("Ce réglage a changé depuis : rien n'a été remis.")
+        try:
+            if apres:
+                ETAT["reglages"].changer_si(apres, avant)
+        except maison.ValeurChangee as exc:
+            raise historique.PlusAnnulable("Ce réglage a changé depuis : rien n'a été remis.") from exc
+        except (TypeError, ValueError) as exc:
+            raise historique.PlusAnnulable("Ce réglage ne peut plus être remis.") from exc
+        if "devoilement_auto" in apres:        # comme `changer_reglages` : changer de mode en plein dévoilement remet l'horloge
+            cx.execute("UPDATE soiree SET pas_le=? WHERE etat='devoilement'", (horloge(),))
+        if pas_apres is not None and pas_avant is not None:
+            cx.execute("INSERT INTO reglage(cle, valeur) VALUES('pas_note', ?) ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur",
+                       (_pas_note(pas_avant),))
 
 
 # ================================================================ public
@@ -329,6 +649,84 @@ def sante(request: Request):
             "soiree_en_cours": bool(en_cours), "classements_attendus": attendus,
             **maison.sante(request, jeton_commun=maison.jetons(),
                            session_ok=bool(sessions and sessions.connecte(request.cookies)))}
+
+
+# ================================================================ dossier de données et changelog (1.33)
+
+def _essai_ecriture(dossier) -> str:
+    """Écrit un fichier d'essai puis l'efface. « ok » ; « ecriture » : l'écriture est refusée (volume plein, en lecture
+    seule, parti) ; « effacement » : l'écriture passe mais le fichier d'essai ne s'efface pas (le dossier reste utilisable)."""
+    essai = dossier / ".essai-ecriture"
+    try:
+        essai.write_text("ok")
+    except OSError:
+        return "ecriture"
+    try:
+        essai.unlink()
+    except OSError:
+        return "effacement"
+    return "ok"
+
+
+def _inscriptible(dossier) -> bool:
+    resultat = _essai_ecriture(dossier)
+    if resultat == "effacement":
+        logging.getLogger("douze-points").warning("le dossier de données accepte l'écriture mais pas l'effacement du fichier d'essai")
+    return resultat != "ecriture"
+
+
+TACHE_DONNEES = "ecriture-du-dossier"
+PERIODE_DONNEES_S = 3600
+ID_TUILE_DONNEES = "donnees"
+
+
+def verifier_donnees() -> bool:
+    """Essaie d'écrire dans le dossier de données (fichier d'essai créé puis retiré) et garde le résultat dans ETAT.
+    Au démarrage, puis toutes les heures (tâche « ecriture-du-dossier »). Un refus devient une tuile « À traiter », ET
+    le tour échoue (OSError) : la tâche passe en erreur dans /health. Un fichier d'essai qui ne s'efface pas n'est pas
+    un refus d'écriture (avertissement seulement)."""
+    c = ETAT.get("cfg")
+    if c is None:
+        return False
+    avant = ETAT.get("donnees_ecriture")
+    ok = _inscriptible(c.data)
+    ETAT["donnees_ecriture"] = ok
+    if avant is not ok:
+        A_TRAITER.oublier()                  # l'« À traiter » se recalcule à la prochaine lecture
+    if not ok:
+        logging.getLogger("douze-points").warning("le dossier de données refuse l'écriture")
+        raise OSError("le dossier de données refuse l'écriture")
+    return ok
+
+
+async def surveiller_donnees(dormir=asyncio.sleep, tours: int | None = None) -> None:
+    """Boucle d'une heure (tâche régulière du registre TACHES) ; `dormir` et `tours` servent aux tests."""
+    fait = 0
+    while tours is None or fait < tours:
+        await dormir(PERIODE_DONNEES_S)
+        try:
+            async with maison.TACHES.tour_async(TACHE_DONNEES):
+                await asyncio.to_thread(verifier_donnees)
+        except Exception as exc:                                  # noqa: BLE001 — la boucle ne meurt pas
+            logging.getLogger("douze-points").warning("essai d'écriture du dossier de données raté (%s)", maison.message_erreur(exc))
+        fait += 1
+
+
+@app.get("/api/etat")
+def etat_donnees():
+    """1.33 : {donnees_ecriture, lecture_seule}. `donnees_ecriture` faux : le dossier de données refuse l'écriture
+    (tuile « À traiter » `donnees`). Douze points n'a pas de mode lecture seule : `lecture_seule` vaut faux."""
+    return {"donnees_ecriture": bool(ETAT.get("donnees_ecriture", True)), "lecture_seule": cfg().lecture_seule,
+            "origine_lecture_seule": ""}
+
+
+CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG.md"    # dans l'image : /app/CHANGELOG.md (Dockerfile)
+
+
+@app.get("/api/changelog")
+def changelog():
+    """Les 10 dernières versions (Markdown brut, jamais d'HTML) : {"version", "versions": [{version, date, titre, texte}]}."""
+    return {"version": __version__, "versions": maison.lire_changelog(cfg().changelog or CHANGELOG, 10)}
 
 
 # ================================================================ connexion (régie)
@@ -474,7 +872,8 @@ def _images(s) -> dict:
 
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
-            "date": s["date"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"], "images": _images(s)}
+            "date": s["date"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
+            "images": _images(s)}
 
 
 def _format_image(contenu: bytes):
@@ -592,6 +991,8 @@ def invite_modifier(invite_id: int, corps: dict = Body(...)):
             cx.execute("UPDATE invite SET jury=? WHERE id=?", (1 if corps["jury"] else 0, invite_id))
         if "actif" in corps:      # retiré de la liste, gardé dans les archives
             cx.execute("UPDATE invite SET actif=? WHERE id=?", (1 if corps["actif"] else 0, invite_id))
+            if not corps["actif"]:
+                journal(cx, "invite_retire", "", None)
     return {"ok": True}
 
 
@@ -606,7 +1007,16 @@ def _reglage(cx, cle: str) -> str:
 
 
 def tous_reglages(cx) -> dict:
-    return {"pas_note": float(_reglage(cx, "pas_note")), **ETAT["reglages"].tout()}
+    """Les réglages SANS leurs secrets (`publics`) : pour comparer, sauvegarder, exporter, journaliser. Jamais pour une
+    réponse d'API (voir `vue_reglages`)."""
+    return {"pas_note": float(_reglage(cx, "pas_note")), **ETAT["reglages"].publics()}
+
+
+def vue_reglages(cx) -> dict:
+    """Ce que l'API rend (charte § 3.9) : comme `tous_reglages`, mais chaque secret devient {"regle": bool, "fin": "…"},
+    jamais sa valeur. `noms` : le nom affiché de chaque réglage ; `secrets` : les clés secrètes."""
+    return {"reglages": {"pas_note": float(_reglage(cx, "pas_note")), **ETAT["reglages"].vue()},
+            "noms": REGLAGES_NOMS, "secrets": list(REGLAGES_SECRETS), "lecture_seule": cfg().lecture_seule}
 
 
 def _pas_note(v) -> str:
@@ -621,9 +1031,10 @@ def _pas_note(v) -> str:
     return cle_pas
 
 
-def _ha_webhook(v) -> str:
+def _ha_webhook(v) -> str | None:
+    """Secret (§ 3.9) : vide ne change rien, `None` efface, un texte remplace (jamais le masque affiché)."""
     if v is None:
-        return ""
+        return None
     if not isinstance(v, str):
         raise HTTPException(400, "L'adresse du webhook de Home Assistant est un texte.")
     v = v.strip()
@@ -660,9 +1071,10 @@ def _reperes_hymne(v) -> str:
     return json.dumps(propres, separators=(",", ":")) if propres else ""
 
 
-def changer_reglages(cx, corps: dict) -> dict:
+def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
     """Vérifie tout avant d'écrire (une valeur fausse : 400, rien n'est changé). Clés inconnues ignorées.
-    Le journal garde la valeur du pas, jamais l'adresse du webhook."""
+    Le Journal garde les valeurs d'avant et d'après (pour annuler), jamais l'adresse du webhook. `restauration` : la date de
+    la sauvegarde qu'on remet (la ligne du Journal le dit)."""
     if not isinstance(corps, dict):
         raise HTTPException(400, "Réglages attendus sous forme d'objet.")
     pas = _pas_note(corps["pas_note"]) if "pas_note" in corps else None
@@ -723,30 +1135,43 @@ def changer_reglages(cx, corps: dict) -> dict:
             if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v) or not bas <= v <= haut:
                 raise HTTPException(400, f"Un temps d'étape va de {bas} à {haut} secondes.")
             propres[cle] = int(v)
+    avant_publics = tous_reglages(cx)
+    secret_change = ""
     if pas is not None:
         cx.execute("INSERT INTO reglage(cle, valeur) VALUES('pas_note', ?) "
                    "ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur", (pas,))
-        journal(cx, "reglage", "pas_note", {"valeur": pas})
     if propres:
         try:
-            ETAT["reglages"].changer(propres)
+            avant_tout, apres_tout = ETAT["reglages"].changer_avec_avant(propres)
         except (TypeError, ValueError) as e:
             raise HTTPException(400, f"Réglage refusé : {e}.")
-        for k, v in propres.items():
-            journal(cx, "reglage", k, {"valeur": v} if k != "ha_webhook" else {"rempli": bool(v)})
-    return tous_reglages(cx)
+        for k in REGLAGES_SECRETS:
+            if apres_tout.get(k) != avant_tout.get(k):
+                secret_change = "remplacée" if apres_tout.get(k) else "effacée"
+    # 1.33 : une ligne annulable (« seulement si inchangé ») avec les clés changées et leurs valeurs d'avant et d'après ;
+    # un secret ne laisse AUCUNE valeur et n'est pas annulable
+    apres_publics = tous_reglages(cx)
+    changes = [k for k in apres_publics if apres_publics[k] != avant_publics.get(k)]
+    if changes:
+        noms = ", ".join(REGLAGES_NOMS.get(k, k) for k in changes)
+        debut = f"Réglages restaurés depuis la sauvegarde du {_dc(restauration)}" if restauration else "Réglages modifiés"
+        _noter("reglage", f"{debut} : {noms}.", "ecran", avant={k: avant_publics.get(k) for k in changes},
+               apres={k: apres_publics[k] for k in changes}, annulable=True)
+    if secret_change:
+        _noter("reglage-secret", f"{REGLAGES_NOMS['ha_webhook']} : {secret_change}.", "ecran")
+    return vue_reglages(cx)
 
 
 @app.get("/api/reglages")
 def reglages_lire():
     with base(cfg().data) as cx:
-        return tous_reglages(cx)
+        return vue_reglages(cx)
 
 
 @app.put("/api/reglages")
 def reglages_ecrire(corps: dict = Body(...)):
     """`pas_note` : 1, 0.5 ou 0.25 (les notes déjà données restent telles quelles ; les suivantes suivent le pas).
-    `ha_webhook` : adresse du webhook de Home Assistant, ou vide."""
+    `ha_webhook` : adresse du webhook de Home Assistant (secret : vide ne change rien, `null` efface). Rend comme GET."""
     with base(cfg().data) as cx:
         return changer_reglages(cx, corps)
 
@@ -1081,9 +1506,8 @@ def restaurer(corps: dict = Body(...)):
     r = _sauves(le)
     with base(cfg().data) as cx:
         diffs = maison.differences(tous_reglages(cx), r["reglages"], EXCLUS_SAUVEGARDE)
-        reglages = changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs}) if diffs else tous_reglages(cx)
-        journal(cx, "reglages_restaures", le, {"cles": [d["cle"] for d in diffs]})
-    return {"le": le, "restaures": [d["cle"] for d in diffs], "reglages": reglages}
+        reglages = changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs}, restauration=le) if diffs else vue_reglages(cx)
+    return {"le": le, "restaures": [d["cle"] for d in diffs], "reglages": reglages["reglages"]}
 
 
 # ---------------------------------------------------------------- 1.30 : exporter et importer la configuration
@@ -1326,6 +1750,7 @@ def concours_retirer(concours_id: int):
             cx.execute("UPDATE concours SET actif=0 WHERE id=?", (concours_id,))
         else:
             cx.execute("DELETE FROM concours WHERE id=?", (concours_id,))
+        journal(cx, "concours_retire", "", {"nom": c["nom"]})
     return {"ok": True}
 
 
@@ -1333,8 +1758,11 @@ def concours_retirer(concours_id: int):
 
 @app.get("/api/soirees")
 def soirees():
+    """Toutes les soirées, la plus récente d'abord. 1.33 : une soirée dévoilée porte aussi `cloturee_le`, `a_cloturer`,
+    `manques`, `version`, `demi` (l'écran Soirées range les clôturées dans « Passées »)."""
     with lecture(cfg().data) as cx:        # 1.13.1 : lecture seule (aucun verrou d'écriture)
-        return [_resume(s) for s in cx.execute("SELECT * FROM soiree ORDER BY id DESC")]
+        return [_resume_cloture(cx, s) if s["etat"] in ("devoilee", "archivee") else _resume(s)
+                for s in cx.execute("SELECT * FROM soiree ORDER BY id DESC")]
 
 
 @app.post("/api/soirees")
@@ -1435,6 +1863,7 @@ def image_retirer(soiree_id: int, sorte: str):
     with base(cfg().data) as cx:
         ancien = _soiree(cx, soiree_id)[sorte]
         cx.execute(f"UPDATE soiree SET {sorte}=NULL WHERE id=?", (soiree_id,))
+        journal(cx, "image_retiree", str(soiree_id), {"sorte": sorte})
     if ancien:
         (cfg().data / "images" / ancien).unlink(missing_ok=True)
     return {"ok": True}
@@ -2329,6 +2758,14 @@ async def _boucle_carnet() -> None:
             logging.getLogger("douze-points").warning("Envoi vers carnet : %s", e)
 
 
+@app.get("/api/carnet/envois")
+def carnet_envois():
+    """1.33 : les soirées clôturées que carnet n'a pas encore reçues (sous la fiche carnet de Connexion)."""
+    with lecture(cfg().data) as cx:
+        return {"en_attente": [{"soiree": _soiree_nommee(cx, r["soiree_id"]).strip("« »"), "erreur": r["erreur"], "essais": r["essais"]}
+                               for r in cx.execute("SELECT soiree_id, erreur, essais FROM envoi_carnet ORDER BY soiree_id")]}
+
+
 @app.post("/api/carnet/envoyer")
 def carnet_envoyer_tout():
     """Réglages › « Envoyer à carnet » : toutes les soirées clôturées (reprise de l'historique)."""
@@ -2363,7 +2800,7 @@ def soiree_supprimer(soiree_id: int, corps: dict = Body(default={})):
     sauvegarder(cfg().data, f"soiree-{soiree_id}-avant-suppression.db")
     with base(cfg().data) as cx:
         cx.execute("DELETE FROM soiree WHERE id=?", (soiree_id,))
-        journal(cx, "soiree_supprimee", str(soiree_id), {"etat": s["etat"]})
+        journal(cx, "soiree_supprimee", str(soiree_id), {"etat": s["etat"], "nom": s["nom"]})
     for sorte in IMAGES:
         if s[sorte]:
             (cfg().data / "images" / s[sorte]).unlink(missing_ok=True)
@@ -2573,18 +3010,27 @@ def _manques(s, chansons: list) -> list[str]:
     return [f"vrais votes : {len(sans)} pays sans points"] if sans else []
 
 
+def _resume_cloture(cx, r) -> dict:
+    """Ce que l'écran sait d'une soirée dévoilée : clôturée ou non, version du résultat officiel, ce qui manque encore."""
+    ch = _chansons(cx, r["id"])
+    v = cx.execute("SELECT MAX(version) FROM journal_soiree WHERE soiree_id=?", (r["id"],)).fetchone()[0]
+    return {**_resume(r), "cloturee_le": r["cloturee_le"], "version": v, "manques": _manques(r, ch),
+            "demi": r["emission"] in ("demi1", "demi2"), "a_cloturer": not r["cloturee_le"]}
+
+
 @app.get("/api/a-traiter")
 def a_traiter():
-    """La section « À traiter » : les soirées dévoilées pas encore clôturées (et celles à reclôturer)."""
+    """La section « À traiter » (1.33) : seulement ce qui attend une décision. Les soirées dévoilées pas encore clôturées
+    (`soirees`, `nombre`) ; l'hymne qui manque (`hymne`, 1.30) ; le dossier de données qui refuse l'écriture (`donnees`,
+    jamais acceptable). Une soirée clôturée n'y est plus : elle est dans Soirées, liste « Passées » (`/api/soirees`)."""
     with lecture(cfg().data) as cx:
-        sortie = []
-        for r in cx.execute("SELECT * FROM soiree WHERE etat IN ('devoilee','archivee') ORDER BY id DESC").fetchall():
-            ch = _chansons(cx, r["id"])
-            v = cx.execute("SELECT MAX(version) FROM journal_soiree WHERE soiree_id=?", (r["id"],)).fetchone()[0]
-            sortie.append({**_resume(r), "cloturee_le": r["cloturee_le"], "version": v, "manques": _manques(r, ch),
-                           "demi": r["emission"] in ("demi1", "demi2"), "a_cloturer": not r["cloturee_le"]})
-        return {"soirees": sortie, "nombre": sum(1 for x in sortie if x["a_cloturer"]),
-                "hymne_manquant": _hymne_manquant()}          # 1.30 : un avertissement, sans compter dans la tuile
+        sortie = [_resume_cloture(cx, r) for r in cx.execute(
+            "SELECT * FROM soiree WHERE etat IN ('devoilee','archivee') AND cloturee_le IS NULL ORDER BY id DESC").fetchall()]
+    manquant = _hymne_manquant()
+    donnees = [] if ETAT.get("donnees_ecriture", True) else [{"nom": "Dossier de données"}]
+    hymne = [{"nom": "Hymne d'ouverture"}] if manquant else []
+    return {"soirees": sortie, "nombre": len(sortie), "hymne_manquant": manquant, "hymne": hymne, "donnees": donnees,
+            "total": len(sortie) + len(hymne) + len(donnees)}
 
 
 def _figer_images(s, version: int) -> dict:
@@ -2874,7 +3320,7 @@ async def apero_deposer(soiree_id: int, request: Request):
     if not contenu or not forme:
         raise HTTPException(415, "Ce fichier n'est pas une photo (JPEG, PNG, WebP ou HEIC).")
     with base(cfg().data) as cx:
-        s = _soiree(cx, soiree_id)
+        _soiree(cx, soiree_id)                      # 404 si la soirée n'existe pas
     images = cfg().data / "images"
     images.mkdir(parents=True, exist_ok=True)
     jeton = secrets.token_hex(4)
@@ -2906,11 +3352,6 @@ async def apero_deposer(soiree_id: int, request: Request):
         asyncio.get_running_loop().run_in_executor(None, _envoyer_photos_sans_erreur)
     return {"images": {"apero": nom}}
 
-
-@app.get("/api/journal")
-def lire_journal():
-    with base(cfg().data) as cx:
-        return [dict(r) for r in cx.execute("SELECT date, action, cible, detail FROM journal ORDER BY id DESC LIMIT 200")]
 
 
 # ================================================================ porte invité
@@ -3090,7 +3531,7 @@ def invite_envoyer(jeton: str, request: Request):
 
 
 @app.post("/invite/{jeton}/api/modifier")
-def invite_modifier(jeton: str, request: Request):
+def invite_reprendre_ses_notes(jeton: str, request: Request):
     with base(cfg().data) as cx:
         s = _porte(cx, jeton)
         _ouverte(s)
@@ -4123,6 +4564,8 @@ def film_lire(soiree_id: int):
 def film_retirer(soiree_id: int):
     for x in _fichiers_film(soiree_id):
         x.unlink(missing_ok=True)
+    with base(cfg().data) as cx:
+        journal(cx, "film_retire", str(soiree_id))
     return {"present": False, "a_jour": False}
 
 
@@ -4235,6 +4678,11 @@ def externe_sauvegarde(request: Request):
     with base(cfg().data) as cx:
         reglages = tous_reglages(cx)
     return maison.sauvegarde(APPLI, __version__, reglages, exclus=EXCLUS_SAUVEGARDE)
+
+
+# ================================================================ Journal commun : les routes du socle (1.33)
+# Montées AVANT la route fourre-tout qui sert l'interface (adresse « {…:path} »).
+historique.monter(app, lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies), exiger_ecriture)
 
 
 # ================================================================ interface

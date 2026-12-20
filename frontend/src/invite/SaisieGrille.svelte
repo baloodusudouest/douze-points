@@ -77,18 +77,18 @@
   }
 </script>
 
-<p class="mb-3 text-sm text-muted-foreground">Recopie sa grille : la note sur 20, puis son mot s'il en a écrit un. Tu rangeras son classement à l'étape suivante.
+<p class="mb-3 text-secondaire text-muted-foreground">Recopie sa grille : la note sur 20, puis son mot s'il en a écrit un. Tu rangeras son classement à l'étape suivante.
   <span class="block" role="status">{enCours ? 'Enregistrement…' : `${nbNotees} note${nbNotees > 1 ? 's' : ''} sur ${chansons.length}`}{bloque ? ' · une note est à corriger' : ''}</span></p>
 <ol class="grid gap-1" aria-label="Grille à recopier">
   {#each chansons as c (c.id)}
     {#if cases[c.id]}
       <li class="ligne" class:erreur={erreurs[c.id]}>
         <div class="flex min-w-0 items-center gap-2.5">
-          <span class="w-6 shrink-0 text-right text-sm text-muted-foreground">{c.ordre}</span>
-          <span class="shrink-0 text-2xl leading-none">{drapeau(c.pays, c.code_pays)}</span>
+          <span class="w-6 shrink-0 text-right text-secondaire text-muted-foreground">{c.ordre}</span>
+          <span class="shrink-0 text-grand leading-none">{drapeau(c.pays, c.code_pays)}</span>
           <span class="min-w-0">
             <span class="block truncate font-medium">{c.pays}</span>
-            <span class="block text-xs {points[c.id] ? 'text-primary' : 'text-muted-foreground'}">{erreurs[c.id] || (lire(cases[c.id].note) === null ? 'Pas encore notée' : points[c.id] ? (points[c.id] === 12 ? 'Douze points' : `${points[c.id]} points`) : c.hors_points ? 'Notre pays : pas de points' : 'Pas de points')}</span>
+            <span class="block text-petit {points[c.id] ? 'text-primary' : 'text-muted-foreground'}">{erreurs[c.id] || (lire(cases[c.id].note) === null ? 'Pas encore notée' : points[c.id] ? (points[c.id] === 12 ? 'Douze points' : `${points[c.id]} points`) : c.hors_points ? 'Notre pays : pas de points' : 'Pas de points')}</span>
           </span>
         </div>
         <label class="block">
@@ -115,5 +115,5 @@
   .champ.note { min-height: 3rem; text-align: center; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; padding: 0 0.3rem; }
   .champ:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: transparent; }
   .ligne.erreur .champ.note { border-color: var(--destructive); }
-  .ligne.erreur .text-xs { color: var(--destructive); }
+  .ligne.erreur .text-petit { color: var(--destructive); }
 </style>
