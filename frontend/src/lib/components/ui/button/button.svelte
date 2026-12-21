@@ -70,6 +70,9 @@
 			attente?: boolean;
 			/** Famille « valider » : retire la coche ajoutée d'office. */
 			sansCoche?: boolean;
+			/** En `attente`, un clic n'est pas avalé en silence : cette phrase s'affiche sous le bouton (role="status"),
+			 *  par exemple « Colle d'abord le homelab. ». Sans `attente`, elle ne sert à rien. */
+			pourquoi?: string;
 		};
 </script>
 
@@ -82,6 +85,7 @@
 		size = "default",
 		attente = false,
 		sansCoche = false,
+		pourquoi = "",
 		ref = $bindable(null),
 		href = undefined,
 		type = "button",
@@ -92,10 +96,16 @@
 	}: ButtonProps = $props();
 
 	// En attente d'une modification, le clic et la validation du formulaire ne font rien.
+	let dite = $state(false);
+	$effect(() => {
+		if (!attente) dite = false; // ce qui manquait est là : la phrase s'efface
+	});
+
 	function clic(e: MouseEvent & { currentTarget: EventTarget & HTMLElement }) {
 		if (attente) {
 			e.preventDefault();
 			e.stopPropagation();
+			if (pourquoi) dite = true;
 			return;
 		}
 		(onclick as ((e: MouseEvent) => void) | undefined)?.(e);
@@ -131,4 +141,7 @@
 		{#if variant === "valider" && !sansCoche}<Check aria-hidden="true" />{/if}
 		{@render children?.()}
 	</button>
+{/if}
+{#if attente && dite && pourquoi}
+	<span role="status" class="w-full basis-full text-secondaire text-muted-foreground">{pourquoi}</span>
 {/if}

@@ -104,3 +104,25 @@ def test_tourner_puis_jouer_le_film(serveur, navigateur, api, lieux, tmp_path):
     pc.verifier("film-7-a-refaire")
     pc.contexte.close()
     api.delete("/api/sons/carte")
+
+
+def test_page_http_le_bouton_dit_pourquoi(serveur, navigateur, api, lieux):
+    """1.33.2 : en http (page non sûre), même Chrome n'a pas VideoEncoder. « Préparer / Refaire la vidéo » n'est plus un
+    bouton plein grisé muet : il reste en attente et, au toucher, dit d'ouvrir Douze points en https."""
+    connecter(api)
+    sid = soiree_prete(api, "Film en http")
+    pc = Ecran(navigateur, PC)
+    pc.contexte.add_init_script("Object.defineProperty(window, 'isSecureContext', { value: false });"
+                                "try { delete window.VideoEncoder } catch (e) {}")
+    style_local(pc)
+    p = pc.page
+    p.goto(serveur + f"/#/soiree/{sid}")
+    p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
+    p.get_by_role("button", name="Se connecter").click()
+    p.locator('[data-film-ouverture-reglage="aucun"]').wait_for(timeout=10000)
+    assert "ouverte en http" in p.locator("[data-film-ouverture-reglage]").inner_text()
+    bouton = p.locator("[data-preparer-film]")
+    assert bouton.is_enabled() or bouton.get_attribute("aria-disabled") == "true"
+    bouton.click(force=True)
+    p.get_by_role("status").filter(has_text="https").first.wait_for(timeout=5000)
+    assert p.locator('[data-tournage="tournage"]').count() == 0

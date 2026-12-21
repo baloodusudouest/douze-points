@@ -42,6 +42,8 @@
 
 ## Où on en est
 
+- **1.33.2 (21/12/2026)** : « Préparer / Refaire la vidéo » dit pourquoi il ne peut pas tourner (page en http, navigateur sans WebCodecs, pas de fond de carte) ; bouton du socle 0.17.8. Jamais essayé sur la vraie installation.
+
 - **1.22.0 (12/12/2026)** : `docs/ajout-1.22.0.md`. Film de l'ouverture tourné sur le PC. Serveur, section « 1.22 » de
   `main.py` : `empreinte_film`, `_etat_film`, `FILM_MAX`, `_dossier_films` (`<données>/films`), routes
   `PUT/GET/DELETE …/ouverture/film` ; `_donnees_ouverture` rend `empreinte` et `film` ; `_medias_ouverture` rend

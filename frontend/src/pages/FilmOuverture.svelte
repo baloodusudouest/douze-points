@@ -16,6 +16,13 @@
   let Tournage = $state(null)
   let voir = $state(false)
   const webcodecs = typeof window !== 'undefined' && 'VideoEncoder' in window
+  // WebCodecs n'existe que sur une page sûre (https ou localhost) : en http, même Chrome n'a pas VideoEncoder.
+  const pageSure = typeof window === 'undefined' || window.isSecureContext
+  const pourquoiPasDeFilm = $derived(
+    etat && !etat.tuiles ? 'Aucun fond de carte : pas de film possible.'
+    : !pageSure ? "Cette page est ouverte en http : le navigateur refuse d'y fabriquer une vidéo. Ouvre Douze points en https (par l'Anneau ou son adresse Tailscale)."
+    : !webcodecs ? 'Ce navigateur ne sait pas fabriquer de vidéo : ouvre cette page dans Chrome ou Edge sur le PC.'
+    : '')
 
   async function lire() {
     try { etat = await api.get(`/api/soirees/${soiree.id}/ouverture`) } catch (e) { erreur = e.message }
@@ -68,8 +75,8 @@
       </p>
       {#if etat && !etat.tuiles}
         <p class="mt-1 text-secondaire text-muted-foreground">Aucun fond de carte (DOUZE_POINTS_TUILES vide) : pas de film possible.</p>
-      {:else if !webcodecs}
-        <p class="mt-1 text-secondaire text-muted-foreground">Ce navigateur ne sait pas fabriquer de vidéo : ouvre cette page dans Chrome ou Edge sur le PC.</p>
+      {:else if pourquoiPasDeFilm}
+        <p class="mt-1 text-secondaire text-muted-foreground">{pourquoiPasDeFilm}</p>
       {/if}
     </div>
     <div class="flex flex-wrap gap-2">
@@ -77,7 +84,7 @@
         <Button variant="outline" onclick={() => (voir = true)}>Voir</Button>
         <BoutonMaintenu forme="bouton" nom="Retirer le film" onconfirme={retirer} />
       {/if}
-      <Button variant={statut === 'pret' ? 'outline' : 'default'} onclick={preparer} disabled={!etat?.tuiles || !webcodecs} data-preparer-film>
+      <Button variant={statut === 'pret' ? 'outline' : 'default'} onclick={preparer} attente={!etat || !!pourquoiPasDeFilm} pourquoi={pourquoiPasDeFilm} data-preparer-film>
         {statut === 'aucun' ? 'Préparer la vidéo' : 'Refaire la vidéo'}
       </Button>
     </div>

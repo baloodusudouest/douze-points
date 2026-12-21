@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.33.2 — 21 décembre 2026 (« Refaire la vidéo » dit pourquoi)
+- Remarque du propriétaire : impossible de cliquer sur « Refaire la vidéo ». Le bouton était plein et grisé, sans explication sous la main. Cause la plus probable : la page ouverte en **http** : la fabrication de vidéo (WebCodecs) n'existe que sur une page sûre (https ou localhost), même dans Chrome. Le message dit maintenant la vraie cause (http, navigateur sans WebCodecs, ou pas de fond de carte) et le bouton, en attente, la redit au toucher (bouton du socle 0.17.8 recopié, `pourquoi`). Test d'écran : page non sûre → phrase « ouverte en http », aucun tournage lancé.
+- Jamais essayé sur la vraie installation.
+
 ## 1.33.1 — 20 décembre 2026 (« Toutes les soirées » lisible)
 - Remarque de Julien : le retour « Toutes les soirées » débordait de sa pastille. Il devient un vrai bouton à contour, à la hauteur commune, avec une flèche. Bouton du socle 0.17.3 recopié (un lien n'a plus de pourtour). Test d'écran : le texte tient dans le bouton.
 - Jamais essayé sur la vraie installation.
