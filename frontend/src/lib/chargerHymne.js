@@ -9,6 +9,10 @@ import '@fontsource/gloock/400.css'               // 1.28 : la police libre des 
 
 /** La police des textes : celle déposée par l'hôte (Arsenica), sinon Gloock. Rend le nom de famille à utiliser. */
 async function chargerPolice(donnees) {
+  // 1.33.3 : Gloock se charge toujours, chiffres compris, AVANT le premier dessin (le glitch du générique : sans cela,
+  // « 2014 » était d'abord dessiné en Georgia, plus étroit, puis en Gloock quand elle arrivait : le titre changeait de mise
+  // en page en plein fondu, et le film figeait le défaut)
+  try { await document.fonts.load('400 100px Gloock', '0123456789 ,.:;-’abcdefghijklmnopqrstuvwxyzÉéèêàçÀÉ') } catch { /* tant pis : Georgia */ }
   const v = donnees.hymne?.police
   if (v && typeof FontFace !== 'undefined') {
     try {

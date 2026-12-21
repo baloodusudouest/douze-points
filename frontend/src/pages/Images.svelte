@@ -55,7 +55,8 @@
         <p class="font-medium">{s.nom}</p>
         <div class="grid h-28 place-items-center overflow-hidden rounded-lg bg-background">
           {#if soiree.images[s.cle]}
-            <img src="/api/soirees/{soiree.id}/image/{s.cle}?v={soiree.images[s.cle]}" alt="{s.nom} de l'évènement" class="max-h-28 max-w-full object-contain" />
+            <img src="/api/soirees/{soiree.id}/image/{s.cle}?v={soiree.images[s.cle]}" alt="{s.nom} de l'évènement" class="max-h-28 max-w-full object-contain"
+                 style={s.cle === 'logo' && soiree.images.logo_plaque ? `background: ${soiree.images.logo_plaque}; padding: 0.4rem; border-radius: 0.5rem` : ''} />
           {:else}
             <span class="text-secondaire text-muted-foreground">{survol === s.cle ? 'Lâche l\'image ici' : 'Glisse une image ici'}</span>
           {/if}

@@ -270,12 +270,12 @@
 <main class="mx-auto min-h-dvh max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
   {#if ferme}
     <div class="grid min-h-[80dvh] place-items-center text-center">
-      <div><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} /></p><p class="mt-4 text-intertitre">Cette soirée est terminée.</p><p class="text-secondaire text-muted-foreground">Le lien n'est plus valable.</p></div>
+      <div><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} plaque={e?.images?.logo_plaque} /></p><p class="mt-4 text-intertitre">Cette soirée est terminée.</p><p class="text-secondaire text-muted-foreground">Le lien n'est plus valable.</p></div>
     </div>
 
   {:else if !e}
     <div class="grid min-h-[80dvh] place-items-center text-center">
-      <div><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} /></p><p class="mt-4 text-secondaire text-muted-foreground" role="status">{erreur || 'Ouverture…'}</p></div>
+      <div><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} plaque={e?.images?.logo_plaque} /></p><p class="mt-4 text-secondaire text-muted-foreground" role="status">{erreur || 'Ouverture…'}</p></div>
     </div>
 
   {:else}
@@ -302,7 +302,7 @@
     {/if}
 
     {#if e.etat === 'brouillon'}
-      <div class="mt-16 text-center"><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} /></p><p class="mt-6 text-intertitre font-light">Ça commence bientôt.</p>
+      <div class="mt-16 text-center"><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} plaque={e?.images?.logo_plaque} /></p><p class="mt-6 text-intertitre font-light">Ça commence bientôt.</p>
         <p class="mt-2 text-secondaire text-muted-foreground">Garde cette page : elle s'ouvrira toute seule quand la soirée commencera.</p>
         {#if image('poster')}<img src={image('poster')} alt="Poster de l'évènement" class="mx-auto mt-6 max-h-[45dvh] rounded-xl object-contain" />{/if}</div>
 

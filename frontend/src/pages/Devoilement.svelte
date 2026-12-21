@@ -360,7 +360,7 @@
 
       <div class="grid min-w-0 content-center justify-items-center overflow-hidden pt-14 text-center portrait:hidden">
         {#if pas === 0}
-          <p style="font-size: 30vh; line-height: 1"><Embleme src={d.images.logo ? `/api/soirees/${soiree}/image/logo?v=${d.images.logo}` : null} /></p>
+          <p style="font-size: 30vh; line-height: 1"><Embleme src={d.images.logo ? `/api/soirees/${soiree}/image/logo?v=${d.images.logo}` : null} plaque={d.images.logo_plaque} /></p>
           <p class="mt-2 text-grand font-light">Le classement de la soirée</p>
           <p class="mt-3 text-muted-foreground">{d.invites.length} classements. Touche l'écran pour commencer.</p>
         {:else if fini && vueNotre}

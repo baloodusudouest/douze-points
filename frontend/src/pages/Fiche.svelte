@@ -85,7 +85,7 @@
     <header class="mb-5 flex items-center gap-4">
       <!-- 1.9 : la photo apéro remplace le logo (logo sinon) -->
       {#if f.soiree.images.apero}<img class="logo apero" src={image('apero')} alt="Photo apéro de la soirée" />
-      {:else if f.soiree.images.logo}<img class="logo" src={image('logo')} alt="Logo de l'évènement" />{/if}
+      {:else if f.soiree.images.logo}<img class="logo" class:plaque={!!f.soiree.images.logo_plaque} style:background={f.soiree.images.logo_plaque || null} src={image('logo')} alt="Logo de l'évènement" />{/if}
       <div class="min-w-0">
       <h1 class="titre">{f.soiree.nom}</h1>
       <p class="mt-1 text-secondaire text-muted-foreground">{f.soiree.concours} {f.soiree.annee}, {EMISSIONS[f.soiree.emission].toLowerCase()}{f.soiree.ville ? `, ${f.soiree.ville}` : ''}.
@@ -264,6 +264,7 @@
   .bloc { margin-bottom: 1.75rem; }
   .ecart { color: var(--muted-foreground); font-size: 0.85em; white-space: nowrap; }
   .logo.apero { object-fit: cover; border-radius: 0.75rem; }
+  .logo.plaque { padding: 0.3rem; }
   .bloc h2 { margin-bottom: 0.6rem; font-size: 1.125rem; font-weight: 600; }
   .bloc h3 { margin-bottom: 0.25rem; font-weight: 500; }
   .defile { overflow-x: auto; border: 1px solid var(--border); border-radius: 0.9rem; }

@@ -62,6 +62,22 @@ def titre_evenement(concours: str, annee: int, emission: str, ville: str = "") -
     La même règle est écrite dans frontend/src/lib/pays.js (titreEvenement) : les deux vont ensemble."""
     debut = " ".join(x for x in (concours, ville, str(annee)) if x)
     return f"{debut}, {LIBELLES[emission]}" if LIBELLES.get(emission) else debut
+
+
+NOMS_CONCOURS = {"Eurovision": "Eurovision Song Contest"}
+ETAPES = {"demi1": "Première demi-finale", "demi2": "Seconde demi-finale", "finale": "Finale", "unique": ""}
+
+
+def titre_lignes(s) -> list[str]:
+    """1.33.3 : le titre du générique de l'ouverture, une information par ligne : le concours (« Eurovision Song
+    Contest »), la ville et l'année, l'étape. Une ligne sans valeur disparaît. Si l'hôte a écrit son propre titre (il
+    n'est plus celui que l'appli fabrique), il reste tel quel, sur une seule ligne (coupée à l'écran si elle est longue)."""
+    fabrique = titre_evenement(s["concours"], s["annee"], s["emission"], s["ville"] or "")[:80]
+    if s["nom"] != fabrique:
+        return [s["nom"]] if s["nom"] else []
+    lignes = [NOMS_CONCOURS.get(s["concours"], s["concours"]), " ".join(x for x in (s["ville"] or "", str(s["annee"])) if x),
+              ETAPES.get(s["emission"], "")]
+    return [x for x in lignes if x]
 IMAGE_MAX = 6 * 1024 * 1024
 # Formats acceptés, reconnus à leurs premiers octets (jamais au nom du fichier). Pas de SVG : il peut porter du script.
 SIGNATURES = ((b"\x89PNG\r\n\x1a\n", "png", "image/png"), (b"\xff\xd8\xff", "jpg", "image/jpeg"))
@@ -196,6 +212,7 @@ async def cycle(app: FastAPI):
     envois = asyncio.create_task(_boucle_carnet())     # 1.5 : nouvel essai des soirées pas encore reçues par carnet
     # 1.6 : photos de la soirée vers Immich (nouvel essai toutes les 10 min), après ménage des fichiers orphelins
     nettoyer_photos()
+    asyncio.get_running_loop().run_in_executor(None, _plaques_en_retard)     # 1.33.3 : logos déposés avant la 1.33.3
     # 1.21 : les sons de l'hôte déposés avant la 1.21 sont mis au niveau une fois (dans un fil : ffmpeg prend du temps)
     asyncio.get_running_loop().run_in_executor(None, _niveler_anciens)
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
@@ -215,6 +232,19 @@ async def cycle(app: FastAPI):
             tache.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await tache
+
+
+def _plaques_en_retard() -> None:
+    """1.33.3 : les logos déposés avant la 1.33.3 n'ont pas de plaque calculée (NULL) : une mesure, une fois."""
+    try:
+        with base(cfg().data) as cx:
+            restants = cx.execute("SELECT id, logo FROM soiree WHERE logo IS NOT NULL AND logo_plaque IS NULL").fetchall()
+        for r in restants:
+            plaque = ecran.plaque_logo(cfg().data / "images" / r["logo"])
+            with base(cfg().data) as cx:
+                cx.execute("UPDATE soiree SET logo_plaque=? WHERE id=? AND logo=?", (plaque, r["id"], r["logo"]))
+    except Exception as e:  # noqa: BLE001 — jamais un échec au démarrage pour une plaque
+        logging.getLogger("douze-points").warning("Plaques de logos non calculées : %s", type(e).__name__)
 
 
 app = FastAPI(title=APPLI, version=__version__, lifespan=cycle, docs_url=None, redoc_url=None)
@@ -867,7 +897,11 @@ def _participants(cx, soiree_id: int) -> list[dict]:
 def _images(s) -> dict:
     """Pour chaque image de l'évènement : absente (None), ou le nom de son fichier (il change à chaque dépôt,
     ce qui sert de version pour que les écrans rechargent la nouvelle)."""
-    return {sorte: s[sorte] for sorte in IMAGES}
+    # 1.33.3 : « logo_plaque » = la couleur de la plaque posée sous un logo détouré trop proche du fond (vide : aucune)
+    sortie = {sorte: s[sorte] for sorte in IMAGES}
+    plaque = s["logo_plaque"] if "logo_plaque" in s.keys() else ""
+    sortie["logo_plaque"] = (plaque or "") if s["logo"] else ""
+    return sortie
 
 
 def _resume(s) -> dict:
@@ -1853,6 +1887,12 @@ async def image_deposer(soiree_id: int, sorte: str, request: Request):
         cx.execute(f"UPDATE soiree SET {sorte}=? WHERE id=?", (nom, soiree_id))
     if ancien:
         (dossier / ancien).unlink(missing_ok=True)
+    if sorte == "logo":
+        # 1.33.3 : un logo détouré trop proche du fond sombre reçoit une plaque, calculée une fois ici et gardée
+        plaque = await asyncio.to_thread(ecran.plaque_logo, dossier / nom)
+        with base(cfg().data) as cx:
+            cx.execute("UPDATE soiree SET logo_plaque=? WHERE id=?", (plaque, soiree_id))
+        return {"images": {sorte: nom, "logo_plaque": plaque}}
     return {"images": {sorte: nom}}
 
 
@@ -1862,7 +1902,7 @@ def image_retirer(soiree_id: int, sorte: str):
         raise HTTPException(404, "Image inconnue.")
     with base(cfg().data) as cx:
         ancien = _soiree(cx, soiree_id)[sorte]
-        cx.execute(f"UPDATE soiree SET {sorte}=NULL WHERE id=?", (soiree_id,))
+        cx.execute(f"UPDATE soiree SET {sorte}=NULL{', logo_plaque=NULL' if sorte == 'logo' else ''} WHERE id=?", (soiree_id,))
         journal(cx, "image_retiree", str(soiree_id), {"sorte": sorte})
     if ancien:
         (cfg().data / "images" / ancien).unlink(missing_ok=True)
@@ -4312,7 +4352,8 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          "pays": statuts_devines(_pays_de_la_soiree(chansons), s["concours"]),
          # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
-         "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "", "invites": invites, "groupes": groupes, "sans_lieu": sans,
+         "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
+         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["empreinte"] = empreinte_film(d)
     d["film"] = _etat_film(soiree_id, d["empreinte"])
@@ -4470,7 +4511,8 @@ def empreinte_film(d: dict) -> str:
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),
-        "logo": d.get("logo", ""), "apero": d.get("apero", ""), "statuts": [p.get("statut", "") for p in d["pays"]],
+        "logo": d.get("logo", ""), "logo_plaque": d.get("logo_plaque", ""), "titre_lignes": d.get("titre_lignes", []),
+        "apero": d.get("apero", ""), "statuts": [p.get("statut", "") for p in d["pays"]],
         "artistes": [p.get("artiste", "") for p in d["pays"]],
     }
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]

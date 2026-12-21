@@ -72,7 +72,9 @@ def preparer(data: Path) -> None:
         cx.executescript(SCHEMA)
         # 0.3 : images de l'évènement. `logo` existait ; bannière et poster s'ajoutent aux bases déjà créées.
         colonnes = {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}
-        for colonne in ("banniere", "poster", "ville"):      # 0.4 : ville où le concours est organisé
+        # 1.33.3 : logo_plaque = couleur de la plaque posée sous un logo détouré trop proche du fond (NULL : pas encore
+        # calculée ; vide : le logo se lit tel quel)
+        for colonne in ("banniere", "poster", "ville", "logo_plaque"):      # 0.4 : ville où le concours est organisé
             if colonne not in colonnes:
                 cx.execute(f"ALTER TABLE soiree ADD COLUMN {colonne} TEXT")
         # 0.4 : la liste des concours se règle dans l'appli. Une base neuve part avec ces deux-là.

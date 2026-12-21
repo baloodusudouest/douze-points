@@ -48,6 +48,34 @@ function contenir(g, img, cx, cy, w, h) {
   g.drawImage(img, cx - (iw * e) / 2, cy - (ih * e) / 2, iw * e, ih * e)
 }
 
+/** 1.33.3 : une plaque arrondie sous un logo détouré qui se perd dans le fond (couleur calculée à l'import, côté serveur). */
+function contenirSurPlaque(g, img, cx, cy, w, h, plaque, marge) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height
+  if (!iw || !ih) return
+  if (plaque) {
+    const e = Math.min(w / iw, h / ih), pw = iw * e + 2 * marge, ph = ih * e + 2 * marge
+    g.save(); g.fillStyle = plaque; g.beginPath(); g.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, marge * 1.2); g.fill(); g.restore()
+  }
+  contenir(g, img, cx, cy, w, h)
+}
+
+/** 1.33.3 : le titre du générique, une information par ligne (« Eurovision Song Contest », « Copenhagen 2014 », « Finale »),
+ * chaque ligne réduite pour tenir dans `largeur` ; un titre écrit par l'hôte et long est coupé en lignes comme avant. */
+function ligneesDuTitre(g, donnees, largeur, taille) {
+  const voulues = (donnees.titre_lignes ?? []).filter(Boolean)
+  const base = voulues.length ? voulues : [donnees.nom || '']
+  const sortie = []
+  for (const l of base) {
+    if (voulues.length > 1) {
+      g.save(); g.font = `400 ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`
+      const w = g.measureText(l).width
+      g.restore()
+      sortie.push({ texte: l, taille: w > largeur ? taille * largeur / w : taille })
+    } else for (const x of lignes(g, l, largeur, taille)) sortie.push({ texte: x, taille })
+  }
+  return sortie
+}
+
 function texte(g, mot, x, y, taille, { poids = 800, couleur = '#fff', align = 'center', alpha = 1, espace = 0, base = 'middle', police = '' } = {}) {
   g.save()
   g.globalAlpha *= alpha
@@ -219,16 +247,14 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       const dernier = d.coups.filter((c) => c <= t).pop() ?? -1e9
       const pulse = 1 + 0.12 * Math.exp(-(t - dernier) / 120)
       texte(g, 'CE SOIR', L / 2, H / 2, 190 * k * pulse, { poids: 400, couleur: couleurTitre([42, 18, 96]), espace: 18 * k * lin(t, 0, d.titre), alpha: lin(t, d.coups[0] - 60, d.coups[0] + 40) })
-      for (const c of d.coups) flash(g, L, H, t, c, 260, 0.6)
+      // 1.33.3 : plus d'éclair blanc sur les cuivres (le fond passait au gris clair délavé) : le titre bat seul
     } else if (t < d.impact || (t < d.montee && !hote)) {
       // le nom de la soirée
       const u = lin(t, d.titre - 40, d.titre + 80)
-      const nom = donnees.nom || ''
       const taille = 92 * k
-      const ls = lignes(g, nom, L * 0.8, taille)
-      ls.forEach((l, i) => texte(g, l, L / 2, H / 2 + (i - (ls.length - 1) / 2) * taille * 1.12 + (1 - doux(u)) * 30 * k, taille,
+      const ls = ligneesDuTitre(g, donnees, L * 0.8, taille)
+      ls.forEach((l, i) => texte(g, l.texte, L / 2, H / 2 + (i - (ls.length - 1) / 2) * taille * 1.12 + (1 - doux(u)) * 30 * k, l.taille,
         { poids: 400, alpha: u, couleur: i === ls.length - 1 && ls.length > 1 ? CREME : couleurTitre([42, 18, 96]) }))
-      flash(g, L, H, t, d.titre, 300, 0.6)
     } else if (t < d.montee) {
       // le drapeau du pays hôte qui flotte
       const a = lin(t, d.impact - 40, d.impact + 80)
@@ -252,7 +278,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
         if (logo) {
           g.save(); g.globalAlpha = a
           g.shadowColor = 'rgba(255, 255, 255, 0.35)'; g.shadowBlur = 40 * k * u
-          contenir(g, logo, L / 2, H / 2, L * 0.42 * e, H * 0.6 * e)
+          contenirSurPlaque(g, logo, L / 2, H / 2, L * 0.42 * e, H * 0.6 * e, donnees.logo_plaque || '', 24 * k * e)
           g.restore()
         } else dessinerDouze(g, L / 2, H * 0.47, 230 * k * e, a)
         flash(g, L, H, t, d.montee, 300, 0.5)

@@ -216,6 +216,11 @@
     }
     if (logo) {
       const im = await charger(logo), h = 260, l = Math.min(h * im.width / im.height, largeurTexte)
+      // 1.33.3 : la plaque sous un logo détouré qui se perd dans le fond
+      const plaque = soiree.images.logo_plaque
+      if (plaque) {
+        g.fillStyle = plaque; g.beginPath(); g.roundRect(x - 16, 100 - 16, l + 32, l * im.height / im.width + 32, 24); g.fill()
+      }
       g.drawImage(im, x, 100, l, l * im.height / im.width)
     } else {
     // le logo : le « 12 » sous un projecteur (mêmes tracés que lib/Logo.svelte, à l'échelle 3)
@@ -285,7 +290,7 @@
   {#if poster}<img src={poster} alt="Poster de l'évènement" class="rounded-xl object-contain portrait:hidden" style="max-height: 50vh; max-width: 24vw" />{/if}
   <div class="min-w-0 portrait:text-center">
     {#if apero}<img src={apero} alt="Photo apéro de la soirée" class="rounded-2xl object-cover portrait:mx-auto" style="max-height: 26vh; max-width: 40vw" />
-    {:else if logo}<p style="font-size: clamp(2.5rem, 13vh, 8rem); line-height: 1" class="portrait:flex portrait:justify-center"><Embleme src={logo} /></p>{/if}
+    {:else if logo}<p style="font-size: clamp(2.5rem, 13vh, 8rem); line-height: 1" class="portrait:flex portrait:justify-center"><Embleme src={logo} plaque={soiree.images.logo_plaque} /></p>{/if}
     <h1 class="mt-2 font-light tracking-tight" style="font-size: clamp(1.5rem, 6.5vh, 4rem); line-height: 1.08">{soiree.nom}</h1>
     <p class="mt-3 text-muted-foreground" style="font-size: clamp(0.95rem, 3.2vh, 1.7rem)">
       {soiree.concours} {soiree.annee}, {EMISSIONS[soiree.emission].toLowerCase()}<br />
