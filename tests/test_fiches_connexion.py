@@ -9,7 +9,7 @@ from tests.conftest import connecter
 
 RACINE = Path(__file__).resolve().parent.parent
 CLE = "cle-anneau-de-test-1234567890"
-IDS = ["carnet", "immich", "home-assistant", "cartes"]   # 1.15 : Home Assistant (lumières du salon)
+IDS = ["carnet", "immich", "home-assistant", "cartes", "ia-du-pc"]   # 1.15 : Home Assistant (lumières du salon) ; 1.34 : IA du PC
 CHAMPS = {"id", "nom", "genre", "cible", "etat", "lit", "ecrit", "reglage", "detail", "verifie_le", "guide",
           "derniere_ecriture", "gestes", "importe_le", "reglages", "contenu"}
 

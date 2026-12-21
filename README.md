@@ -16,6 +16,8 @@ Service à placer dans la stack (voir `docker-compose.yml` et `.env.example`). V
 | `DOUZE_POINTS_CARNET_URL` | carnet vu depuis le conteneur ; vide : les invités s'ajoutent à la main |
 | `DOUZE_POINTS_IMMICH_URL` | 1.6 : Immich vu depuis le conteneur (défaut `http://immich_server:2283`) |
 | `DOUZE_POINTS_IMMICH_CLE` | 1.6 : clé d'API Immich propre à Douze points (permissions : asset.upload, asset.update, album.read, album.create, albumAsset.create, tag.read, tag.create, tag.asset, apiKey.read) ; vide : pas de photos |
+| `DOUZE_POINTS_OLLAMA_URL` | 1.34 : Ollama du PC (`http://<PC>:11434`), pour rédiger le message d'invitation ; vide : dix messages tout prêts |
+| `DOUZE_POINTS_OLLAMA_MODELE` | 1.34 : le modèle de texte du PC qui écrit ce message (aucune valeur par défaut) ; vide : pas d'IA |
 
 L'adresse donnée aux invités (QR code, lien) est l'adresse **locale** de la tuile « Douze points » de l'Anneau. Si l'Anneau ne répond pas, pas de QR code : l'écran le dit.
 

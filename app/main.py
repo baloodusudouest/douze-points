@@ -41,7 +41,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from . import __version__, carnet, ecran, immich, lumieres, maison, resultat
+from . import __version__, carnet, ecran, immich, invitation, lumieres, maison, resultat
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -405,6 +405,27 @@ SERVICES.ajouter(
         "d'Europe et les faisceaux sont embarqués dans l'appli et marchent sans Internet.",
     ecrit="Rien.", regle=lambda: bool(cfg().tuiles), reglage="DOUZE_POINTS_TUILES (facultatif)",
     essai=_essai_cartes)
+def _essai_ia_du_pc():
+    """1.34 : l'IA du PC répond-elle, et le modèle réglé y est-il ? (GET /api/tags ; rien n'est demandé au modèle)."""
+    c = cfg()
+    r = httpx.get(f"{c.ollama_url}/api/tags", timeout=httpx.Timeout(8, connect=3))
+    r.raise_for_status()
+    noms = [m.get("name", "") for m in r.json().get("models", [])]
+    complet = lambda m: m if ":" in m else m + ":latest"      # noqa: E731 — « x » et « x:latest » sont le même modèle
+    if complet(c.ollama_modele) not in [complet(n) for n in noms]:
+        return False, "Le PC répond, mais le modèle réglé (DOUZE_POINTS_OLLAMA_MODELE) n'y est pas : « ollama pull » sur le PC."
+    return True, "Le PC répond et le modèle réglé y est."
+
+
+SERVICES.ajouter(
+    "ia-du-pc", "IA du PC (Ollama)",
+    lit="Rien.",
+    ecrit="Rien dans l'IA : elle reçoit seulement, pour écrire le message d'invitation, le nom de la soirée, sa date, les "
+          "prénoms des invités attendus et qui est au jury ou dans le public. Jamais le lien des invités, une note ni un "
+          "commentaire. PC éteint ou IA absente : dix messages tout prêts par ton.",
+    regle=lambda: bool(cfg().ollama_url and cfg().ollama_modele),
+    reglage="DOUZE_POINTS_OLLAMA_URL et DOUZE_POINTS_OLLAMA_MODELE",
+    essai=_essai_ia_du_pc)
 # Monté APRÈS la garde : le dernier middleware ajouté passe en premier.
 maison.monter_services(app, SERVICES, lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies))
 
@@ -883,11 +904,11 @@ def _ecrire_ordre(cx, participation_id: int, ordre: list[int]) -> None:
 def _participants(cx, soiree_id: int) -> list[dict]:
     """Qui est attendu, arrivé, a envoyé : jamais de note."""
     lignes = cx.execute(
-        "SELECT p.id, i.prenom, i.jury, p.etat, p.jeton_telephone IS NOT NULL AS pris, p.papier, p.carte_le, "
+        "SELECT p.id, i.prenom, i.jury, i.actif, p.etat, p.jeton_telephone IS NOT NULL AS pris, p.papier, p.carte_le, "
         "(SELECT COUNT(*) FROM note n WHERE n.participation_id=p.id) AS notees "
         "FROM participation p JOIN invite i ON i.id=p.invite_id WHERE p.soiree_id=? ORDER BY i.prenom COLLATE NOCASE",
         (soiree_id,))
-    return [{"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]), "etat": r["etat"], "pris": bool(r["pris"]),
+    return [{"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]), "actif": bool(r["actif"]), "etat": r["etat"], "pris": bool(r["pris"]),
              "notees": r["notees"], "papier": bool(r["papier"]),       # 1.17 : grille papier
              # 1.19 : arrivé = photo de sa carte choisie sur son téléphone (ou déjà des notes, une grille papier, un envoi)
              "arrive": bool(r["carte_le"]) or r["notees"] > 0 or bool(r["papier"]) or r["etat"] == "envoye"}
@@ -1838,6 +1859,7 @@ def soiree_lire(soiree_id: int):
                 "participants": gens,
                 "tous_envoye": bool(attendus) and all(g["etat"] == "envoye" for g in attendus),
                 "ouverture_le": s["ouverture_le"],       # 1.21 : l'ouverture « tout le monde est là » déjà jouée
+                "titre_lignes": titre_lignes(s),     # 1.34 : le billet d'invitation écrit le titre sur trois lignes
                 "lien": f"{lien}/invite/{s['jeton_invite']}" if (lien := adresse()) else ""}
 
 
@@ -1928,6 +1950,40 @@ def qr(soiree_id: int):
     segno.make(f"{lien}/invite/{s['jeton_invite']}", error="m").save(
         tampon, kind="svg", scale=10, border=3, dark="#151311", light="#f2ece2", xmldecl=False)
     return Response(tampon.getvalue(), media_type="image/svg+xml")
+
+
+# ---------------------------------------------------------------- 1.34 : inviter (message d'invitation et billets)
+
+def _ia_du_pc():
+    """La fonction qui interroge l'IA du PC, ou None si DOUZE_POINTS_OLLAMA_URL et DOUZE_POINTS_OLLAMA_MODELE ne sont pas
+    tous deux réglés (aucun modèle n'est deviné)."""
+    c = cfg()
+    if not (c.ollama_url and c.ollama_modele):
+        return None
+    return lambda consigne, delai: invitation.appeler_ollama(c.ollama_url, c.ollama_modele, consigne, delai)
+
+
+@app.post("/api/soirees/{soiree_id}/invitation")
+async def invitation_composer(soiree_id: int, corps: dict = Body(default={})):
+    """Un message d'invitation pour toute la soirée : jury et public parmi les invités attendus, la date, le lien des
+    invités. {ton, version} : `version` ne sert qu'aux messages tout prêts (« Autre version » passe au suivant). Rien n'est
+    écrit dans la base. Le lien des invités est le seul jeton qui peut figurer dans le texte."""
+    ton = str(corps.get("ton") or invitation.TONS[0])
+    if ton not in invitation.TONS:
+        raise HTTPException(422, "Ton inconnu.")
+    try:
+        version = int(corps.get("version") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Version illisible.")
+    with lecture(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        gens = _participants(cx, soiree_id)
+    lien = f"{adresse()}/invite/{s['jeton_invite']}" if adresse() else ""
+    contexte = invitation.contexte_de(s, gens, lien)
+    ia = _ia_du_pc()
+    r = await invitation.composer(contexte, ton, version, ia)
+    return {**r, "ton": ton, "ia_reglee": ia is not None, "modeles": invitation.NOMBRE_MODELES, "lien": lien,
+            "jury": contexte["jury"], "public": contexte["public"], "date": contexte["date"]}
 
 
 def cle_pays(nom: str) -> str:

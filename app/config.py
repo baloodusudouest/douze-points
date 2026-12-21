@@ -42,6 +42,9 @@ class Config:
     # en sommeil. DOUZE_POINTS_TERRE_EN_CHOIX=1 dans la stack la remet en choix dans Réglages. Vrai par défaut ici
     # pour les tests écrits avant la 1.30 ; faux dans charger() (la vraie installation).
     terre_en_choix: bool = True
+    # 1.34 : l'IA du PC (Ollama) qui rédige le message d'invitation ; l'une ou l'autre vide : pas d'IA, dix messages tout prêts
+    ollama_url: str = ""             # DOUZE_POINTS_OLLAMA_URL (http://<PC>:11434, adresse fixée dans la box)
+    ollama_modele: str = ""          # DOUZE_POINTS_OLLAMA_MODELE (un modèle de texte présent sur le PC ; aucune valeur par défaut)
     # 1.33 (charte 0.17.0) : le CHANGELOG.md lu par GET /api/changelog (vide : celui de l'image, /app/CHANGELOG.md)
     changelog: Path | None = None
     # Douze points n'a pas de mode lecture seule (il écrit chez carnet, Immich et Home Assistant sans variable pour le
@@ -65,5 +68,7 @@ def charger() -> Config:
         tuiles=os.environ.get("DOUZE_POINTS_TUILES", TUILES).strip(),
         satellite_france=os.environ.get("DOUZE_POINTS_SATELLITE_FRANCE", SATELLITE_FRANCE).strip(),
         satellite_monde=os.environ.get("DOUZE_POINTS_SATELLITE_MONDE", SATELLITE_MONDE).strip(),
+        ollama_url=os.environ.get("DOUZE_POINTS_OLLAMA_URL", "").strip().rstrip("/"),
+        ollama_modele=os.environ.get("DOUZE_POINTS_OLLAMA_MODELE", "").strip(),
         terre_en_choix=os.environ.get("DOUZE_POINTS_TERRE_EN_CHOIX", "").strip().lower() in ("1", "oui", "true", "vrai"),
     )

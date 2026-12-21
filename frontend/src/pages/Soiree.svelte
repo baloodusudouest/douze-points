@@ -31,6 +31,7 @@
   import AlerteDrapeaux from './AlerteDrapeaux.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
   import Telecommande from './Telecommande.svelte'
+  import Inviter from './Inviter.svelte'
   import Tv from '@lucide/svelte/icons/tv'
   let { ondeconnecte } = $props()
 
@@ -57,6 +58,7 @@
   let telecommande = $state(false) // 1.20 : la télécommande de l'écran télé est ouverte
   let vraisVotes = $state(null)   // 1.33 : une soirée passée dont on refait les vrais votes (clôturer à nouveau)
   let message = $state('')
+  let inviter = $state(false)     // 1.34 : l'écran « Inviter » (message d'invitation et billets) est à l'écran
   let grille = $state(false)      // 1.3 : la grille papier à imprimer est à l'écran
   let aSaisir = $state(null)      // 1.3 : invité dont on va recopier la grille (confirmation si son téléphone le tient)
   let edition = $state(null)      // 1.3 : chanson dont on corrige le libellé, soirée ouverte
@@ -283,6 +285,8 @@
                     onfait={async (phrase) => { message = phrase; vraisVotes = null; await lire() }} />
 {:else if fiche}
   <Fiche soiree={fiche} onferme={() => (fiche = null)} />
+{:else if inviter && s}
+  <Inviter soiree={s} onferme={() => (inviter = false)} />
 {:else if grille && s}
   <Grille soiree={s} onferme={() => (grille = false)} />
 {:else if lancement === 'eteint' && s}
@@ -388,10 +392,14 @@
       </section>
 
       <section class="rounded-2xl border bg-card p-5">
-        <h2 class="text-intertitre font-semibold">Invités attendus <span class="font-normal text-muted-foreground">{s.participants.length || ''}</span></h2>
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="mr-auto text-intertitre font-semibold">Invités attendus <span class="font-normal text-muted-foreground">{s.participants.length || ''}</span></h2>
+          <!-- 1.34 : le message d'invitation (un seul pour tous) et un billet par invité -->
+          <Button variant="outline" onclick={() => (inviter = true)} disabled={!s.participants.length} data-inviter>Inviter</Button>
+        </div>
         <ul class="mt-3 flex flex-wrap gap-2">
           {#each invites.filter((i) => i.actif) as i (i.id)}
-            <li><Button variant="outline" class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={attendus().has(i.prenom)} onclick={() => basculer(i)}>{i.prenom}</Button></li>
+            <li><Button variant="outline" class="rounded-full" aria-pressed={attendus().has(i.prenom)} onclick={() => basculer(i)}>{i.prenom}</Button></li>
           {/each}
         </ul>
         {@render formulaireAjout()}
@@ -401,7 +409,7 @@
           <p class="mt-4 text-secondaire font-medium" id="intitule-papier">Grille papier</p>
           <ul class="mt-1 flex flex-wrap gap-2" aria-labelledby="intitule-papier">
             {#each s.participants as p (p.id)}
-              <li><Button variant="outline" class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={p.papier} onclick={() => marquerPapier(p, !p.papier)}
+              <li><Button variant="outline" class="rounded-full" aria-pressed={p.papier} onclick={() => marquerPapier(p, !p.papier)}
                           title="Note sur une grille papier : tu recopieras sa grille">{p.prenom}</Button></li>
             {/each}
           </ul>
@@ -431,6 +439,7 @@
           {envoyes}<span class="text-titre text-muted-foreground">/{s.participants.length}</span>
         </p>
         <p class="mr-auto pb-1 text-secondaire text-muted-foreground">classements envoyés</p>
+        <Button variant="outline" onclick={() => (inviter = true)} data-inviter>Inviter</Button>
         <Button variant="outline" onclick={() => (grille = true)}>Grille papier</Button>
         <Button variant="outline" onclick={ouvrirAccueil}>Écran d'accueil</Button>
         <Button variant="outline" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande</Button>
@@ -518,7 +527,7 @@
       <Repliable class="mt-3" titre="Chansons de la soirée" nombre={s.chansons.length}>
       <ol class="grid gap-1 p-2 sm:grid-cols-2">
         {#each s.chansons as c (c.id)}
-          <li class="flex items-center gap-1"><Button variant="ghost" class="min-w-0 flex-1 justify-start gap-2 font-normal aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={s.chanson_en_cours === c.id} onclick={() => enCours(s.chanson_en_cours === c.id ? null : c.id)}>
+          <li class="flex items-center gap-1"><Button variant="ghost" data-selection="propre" class="min-w-0 flex-1 justify-start gap-2 font-normal aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={s.chanson_en_cours === c.id} onclick={() => enCours(s.chanson_en_cours === c.id ? null : c.id)}>
             <span class="w-6 text-right opacity-70">{c.ordre}</span><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
             <span class="truncate text-secondaire opacity-70">{c.artiste}{c.titre ? ', ' + c.titre : ''}</span>
           </Button>

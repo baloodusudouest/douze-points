@@ -17,6 +17,9 @@ services:
       # 1.6 : photos de la soirée vers Immich (album « AAAA-MM-JJ titre ») ; clé vide : pas d'icône photo
       - DOUZE_POINTS_IMMICH_URL=http://immich_server:2283        # Immich vu depuis le conteneur (même stack)
       - DOUZE_POINTS_IMMICH_CLE=${DOUZE_POINTS_IMMICH_CLE:-}     # clé d'API « douze-points » (asset.upload, asset.update, album.read, album.create, albumAsset.create, tag.read, tag.create, tag.asset, apiKey.read)
+      # 1.34 : l'IA du PC (Ollama) qui rédige le message d'invitation ; l'une des deux vide : pas d'IA, dix messages tout prêts par ton
+      - DOUZE_POINTS_OLLAMA_URL=${DOUZE_POINTS_OLLAMA_URL:-}     # Ollama du PC, http://<PC>:11434 (adresse fixée dans la box)
+      - DOUZE_POINTS_OLLAMA_MODELE=${DOUZE_POINTS_OLLAMA_MODELE:-}   # un modèle de texte présent sur le PC (aucune valeur par défaut)
       # 1.2 : l'adresse donnée aux invités (QR code, lien) vient de l'annuaire de l'Anneau (tuile « Douze points »,
       # adresse locale). Le webhook de Home Assistant se règle dans l'écran Réglages de l'appli : il est repris une
       # seule fois de DOUZE_POINTS_HA_WEBHOOK au premier démarrage de la 1.2 si la stack la porte encore, puis plus lu.

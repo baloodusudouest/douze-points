@@ -71,7 +71,7 @@ def alleger(source: Path, cible: Path, cote: int = COTE_IMAGE) -> bool:
         return False
 
 
-# 1.33.3 (remarque de Julien du 21/12/2026) : un logo détouré noir sur le fond sombre de l'appli ne se voit pas. À l'import,
+# 1.33.3 (remarque du propriétaire du 21/12/2026) : un logo détouré noir sur le fond sombre de l'appli ne se voit pas. À l'import,
 # on mesure ses couleurs ; si elles sont trop proches du fond, on garde la couleur d'une plaque à poser dessous.
 FOND_APPLI = (21, 19, 17)          # #151311, le fond sombre des écrans
 CONTRASTE_LISIBLE = 3.0            # en dessous, la couleur se perd dans le fond

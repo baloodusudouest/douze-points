@@ -382,7 +382,7 @@
   <p class="text-secondaire text-muted-foreground">Les invités notent de 0 à 20. Les notes déjà données restent telles quelles.</p>
   <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Pas de la note">
     {#each [[1, 'Au point (12, 13…)'], [0.5, 'Au demi-point (12,5)'], [0.25, 'Au quart de point (12,25)']] as [v, nom]}
-      <Button variant="outline" class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={pasNote === v} onclick={() => (pasNote = v)}>{nom}</Button>
+      <Button variant="outline" class="rounded-full" aria-pressed={pasNote === v} onclick={() => (pasNote = v)}>{nom}</Button>
     {/each}
   </div>
   {@render enregistrerBloc('pas')}
@@ -410,8 +410,8 @@
       {#each invites as i (i.id)}
         <li class="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
           <span class="mr-auto font-medium">{i.prenom}</span>
-          <Button variant="outline" size="sm" class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={i.jury} aria-label="{i.prenom} : jury" onclick={() => regler(i, { jury: true })}>Jury</Button>
-          <Button variant="outline" size="sm" class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={!i.jury} aria-label="{i.prenom} : public" onclick={() => regler(i, { jury: false })}>Public</Button>
+          <Button variant="outline" size="sm" class="rounded-full" aria-pressed={i.jury} aria-label="{i.prenom} : jury" onclick={() => regler(i, { jury: true })}>Jury</Button>
+          <Button variant="outline" size="sm" class="rounded-full" aria-pressed={!i.jury} aria-label="{i.prenom} : public" onclick={() => regler(i, { jury: false })}>Public</Button>
           <BoutonMaintenu forme="bouton" nom="Retirer {i.prenom}" onconfirme={() => regler(i, { actif: false })} />
         </li>
       {/each}
@@ -426,8 +426,8 @@
   <h2 class="text-intertitre font-semibold">Dévoilement</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">En automatique, chaque étape passe seule ; l'hôte garde Pause, Revenir et Suivant. En manuel, tout se fait au toucher.</p>
   <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Manuel ou automatique">
-    <Button variant="outline" class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={!auto} disabled={!charges} onclick={() => (auto = false)}>Manuel</Button>
-    <Button variant="outline" class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={auto} disabled={!charges} onclick={() => (auto = true)}>Automatique</Button>
+    <Button variant="outline" class="rounded-full" aria-pressed={!auto} disabled={!charges} onclick={() => (auto = false)}>Manuel</Button>
+    <Button variant="outline" class="rounded-full" aria-pressed={auto} disabled={!charges} onclick={() => (auto = true)}>Automatique</Button>
   </div>
   <div class="mt-4 grid gap-2 sm:grid-cols-2">
     {#each ETAPES as e (e.cle)}
