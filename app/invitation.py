@@ -21,6 +21,8 @@ from typing import Awaitable, Callable
 
 import httpx
 
+from . import ia_adresses
+
 TONS = ("Chaleureux", "Drôle", "Court", "Chic")
 BUDGET = 30.0            # secondes, au total, pour toute la demande (un modèle se charge parfois sur la carte graphique)
 RESTE_MINI = 10.0        # une seconde tentative n'est faite que s'il reste au moins ce temps
@@ -145,9 +147,14 @@ def contexte_de(soiree, participants: list[dict], lien: str) -> dict:
 Appeler = Callable[[str, float], Awaitable[str]]
 
 
-async def appeler_ollama(url: str, modele_ia: str, consigne: str, delai: float = 30.0) -> str:
+async def appeler_ollama(url: str, modele_ia: str, consigne: str, delai: float = 30.0, secours: str = "") -> str:
     """Une demande à Ollama (POST /api/chat, sans flux), au plus `delai` secondes. Lève une exception si le PC est
-    injoignable, trop lent ou répond mal."""
+    injoignable, trop lent ou répond mal. 1.34.1 : `secours` (le câble) sert seulement si le Wi-Fi ne se connecte pas."""
+    async def sonder(u: str) -> None:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(ia_adresses.CONNEXION_S)) as s:
+            (await s.get(f"{u}/api/tags")).raise_for_status()
+
+    url = await ia_adresses.Adresses(url, secours).achoisir(sonder)
     async with httpx.AsyncClient(timeout=httpx.Timeout(delai, connect=min(DELAI_CONNEXION, delai))) as c:
         r = await c.post(f"{url}/api/chat", json={
             "model": modele_ia, "stream": False, "options": {"temperature": 0.9},
@@ -253,6 +260,9 @@ async def composer(contexte: dict, ton: str, version: int, ia: Callable[[str, fl
                 brut = await asyncio.wait_for(ia(consigne(contexte, ton), reste), timeout=reste)
             except asyncio.TimeoutError:
                 raison = "L'IA du PC a mis trop de temps."
+                break
+            except ia_adresses.DeuxCoupees:
+                raison = ia_adresses.NI_L_UN_NI_L_AUTRE + "."
                 break
             except Exception:                      # PC éteint, modèle absent…
                 raison = "L'IA du PC ne répond pas."

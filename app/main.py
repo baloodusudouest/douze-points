@@ -41,7 +41,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from . import __version__, carnet, ecran, immich, invitation, lumieres, maison, resultat
+from . import __version__, carnet, ecran, ia_adresses, ia_panne, immich, invitation, lumieres, maison, resultat
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -405,16 +405,40 @@ SERVICES.ajouter(
         "d'Europe et les faisceaux sont embarqués dans l'appli et marchent sans Internet.",
     ecrit="Rien.", regle=lambda: bool(cfg().tuiles), reglage="DOUZE_POINTS_TUILES (facultatif)",
     essai=_essai_cartes)
-def _essai_ia_du_pc():
-    """1.34 : l'IA du PC répond-elle, et le modèle réglé y est-il ? (GET /api/tags ; rien n'est demandé au modèle)."""
-    c = cfg()
-    r = httpx.get(f"{c.ollama_url}/api/tags", timeout=httpx.Timeout(8, connect=3))
+def _modeles_du_pc(url: str) -> list[str]:
+    r = httpx.get(f"{url}/api/tags", timeout=httpx.Timeout(5, connect=ia_adresses.CONNEXION_S))
     r.raise_for_status()
-    noms = [m.get("name", "") for m in r.json().get("models", [])]
+    try:
+        return [str(m.get("name", "")) for m in r.json()["models"]]
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("liste des modèles absente") from exc
+
+
+def _essai_ia_du_pc():
+    """1.34 : l'IA du PC répond-elle, et le modèle réglé y est-il ? (GET /api/tags ; rien n'est demandé au modèle).
+    1.34.1 : avec une adresse de secours, le Wi-Fi puis le câble sont essayés et la phrase dit lequel répond."""
+    c = cfg()
+    adresses = ia_adresses.Adresses(c.ollama_url, c.ollama_url_secours)
+    voie = ""
+    if adresses.secours:
+        choisie, essais = adresses.verifier(_modeles_du_pc, toutes=True)
+        if choisie is None:
+            return False, str(ia_adresses.DeuxCoupees(essais[-1][2])) + "."
+        url, noms, exc = choisie
+        voie = ", " + adresses.voie(url)
+        if url == adresses.principale and essais[-1][2] is not None:
+            voie += " (le câble ne répond pas)"
+    else:
+        try:
+            noms, exc = _modeles_du_pc(adresses.principale), None
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError) as e:
+            noms, exc = None, e
+    if exc is not None:
+        return False, ia_panne.phrase(exc) + voie + "."
     complet = lambda m: m if ":" in m else m + ":latest"      # noqa: E731 — « x » et « x:latest » sont le même modèle
     if complet(c.ollama_modele) not in [complet(n) for n in noms]:
-        return False, "Le PC répond, mais le modèle réglé (DOUZE_POINTS_OLLAMA_MODELE) n'y est pas : « ollama pull » sur le PC."
-    return True, "Le PC répond et le modèle réglé y est."
+        return False, ia_panne.MODELE_ABSENT + voie + "."
+    return True, "Le PC répond et le modèle réglé y est" + voie + "."
 
 
 SERVICES.ajouter(
@@ -1960,7 +1984,8 @@ def _ia_du_pc():
     c = cfg()
     if not (c.ollama_url and c.ollama_modele):
         return None
-    return lambda consigne, delai: invitation.appeler_ollama(c.ollama_url, c.ollama_modele, consigne, delai)
+    cable = {"secours": c.ollama_url_secours} if c.ollama_url_secours else {}
+    return lambda consigne, delai: invitation.appeler_ollama(c.ollama_url, c.ollama_modele, consigne, delai, **cable)
 
 
 @app.post("/api/soirees/{soiree_id}/invitation")

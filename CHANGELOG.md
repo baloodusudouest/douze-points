@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.34.1 — 21 décembre 2026 (IA du PC : des phrases claires)
+- **Remarque du propriétaire** (21/12/2026) : la fiche « IA du PC (Ollama) » affichait l'erreur brute (« ConnectError: … No route to host »).
+- La fiche dit maintenant « PC injoignable : éteint, en veille ou hors du réseau », « Délai dépassé », « Réponse inattendue » ou « le modèle réglé n'y est pas », le détail technique entre parenthèses.
+- **IA du PC par le Wi-Fi puis par le câble** (demande du propriétaire, 21/12/2026) : nouvelle variable facultative `DOUZE_POINTS_OLLAMA_URL_SECOURS`. Elle ne sert que si la première adresse ne se connecte pas (3 s), jamais après une réponse d'Ollama ni un délai de génération ; l'adresse qui répond est gardée 5 minutes. « Vérifier » essaie les deux et dit laquelle répond ; les deux coupées : « PC injoignable par le Wi-Fi ni par le câble ». Vide : rien ne change.
+- Jamais essayé sur la vraie installation (vrai PC éteint, en veille ou sans le modèle). Le basculement Wi-Fi / câble sur le vrai PC non plus.
+
 ## 1.34.0 — 21 décembre 2026 (Inviter : un message pour tous et un billet par invité)
 
 ### Interface

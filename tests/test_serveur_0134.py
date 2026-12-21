@@ -274,3 +274,27 @@ def test_fiche_ia_du_pc_sans_valeur_privee(client):
     r = client.get("/api/maison/services")
     assert r.status_code == 200 and "ia-du-pc" in r.text
     assert "secret-ia.exemple" not in r.text and "modele-prive" not in r.text
+
+
+def test_ia_du_pc_phrases_claires(client, monkeypatch):
+    """1.34.1 : plus d'erreur brute sur la fiche ; le détail technique entre parenthèses."""
+    import httpx
+    connecter(client)
+    main.ETAT["cfg"] = dataclasses.replace(main.cfg(), ollama_url="http://pc-essai:11434", ollama_modele="modele-essai")
+    requete = httpx.Request("GET", "http://pc-essai:11434/api/tags")
+
+    def essai(reponse):
+        def faux(url, **kw):
+            if isinstance(reponse, Exception):
+                raise reponse
+            return httpx.Response(200, content=reponse, request=requete)
+        monkeypatch.setattr(main.httpx, "get", faux)
+        return main._essai_ia_du_pc()
+
+    ok, detail = essai(httpx.ConnectError("[Errno 113] No route to host"))
+    assert not ok and detail == "PC injoignable : éteint, en veille ou hors du réseau ([Errno 113] No route to host)."
+    assert essai(httpx.ConnectTimeout("timed out"))[1].startswith("PC injoignable")
+    assert essai(httpx.ReadTimeout("timed out"))[1].startswith("Délai dépassé")
+    assert essai(b"<html>")[1].startswith("Réponse inattendue")
+    assert essai(b'{"models": []}')[1].startswith("PC joignable, mais le modèle réglé")
+    assert essai(b'{"models": [{"name": "modele-essai:latest"}]}')[0] is True
