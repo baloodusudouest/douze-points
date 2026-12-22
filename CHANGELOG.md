@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.34.2 — 22 décembre 2026 (sons courts acceptés)
+- **Panne vue par le propriétaire** (22/12/2026) : déposer un son de 1 s ou de 2,3 s répondait « Le son n'a pas pu être mis au niveau. Rien n'est remplacé. » ; les mêmes sons suivis de silence jusqu'à 4 s passaient. Un son de moins de 3,5 s ne passe plus par le filtre `loudnorm` de ffmpeg, qui travaille par fenêtres de 3 s : il est mesuré, puis reçoit un simple gain et un limiteur (`app/sons.py`, méthode `gain`). Si `loudnorm` échoue sur un son plus long, le même gain prend le relais.
+- Un refus de ffmpeg écrit maintenant la fin de son message au journal du serveur.
+- Réglages › Sons : le message (réussite ou erreur) s'affiche **sur la ligne du son concerné**, l'erreur en rouge ; avant, il était sous la liste, souvent hors de l'écran.
+- Contrôle GitHub : la mise au niveau est essayée avec le ffmpeg de l'image Docker, avant la publication (`scripts/essai_sons_image.py`).
+- Jamais essayé sur la vraie installation : le dépôt d'un son court avec cette version.
+
 ## 1.34.1 — 21 décembre 2026 (IA du PC : des phrases claires)
 - **Remarque du propriétaire** (21/12/2026) : la fiche « IA du PC (Ollama) » affichait l'erreur brute (« ConnectError: … No route to host »).
 - La fiche dit maintenant « PC injoignable : éteint, en veille ou hors du réseau », « Délai dépassé », « Réponse inattendue » ou « le modèle réglé n'y est pas », le détail technique entre parenthèses.

@@ -148,6 +148,8 @@
   let volumeSons = $state(70)
   let listeSons = $state([])
   let sonsMessage = $state('')
+  // 1.34.2 : le message s'affiche sur la ligne du son concerné (avant : sous la liste, hors de l'écran) ; vide : sous la liste
+  let sonsMessageDe = $state(''), sonsErreur = $state(false)
   let enCours = $state('')          // le son dont un fichier part
   // 1.29.1 (demande de Julien du 19/12/2026) : la liste des sons s'affiche ou se masque (masquée à l'ouverture)
   let voirSons = $state(false)
@@ -156,8 +158,8 @@
     const fichier = ev.currentTarget.files?.[0]
     ev.currentTarget.value = ''
     if (!fichier) return
-    sonsMessage = ''
-    if (fichier.size > 5 * 1024 * 1024) { sonsMessage = 'Fichier trop lourd : 5 Mo au plus.'; return }
+    sonsMessage = ''; sonsMessageDe = nom; sonsErreur = false
+    if (fichier.size > 5 * 1024 * 1024) { sonsMessage = 'Fichier trop lourd : 5 Mo au plus.'; sonsErreur = true; return }
     enCours = nom
     try {
       const octets = await fichier.arrayBuffer()
@@ -170,10 +172,10 @@
       await sons.chargerFichiers()
       sonsMessage = `${sons.LIBELLES[nom]} : remplacé par « ${fichier.name} ».`
       await lireSons()
-    } catch (x) { sonsMessage = x.message } finally { enCours = '' }
+    } catch (x) { sonsMessage = x.message; sonsErreur = true } finally { enCours = '' }
   }
   async function revenir(nom) {
-    sonsMessage = ''
+    sonsMessage = ''; sonsMessageDe = nom; sonsErreur = false
     try {
       const r = await fetch(`/api/sons/${nom}`, { method: 'DELETE', credentials: 'same-origin' })
       if (!r.ok) throw new Error(`Le serveur a répondu ${r.status}.`)
@@ -181,7 +183,7 @@
       await sons.chargerFichiers()
       sonsMessage = `${sons.LIBELLES[nom]} : de nouveau le son de l'appli.`
       await lireSons()
-    } catch (x) { sonsMessage = x.message }
+    } catch (x) { sonsMessage = x.message; sonsErreur = true }
   }
   // 1.21 : la vidéo du générique de l'ouverture « tout le monde est là » (mp4 ou webm, 400 Mo au plus), envoyée en
   // flux avec sa progression ; et « Essayer l'ouverture » (avec les invités et les lieux d'une soirée, ou inventés)
@@ -470,6 +472,7 @@
             <span>{enCours === s.nom ? 'Envoi…' : 'Remplacer par un fichier'}</span>
           </label>
           {#if s.fichier}<Button variant="outline" size="sm" onclick={() => revenir(s.nom)} aria-label="Revenir au son de l'appli : {sons.LIBELLES[s.nom]}">Revenir au son de l'appli</Button>{/if}
+          {#if sonsMessage && sonsMessageDe === s.nom}<p class="basis-full text-secondaire {sonsErreur ? 'text-destructive' : 'text-muted-foreground'}" role={sonsErreur ? 'alert' : 'status'} data-message-son={s.nom}>{sonsMessage}</p>{/if}
         </li>
       {/each}
     </ul>
@@ -478,7 +481,7 @@
       <Button variant="outline" size="sm" onclick={() => (essai += 1)}>Essayer l'arrivée</Button>
       <span class="text-petit text-muted-foreground">L'ouverture du sachet de l'écran du QR code, avec un invité inventé.</span>
     </div>
-    {#if sonsMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
+    {#if sonsMessage && !(voirSons && listeSons.some((s) => s.nom === sonsMessageDe))}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
   </div>
   {@render enregistrerBloc('devoilement')}
 </section>

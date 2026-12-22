@@ -913,9 +913,11 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         assert "fanfare" in sons_demandes(p)
         fichier = p.get_by_label("Remplacer par un fichier : Fanfare du gagnant")
         fichier.set_input_files(image_de_demo("4x4", "pas-un-son"))           # illisible : refusé avant l'envoi
-        p.get_by_text("ne se lit pas dans ce navigateur").wait_for()
+        # 1.34.2 : le message est sur la ligne du son, pas sous la liste
+        p.locator("[data-message-son='fanfare'][role='alert']", has_text="ne se lit pas dans ce navigateur").wait_for()
         fichier.set_input_files({"name": "fanfare.wav", "mimeType": "audio/wav", "buffer": wav_de_demo()})
-        p.get_by_text("Fanfare du gagnant : remplacé par « fanfare.wav ».").wait_for()
+        p.locator("[data-message-son='fanfare'][role='status']", has_text="Fanfare du gagnant : remplacé par « fanfare.wav ».").wait_for()
+        assert p.get_by_text("Fanfare du gagnant : remplacé par").count() == 1
         sons.get_by_text("Fichier de l'hôte, mis au niveau").wait_for()          # 1.21 : ffmpeg
         assert httpx.get(f"{serveur}/api/sons").status_code == 401                # derrière la session
         ecran.verifier(f"{nom}-19-sons")

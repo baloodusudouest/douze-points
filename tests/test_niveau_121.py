@@ -64,6 +64,33 @@ def test_son_tres_court_gain_de_crete(client, tmp_path):
     assert -7.0 <= crete_vraie(tmp_path / "sons" / "point.m4a") <= -1.0        # crête visée −3 dBFS (AAC : ±3 dB sur 0,3 s)
 
 
+@pytest.mark.parametrize("duree", [0.45, 1.0, 2.3, 3.2])
+def test_son_court_sans_le_filtre_loudnorm(tmp_path, monkeypatch, duree):
+    """1.34.2 : sur le NAS, la correction `loudnorm` d'un son de moins de 3 s échoue ; elle n'est plus demandée."""
+    vrai = niveau._ffmpeg
+
+    def ffmpeg_du_nas(*args):
+        if any("measured_I" in a for a in args):
+            return subprocess.CompletedProcess(args, 1, "", "panne simulée")
+        return vrai(*args)
+    monkeypatch.setattr(niveau, "_ffmpeg", ffmpeg_du_nas)
+    fabriquer(tmp_path / "court.mp3", -25, duree=duree)
+    sortie = tmp_path / "sortie.m4a"
+    assert niveau.niveler(tmp_path / "court.mp3", sortie)["methode"] == "gain"
+    assert crete_vraie(sortie) <= -0.5
+    if duree >= 1:
+        assert abs(niveau.mesure_i(sortie) - niveau.CIBLE_I) <= 1.5
+
+
+def test_loudnorm_en_panne_le_gain_simple_prend_le_relais(tmp_path, monkeypatch):
+    vrai = niveau._ffmpeg
+    monkeypatch.setattr(niveau, "_ffmpeg", lambda *a: subprocess.CompletedProcess(a, 1, "", "panne simulée")
+                        if any("measured_I" in x for x in a) else vrai(*a))
+    fabriquer(tmp_path / "long.mp3", -25, duree=5)
+    assert niveau.niveler(tmp_path / "long.mp3", tmp_path / "s.m4a")["methode"] == "gain"
+    assert abs(niveau.mesure_i(tmp_path / "s.m4a") - niveau.CIBLE_I) <= 1.0
+
+
 def test_silence_ou_illisible_rien_n_est_remplace(client, tmp_path):
     connecter(client)
     bon = fabriquer(tmp_path / "bon.mp3", -10)
