@@ -1,9 +1,9 @@
 <script>
-  // 1.9 : le mode d'emploi sur la télé (visuel 7 du canevas, choix de Julien du 20/11/2026). Quand tout le monde est
+  // 1.9 : le mode d'emploi sur la télé (visuel 7 du canevas, choix du propriétaire du 20/11/2026). Quand tout le monde est
   // là, l'écran d'accueil montre deux téléphones animés : l'écran de notation (la chanson entre ses voisines,
   // comme sur les téléphones) et l'écran de classement (une ligne glissée). Les notes suivent le pas de la soirée
   // (point, demi-point ou quart de point) ; les pays sont ceux de la soirée.
-  // 1.29 (demande de Julien du 19/12/2026) : les commentaires : on peut en écrire un par chanson ; il se voit sous les
+  // 1.29 (demande du propriétaire du 19/12/2026) : les commentaires : on peut en écrire un par chanson ; il se voit sous les
   // chansons voisines (au-dessus et en dessous de la note) et sous la chanson dans le classement.
   import { onMount, onDestroy } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'

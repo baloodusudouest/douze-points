@@ -95,7 +95,7 @@ export function zoomDuLieu(lieu) {
   return lieu?.precision === 'maison' ? { zoom: 17.6, pitch: 58 } : { zoom: 12.2, pitch: 25 }
 }
 
-/** Point d'arrivée de la convergence : chez Julien, sinon le centre de notre pays (table monde), sinon Paris. */
+/** Point d'arrivée de la convergence : chez le propriétaire, sinon le centre de notre pays (table monde), sinon Paris. */
 export function arrivee(donnees, monde) {
   if (donnees?.chez_moi) return [donnees.chez_moi.lon, donnees.chez_moi.lat]
   const c = monde?.pays?.[donnees?.notre_pays]?.c
@@ -214,7 +214,7 @@ export const VOL_PHOTOS = 3000
 export const DEPART_CARTE = 5.2         // zoom de départ des zooms quand le cadre de la France n'est pas connu
 
 // ---------------------------------------------------------------- 1.24 : la vue de la France
-// Demande de Julien du 18/12/2026 : on passait des faisceaux (carte embarquée) au premier zoom d'un coup. Désormais la
+// Demande du propriétaire du 18/12/2026 : on passait des faisceaux (carte embarquée) au premier zoom d'un coup. Désormais la
 // carte embarquée finit sur le cadre de la France (`cadreFrance`), la carte en ligne est posée sur exactement le même
 // cadre (`cameraFrance`), un fondu enchaîné de FONDU_FRANCE fait passer de l'une à l'autre, puis la vue de la France
 // reste VUE_FRANCE : chaque adresse s'y allume en point lumineux, l'une après l'autre ; puis le premier zoom part.
@@ -223,7 +223,7 @@ export const VUE_FRANCE = 3000
 export const FONDU_ENTREE = FONDU_FRANCE   // nom de la 1.22, gardé
 
 // ---------------------------------------------------------------- 1.25 : le tour à 360° autour de la maison
-// Demande de Julien du 18/12/2026 : quand tous les invités sont réunis à la maison, la caméra s'incline (APPROCHE_TOUR)
+// Demande du propriétaire du 18/12/2026 : quand tous les invités sont réunis à la maison, la caméra s'incline (APPROCHE_TOUR)
 // et fait un tour complet (TOUR) autour d'elle ; les drapeaux de tous les pays de la soirée forment une couronne
 // autour de la maison ; puis la plongée et le 12, comme avant.
 export const APPROCHE_TOUR = 1500
@@ -261,7 +261,7 @@ export function eclatDrapeaux(t, debut, fin) {
 }
 
 // ---------------------------------------------------------------- 1.26 : une minute pile
-// Demande de Julien du 18/12/2026 : des faisceaux au logo 12 posé, l'ouverture dure une minute pile. Faisceaux, vue de
+// Demande du propriétaire du 18/12/2026 : des faisceaux au logo 12 posé, l'ouverture dure une minute pile. Faisceaux, vue de
 // la France, convergence, tour et 12 gardent leur durée ; les zooms sur les maisons se partagent le reste (entre
 // ZOOM_MIN et ZOOM_MAX chacun) ; ce qui reste encore va au tour (qui raccourcit jusqu'à TOUR_MIN s'il y a beaucoup de
 // lieux). Le film tombe pile ; en direct, les tuiles qui tardent peuvent ajouter quelques secondes.
@@ -393,7 +393,7 @@ export function etapeDuFilm(reperes, p) {
 }
 
 // ---------------------------------------------------------------- 1.27 : l'ouverture « Terre la nuit »
-// Choix de Julien du 18/12/2026 (maquette « La Terre la nuit — la minute ») : sur la Terre la nuit, les pays de la soirée
+// Choix du propriétaire du 18/12/2026 (maquette « La Terre la nuit — la minute ») : sur la Terre la nuit, les pays de la soirée
 // s'allument aux couleurs de leur drapeau, du plus lointain au plus proche de notre pays (la caméra suit chacun :
 // l'Australie n'est pas dans la vue de l'Europe), notre pays en dernier ; zoom sur la France ; (zooms un par un sur
 // chaque maison, si Réglages le demande) ; toutes les maisons des invités à l'écran ; les faisceaux filent vers la

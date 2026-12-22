@@ -167,7 +167,7 @@ def test_ouverture_sans_internet_et_sauts(serveur, navigateur, api, lieux):
     ouvrir_accueil(tele, serveur, sid)
     p = tele.page
     p.locator('[data-ouverture="carte"]').wait_for(state="attached", timeout=8000)
-    # 1.27 : pas de carte en ligne : le globe va jusqu'au bout (choix de Julien)
+    # 1.27 : pas de carte en ligne : le globe va jusqu'au bout (choix du propriétaire)
     p.locator('[data-carte-globe][data-globe-complet="1"]').wait_for(state="attached", timeout=9000)
     p.locator("[data-passer-etape]").click()                       # au zoom sur la France
     p.wait_for_timeout(2500)

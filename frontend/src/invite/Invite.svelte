@@ -517,7 +517,7 @@
     <h2 class="text-titre font-light tracking-tight">{drapeau(fiche.pays, fiche.code_pays)} {fiche.pays}</h2>
     <p class="text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
 
-    <!-- 1.9 (choix de Julien, visuel 6b) : la chanson en grande carte, entre ses voisines déjà notées -->
+    <!-- 1.9 (choix du propriétaire, visuel 6b) : la chanson en grande carte, entre ses voisines déjà notées -->
     <div class="my-auto">
       <p class="mb-1 text-center text-petit text-muted-foreground">{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
       {#if voisins.dessus}{@render voisine(voisins.dessus)}{/if}

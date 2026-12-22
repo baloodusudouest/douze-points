@@ -1,6 +1,6 @@
 <script>
   import { Button } from '$lib/components/ui/button/index.js'
-  // 1.31 (demandes de Julien du 19/12/2026) : Réglages › « Calage de l'hymne » (#/reglages/calage). On écoute l'hymne
+  // 1.31 (demandes du propriétaire du 19/12/2026) : Réglages › « Calage de l'hymne » (#/reglages/calage). On écoute l'hymne
   // déposé, on tape le rythme (Espace ou le gros bouton : chaque tape pose un repère, 8 tapes donnent le tempo et la
   // grille des temps et des mesures), on fait glisser les écrans sur la frise (aimantés sur les tapes, les temps ou les
   // mesures), un aperçu montre l'écran en cours. « Enregistrer » garde les repères (réglage `hymne_reperes`) : l'hymne

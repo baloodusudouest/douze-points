@@ -2,7 +2,7 @@
   // « À traiter » (charte commune 0.17.0, format.md § 3) : une tuile par sorte de geste attendu, avec son nombre ; une tuile
   // ouvre sa liste. Seul ce qui attend une décision y figure :
   //  - « Soirées à clôturer » : une soirée dévoilée attend ses vrais votes, puis sa clôture (1.9). Une soirée clôturée n'est
-  //    plus ici : elle est dans « Soirées », liste « Passées » (choix de Julien, 20/12/2026).
+  //    plus ici : elle est dans « Soirées », liste « Passées » (choix du propriétaire, 20/12/2026).
   //  - « Hymne manquant » : sans le son d'ouverture, la soirée suivante n'a pas d'ouverture.
   //  - « Dossier de données » : le dossier refuse l'écriture (rien n'est plus gardé).
   // « Rien à traiter » est une bonne nouvelle : une phrase calme, sans bouton.

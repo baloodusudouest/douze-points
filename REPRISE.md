@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 22/12/2026, version 1.34.2.
+À lire en premier. Mis à jour le 22/12/2026, version 1.35.0.
+
+> **État (22/12/2026) — 1.35.0** : colonne `soiree.heure` (« HH:MM » ou NULL ; `base.preparer`), `main._date_soiree` / `_heure_soiree` (422), `POST` et `PUT /api/soirees` (date et heure : avant le dévoilement), `_resume` rend `heure`. Champs date et heure : création (`pages/Soiree.svelte`) et `ModifierSoiree.svelte`. `invitation.heure_en_clair` et `billet.js` `heureEnClair` / `quandBillet` : même règle (« 20 h 30 », « 20 h »). L'accroche de l'IA sans l'heure est rejetée (`_motif_heure`). Socle 0.18.0 recopié (`diffuser_maison.py --journal`) ; `_noter(..., maintenir=)` dans `changer_reglages`. Titre, date, heure : annuleur `soiree` (`_defaire_soiree`, `SOIREE_ANNULABLE`). `tools/controle_boutons.py` reste celui de l'appli (liste des `BoutonNu` vérifiée) ; `Rail.svelte` pas recopié (0.17.5, sans effet à 4 entrées). Tests `test_serveur_0135.py`, `test_ecrans_134.py`. Jamais essayé sur la vraie installation.
 
 > **État (22/12/2026) — 1.34.2** : correctif Éclair. `app/sons.py` : son de moins de `SANS_LOUDNORM_S` (3,5 s) → `_gain_simple` (volume + `alimiter`, méthode `gain`), aussi en relais si `loudnorm` échoue ; moins de 0,4 s : gain de crête, inchangé ; stderr de ffmpeg au journal. `Reglages.svelte` : `sonsMessageDe`, `sonsErreur`, message sur la ligne (`data-message-son`). `scripts/essai_sons_image.py` lancé par `docker.yml` dans l'image. **Cause exacte inconnue** : l'ancienne méthode accepte les sons courts dans l'image (ffmpeg 5.1.9, contrôle GitHub) et sur les postes de test ; seul le NAS les refusait. Si un refus revient, lire au journal du conteneur « Mise au niveau refusée par ffmpeg ». Jamais essayé sur la vraie installation.
 

@@ -85,7 +85,7 @@
   }
   // 1.26 : le fond de carte de l'ouverture : satellite (photos IGN, Sentinel-2) ou dessin
   let fondCarte = $state('satellite')
-  // 1.30 (demande de Julien du 19/12/2026) : exporter la configuration dans un fichier, et l'importer ailleurs (le bac
+  // 1.30 (demande du propriétaire du 19/12/2026) : exporter la configuration dans un fichier, et l'importer ailleurs (le bac
   // à sable par exemple) : réglages, sons, police et vidéo du générique ; l'import montre d'abord ce qui changerait
   let importVu = $state(null)          // { jeton, version, exporte_le, differences, fichiers }
   let importProgression = $state(-1)
@@ -134,7 +134,7 @@
   function tailleLisible(o) { return o >= 1048576 ? `${Math.round(o / 1048576)} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko` }
   // 1.28 : l'ouverture jouée (La Terre la nuit ou l'hymne), le recalage de l'hymne, le tag Immich des cartes postales
   let styleOuverture = $state('terre'), decalageHymne = $state(0), tagHymne = $state('12points')
-  // 1.30 (choix de Julien du 19/12/2026) : l'hymne est la seule ouverture ; « La Terre la nuit » revient en choix avec
+  // 1.30 (choix du propriétaire du 19/12/2026) : l'hymne est la seule ouverture ; « La Terre la nuit » revient en choix avec
   // la variable DOUZE_POINTS_TERRE_EN_CHOIX=1 de la stack (explication dépliable en bas de la page)
   let terreEnChoix = $derived(!!session?.terre_en_choix)      // GET /api/session (pas un réglage)
   let hymneJoue = $derived(!terreEnChoix || styleOuverture === 'hymne')
@@ -151,7 +151,7 @@
   // 1.34.2 : le message s'affiche sur la ligne du son concerné (avant : sous la liste, hors de l'écran) ; vide : sous la liste
   let sonsMessageDe = $state(''), sonsErreur = $state(false)
   let enCours = $state('')          // le son dont un fichier part
-  // 1.29.1 (demande de Julien du 19/12/2026) : la liste des sons s'affiche ou se masque (masquée à l'ouverture)
+  // 1.29.1 (demande du propriétaire du 19/12/2026) : la liste des sons s'affiche ou se masque (masquée à l'ouverture)
   let voirSons = $state(false)
   async function lireSons() { try { listeSons = await api.get('/api/sons') } catch (x) { sonsMessage = x.message } }
   async function remplacer(nom, ev) {
@@ -257,7 +257,7 @@
     return `${d.pays.length} pays, ${d.invites.length} invité(s) : ${places} placé(s) sur ${d.groupes.length} lieu(x), ${d.sans_lieu.length} posé(s) chez nous` +
       (d.chez_moi ? '.' : ' ; « Ma fiche » de carnet sans point : arrivée au centre de notre pays.')
   }
-  // 1.9 : le dévoilement, manuel (tout au toucher) ou automatique, et le temps de chaque étape (choix de Julien)
+  // 1.9 : le dévoilement, manuel (tout au toucher) ou automatique, et le temps de chaque étape (choix du propriétaire)
   const ETAPES = [
     { cle: 'duree_depart', nom: 'Départ', aide: 'de l\'écran d\'attente au top 5 du jury', min: 2, max: 600 },
     { cle: 'duree_jury', nom: 'Jury', aide: 'le top 5, tous les points du jury d\'un coup', min: 2, max: 600 },
@@ -667,7 +667,7 @@
   </dl>
 </section>
 
-<!-- 1.30 (demande de Julien du 19/12/2026) : comment remettre « La Terre la nuit » en choix, replié par défaut -->
+<!-- 1.30 (demande du propriétaire du 19/12/2026) : comment remettre « La Terre la nuit » en choix, replié par défaut -->
 <details class="mt-4 rounded-2xl border bg-card px-5 py-3 text-secondaire" data-terre-en-sommeil>
   <summary class="cursor-pointer font-medium">{terreEnChoix ? '« La Terre la nuit » est en choix' : 'Remettre « La Terre la nuit » en choix d\'ouverture'}</summary>
   <div class="mt-2 grid gap-2 text-muted-foreground">

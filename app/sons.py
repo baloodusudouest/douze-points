@@ -1,6 +1,6 @@
 """1.21 : tous les sons de l'hôte au même niveau (dossier douze-points-1.19.0-dossier.md, renuméroté 1.21.0).
 
-Choix de Julien (05/12/2026) : normalisation **au dépôt avec ffmpeg**, **toujours** (pas d'exception par son), les sons
+Choix du propriétaire (05/12/2026) : normalisation **au dépôt avec ffmpeg**, **toujours** (pas d'exception par son), les sons
 fabriqués par l'appli calés sur le même niveau (lib/sons.js, table CALAGE). Cible : −16 LUFS intégrés, crête vraie
 −1,5 dBTP. Deux passes `loudnorm` (mesure, puis correction linéaire : la dynamique du son ne change pas — Ultron).
 Un son très court (< 0,4 s, mesure peu fiable — Ultron) : gain de crête (crête à −3 dBFS).

@@ -1,10 +1,10 @@
 <script>
   // 1.21 : les photos des invités d'un même lieu (ouverture « tout le monde est là »). Plusieurs personnes à la même
-  // adresse : un seul repère, toutes leurs photos côte à côte (choix de Julien du 11/12/2026). Jury : cadre or, public :
+  // adresse : un seul repère, toutes leurs photos côte à côte (choix du propriétaire du 11/12/2026). Jury : cadre or, public :
   // argent (comme les cartes d'arrivée). Photo absente : l'initiale.
   import { initiale } from './ouverture.js'
 
-  // `taille` en pixels ; `noms` : les prénoms sous les photos ; `maison` : un repère « chez Julien » sans photo
+  // `taille` en pixels ; `noms` : les prénoms sous les photos ; `maison` : un repère « chez le propriétaire » sans photo
   let { invites = [], taille = 96, noms = true, maison = false } = $props()
   let rates = $state(new Set())
 </script>

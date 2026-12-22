@@ -1,5 +1,5 @@
 <script>
-  // 1.27 (choix de Julien du 18/12/2026) : la Terre la nuit, en direct (lib/sceneGlobe.js, aussi utilisé par le film).
+  // 1.27 (choix du propriétaire du 18/12/2026) : la Terre la nuit, en direct (lib/sceneGlobe.js, aussi utilisé par le film).
   // Les pays s'allument du plus lointain au plus proche, la France en dernier, puis la caméra plonge sur la France, jusqu'à
   // la vue exacte de la carte en ligne, qui prend le relais (`onfin`, puis le fondu d'OuvertureSoiree).
   // `complet` (« Globe jusqu'au bout », pas de carte en ligne) : le globe va jusqu'au 12 doré, puis `onfin`.

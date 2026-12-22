@@ -2,7 +2,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // 1.21 : l'ouverture « tout le monde est là », jouée sur la télé (accueil de l'hôte ou écran télé #/tele) quand le
-  // dernier invité attendu est arrivé. Choix de Julien du 11/12/2026 (dossier douze-points-1.21.0-ouverture-dossier.md) :
+  // dernier invité attendu est arrivé. Choix du propriétaire du 11/12/2026 (dossier douze-points-1.21.0-ouverture-dossier.md) :
   //   1. le générique (vidéo de Réglages › Vidéos ; aucune : on passe) ;
   //   2. la carte : un faisceau aux couleurs du drapeau part de chaque pays de la soirée vers notre pays ;
   //   3. les zooms sur la maison de chaque invité (même adresse : un seul repère, toutes les photos) ;
@@ -14,17 +14,17 @@
   // 1.22 : quand le film de l'ouverture est prêt et à jour (Soirée › Film de l'ouverture, tourné sur le PC avant la
   // soirée), les étapes 2 à 4 et la plongée sont ce film (musique comprise), lu par le même élément vidéo que le
   // générique ; sinon (pas de film, ou film à refaire) : l'animation en direct comme en 1.21.
-  // 1.24 (demande de Julien du 18/12/2026) : la vue de la France entre les faisceaux et les zooms. La carte embarquée
+  // 1.24 (demande du propriétaire du 18/12/2026) : la vue de la France entre les faisceaux et les zooms. La carte embarquée
   // finit sur le cadre de la France et reste à l'écran (`voile`) jusqu'à ce que la carte en ligne soit posée sur le même
   // cadre, tuiles chargées (`onfrance` de ZoomInvites) ; puis fondu enchaîné de FONDU_FRANCE, et les adresses
   // s'allument sur la France avant le premier zoom.
-  // 1.27 (choix de Julien du 18/12/2026, maquette « La Terre la nuit — la minute ») : après le générique, une minute pile
+  // 1.27 (choix du propriétaire du 18/12/2026, maquette « La Terre la nuit — la minute ») : après le générique, une minute pile
   // jusqu'au 12 posé, sur une seule horloge : la Terre la nuit (CarteGlobe : les pays s'allument du plus lointain au plus
   // proche, la France en dernier, zoom sur la France), puis la carte en ligne en nuit (ZoomInvites : zooms un par un selon
   // Réglages, toutes les maisons, faisceaux, tour avec drapeaux et visages, mélange en 12 doré). Le 12 est dans l'ouverture
   // (et dans le film) : la musique ne se coupe plus ; elle s'éteint au mode d'emploi. Sans carte en ligne, le globe va
-  // jusqu'au bout (choix de Julien).
-  // 1.28 (demandes de Julien du 19/12/2026) : au choix dans Réglages, l'hymne d'ouverture à la place (CarteHymne : son
+  // jusqu'au bout (choix du propriétaire).
+  // 1.28 (demandes du propriétaire du 19/12/2026) : au choix dans Réglages, l'hymne d'ouverture à la place (CarteHymne : son
   // « hymne » de l'hôte ; ce soir, défilé des drapeaux, invités, 12) ; il porte sa musique : pas de musique de la carte.
   import { onMount, onDestroy } from 'svelte'
   import { api } from './api.js'

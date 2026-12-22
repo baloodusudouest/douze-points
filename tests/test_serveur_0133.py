@@ -51,7 +51,7 @@ def appli(tmp_path):
 
 def test_sante_changelog_et_fichiers_communs(appli):
     h = appli.get("/health").json()
-    assert h["version"] == __version__ and h["version_socle"] == maison.VERSION_SOCLE == "0.17.1"
+    assert h["version"] == __version__ and h["version_socle"] == maison.VERSION_SOCLE
     assert "fichiers_communs" in h
     r = appli.get("/api/changelog").json()
     assert r["version"] == __version__ and r["versions"]

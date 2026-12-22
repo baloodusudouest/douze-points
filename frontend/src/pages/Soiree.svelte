@@ -25,6 +25,7 @@
   import Vide from '$lib/components/Vide.svelte'
   import SaisieVraisVotes from '$lib/SaisieVraisVotes.svelte'
   import { dateCourte } from '$lib/dates.ts'
+  import { heureEnClair } from '$lib/billet.js'
   import PromptListe from './PromptListe.svelte'
   import ModifierSoiree from './ModifierSoiree.svelte'
   import Lancement from './Lancement.svelte'
@@ -88,7 +89,7 @@
       await lire()
     })
   }
-  let nouvelle = $state({ concours: 'Eurovision', annee: new Date().getFullYear(), emission: 'finale', ville: '' })
+  let nouvelle = $state({ concours: 'Eurovision', annee: new Date().getFullYear(), emission: 'finale', ville: '', date: '', heure: '' })
   // Le titre se fabrique tout seul (concours, ville, année, émission) tant que l'hôte n'écrit pas le sien.
   let titreEcrit = $state(null)
   let titre = $derived(titreEcrit ?? titreEvenement(nouvelle))
@@ -131,6 +132,7 @@
   const creer = (e) => { e.preventDefault(); essayer(async () => {
     choisie = (await api.post('/api/soirees', { ...nouvelle, nom: titre })).id      // créée, elle s'ouvre à l'écran
     titreEcrit = null; creation = false
+    nouvelle.date = ''; nouvelle.heure = ''
     await lire()
   }) }
   const ouvrirSoiree = (id) => { choisie = id; erreur = ''; lire() }
@@ -169,7 +171,7 @@
   }
   // 1.20 : quand un écran télé est allumé (PC recopié sur la télé), c'est lui qui joue l'écran : « Démarrer »,
   // « Écran d'accueil », « Dévoiler » et « Reprendre le dévoilement » l'envoient à la télé et ouvrent la télécommande
-  // (choix de Julien, 06/12/2026 : pas de son en double entre le téléphone et le PC). Sans écran télé : comme avant.
+  // (choix du propriétaire, 06/12/2026 : pas de son en double entre le téléphone et le PC). Sans écran télé : comme avant.
   async function teleAllumee() {
     try { return (await api.get('/api/tele')).connecte } catch { return false }
   }
@@ -243,7 +245,11 @@
   // « Passées » : archivées, ou dévoilées et clôturées. Une dévoilée pas encore clôturée reste dans la liste principale
   // (et dans « À traiter »).
   const estPassee = (x) => x.etat === 'archivee' || (x.etat === 'devoilee' && !!x.cloturee_le)
-  const quand = (x) => dateCourte(x.date ?? x.cree_le)
+  const quand = (x) => {                                            // 1.35 : l'heure, avec ou sans date
+    const h = x.heure ? `à ${heureEnClair(x.heure)}` : ''
+    if (x.date) return [dateCourte(x.date), h].filter(Boolean).join(' ')
+    return h || dateCourte(x.cree_le)
+  }
   let actives = $derived((soirees || []).filter((x) => !estPassee(x)))
   const precisions = (x) => x.etat === 'devoilee' && x.a_cloturer ? 'Dévoilée, à clôturer' : ETATS[x.etat]
 
@@ -352,6 +358,11 @@
       <label class="champ">Ville où le concours est organisé
         <input bind:value={nouvelle.ville} maxlength="60" placeholder="Burgas" />
       </label>
+      <!-- 1.35 : date et heure de la soirée, facultatives : reprises dans l'invitation et sur le billet -->
+      <div class="grid grid-cols-2 gap-3">
+        <label class="champ">Date de la soirée<input type="date" bind:value={nouvelle.date} /></label>
+        <label class="champ">Heure<input type="time" bind:value={nouvelle.heure} /></label>
+      </div>
       <label class="champ">Titre de l'évènement
         <input value={titre} oninput={(e) => (titreEcrit = e.currentTarget.value)} required maxlength="80" />
         <span class="text-petit text-muted-foreground">

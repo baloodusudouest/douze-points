@@ -120,6 +120,8 @@ def preparer(data: Path) -> None:
         if "arrivee" not in {r["name"] for r in cx.execute("PRAGMA table_info(photo)")}:
             cx.execute("ALTER TABLE photo ADD COLUMN arrivee INTEGER NOT NULL DEFAULT 0")
         colonnes = {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}
+        if "heure" not in colonnes:            # 1.35 : heure de la soirée « HH:MM », facultative (NULL : pas d'heure)
+            cx.execute("ALTER TABLE soiree ADD COLUMN heure TEXT")
         if "apero" not in colonnes:
             cx.execute("ALTER TABLE soiree ADD COLUMN apero TEXT")
         if "ouverture_le" not in colonnes:       # 1.21 : l'ouverture « tout le monde est là » jouée (une fois par soirée)

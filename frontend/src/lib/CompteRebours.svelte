@@ -1,5 +1,5 @@
 <script>
-  // 1.11.0 : le compte à rebours avant la remontée du dernier pays, sur la télé (visuel « 8b », choix de Julien du
+  // 1.11.0 : le compte à rebours avant la remontée du dernier pays, sur la télé (visuel « 8b », choix du propriétaire du
   // 20/11/2026). 5 → 0, une seconde par chiffre : un cadre blanc (bordure 10 px) part des bords de l'écran et se
   // resserre jusqu'à la moitié de l'écran en 0,5 s (coins arrondis jusqu'à 28 px, adoucissement cubique), puis
   // s'efface pendant que le grand chiffre fin (Inter 200, halo rose) apparaît en léger zoom arrière (1,08 → 1), tient,

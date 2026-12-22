@@ -73,7 +73,7 @@ def test_toutes_les_adresses_invite_sont_couvertes():
             if getattr(r, "path", "").startswith("/invite/") and "GET" in getattr(r, "methods", ())}
     # image/{sorte} ne rend qu'un fichier image déposé par l'hôte (tests/test_images.py)
     # api/devoilement rend le dévoilement au pas près : fouillé à part (tests/test_devoilement_telephones.py)
-    # 1.19 : api/portrait/{id} ne rend qu'une image (photo de « Qui es-tu ? », choix de Julien du 05/12/2026 ;
+    # 1.19 : api/portrait/{id} ne rend qu'une image (photo de « Qui es-tu ? », choix du propriétaire du 05/12/2026 ;
     # tests/test_arrivee_119.py)
     assert lues == {"api/" + adresse for adresse in LECTURES} | {"image/{sorte}", "api/devoilement",
                                                                  "api/portrait/{participation_id}"}

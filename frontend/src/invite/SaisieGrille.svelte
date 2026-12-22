@@ -1,5 +1,5 @@
 <script>
-  // 1.8 (choix de Julien du 20/11/2026) : « Saisir sa grille » (grille papier d'un invité, recopiée par l'hôte).
+  // 1.8 (choix du propriétaire du 20/11/2026) : « Saisir sa grille » (grille papier d'un invité, recopiée par l'hôte).
   // Toute la liste d'un coup : une case pour la note, une pour son mot ; enregistré à la sortie de la case (PUT note,
   // comme sur un téléphone). Puis « Passer au classement » : l'étape existante, où l'on range à la main comme sur la
   // grille papier. Le passage attend la fin des enregistrements en cours ; une note refusée le bloque (conseil 1.8.0).

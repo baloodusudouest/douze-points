@@ -1,7 +1,7 @@
 <script>
   // 1.21 : les zooms de l'ouverture sur le fond de carte en ligne (MapLibre GL, sans clé).
   // 1.21.1 : préchauffage des tuiles pendant le générique ; sans WebGL, ou sans carte prête au bout de 5 s, `onechec`.
-  // 1.27 (choix de Julien du 18/12/2026, « La Terre la nuit ») : la carte prend le relais du globe sur la vue exacte de
+  // 1.27 (choix du propriétaire du 18/12/2026, « La Terre la nuit ») : la carte prend le relais du globe sur la vue exacte de
   // la France (`camFrance`), en nuit (Réglages › Fond de carte : satellite assombri ou dessin inversé), et suit le
   // déroulé d'une minute (`d`, lib/ouverture.js : deroule) sur l'horloge de l'ouverture :
   //   - (Réglages › Zooms un par un) la caméra vole vers chaque maison, les photos s'allument ;

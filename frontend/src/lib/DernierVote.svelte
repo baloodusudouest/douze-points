@@ -1,12 +1,12 @@
 <script>
   // Le dernier vote du public, joué sur la télé (pages/Devoilement.svelte) et sur les téléphones (invite/Spectacle.svelte)
   // au dernier pas du public, à la place du tableau.
-  // 1.7.0 (choix de Julien du 19/11/2026, comme à la finale de l'Eurovision Asia 2026) : au centre l'échelle des places ;
+  // 1.7.0 (choix du propriétaire du 19/11/2026, comme à la finale de l'Eurovision Asia 2026) : au centre l'échelle des places ;
   // à gauche le pays en tête, « En tête » ; à droite le dernier pays, « + X points pour gagner », qui monte l'échelle :
   // très vite, puis lentement de la 6e à la 2e place, 2 secondes d'arrêt à « + 1 point », puis d'un coup jusqu'à son
   // total s'il dépasse le premier. S'il ne passe pas devant : il s'arrête où il est, « + X » disparaît et « Vainqueur »
   // se pose sur le premier.
-  // 1.8.0 (choix de Julien du 20/11/2026) : « les pays en lice ». D'abord tous les pays se posent sur l'échelle, un par
+  // 1.8.0 (choix du propriétaire du 20/11/2026) : « les pays en lice ». D'abord tous les pays se posent sur l'échelle, un par
   // un ; les autres pays n'ont que leur drapeau (nom et drapeau pour le pays en tête et pour le dernier pays). Puis le
   // dernier pays entre à sa place après le jury et monte. Quand il dépasse : « Vainqueur » et son avance « + 3 points ».
   // Égalité au sommet : « Égalité », le vainqueur est celui du classement de la soirée (`gagnant`). Trop de pays pour la

@@ -1,4 +1,4 @@
-"""1.33.3 : trois remarques de Julien (21/12/2026) sur l'ouverture.
+"""1.33.3 : trois remarques du propriétaire (21/12/2026) sur l'ouverture.
 1. Le générique du film avait un éclair gris clair sur les cuivres, et le titre changeait de mise en page en plein
    fondu (une ligne cassée en deux, puis une seule) : « 2014 » était d'abord dessiné en Georgia avant l'arrivée de Gloock.
 2. Le titre est sur trois lignes : « Eurovision Song Contest », « Copenhagen 2014 », « Finale ».

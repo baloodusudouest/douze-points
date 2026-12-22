@@ -1,4 +1,4 @@
-"""1.13.1 : « Douze points ne reconnaît pas les HEIC » (Julien, 22/11/2026). Le logo, la bannière et le poster
+"""1.13.1 : « Douze points ne reconnaît pas les HEIC » (le propriétaire, 22/11/2026). Le logo, la bannière et le poster
 refusaient une photo d'iPhone en HEIC (415). Ils l'acceptent maintenant et la rangent en JPEG (lisible partout)."""
 import io
 

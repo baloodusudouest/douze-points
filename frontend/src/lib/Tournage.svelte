@@ -1,6 +1,6 @@
 <script>
   import { Button } from '$lib/components/ui/button/index.js'
-  // 1.22 : le tournage du film de l'ouverture, dans le navigateur du PC, avant la soirée (choix de Julien du
+  // 1.22 : le tournage du film de l'ouverture, dans le navigateur du PC, avant la soirée (choix du propriétaire du
   // 12/12/2026, dossier douze-points-1.22.0-film-dossier.md). Image par image, à 30 images par seconde en 1920 × 1080 :
   //   - les faisceaux (scène de la carte embarquée, lib/sceneFaisceaux.js) ;
   //   - puis la carte en ligne (MapLibre) : la caméra de chaque image est calculée (lib/ouverture.js : planFilm,
@@ -12,7 +12,7 @@
   // Ultron : onglet caché → la carte ne se dessine plus : le tournage attend que l'onglet revienne au premier plan.
   // 1.24 : la vue de la France (même cadre que la fin des faisceaux, fondu enchaîné de FONDU_FRANCE, adresses allumées
   // une à une pendant VUE_FRANCE), comme l'animation en direct.
-  // 1.27 (choix de Julien du 18/12/2026) : « La Terre la nuit », une minute pile, le 12 doré compris (plus de coupure du
+  // 1.27 (choix du propriétaire du 18/12/2026) : « La Terre la nuit », une minute pile, le 12 doré compris (plus de coupure du
   // son entre le film et le 12) : le globe (lib/sceneGlobe.js) jusqu'au zoom sur la France, puis la carte en ligne en
   // nuit (planNuit : zooms un par un selon Réglages, toutes les maisons, faisceaux, tour avec drapeaux et visages,
   // mélange en 12 doré, lib/douze12.js).

@@ -1,5 +1,5 @@
 // 1.7.0 : le calcul de l'animation du dernier vote du public (télé et téléphones), sans rien d'autre : JS pur,
-// testé par `node --test` (tests/test_dernier_js.py le lance). Choix de Julien (19/11/2026) : la carte du dernier pays
+// testé par `node --test` (tests/test_dernier_js.py le lance). Choix du propriétaire (19/11/2026) : la carte du dernier pays
 // monte l'échelle des places très vite, ralentit pour les 5 dernières places (de la 6e à la 2e), s'arrête 2 secondes
 // à « + 1 point pour gagner », puis monte d'un coup jusqu'à son total s'il dépasse le premier.
 
@@ -59,7 +59,7 @@ export function premier(totaux, dernier, ordre) {
   return meilleur
 }
 
-// ---- 1.8.0 : les pays en lice (choix de Julien du 20/11/2026)
+// ---- 1.8.0 : les pays en lice (choix du propriétaire du 20/11/2026)
 
 // Les colonnes de l'échelle : une seule tant que chaque place garde au moins `seuil` pixels de haut, sinon deux
 // (moitié haute à gauche, moitié basse à droite).
@@ -91,7 +91,7 @@ export function dureeEntree(nb, pasMs = 120, plafond = 2500) {
   return Math.min(plafond, Math.max(0, nb) * pasMs)
 }
 
-// ---- 1.9.0 : la révélation tient dans le temps réglé (choix de Julien du 20/11/2026) : rythme accéléré à proportion,
+// ---- 1.9.0 : la révélation tient dans le temps réglé (choix du propriétaire du 20/11/2026) : rythme accéléré à proportion,
 // pause de 2 s à « + 1 point » gardée. Les pauses ne se compriment pas ; une étape garde au moins `minimum` ms.
 export function echelle(lePlan, maxMs, minimum = 30) {
   if (!maxMs || !lePlan.etapes.length) return lePlan

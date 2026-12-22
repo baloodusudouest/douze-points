@@ -5,7 +5,7 @@
   // tout de suite (appareil photo avant du téléphone). « C'est moi » rend la main à la page avec { invite, photo } :
   // photo = null (album) ou un Blob JPEG réduit (photo prise).
   // `seulementPhoto` : le prénom est déjà pris mais la photo pas encore choisie (page rechargée entre les deux).
-  // Choix de Julien du 05/12/2026 : les téléphones de la soirée voient les photos de tous les invités.
+  // Choix du propriétaire du 05/12/2026 : les téléphones de la soirée voient les photos de tous les invités.
   import { Button } from '$lib/components/ui/button/index.js'
   import Camera from '@lucide/svelte/icons/camera'
   let { jeton, invites = [], moi = null, seulementPhoto = false, onchoisi } = $props()

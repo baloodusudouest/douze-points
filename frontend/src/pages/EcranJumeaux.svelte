@@ -1,9 +1,9 @@
 <script>
   import { Button } from '$lib/components/ui/button/index.js'
-  // 1.6 : le dernier écran de la télé, après le podium : tous les duos de jumeaux de vote d'un coup (choix de Julien).
+  // 1.6 : le dernier écran de la télé, après le podium : tous les duos de jumeaux de vote d'un coup (choix du propriétaire).
   // Relu toutes les 3 s : un duo s'allume dès qu'une photo de lui est arrivée. Les invités sans jumeau
   // n'apparaissent pas (personne n'est montré seul). Jamais de note ni de pourcentage : la tranche seule.
-  // 1.8 (choix de Julien du 20/11/2026) : le selfie d'un duo s'affiche. Arrivé pendant que cet écran est ouvert, il
+  // 1.8 (choix du propriétaire du 20/11/2026) : le selfie d'un duo s'affiche. Arrivé pendant que cet écran est ouvert, il
   // passe d'abord en grand 6 s (polaroïd), puis se range dans la carte du duo ; un à la fois, les suivants attendent
   // leur tour. Ceux déjà là à l'ouverture vont directement dans leur carte. Image illisible : « 📸 immortalisés ».
   // La télé montre la vignette d'écran (JPEG réduit fait à la réception), jamais l'original.

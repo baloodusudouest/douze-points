@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.35.0 — 22 décembre 2026 (heure de la soirée, rattrapage du socle 0.18.0)
+- **Demande du propriétaire** : la soirée a une **date** et une **heure** facultatives, saisies à la création et dans « Modifier la soirée » (avant le dévoilement). La date n'était jusqu'ici saisissable nulle part à l'écran.
+- Le message d'invitation (IA du PC et messages tout prêts) dit « le <date> à <heure> » quand l'heure est connue, la date seule sinon ; une accroche de l'IA qui ne redit pas l'heure est remplacée par un message tout prêt. Le billet l'écrit aussi.
+- Base : colonne `soiree.heure` ajoutée au démarrage, rien n'est perdu. API : `heure` (« HH:MM ») dans les soirées, acceptée à la création et à la modification ; une date ou une heure mal écrite est refusée (422).
+- **Socle 0.18.0** : `maison.py`, `journal.py`, écrans Connexion, `Journal`, `BoutonMaintenu`, `Repliable`. Annuler un réglage qui viderait une valeur saisie demande l'appui maintenu.
+- Jamais essayé sur la vraie installation (dont la saisie de l'heure sur iPhone et l'accroche écrite par l'IA avec une heure).
+
+- Socle 0.18.1 (copie de nuit de deux bases de même nom). Le prénom du propriétaire retiré du code, des commentaires et des tests (108 lignes), dont une phrase affichée sur la fiche « Fonds de carte » de Connexion.
+- Titre, date et heure d'une soirée : la modification s'écrit au Journal et s'annule (« seulement si inchangé »). « Modifier la soirée » n'envoie la date et l'heure que si elles ont changé.
+- Accroche de l'IA : « 08 h 30 » est reconnu ; une heure oubliée est ajoutée après « [DATE] », sinon l'écran dit « L'IA a oublié l'heure ». Les messages tout prêts commencent par une majuscule. « Inviter » avertit si la date est passée. La liste des soirées montre l'heure même sans date.
+
 ## 1.34.2 — 22 décembre 2026 (sons courts acceptés)
 - **Panne vue par le propriétaire** (22/12/2026) : déposer un son de 1 s ou de 2,3 s répondait « Le son n'a pas pu être mis au niveau. Rien n'est remplacé. » ; les mêmes sons suivis de silence jusqu'à 4 s passaient. Un son de moins de 3,5 s ne passe plus par le filtre `loudnorm` de ffmpeg, qui travaille par fenêtres de 3 s : il est mesuré, puis reçoit un simple gain et un limiteur (`app/sons.py`, méthode `gain`). Si `loudnorm` échoue sur un son plus long, le même gain prend le relais.
 - Un refus de ffmpeg écrit maintenant la fin de son message au journal du serveur.

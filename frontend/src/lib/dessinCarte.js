@@ -73,7 +73,7 @@ export function terres(g, monde, c, L, H, { allumes = new Set(), notre = '', fon
 
 /** Un faisceau de a vers b (écran) : de tete−traine à tete (0 → 1), une bande par couleur du drapeau. */
 export function faisceau(g, a, b, couleurs, tete, { traine = 0.42, largeur = 6, alpha = 1, halo = 18, k = 1 } = {}) {
-  // 1.24.2 (demande de Julien du 18/12/2026 : on ne voyait pas les couleurs des drapeaux) : un ruban de bandes
+  // 1.24.2 (demande du propriétaire du 18/12/2026 : on ne voyait pas les couleurs des drapeaux) : un ruban de bandes
   // jointives, deux fois plus larges, peintes en couleurs vraies (plus d'addition de lumière qui les blanchissait),
   // sur un liseré sombre qui les détache de la carte, avec un halo doux dessous. `k` : échelle de l'écran.
   const debut = Math.max(0, tete - traine), fin = Math.min(1, tete)
@@ -148,7 +148,7 @@ export function faisceau(g, a, b, couleurs, tete, { traine = 0.42, largeur = 6, 
   g.restore()
 }
 
-/** Une onde lumineuse autour d'un point (arrivée des faisceaux, chez Julien). t : 0 → 1. */
+/** Une onde lumineuse autour d'un point (arrivée des faisceaux, chez le propriétaire). t : 0 → 1. */
 export function onde(g, [x, y], t, { couleur = '229, 85, 159', rayon = 90 } = {}) {
   if (t <= 0 || t >= 1) return
   g.save()

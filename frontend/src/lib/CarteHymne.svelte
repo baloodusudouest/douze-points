@@ -1,5 +1,5 @@
 <script>
-  // 1.28 (demandes de Julien du 19/12/2026) : l'hymne d'ouverture, en direct. La musique (son « hymne » de l'hôte,
+  // 1.28 (demandes du propriétaire du 19/12/2026) : l'hymne d'ouverture, en direct. La musique (son « hymne » de l'hôte,
   // adaptée au nombre de pays : lib/hymne.js) passe par le contexte audio des sons (volume et muet des Réglages) ; l'image
   // suit l'horloge audio (lib/sceneHymne.js, aussi utilisé par le film). Sans son possible (aperçu muet, Web Audio
   // absent ou fichier illisible), l'image suit l'horloge de la page.

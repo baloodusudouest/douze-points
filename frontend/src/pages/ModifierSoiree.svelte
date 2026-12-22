@@ -20,7 +20,7 @@
 
   const modifiable = $derived(soiree.etat === 'brouillon' || soiree.etat === 'ouverte')
   // les champs du formulaire, partis de la soirée telle qu'elle est à l'ouverture du panneau (copie voulue)
-  let infos = $state({ concours: soiree.concours, ville: soiree.ville || '', annee: soiree.annee, emission: soiree.emission, nom: soiree.nom })
+  let infos = $state({ concours: soiree.concours, ville: soiree.ville || '', annee: soiree.annee, emission: soiree.emission, nom: soiree.nom, date: soiree.date || '', heure: soiree.heure || '' })
   let chansons = $state(soiree.chansons.map((c) => ({ ...c })))
   let nouvelle = $state({ pays: '', artiste: '', titre: '', apres: '' })   // apres : '' = à la fin, '0' = en premier
   let aRetirer = $state(null)          // { chanson, notes } en attente de confirmation
@@ -28,6 +28,7 @@
   let erreur = $state('')
   let occupe = $state(false)
 
+  let depart = { date: soiree.date || '', heure: soiree.heure || '' }   // 1.35 : date et heure ne partent que si elles ont changé
   const titreAuto = $derived(titreEvenement({ concours: infos.concours, annee: infos.annee, emission: infos.emission, ville: infos.ville }))
 
   async function essayer(action) {
@@ -36,7 +37,9 @@
   }
   const enregistrerInfos = (e) => { e.preventDefault(); essayer(async () => {
     const corps = modifiable ? { ...infos, annee: Number(infos.annee) } : { nom: infos.nom }
+    for (const k of ['date', 'heure']) if (modifiable && infos[k] === depart[k]) delete corps[k]
     const r = await api.put(`/api/soirees/${soiree.id}`, corps)
+    depart = { date: infos.date, heure: infos.heure }
     infos.nom = r.nom
     message = 'Informations enregistrées.'
     await onchange()
@@ -98,6 +101,12 @@
       </label>
       <label class="grid gap-1 text-secondaire">Année
         <input class="saisie" type="number" min="1956" max="2100" bind:value={infos.annee} required />
+      </label>
+      <label class="grid gap-1 text-secondaire">Date de la soirée
+        <input class="saisie" type="date" bind:value={infos.date} />
+      </label>
+      <label class="grid gap-1 text-secondaire">Heure
+        <input class="saisie" type="time" bind:value={infos.heure} />
       </label>
     {/if}
     <label class="grid gap-1 text-secondaire sm:col-span-2">Titre

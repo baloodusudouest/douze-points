@@ -1,4 +1,4 @@
-// 1.25 (demande de Julien du 18/12/2026) : la couronne de drapeaux du tour à 360° autour de la maison, à la fin de
+// 1.25 (demande du propriétaire du 18/12/2026) : la couronne de drapeaux du tour à 360° autour de la maison, à la fin de
 // l'ouverture. Les images viennent du paquet flag-icons (licence MIT), comme Drapeau.svelte ; chacune n'est chargée
 // que si elle sert. Même dessin en direct (marqueurs de la carte) et dans le film (canvas).
 const IMAGES = import.meta.glob('/node_modules/flag-icons/flags/4x3/*.svg', { eager: true, query: '?url', import: 'default' })
@@ -9,7 +9,7 @@ export function urlDrapeau(code) {
   return c ? IMAGES[`/node_modules/flag-icons/flags/4x3/${c}.svg`] ?? null : null
 }
 
-// 1.26.1 (capture de Julien du 18/12/2026 : des aplats et des drapeaux blancs au lieu des vrais) : les SVG de
+// 1.26.1 (capture du propriétaire du 18/12/2026 : des aplats et des drapeaux blancs au lieu des vrais) : les SVG de
 // flag-icons n'ont pas de largeur ni de hauteur, seulement un viewBox 640 × 480 ; le navigateur leur donne alors 300 × 150
 // et y loge le drapeau au milieu, si bien que les tranches du dessin ondulé tombaient sur les marges ou sur une seule
 // bande. Chaque drapeau est donc chargé avec sa taille écrite (640 × 480), puis rendu une fois dans un canvas 4:3.

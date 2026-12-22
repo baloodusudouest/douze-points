@@ -9,7 +9,7 @@
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Attente from '$lib/components/Attente.svelte'
-  import { dessinerBillet, chargerImage, enPng, dateLongue, LARGEUR_BILLET, HAUTEUR_BILLET } from '$lib/billet.js'
+  import { dessinerBillet, chargerImage, enPng, quandBillet, LARGEUR_BILLET, HAUTEUR_BILLET } from '$lib/billet.js'
 
   let { soiree, onferme } = $props()
 
@@ -34,6 +34,8 @@
   let choisi = $state(soiree.participants.find((p) => p.etat !== 'ecarte' && p.actif !== false)?.id ?? null)
   let invite = $derived(invites.find((p) => p.id === choisi) ?? null)
   // l'image ne se redessine que si l'invité choisi, son prénom ou son rôle changent (la soirée est relue toutes les 3 s)
+  // 1.35 : une soirée dont le jour est passé (date du navigateur, AAAA-MM-JJ)
+  let passee = $derived(!!soiree.date && soiree.date < new Date().toLocaleDateString('sv-SE'))
   let cle = $derived(invite ? `${invite.id}|${invite.prenom}|${invite.jury}` : '')
   let toile = $state()
   let peutPartager = $state(false)
@@ -95,7 +97,7 @@
     if (!toile || !i) return
     try {
       await dessinerBillet(toile, {
-        titreLignes: soiree.titre_lignes?.length ? soiree.titre_lignes : [soiree.nom], date: dateLongue(soiree.date),
+        titreLignes: soiree.titre_lignes?.length ? soiree.titre_lignes : [soiree.nom], date: quandBillet(soiree.date, soiree.heure),
         prenom: i.prenom, jury: i.jury, logo: images.logo, plaque: soiree.images.logo_plaque || '', qr: images.qr,
       })
       if (mien !== sequence) return
@@ -143,6 +145,7 @@
   <p class="mt-1 text-secondaire text-muted-foreground">{soiree.nom} · {invites.length} invité{invites.length > 1 ? 's' : ''} attendu{invites.length > 1 ? 's' : ''}</p>
 </header>
 
+{#if passee}<p class="mb-4 rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="status" data-date-passee>La date de la soirée est passée : corrige-la avant d'envoyer l'invitation.</p>{/if}
 {#if erreur}<p class="mb-4 rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="alert">{erreur}</p>{/if}
 
 <div class="grid items-start gap-5 lg:grid-cols-2" data-inviter>

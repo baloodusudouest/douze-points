@@ -8,7 +8,9 @@ Règles :
 - L'IA n'écrit que l'ACCROCHE, avec les repères « [QUI] » et « [LIEN] » : le serveur insère lui-même le bloc « Au jury… /
   Dans le public… » et le lien des invités. Aucun prénom ni lien n'est envoyé à l'IA. Une réponse qui contient une adresse
   (lien, domaine, mail, téléphone), qui oublie [QUI] ou qui cite un prénom hors du bloc est rejetée : message tout prêt.
-- Pas de date dans la soirée : « [DATE] » reste dans le texte, à remplir. (Douze points ne garde pas d'heure.)
+- Pas de date dans la soirée : « [DATE] » reste dans le texte, à remplir.
+- 1.35 : une heure connue suit la date (« le vendredi 14 mai 2027 à 20 h 30 ») ; sans heure, la date seule. Une accroche
+  de l'IA qui ne redit pas l'heure est rejetée.
 - Jamais de blocage : budget total d'environ 30 s ; IA absente, éteinte, lente ou qui répond mal, le message tout prêt
   prend la suite."""
 from __future__ import annotations
@@ -41,6 +43,27 @@ def date_en_clair(d: str | None) -> str:
     except ValueError:
         return ""
     return f"{JOURS[x.weekday()]} {x.day}{'er' if x.day == 1 else ''} {MOIS[x.month - 1]} {x.year}"
+
+
+def heure_en_clair(h: str | None) -> str:
+    """« 20:30 » -> « 20 h 30 », « 20:00 » -> « 20 h » ; vide ou illisible -> « ». La même règle est dans lib/billet.js."""
+    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", h or "")
+    if not m:
+        return ""
+    return f"{int(m[1])} h" + (f" {m[2]}" if m[2] != "00" else "")
+
+
+def _motif_heure(heure: str) -> re.Pattern:
+    """Les écritures acceptées de l'IA pour « 20 h 30 » (20h30, 20:30…) ou « 20 h » (20h, 20 heures, 20:00), avec ou sans
+    zéro initial (« 08 h 30 »)."""
+    h, _, m = heure.partition(" h")
+    m = m.strip()
+    suite = rf"(?:h|:|heures?)\s*{m}(?!\d)" if m else r"(?:(?:h|:)\s*00(?!\d)|(?:heures?|h)(?!\w)(?!\s*\d))"
+    return re.compile(rf"(?<![\d:])0?{h}\s*{suite}", re.I)
+
+
+# une heure écrite, quelle qu'elle soit (pour ne pas en ajouter une seconde à côté d'une fausse)
+UNE_HEURE = re.compile(r"(?<![\d:])\d{1,2}\s*(?:h(?!\w{2})|heures?(?!\w)|:\d{2})", re.I)
 
 
 def liste(prenoms: list[str]) -> str:
@@ -108,7 +131,7 @@ MODELES: dict[str, list[str]] = {
         "Le plaisir de votre compagnie est sollicité {quand} pour {titre}. Une soirée élégante et musicale.\n\n{qui}\n\nVotre accès : {lien}",
         "Nous vous attendons {quand} pour {titre}, avec toute la considération que vous méritez.\n\n{qui}\n\nGrille de notation : {lien}",
         "Soyez les bienvenus {quand} pour {titre}. Le jury délibérera, le public applaudira.\n\n{qui}\n\nLien de la soirée : {lien}",
-        "C'est avec élégance que nous vous convions {quand} à {titre}. Nous comptons sur vous.\n\n{qui}\n\nVotre lien de notation : {lien}",
+        "C'est avec élégance que nous vous convions à {titre}, {quand}. Nous comptons sur vous.\n\n{qui}\n\nVotre lien de notation : {lien}",
     ],
 }
 NOMBRE_MODELES = len(MODELES["Chaleureux"])
@@ -124,21 +147,26 @@ def modele(contexte: dict, ton: str, version: int) -> str:
     """Le message tout prêt n° `version` (de 0 à 9, en boucle) du ton demandé, rempli."""
     ton = ton if ton in TONS else TONS[0]
     gabarit = MODELES[ton][version % NOMBRE_MODELES]
-    return _nettoyer(gabarit.format(titre=contexte["titre"], quand=quand(contexte), qui=contexte["qui"],
-                                    lien=contexte["lien"] or "[LIEN]"))
+    return _majuscule(_nettoyer(gabarit.format(titre=contexte["titre"], quand=quand(contexte), qui=contexte["qui"],
+                                               lien=contexte["lien"] or "[LIEN]")))
+
+
+def _majuscule(texte: str) -> str:
+    return texte[:1].upper() + texte[1:]
 
 
 def quand(contexte: dict) -> str:
-    return f"le {contexte['date']}" if contexte.get("date") else "le [DATE]"
+    jour = f"le {contexte['date']}" if contexte.get("date") else "le [DATE]"
+    return f"{jour} à {contexte['heure']}" if contexte.get("heure") else jour
 
 
 def contexte_de(soiree, participants: list[dict], lien: str) -> dict:
-    """Ce dont le message a besoin : jamais autre chose que le nom de la soirée, sa date, les prénoms et le lien."""
+    """Ce dont le message a besoin : jamais autre chose que le nom de la soirée, sa date, son heure, les prénoms et le lien."""
     # un invité écarté, ou retiré de la liste (actif = 0), n'est ni cité ni invité
     attendus = [p for p in participants if p.get("etat") != "ecarte" and p.get("actif", 1)]
     jury = [p["prenom"] for p in attendus if p["jury"]]
     public = [p["prenom"] for p in attendus if not p["jury"]]
-    return {"titre": soiree["nom"], "date": date_en_clair(soiree["date"]), "jury": jury, "public": public,
+    return {"titre": soiree["nom"], "date": date_en_clair(soiree["date"]), "heure": heure_en_clair(soiree["heure"]), "jury": jury, "public": public,
             "qui": qui(jury, public), "lien": lien}
 
 
@@ -185,6 +213,8 @@ def consigne(contexte: dict, ton: str) -> str:
     ton = ton if ton in TONS else TONS[0]
     donnees = f"Nom de la soirée : {_donnee(contexte['titre'])}\n" + (
         f"Date : {_donnee(contexte['date'])}\n" if contexte["date"] else "Date : inconnue (écris exactement [DATE] à sa place)\n")
+    if contexte.get("heure"):
+        donnees += f"Heure : {contexte['heure']} (l'accroche doit dire « à {contexte['heure']} » après la date)\n"
     return (
         "Écris UNE accroche d'invitation à une soirée de notation de chansons, regardée à la télé entre amis.\n"
         f"Ton : {CONSIGNES_TON[ton]}.\n"
@@ -220,11 +250,13 @@ def _mot(prenom: str) -> re.Pattern:
     return re.compile(r"(?<!\w)" + re.escape(prenom) + r"(?!\w)", re.I)
 
 
-def _assembler(brut: str, contexte: dict) -> str | None:
+def _assembler(brut: str, contexte: dict, motifs: list[str] | None = None) -> str | None:
     """Le texte de l'IA devient le message, ou None s'il est à rejeter : vide, énorme, refus, adresse, [QUI] oublié alors
-    qu'il y a du monde, prénom écrit par l'IA hors du bloc. Le bloc « qui » et le lien sont insérés ici."""
+    qu'il y a du monde, prénom écrit par l'IA hors du bloc, heure oubliée. Le bloc « qui » et le lien sont insérés ici ;
+    une heure oubliée est ajoutée après « [DATE] » si l'accroche l'a gardé. `motifs` reçoit « heure » si c'est elle qui
+    fait rejeter."""
     texte = _sans_chapeau(brut)
-    texte = _repere(_repere(texte, "QUI"), "LIEN").strip().strip('"«»').strip()
+    texte = _repere(_repere(_repere(texte, "QUI"), "LIEN"), "DATE").strip().strip('"«»').strip()
     if not texte or len(texte) > MAXI:
         return None
     if re.match(r"^\W*(je ne peux pas|désolé|en tant qu|as an ai|sorry|i can)", texte, re.I):
@@ -235,6 +267,12 @@ def _assembler(brut: str, contexte: dict) -> str | None:
         return None
     if any(_mot(p).search(texte) for p in contexte["jury"] + contexte["public"]):
         return None
+    if contexte.get("heure") and not _motif_heure(contexte["heure"]).search(texte):
+        if "[DATE]" not in texte or UNE_HEURE.search(texte):
+            if motifs is not None:
+                motifs.append("heure")
+            return None
+        texte = texte.replace("[DATE]", f"[DATE] à {contexte['heure']}", 1)
     texte = texte.replace("[QUI]", contexte["qui"])
     if contexte["date"]:
         texte = texte.replace("[DATE]", contexte["date"])
@@ -267,7 +305,9 @@ async def composer(contexte: dict, ton: str, version: int, ia: Callable[[str, fl
             except Exception:                      # PC éteint, modèle absent…
                 raison = "L'IA du PC ne répond pas."
                 break
-            texte = _assembler(brut, contexte)
+            motifs: list[str] = []
+            texte = _assembler(brut, contexte, motifs)
             if texte:
                 return {"texte": texte, "source": "ia", "raison": ""}
+            raison = "L'IA a oublié l'heure." if motifs else "L'IA du PC n'a pas donné de texte utilisable."
     return {"texte": modele(contexte, ton, version), "source": "modele", "raison": raison}

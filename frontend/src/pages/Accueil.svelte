@@ -88,7 +88,7 @@
   let courant = $state(null)        // { n, cartes } en cours
   let numero = 0
   const portrait = (g) => `/api/soirees/${soiree.id}/invites/${g.id}/portrait`
-  // 1.19 : la page Panini (lib/AlbumPanini.svelte) remplace cet écran à la première arrivée (décision de Julien,
+  // 1.19 : la page Panini (lib/AlbumPanini.svelte) remplace cet écran à la première arrivée (décision du propriétaire,
   // 05/12/2026 : « mettre l'écran actuel, et quand quelqu'un se rajoute, passer à l'écran du Panini ») ; chaque carte
   // du sachet vole se coller dans sa case. `colles` : cartes déjà collées ; `pose` : celles qui viennent de l'être.
   let album = $state(false)
@@ -171,7 +171,7 @@
       essayerOuverture()
     } catch { /* plus tard */ }
   }
-  // 1.21.2 (demande de Julien) : tout le monde est là → le générique démarre dès que le sachet du dernier invité est
+  // 1.21.2 (demande du propriétaire) : tout le monde est là → le générique démarre dès que le sachet du dernier invité est
   // fini, sans attendre la lecture suivante de l'état (jusqu'à 3 s de temps mort avant)
   let soireeOuverte = false
   function essayerOuverture() {

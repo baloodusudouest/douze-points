@@ -1,7 +1,7 @@
-// 1.28 (demandes de Julien du 19/12/2026) : l'hymne d'ouverture, dessiné au temps voulu sur un canvas : utilisé en direct
+// 1.28 (demandes du propriétaire du 19/12/2026) : l'hymne d'ouverture, dessiné au temps voulu sur un canvas : utilisé en direct
 // (CarteHymne) et par le tournage du film (image par image). Tout ne dépend que du temps : deux passages au même
 // instant donnent la même image (confettis compris).
-// 1.28.3 (film de Julien du 19/12/2026 : « le son est en avance sur l'image ») : le film était bien calé, mais les
+// 1.28.3 (film du propriétaire du 19/12/2026 : « le son est en avance sur l'image ») : le film était bien calé, mais les
 // fondus (0,5 à 0,9 s) faisaient arriver l'image après le coup qu'on entend. Chaque changement est désormais complet sur
 // le temps fort : entrées de 120 ms au plus, glissement du défilé fini sur la mesure, invités sur les temps.
 //   - ouverture : « Ce soir » sur les cuivres, puis le nom de la soirée, le drapeau du pays hôte, le logo, puis
@@ -124,7 +124,7 @@ function rond(g, img, prenom, x, y, r, { jury = false, alpha = 1 } = {}) {
   g.restore()
 }
 
-/** 1.31 (demande de Julien du 19/12/2026) : la carte du sachet de l'arrivée, comme Sachet.svelte : photo pleine carte
+/** 1.31 (demande du propriétaire du 19/12/2026) : la carte du sachet de l'arrivée, comme Sachet.svelte : photo pleine carte
  * (prise à l'arrivée ou portrait d'Immich ; sinon l'initiale sur la teinte du prénom), cadre argent (public) ou or
  * (jury), prénom et pastille « Jury » / « Public » en bas. `h` : hauteur de la carte (format 50 × 71,1). */
 const SANS = 'Inter, system-ui, sans-serif'                          // la police de la carte du sachet
@@ -240,7 +240,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   // ---------------------------------------------------------------- 1. ouverture
   function ouverture(g, t, L, H, k) {
     fond(g, L, H, '#2a1260', '#06040c')
-    // 1.28.4 (demande de Julien du 19/12/2026) : « Ce soir » sur les premiers cuivres, le nom de la soirée vers 3,6 s,
+    // 1.28.4 (demande du propriétaire du 19/12/2026) : « Ce soir » sur les premiers cuivres, le nom de la soirée vers 3,6 s,
     // le drapeau du pays hôte qui flotte vers 7 s, le logo vers 10,5 s, les pays au drop (17,7 s)
     if (t < d.titre) {
       // « Ce soir », qui frappe avec les cuivres
@@ -263,7 +263,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       flash(g, L, H, t, d.impact, 420)
     } else {
       // le logo de la soirée pendant la montée (les rayons qui se resserrent jusqu'au drop), puis « En compétition ce soir »
-      // (repère calé par Julien) (1.29.1, demande de Julien du 19/12/2026 : texte seul, avant les pays)
+      // (repère calé par le propriétaire) (1.29.1, demande du propriétaire du 19/12/2026 : texte seul, avant les pays)
       const u = lin(t, d.montee, d.drop)
       g.save(); g.translate(L / 2, H / 2); g.globalAlpha = 0.2 + 0.6 * u
       for (let i = 0; i < 24; i++) {
@@ -361,7 +361,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   }
 
   // ---------------------------------------------------------------- 3. invités
-  // 1.28.3 (capture de Julien du 19/12/2026 : photos rognées, une à moitié hors de l'écran) : quatre places, deux de
+  // 1.28.3 (capture du propriétaire du 19/12/2026 : photos rognées, une à moitié hors de l'écran) : quatre places, deux de
   // chaque côté du prénom ; chaque photo garde son format et tient entière dans sa boîte, bord compris, dans l'écran
   const PLACES = [[0.18, 0.28, -0.07], [0.82, 0.27, 0.06], [0.19, 0.74, 0.05], [0.81, 0.73, -0.06]]   // centres (fraction de L, H), angle
   function invitesScene(g, t, L, H, k) {
@@ -419,7 +419,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     })
   }
 
-  // 1.31 (demande de Julien du 19/12/2026) : pendant le 12, les bords de l'écran scintillent des couleurs des drapeaux
+  // 1.31 (demande du propriétaire du 19/12/2026) : pendant le 12, les bords de l'écran scintillent des couleurs des drapeaux
   // de la soirée (la Hue Sync Box les reprend autour de la télé). Chaque case change de couleur à chaque temps.
   const PALETTE = (() => {
     const vues = new Set(), sortie = []
@@ -462,7 +462,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     const fin = 1 - lin(t, d.fin - 700, d.fin)
     g.save(); g.globalAlpha = fin
     dessinerDouze(g, L / 2, H * 0.4, 260 * k * (1 + 0.15 * Math.exp(-(t - d.accord) / 220)), lin(t, d.accord - 30, d.accord + 40))
-    // 1.29 (choix de Julien du 19/12/2026) : « 12 points, la soirée » et le nom de la soirée sous le 12
+    // 1.29 (choix du propriétaire du 19/12/2026) : « 12 points, la soirée » et le nom de la soirée sous le 12
     const at = lin(t, d.accord + 380, d.accord + 470)          // sur le temps suivant l'accord
     texte(g, 'points, la soirée', L / 2, H * 0.66, 80 * k, { poids: 400, couleur: '#f3c35a', alpha: at })
     const ls = lignes(g, donnees.nom || '', L * 0.8, 48 * k, 400)

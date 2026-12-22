@@ -1,4 +1,4 @@
-"""1.12 : notre pays, sans points (choix de Julien du 21/11/2026). Les invités notent, commentent et classent notre pays
+"""1.12 : notre pays, sans points (choix du propriétaire du 21/11/2026). Les invités notent, commentent et classent notre pays
 comme les autres ; ses points glissent à la chanson suivante ; il sort du tableau, du dernier vote du public et du
 podium ; « Et notre pays ? » après le podium ; figé au dévoilement."""
 import json

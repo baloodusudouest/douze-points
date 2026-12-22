@@ -1,6 +1,6 @@
 // 1.34 : le billet nominatif d'une invitation, dessiné dans le navigateur sur un canvas (aucun outil de plus côté
 // serveur) : une carte claire sur le fond de la couleur de l'appli, « INVITATION », le logo (avec sa plaque si l'import
-// en a posé une), le titre sur trois lignes, JURY ou PUBLIC avec le prénom, la date, et le code QR du lien des invités
+// en a posé une), le titre sur trois lignes, JURY ou PUBLIC avec le prénom, la date (1.35 : et l'heure), et le code QR du lien des invités
 // (fabriqué par le serveur, GET /api/soirees/<id>/qr.svg). Le billet ne contient que ce que la soirée montre déjà.
 // Un titre ou un prénom qui ne tient pas est d'abord réduit, puis passe sur deux lignes, puis se termine par « … ».
 import '@fontsource/gloock/400.css'
@@ -23,6 +23,21 @@ export function dateLongue(iso) {
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
   if (d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return ''
   return `${JOURS[d.getDay()]} ${d.getDate()}${d.getDate() === 1 ? 'er' : ''} ${MOIS[d.getMonth()]} ${d.getFullYear()}`
+}
+
+/** « 20:30 » -> « 20 h 30 », « 20:00 » -> « 20 h » : la même règle que le message (serveur). Illisible : ''. */
+export function heureEnClair(h) {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(h || '')
+  if (!m) return ''
+  return `${Number(m[1])} h${m[2] === '00' ? '' : ` ${m[2]}`}`
+}
+
+/** La ligne « quand » du billet : « vendredi 14 mai 2027 à 20 h 30 » ; sans heure, la date seule. */
+export function quandBillet(date, heure) {
+  const d = dateLongue(date)
+  const h = heureEnClair(heure)
+  if (!h) return d
+  return d ? `${d} à ${h}` : `Rendez-vous à ${h}`
 }
 
 /** Charge une image de la même origine (le logo, le QR). Échec : null. L'adresse temporaire est libérée dès que l'image est décodée. */

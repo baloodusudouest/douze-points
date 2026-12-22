@@ -1,10 +1,10 @@
 <script>
   // 1.16 : l'ouverture du sachet, sur l'écran du QR code quand des invités arrivent (et dans Réglages › Sons pour
-  // l'essayer). 1.19 : refaite d'après la vidéo de référence, image par image (essai 2 validé par Julien le 05/12/2026) :
+  // l'essayer). 1.19 : refaite d'après la vidéo de référence, image par image (essai 2 validé par le propriétaire le 05/12/2026) :
   //   0 – 2,6 s    la bande de sachets, tous pareils, file et ralentit (deux « fantômes » au lieu d'un flou : AirPlay)
   //   2,6 – 3,3 s  il n'en reste qu'un, il s'avance
   //   3,3 – 3,9 s  trait de lumière sur le haut ; la languette se soulève et la déchirure court de DROITE à GAUCHE
-  //                (choix de Julien ; la vidéo va de gauche à droite), la lumière grossit dans l'ouverture
+  //                (choix du propriétaire ; la vidéo va de gauche à droite), la lumière grossit dans l'ouverture
   //   3,9 – 4,6 s  gerbe de rayons, la carte sort côté dos, le sachet tombe
   //   4,6 – 6,3 s  dos de la carte sur les lasers, elle pivote · 6,3 – 6,8 s retournement · 6,8 – 9,9 s tenue, reflets
   //   9,9 – 11,2 s le fond s'efface sur l'album Panini, la carte vole se coller dans sa case (`cibles`)

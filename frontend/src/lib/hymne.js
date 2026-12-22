@@ -1,4 +1,4 @@
-// 1.28 (demandes de Julien du 19/12/2026) : l'hymne d'ouverture « United by Music » (son « hymne » de l'hôte), en quatre
+// 1.28 (demandes du propriétaire du 19/12/2026) : l'hymne d'ouverture « United by Music » (son « hymne » de l'hôte), en quatre
 // parties : ce soir (le nom et le logo de la soirée), défilé des drapeaux (un pays par mesure), les invités (photos
 // « carte postale » autour du prénom, puis la photo de l'apéro « tous ensemble »), le 12.
 // Repères mesurés sur le fichier du 19/12/2026 (1:39,6, environ 141 BPM) : énergie, basses, attaques.
@@ -13,7 +13,7 @@ export const HYMNE_BASE = Object.freeze({
   titre: 3640,                                        // 1.28.4 : le nom de la soirée, sur le dernier coup de cuivres
   impact: 7050,                                       // 1.28.4 : le drapeau du pays hôte qui flotte (le nom avant)
   montee: 10510,                                      // le logo de la soirée : le coup de 10,51 s (1.28.3 ; 12,4 avant)
-  // 1.30.1 : repères des écrans calés par Julien sur la page « Calage de l'hymne » (19/12/2026)
+  // 1.30.1 : repères des écrans calés par le propriétaire sur la page « Calage de l'hymne » (19/12/2026)
   competition: 13928,                                 // « En compétition ce soir »
   drop: 17358,                                        // début du défilé (écran)
   finDefile: 54692,

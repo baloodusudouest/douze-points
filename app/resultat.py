@@ -1,5 +1,5 @@
 """1.9.0 : les calculs du résultat officiel d'une soirée clôturée (journal lu par Gazette pour « Good Evening Europe! »), sans base ni
-réseau. Choix de Julien et du conseil du 20/11/2026 (coffre : « Gazette — Dossier — Ajout du 20-11-2026 ») :
+réseau. Choix du propriétaire et du conseil du 20/11/2026 (coffre : « Gazette — Dossier — Ajout du 20-11-2026 ») :
 
 - tous les calculs sont faits ici (source unique), Gazette ne fait que la mise en page ;
 - écart = en rang seulement ; ex æquo officiel = rang moyen (sauf rang officiel saisi par l'hôte) ;

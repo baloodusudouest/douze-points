@@ -38,7 +38,7 @@ class Config:
     tuiles: str = TUILES             # 1.21 : style MapLibre des zooms de l'ouverture (tuiles OpenStreetMap) ; vide : pas de zoom
     satellite_france: str = SATELLITE_FRANCE   # 1.26 : photos aériennes (modèle d'adresse {z}/{x}/{y})
     satellite_monde: str = SATELLITE_MONDE     # 1.26 : images satellite du monde
-    # 1.30 (choix de Julien du 19/12/2026) : l'ouverture est l'hymne seul ; « La Terre la nuit » reste dans le code,
+    # 1.30 (choix du propriétaire du 19/12/2026) : l'ouverture est l'hymne seul ; « La Terre la nuit » reste dans le code,
     # en sommeil. DOUZE_POINTS_TERRE_EN_CHOIX=1 dans la stack la remet en choix dans Réglages. Vrai par défaut ici
     # pour les tests écrits avant la 1.30 ; faux dans charger() (la vraie installation).
     terre_en_choix: bool = True

@@ -1,5 +1,5 @@
 <script>
-  // 1.19 : la page Panini de l'écran du QR code (essai 2 validé par Julien le 05/12/2026). L'écran actuel reste
+  // 1.19 : la page Panini de l'écran du QR code (essai 2 validé par le propriétaire le 05/12/2026). L'écran actuel reste
   // jusqu'à la première arrivée, puis cette page le remplace : une case numérotée par invité attendu (silhouette et
   // prénom en pointillés), la carte de chacun collée dans sa case quand il arrive (le sachet la fait voler jusque-là).
   // Le QR des invités reste en bas à droite, au même endroit et à la même taille que pendant le sachet.

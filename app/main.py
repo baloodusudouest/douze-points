@@ -8,6 +8,8 @@ Deux portes :
 1.33 (socle 0.17.1, charte 0.17.0) : /api/etat, /api/changelog, Journal commun (app/journal.py : /api/journal…, l'ancienne
 table `journal` est reprise sans perte), secrets jamais renvoyés (`ha_webhook` : {regle, fin}), même origine exigée
 pour toute écriture sous /api/, réglages d'un lien sur les fiches de Connexion.
+
+1.35 (socle 0.18.0) : heure de la soirée (colonne soiree.heure, « HH:MM », facultative), reprise dans l'invitation.
 """
 from __future__ import annotations
 
@@ -31,7 +33,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 import urllib.error
 
@@ -114,12 +116,12 @@ def adresse() -> str:
 # (maison.Reglages) : repris une fois de l'ancienne variable de la stack au premier démarrage, puis seul l'écran
 # Réglages fait foi.
 REGLAGES_DEFAUTS = {"ha_webhook": "",
-                    # 1.9 : le dévoilement automatique et le temps de chaque étape, en secondes (choix de Julien, 20/11/2026)
+                    # 1.9 : le dévoilement automatique et le temps de chaque étape, en secondes (choix du propriétaire, 20/11/2026)
                     "devoilement_auto": True, "duree_depart": 10, "duree_jury": 15, "duree_public": 5,
                     "duree_revelation": 60, "duree_podium": 15, "duree_selfie": 6, "duree_mode_emploi": 30,
-                    # 1.11 : les sons sur la télé (choix de Julien, 20/11/2026), oui par défaut, volume de 0 à 100
+                    # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
                     "sons": True, "volume_sons": 70,
-                    # 1.12 : notre pays (code à deux lettres) : noté, commenté, classé, mais sans points (choix de Julien,
+                    # 1.12 : notre pays (code à deux lettres) : noté, commenté, classé, mais sans points (choix du propriétaire,
                     # 21/11/2026) ; vide : aucun pays exclu
                     "notre_pays": "FR",
                     # 1.15 : les lumières du salon suivent le dévoilement (webhook de Home Assistant), oui par défaut ;
@@ -127,10 +129,10 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "lumieres_salon": True,
                     # 1.26 : fond de carte de l'ouverture : « satellite » (photos IGN en France, Sentinel-2 ailleurs, noms
                     # des villes) ou « dessin » (la carte dessinée et le plan OpenStreetMap) ; satellite par défaut
-                    # (choix de Julien, 18/12/2026)
+                    # (choix du propriétaire, 18/12/2026)
                     "fond_carte": "satellite",
                     # 1.27 : ouverture « Terre la nuit » : zooms un par un sur la maison de chaque invité avant la vue
-                    # de toutes les maisons ; non par défaut, comme la maquette choisie (Julien, 18/12/2026)
+                    # de toutes les maisons ; non par défaut, comme la maquette choisie (le propriétaire, 18/12/2026)
                     "zooms_maisons": False,
                     # 1.28 : l'ouverture jouée après le générique : « terre » (La Terre la nuit, 1.27) ou « hymne »
                     # (le son « hymne » de l'hôte, ses quatre parties : ce soir, défilé des drapeaux, invités, 12) ;
@@ -189,6 +191,7 @@ async def cycle(app: FastAPI):
     try:
         ETAT["journal"] = app.state.journal = historique.Journal(c.data / "journal.db")
         ETAT["journal"].annuleur("reglage", _defaire_reglage)
+        ETAT["journal"].annuleur("soiree", _defaire_soiree)
     except (OSError, sqlite3.Error) as exc:
         logging.getLogger("douze-points").warning("journal indisponible (%s)", maison.message_erreur(exc))
     reglages = maison.Reglages(c.data / "reglages.json", REGLAGES_DEFAUTS, REGLAGES_VARIABLES, REGLAGES_SECRETS)
@@ -401,7 +404,7 @@ def _essai_cartes():
 SERVICES.ajouter(
     "cartes", "Fonds de carte (OpenStreetMap)",
     lit="Rien côté serveur. L'écran télé lit les tuiles OpenStreetMap (OpenFreeMap, sans clé ni compte) pour "
-        "les zooms de l'ouverture ; le fournisseur voit les zones zoomées (choix de Julien du 11/12/2026). La carte "
+        "les zooms de l'ouverture ; le fournisseur voit les zones zoomées. La carte "
         "d'Europe et les faisceaux sont embarqués dans l'appli et marchent sans Internet.",
     ecrit="Rien.", regle=lambda: bool(cfg().tuiles), reglage="DOUZE_POINTS_TUILES (facultatif)",
     essai=_essai_cartes)
@@ -444,7 +447,7 @@ def _essai_ia_du_pc():
 SERVICES.ajouter(
     "ia-du-pc", "IA du PC (Ollama)",
     lit="Rien.",
-    ecrit="Rien dans l'IA : elle reçoit seulement, pour écrire le message d'invitation, le nom de la soirée, sa date, les "
+    ecrit="Rien dans l'IA : elle reçoit seulement, pour écrire le message d'invitation, le nom de la soirée, sa date et son heure, les "
           "prénoms des invités attendus et qui est au jury ou dans le public. Jamais le lien des invités, une note ni un "
           "commentaire. PC éteint ou IA absente : dix messages tout prêts par ton.",
     regle=lambda: bool(cfg().ollama_url and cfg().ollama_modele),
@@ -496,7 +499,8 @@ async def _oublier_a_traiter(request, appel):
 # chose faite, en phrase française complète. Origine : « ecran » (un geste de l'hôte), « automatique » (une tâche de
 # fond, la nuit, les essais), « externe » (un téléphone d'invité, une autre appli : /invite, /externe). L'origine vient
 # de l'adresse de la requête (la garde pose _ORIGINE) ; hors requête : « automatique ». Jamais de secret ni de prénom
-# dans une ligne. Seuls les réglages et leur restauration sont annulables (« seulement si inchangé »).
+# dans une ligne. Sont annulables (« seulement si inchangé ») : les réglages, leur restauration et (1.35) le titre, la date
+# et l'heure d'une soirée.
 # L'ancienne table `journal` de la base (action, cible, détail) n'est plus écrite : elle est reprise sans perte.
 
 NOMS_SONS = {"attente": "musique d'attente", "point": "points reçus", "douze": "douze points", "tambour": "tambour",
@@ -505,7 +509,7 @@ NOMS_SONS = {"attente": "musique d'attente", "point": "points reçus", "douze": 
 
 
 def _noter(quoi: str, phrase: str, origine: str | None = None, service: str | None = None, avant: dict | None = None,
-           apres: dict | None = None, annulable: bool = False, detail: str | None = None):
+           apres: dict | None = None, annulable: bool = False, detail: str | None = None, maintenir: bool = False):
     """Écrit au Journal commun ; rend le numéro de la ligne (None si le journal est absent ou en panne : une panne du
     journal n'empêche jamais le geste, il est déjà fait)."""
     j = ETAT.get("journal")
@@ -513,7 +517,7 @@ def _noter(quoi: str, phrase: str, origine: str | None = None, service: str | No
         return None
     try:
         return j.ecrire(quoi, phrase, origine or _ORIGINE.get(), service, avant=avant, apres=apres, annulable=annulable,
-                        detail=detail)
+                        detail=detail, maintenir=maintenir)
     except Exception as exc:                                       # noqa: BLE001
         logging.getLogger("douze-points").warning("geste fait, mais non noté au journal (%s)", maison.message_erreur(exc))
         return None
@@ -708,6 +712,26 @@ def _defaire_reglage(avant, apres) -> None:
                        (_pas_note(pas_avant),))
 
 
+SOIREE_ANNULABLE = {"nom": "titre", "date": "date", "heure": "heure"}       # colonne → nom dans la phrase du Journal
+
+
+def _defaire_soiree(avant, apres) -> None:
+    """Annuleur du Journal (titre, date, heure d'une soirée) : remet les anciennes valeurs SEULEMENT si les valeurs
+    actuelles sont encore celles de la ligne ; la date et l'heure ne bougent plus une fois le dévoilement commencé."""
+    avant, apres = dict(avant or {}), dict(apres or {})
+    cles = [k for k in SOIREE_ANNULABLE if k in apres]
+    if not cles or "soiree" not in apres:
+        raise historique.PlusAnnulable("Cette ligne ne peut plus être annulée.")
+    with base(cfg().data) as cx:
+        s = cx.execute("SELECT * FROM soiree WHERE id=?", (apres["soiree"],)).fetchone()
+        if not s or any(s[k] != apres[k] for k in cles):
+            raise historique.PlusAnnulable("Cette soirée a changé depuis : rien n'a été remis.")
+        if {"date", "heure"} & set(cles) and s["etat"] not in MODIFIABLE:
+            raise historique.PlusAnnulable("Le dévoilement a commencé : la date et l'heure ne changent plus.")
+        for k in cles:                                  # colonnes de SOIREE_ANNULABLE seulement
+            cx.execute(f"UPDATE soiree SET {k}=? WHERE id=?", (avant.get(k), s["id"]))
+
+
 # ================================================================ public
 
 @app.get("/health")
@@ -856,7 +880,7 @@ def _chansons(cx, soiree_id: int) -> list[dict]:
 
 
 # ================================================================ 1.12 : notre pays, sans points
-# Choix de Julien (21/11/2026) : comme au concours, on ne vote pas pour son propre pays. Les invités notent, commentent
+# Choix du propriétaire (21/11/2026) : comme au concours, on ne vote pas pour son propre pays. Les invités notent, commentent
 # et classent notre pays comme les autres ; ses points glissent à la chanson suivante de leur classement. Il sort du
 # tableau des points, du dernier vote du public et du podium ; un écran « Et notre pays ? » suit le podium (moyenne
 # du groupe, place aux notes). Notre pays est lu dans les réglages tant que la soirée est ouverte, puis figé au
@@ -951,7 +975,7 @@ def _images(s) -> dict:
 
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
-            "date": s["date"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
+            "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
             "images": _images(s)}
 
 
@@ -1234,8 +1258,11 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
     if changes:
         noms = ", ".join(REGLAGES_NOMS.get(k, k) for k in changes)
         debut = f"Réglages restaurés depuis la sauvegarde du {_dc(restauration)}" if restauration else "Réglages modifiés"
+        # 1.35 : annuler effacerait une valeur saisie là où il n'y avait rien (repères de l'hymne, tag, notre pays) :
+        # l'écran demande alors l'appui maintenu
+        efface = any(avant_publics.get(k) in (None, "") and apres_publics[k] not in (None, "") for k in changes)
         _noter("reglage", f"{debut} : {noms}.", "ecran", avant={k: avant_publics.get(k) for k in changes},
-               apres={k: apres_publics[k] for k in changes}, annulable=True)
+               apres={k: apres_publics[k] for k in changes}, annulable=True, maintenir=efface)
     if secret_change:
         _noter("reglage-secret", f"{REGLAGES_NOMS['ha_webhook']} : {secret_change}.", "ecran")
     return vue_reglages(cx)
@@ -1259,7 +1286,7 @@ def reglages_ecrire(corps: dict = Body(...)):
 # Les sons sont fabriqués par la télé (frontend/src/lib/sons.js, Web Audio) ; chacun peut être remplacé par un
 # fichier de l'hôte, rangé dans <données>/sons/<nom>.<ext>. Un fichier n'est pas un réglage : il n'est pas dans la
 # sauvegarde des réglages. Le type est reconnu aux premiers octets, jamais au nom du fichier.
-# 1.21.2 : « carillon » (un invité arrive) et « tous_la » (tout le monde est là) retirés à la demande de Julien : le
+# 1.21.2 : « carillon » (un invité arrive) et « tous_la » (tout le monde est là) retirés à la demande du propriétaire : le
 # sachet salue chaque arrivée (1.16), l'ouverture « tout le monde est là » prend la suite (1.21)
 SONS = ("attente", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
@@ -1439,7 +1466,7 @@ async def _remplacer_son(nom: str, contenu: bytes, origine: str = "") -> dict:
 
 
 # ---------------------------------------------------------------- 1.28 : la police de l'hymne
-# Demande de Julien (19/12/2026) : la police de l'Eurovision 2022 (Arsenica, Zetafonts) pour les textes de l'hymne.
+# Demande du propriétaire (19/12/2026) : la police de l'Eurovision 2022 (Arsenica, Zetafonts) pour les textes de l'hymne.
 # Police payante : jamais dans le dépôt (public) ; l'hôte dépose son fichier, rangé dans <données>/polices/hymne.<ext>.
 # Sans fichier : Gloock (libre, OFL), embarquée dans l'appli.
 POLICE_MAX = 5 * 1024 * 1024
@@ -1590,7 +1617,7 @@ def restaurer(corps: dict = Body(...)):
 
 
 # ---------------------------------------------------------------- 1.30 : exporter et importer la configuration
-# Demande de Julien (19/12/2026) : un fichier pour emporter la configuration ailleurs (le bac à sable par exemple).
+# Demande du propriétaire (19/12/2026) : un fichier pour emporter la configuration ailleurs (le bac à sable par exemple).
 # Un zip : configuration.json (les réglages, sans secret ni webhook : mêmes règles que la sauvegarde de l'Anneau),
 # sons/<nom>.<ext> (l'original déposé par l'hôte quand il existe : remis au niveau à l'import), polices/hymne.<ext>,
 # videos/<nom>.<ext>. Ni soirée, ni invité, ni note. L'import montre d'abord ce qui changerait ; rien n'est retiré :
@@ -1844,6 +1871,27 @@ def soirees():
                 for s in cx.execute("SELECT * FROM soiree ORDER BY id DESC")]
 
 
+def _date_soiree(v) -> str | None:
+    """La date de la soirée « AAAA-MM-JJ » ; vide : aucune."""
+    v = str(v or "").strip()[:10]
+    if not v:
+        return None
+    try:
+        return date.fromisoformat(v).isoformat()
+    except ValueError:
+        raise HTTPException(422, "La date de la soirée s'écrit AAAA-MM-JJ.")
+
+
+def _heure_soiree(v) -> str | None:
+    """1.35 : l'heure de la soirée « HH:MM » (0 à 23 h) ; vide : aucune."""
+    v = str(v or "").strip()
+    if not v:
+        return None
+    if not re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", v):
+        raise HTTPException(422, "L'heure de la soirée s'écrit HH:MM.")
+    return v
+
+
 @app.post("/api/soirees")
 def soiree_creer(corps: dict = Body(...)):
     concours, emission = str(corps.get("concours", "")), str(corps.get("emission", ""))
@@ -1855,6 +1903,7 @@ def soiree_creer(corps: dict = Body(...)):
         raise HTTPException(422, "Il faut une année.")
     if emission not in EMISSIONS or not 1956 <= annee <= 2100:
         raise HTTPException(422, "Concours, année et émission sont nécessaires.")
+    date_soiree, heure = _date_soiree(corps.get("date")), _heure_soiree(corps.get("heure"))
     with base(cfg().data) as cx:
         connu = cx.execute("SELECT nom FROM concours WHERE nom=? AND actif=1", (concours,)).fetchone()
         if not connu:
@@ -1862,8 +1911,8 @@ def soiree_creer(corps: dict = Body(...)):
         concours = connu["nom"]
         nom = nom or titre_evenement(concours, annee, emission, ville)[:80]      # sans titre écrit : il est fabriqué
         soiree_id = cx.execute(
-            "INSERT INTO soiree(concours, annee, emission, date, nom, ville, jeton_invite, cree_le) VALUES(?,?,?,?,?,?,?,?)",
-            (concours, annee, emission, str(corps.get("date") or "")[:10] or None, nom, ville or None,
+            "INSERT INTO soiree(concours, annee, emission, date, heure, nom, ville, jeton_invite, cree_le) VALUES(?,?,?,?,?,?,?,?,?)",
+            (concours, annee, emission, date_soiree, heure, nom, ville or None,
              secrets.token_urlsafe(18), maintenant())).lastrowid
         journal(cx, "soiree_creee", str(soiree_id))
     return {"id": soiree_id}
@@ -2123,11 +2172,11 @@ MODIFIABLE = ("brouillon", "ouverte")        # chansons et informations jusqu'au
 
 @app.put("/api/soirees/{soiree_id}")
 def soiree_modifier(soiree_id: int, corps: dict = Body(...)):
-    """1.18 : les informations de la soirée (concours, ville, année, émission, titre). Jusqu'au dévoilement, tout ;
+    """1.18 : les informations de la soirée (concours, ville, année, émission, titre ; 1.35 : date et heure). Jusqu'au dévoilement, tout ;
     ensuite le titre seul. Titre vide : refait d'après le concours, la ville, l'année et l'émission."""
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
-        autres = {"concours", "annee", "emission", "ville"} & set(corps)
+        autres = {"concours", "annee", "emission", "ville", "date", "heure"} & set(corps)
         if autres and s["etat"] not in MODIFIABLE:
             raise HTTPException(409, "Le dévoilement a commencé : seul le titre se modifie encore.")
         concours, annee, emission, ville = s["concours"], s["annee"], s["emission"], s["ville"] or ""
@@ -2149,12 +2198,24 @@ def soiree_modifier(soiree_id: int, corps: dict = Body(...)):
                 raise HTTPException(422, "Émission inconnue.")
         if "ville" in corps:
             ville = " ".join(str(corps["ville"] or "").split())[:60]
+        date_soiree = _date_soiree(corps["date"]) if "date" in corps else s["date"]
+        heure = _heure_soiree(corps["heure"]) if "heure" in corps else s["heure"]
         nom = s["nom"]
         if "nom" in corps:
             nom = " ".join(str(corps["nom"] or "").split())[:80] or titre_evenement(concours, annee, emission, ville)[:80]
-        cx.execute("UPDATE soiree SET concours=?, annee=?, emission=?, ville=?, nom=? WHERE id=?",
-                   (concours, annee, emission, ville or None, nom, soiree_id))
-        journal(cx, "soiree_modifiee", str(soiree_id), {"champs": sorted(set(corps) & {"concours", "annee", "emission", "ville", "nom"})})
+        cx.execute("UPDATE soiree SET concours=?, annee=?, emission=?, ville=?, nom=?, date=?, heure=? WHERE id=?",
+                   (concours, annee, emission, ville or None, nom, date_soiree, heure, soiree_id))
+        neuves = {"nom": nom, "date": date_soiree, "heure": heure}
+        changes = [k for k in SOIREE_ANNULABLE if neuves[k] != s[k]]
+        reste = (concours, annee, emission, ville) != (s["concours"], s["annee"], s["emission"], s["ville"] or "")
+        if reste or not changes:
+            journal(cx, "soiree_modifiee", str(soiree_id),
+                    {"champs": sorted(set(corps) & {"concours", "annee", "emission", "ville"})})
+    if changes:                                         # après la transaction : la ligne ne précède jamais le geste
+        _noter("soiree", f"Soirée « {nom} » modifiée : {', '.join(SOIREE_ANNULABLE[k] for k in changes)}.",
+               avant={"soiree": soiree_id, **{k: s[k] for k in changes}},
+               apres={"soiree": soiree_id, **{k: neuves[k] for k in changes}}, annulable=True,
+               maintenir=any(not s[k] and neuves[k] for k in changes))
     return {"ok": True, "nom": nom}
 
 
@@ -2560,7 +2621,7 @@ def _signaler_lumieres_soiree(soiree_id: int) -> None:
 
 
 # ================================================================ 1.8 : les points du public sans cliquer
-# Choix de Julien (20/11/2026) : chaque pays du public passe seul au bout de 5 s, le dernier aussi (il lance
+# Choix du propriétaire (20/11/2026) : chaque pays du public passe seul au bout de 5 s, le dernier aussi (il lance
 # l'animation des pays en lice) ; le top 5 du jury et le podium restent au toucher. Le pas est tenu par le serveur
 # (conseil 1.8.0) : il se calcule d'après l'heure du dernier changement (`pas_le`) ; les écrans envoient des actions,
 # jamais un numéro. L'horloge s'arrête quand aucune régie ne regarde plus (`vu_le`, relevé par /regard) : après un
@@ -2648,7 +2709,7 @@ def _marche(d: dict) -> dict:
     """Les pas du dévoilement, les mêmes sur la télé et sur chaque téléphone (1.0).
     Pas 0 : le départ (sur un téléphone, les points de l'invité). Pas 1, s'il y a un jury : tous les points du jury
     d'un coup. Puis un pas par chanson pour les points du public, comme au concours : de la chanson la plus mal
-    placée par le jury à la mieux placée (1.6.1, demande de Julien du 19/11/2026 ; avant : par points du public
+    placée par le jury à la mieux placée (1.6.1, demande du propriétaire du 19/11/2026 ; avant : par points du public
     croissants, ce qui révélait l'ordre du public). Égalité au jury : la dernière passée d'abord.
     Sans jury, ou si tout le monde est du jury, tous les invités forment le public : on part alors de la chanson qui
     reçoit le moins de points à celle qui en reçoit le plus. Dernier pas (`fin`) : le podium."""
@@ -2759,7 +2820,7 @@ def regard(soiree_id: int):
 @app.post("/api/soirees/{soiree_id}/terminer")
 def terminer(soiree_id: int):
     """Fin du dévoilement : la synthèse s'ouvre aux invités. 1.9 : la soirée ne part plus à carnet ici, mais à la
-    clôture (« À traiter », choix de Julien du 20/11/2026). Idempotent : déjà terminée, rien ne change."""
+    clôture (« À traiter », choix du propriétaire du 20/11/2026). Idempotent : déjà terminée, rien ne change."""
     with base(cfg().data) as cx:
         etat = _soiree(cx, soiree_id)["etat"]
         if etat in ("devoilee", "archivee"):
@@ -2772,7 +2833,7 @@ def terminer(soiree_id: int):
 
 # ================================================================ 1.5 : la soirée envoyée à carnet 3.1
 #
-# Décision de Julien du 19/11/2026 (dossier « coffre Contacts » v2) : après le dévoilement, la soirée part à l'adresse
+# Décision du propriétaire du 19/11/2026 (dossier « coffre Contacts » v2) : après le dévoilement, la soirée part à l'adresse
 # commune des événements de carnet (`PUT /evenements/douze-points/soiree-<id>`) : nom, date, lien de la soirée, et pour
 # chaque invité son identifiant maison (sinon son prénom), sa note moyenne, son classement (rang, au classement du
 # groupe, de sa chanson n° 1) et son podium. carnet range la soirée dans la fiche et le coffre Contacts. Un envoi raté
@@ -3112,7 +3173,7 @@ def officiel(soiree_id: int, corps: dict = Body(...)):
 
 
 # ================================================================ 1.9 : clôture, « À traiter », résultat officiel
-# Choix de Julien du 20/11/2026 (deux conversations réunies, dossier docs/ajout-1.9.0.md, conseil docs/conseil-1.9.0.md) :
+# Choix du propriétaire du 20/11/2026 (deux conversations réunies, dossier docs/ajout-1.9.0.md, conseil docs/conseil-1.9.0.md) :
 # la fin du dévoilement ouvre les résultats aux invités ; la soirée part à carnet seulement quand l'hôte la clôture,
 # dans « À traiter », après avoir saisi les vrais votes (jury, public, rang officiel ; qualifiés pour une demi). La
 # clôture fige un journal versionné (contrat docs/journal-exemple.json, format resultat.VERSION_CONTRAT) lu par Gazette
@@ -3278,7 +3339,7 @@ def cloturer(soiree_id: int, corps: dict = Body(default={})):
 
 
 def _film_vers_album(soiree_id: int) -> str:
-    """1.29 (demande de Julien du 19/12/2026) : à la clôture, le film de l'ouverture (à jour) part dans l'album Immich
+    """1.29 (demande du propriétaire du 19/12/2026) : à la clôture, le film de l'ouverture (à jour) part dans l'album Immich
     de la soirée, avec les photos (même file d'envoi, au prochain tour). Une fois par soirée. Rend un message."""
     if not immich.regle(cfg()):
         return ""
@@ -3342,7 +3403,7 @@ def _envoyer_film(soiree_id: int) -> None:
 
 
 def _visages_du_film(soiree_id: int, asset: str) -> None:
-    """1.30 (demande de Julien du 19/12/2026) : les personnes présentes à la soirée (arrivées par le QR code ou
+    """1.30 (demande du propriétaire du 19/12/2026) : les personnes présentes à la soirée (arrivées par le QR code ou
     notées sur papier), liées à Immich par leur fiche carnet, rattachées au film comme visages. Sans carnet ou sans
     permission face.create : l'étape passe (noté au journal), le reste de l'envoi continue."""
     c = cfg()
@@ -3735,7 +3796,7 @@ def invite_resultats(jeton: str, request: Request):
 
 # ================================================================ 1.6 : jumeaux de vote et photos de la soirée
 #
-# Demande de Julien du 19/11/2026 (docs/ajout-1.6.0.md, conseil docs/conseil-1.6.0.md) : une fois le classement figé,
+# Demande du propriétaire du 19/11/2026 (docs/ajout-1.6.0.md, conseil docs/conseil-1.6.0.md) : une fois le classement figé,
 # chaque invité a son jumeau de vote (l'invité dont les notes ressemblent le plus aux siennes) ; la télé montre tous les
 # duos après le podium, chaque téléphone propose d'« immortaliser » ses duos. Une icône photo sur les téléphones, de
 # l'ouverture à l'archivage. Toutes les photos partent dans un album Immich « AAAA-MM-JJ titre », créé par l'appli.
@@ -3892,7 +3953,7 @@ async def invite_arrivee(jeton: str, request: Request):
 
 @app.get("/invite/{jeton}/api/portrait/{participation_id}")
 def invite_portrait(jeton: str, participation_id: int):
-    """1.19 : la photo d'un invité sur « Qui es-tu ? » (choix de Julien du 05/12/2026 : les téléphones de la soirée voient
+    """1.19 : la photo d'un invité sur « Qui es-tu ? » (choix du propriétaire du 05/12/2026 : les téléphones de la soirée voient
     les photos de tous les invités ; le lien des invités ne marche que sur le Wi-Fi de la maison). La photo prise à
     l'arrivée si elle existe, sinon le portrait d'Immich relié à carnet ; 404 : l'initiale."""
     with lecture(cfg().data) as cx:
@@ -4126,7 +4187,7 @@ def photos_envoyer():
 
 # ================================================================ 1.20 : écran télé et télécommande
 #
-# Choix de Julien (06/12/2026, dossier douze-points-1.20.0-dossier.md, arbitrages d'Ultron) : l'image de la soirée part
+# Choix du propriétaire (06/12/2026, dossier douze-points-1.20.0-dossier.md, arbitrages d'Ultron) : l'image de la soirée part
 # d'un « écran télé » (`#/tele`, ouvert sur le PC et recopié sur la télé) ; l'hôte le pilote depuis la télécommande de
 # son téléphone, qui montre un aperçu miniature (`#/tele?apercu=1`, strictement passif : aucune écriture, aucun son).
 # Un seul écran télé pour toute l'appli, état en mémoire (un seul processus uvicorn) : au redémarrage, « veille ».
@@ -4294,14 +4355,14 @@ def _signaler_soiree(soiree_id: int) -> None:
 
 # ================================================================ 1.21 : l'ouverture « tout le monde est là »
 #
-# Choix de Julien (11/12/2026, dossier douze-points-1.21.0-ouverture-dossier.md, verdicts d'Ultron) : quand le dernier
+# Choix du propriétaire (11/12/2026, dossier douze-points-1.21.0-ouverture-dossier.md, verdicts d'Ultron) : quand le dernier
 # invité attendu est arrivé, la télé enchaîne le générique (vidéo déposée dans Réglages › Vidéos), la carte (un faisceau
 # aux couleurs du drapeau part de chaque pays de la soirée vers notre pays), les zooms sur la maison de chaque invité
 # (un lieu après l'autre ; plusieurs invités à la même adresse = un seul faisceau, toutes leurs photos), la convergence
-# des photos vers chez Julien, le « 12 », puis le mode d'emploi.
+# des photos vers chez le propriétaire, le « 12 », puis le mode d'emploi.
 # Les lieux viennent de carnet ≥ 3.9 (point de l'adresse, jamais l'adresse écrite) ; ils ne vont qu'à la session de
 # l'hôte (no-store), jamais aux téléphones, à /health, à la fiche ni au magazine. Un invité sans lieu : sa photo est
-# posée chez Julien. La séquence part une seule fois par soirée, décidée ici (colonne soiree.ouverture_le, Ultron 4) ;
+# posée chez le propriétaire. La séquence part une seule fois par soirée, décidée ici (colonne soiree.ouverture_le, Ultron 4) ;
 # « redémarrer » et « Essayer l'ouverture » la rejouent. La télécommande saute une étape ou toute la séquence.
 
 OUVERTURE_ETAPES = ("generique", "carte", "zooms", "convergence", "douze", "fini")
@@ -4336,8 +4397,8 @@ def _distance_km(a: dict, b: dict) -> float:
 
 def grouper_lieux(invites: list[dict], chez_moi: dict | None) -> tuple[list[dict], list[int]]:
     """Les invités regroupés par lieu (même point = même adresse : un seul zoom, un seul faisceau, toutes les photos),
-    du plus loin de chez Julien au plus proche (la séquence finit près de la maison) ; et les invités sans lieu.
-    Un invité qui habite chez Julien (même point) est compté sans lieu : sa photo est déjà à l'arrivée."""
+    du plus loin de chez le propriétaire au plus proche (la séquence finit près de la maison) ; et les invités sans lieu.
+    Un invité qui habite chez le propriétaire (même point) est compté sans lieu : sa photo est déjà à l'arrivée."""
     groupes: dict[tuple[float, float], dict] = {}
     sans: list[int] = []
     for g in invites:
@@ -4410,7 +4471,7 @@ def _medias_ouverture() -> dict:
 
 def _donnees_ouverture(soiree_id: int) -> dict:
     """Tout ce que l'écran qui joue l'ouverture doit savoir. Les lieux : carnet lu (dix minutes en mémoire) ; carnet
-    injoignable ou trop ancien : aucun lieu, la séquence se joue sans zoom (les photos sont posées chez Julien)."""
+    injoignable ou trop ancien : aucun lieu, la séquence se joue sans zoom (les photos sont posées chez le propriétaire)."""
     with lecture(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
         chansons = _chansons(cx, soiree_id)
@@ -4508,7 +4569,7 @@ def ouverture_essai(soiree_id: int = 0):
 
 
 # ---------------------------------------------------------------- 1.28 : les photos « carte postale » de l'hymne
-# Choix de Julien (19/12/2026) : autour du prénom de chaque invité, des photos où Immich le reconnaît et qui portent le
+# Choix du propriétaire (19/12/2026) : autour du prénom de chaque invité, des photos où Immich le reconnaît et qui portent le
 # tag des réglages (« 12points » par défaut), tirées au hasard. Immich n'est appelé que par le serveur ; l'écran reçoit
 # des adresses de vignettes servies ici, seulement pour les photos tirées (aucune autre photo ne passe).
 CARTES_PAR_INVITE = 4          # 1.28.3 : quatre places autour du prénom
@@ -4572,7 +4633,7 @@ def ouverture_vignette(asset: str):
 
 
 # ---------------------------------------------------------------- 1.22 : le film de l'ouverture, préparé avant
-# Choix de Julien (12/12/2026, dossier douze-points-1.22.0-film-dossier.md) : le navigateur du PC filme l'ouverture
+# Choix du propriétaire (12/12/2026, dossier douze-points-1.22.0-film-dossier.md) : le navigateur du PC filme l'ouverture
 # image par image avant la soirée (faisceaux → zooms → convergence → plongée, musique de la carte comprise), chaque
 # image n'étant prise qu'une fois ses cartes chargées ; le film est joué à la place de l'animation en direct. Si ce qui
 # le compose a changé depuis (invités, lieux, pays, musique, fonds de carte : l'empreinte), il est « à refaire » et

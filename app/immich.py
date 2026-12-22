@@ -133,7 +133,7 @@ def tag_id(cfg, nom: str) -> str | None:
 
 def au_hasard(cfg, personne: str, tag: str, n: int) -> list[str]:
     """1.28 : jusqu'à `n` photos tirées au hasard où Immich reconnaît `personne` et qui portent le tag. 1.30 (demande
-    de Julien du 19/12/2026) : les photos où la personne est seule d'abord, puis celles des plus petits groupes, pour
+    du propriétaire du 19/12/2026) : les photos où la personne est seule d'abord, puis celles des plus petits groupes, pour
     en avoir toujours `n` (Immich ne compte que les visages reconnus et nommés ou non : `people` de la photo)."""
     r = _json(_appel(cfg, "POST", "/api/search/random",
                      json={"personIds": [personne], "tagIds": [tag], "type": "IMAGE", "size": max(n, TIRAGE),

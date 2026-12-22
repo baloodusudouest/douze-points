@@ -70,7 +70,7 @@ test('durée des zooms : 60 s au plus, 2 à 5 s chacun', () => {
   assert.equal(zoomDuLieu({ precision: 'maison' }).zoom > zoomDuLieu({ precision: 'ville' }).zoom, true)
 })
 
-test('arrivée : chez Julien, sinon notre pays, sinon Paris', () => {
+test('arrivée : chez le propriétaire, sinon notre pays, sinon Paris', () => {
   assert.deepEqual(arrivee({ chez_moi: { lat: 44.1, lon: 0.6 } }, MONDE), [0.6, 44.1])
   assert.deepEqual(arrivee({ chez_moi: null, notre_pays: 'FR' }, MONDE), [2.46, 46.57])
   assert.deepEqual(arrivee({ chez_moi: null, notre_pays: 'ZZ' }, MONDE), [2.35, 48.86])

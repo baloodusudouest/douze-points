@@ -1,4 +1,4 @@
-// 1.27 (choix de Julien du 18/12/2026, maquette « La Terre la nuit — la minute ») : la Terre la nuit, dessinée au temps
+// 1.27 (choix du propriétaire du 18/12/2026, maquette « La Terre la nuit — la minute ») : la Terre la nuit, dessinée au temps
 // voulu (aucun réseau : la carte embarquée monde.json). Utilisée en direct par CarteGlobe (temps réel) et par le tournage
 // du film (image par image).
 //   - les pays de la soirée s'allument aux couleurs de leur drapeau, du plus lointain au plus proche de notre pays, la

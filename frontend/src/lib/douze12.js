@@ -1,4 +1,4 @@
-// 1.27 (choix de Julien du 18/12/2026) : la fin de l'ouverture « Terre la nuit ». Les drapeaux des pays et les visages
+// 1.27 (choix du propriétaire du 18/12/2026) : la fin de l'ouverture « Terre la nuit ». Les drapeaux des pays et les visages
 // des invités tourbillonnent et se mêlent en particules qui forment le 12 de Douze points (les traits du logo,
 // Logo.svelte), qui s'allume en or sous son projecteur. Même dessin en direct (canvas posé sur la carte) et dans le film.
 

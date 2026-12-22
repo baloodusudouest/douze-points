@@ -157,6 +157,46 @@ def test_inviter_sur_pc(serveur, navigateur, api, lieux, tmp_path):
         pc.contexte.close()
 
 
+def test_heure_saisie_dans_la_soiree_reprise_dans_le_message_et_le_billet(serveur, navigateur, api, lieux):
+    """1.35 : date et heure saisies dans « Modifier la soirée », relues sur l'écran « Inviter »."""
+    sid, _ = soiree_a_inviter(api, date="")
+    pc = Ecran(navigateur, PC)
+    try:
+        p = pc.page
+        p = ouvrir(pc, serveur, sid)
+        p.get_by_role("button", name="La soirée").click()
+        p.get_by_role("button", name="Modifier la soirée").click()
+        bloc = p.locator("[data-modifier-soiree]")
+        bloc.locator("input[type=date]").fill("2027-05-14")
+        bloc.locator("input[type=time]").fill("20:30")
+        bloc.get_by_role("button", name="Enregistrer les informations").click()
+        bloc.get_by_text("Informations enregistrées.").wait_for()
+        assert api.get(f"/api/soirees/{sid}").json()["heure"] == "20:30"
+        pc.verifier("heure-modifier-pc")
+        p.locator("[data-inviter]").click()
+        p.wait_for_function("document.querySelector('[data-message-invitation]')?.value.includes('à 20 h 30')")
+        billet(p)
+        pc.verifier("heure-billet-pc")
+    finally:
+        pc.contexte.close()
+
+
+def test_date_passee_avertie(serveur, navigateur, api, lieux):
+    sid, _ = soiree_a_inviter(api, date="2020-05-14")
+    pc = Ecran(navigateur, PC)
+    try:
+        p = ouvrir(pc, serveur, sid)
+        p.locator("[data-date-passee]").filter(has_text="passée").wait_for()
+        assert api.put(f"/api/soirees/{sid}", json={"date": "2099-05-14"}).status_code == 200
+        p.reload()
+        p.locator("[data-inviter]").first.click()
+        p.locator("[data-message-invitation]").wait_for()
+        assert p.locator("[data-date-passee]").count() == 0
+        pc.verifier("date-passee")
+    finally:
+        pc.contexte.close()
+
+
 def test_inviter_sur_iphone_une_colonne_et_partage(serveur, navigateur, api, lieux):
     sid, lien = soiree_a_inviter(api)
     tel = Ecran(navigateur, TELEPHONE, tactile=True)

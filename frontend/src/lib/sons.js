@@ -1,7 +1,7 @@
 // 1.11.0 : les sons de la soirée, joués sur la télé seulement (écran du QR code, dévoilement) et sur l'appareil des
 // Réglages (« Écouter »). Jamais importé par src/invite/ : les téléphones des invités restent muets (un test le vérifie).
 //
-// Choix de Julien (20/11/2026) : des sons fabriqués par le navigateur (Web Audio : oscillateurs, enveloppes, bruit
+// Choix du propriétaire (20/11/2026) : des sons fabriqués par le navigateur (Web Audio : oscillateurs, enveloppes, bruit
 // filtré), aucun fichier ni droit ; chacun peut être remplacé par un fichier de l'hôte (Réglages › Dévoilement,
 // rangé par le serveur sous /api/sons/<nom>). Avis du conseil 1.11.0 : neuf sons dans une même tonalité (ré majeur),
 // un seul AudioContext créé au premier geste, un gain général (volume × muet), des rafales espacées d'au moins
@@ -28,7 +28,7 @@ export const LIBELLES = {
   hymne: "Hymne d'ouverture (Réglages › Ouverture › L'hymne : ce soir, défilé des drapeaux, invités, 12)",
 }
 // 1.21 : « carte » se lance et s'arrête comme une boucle (arrêt en fondu à la fin des zooms), mais le fichier de l'hôte
-// n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix de Julien, « un son que je dépose »)
+// n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix du propriétaire, « un son que je dépose »)
 const BOUCLES = new Set(['attente', 'tambour', 'carte'])
 export const SANS_FABRIQUE = new Set(['carte', 'hymne'])
 const CLE_MUET = 'douze-points:muet'
@@ -261,7 +261,7 @@ function bruit() {
 // ---------------------------------------------------------------- les sons fabriqués (une seule tonalité : ré)
 // Chacun reçoit sa sortie (gain branché sur le gain général) et l'heure de départ ; il rend sa durée.
 const FABRIQUES = {
-  // 1.21.2 : « carillon » et « tous_la » retirés (demande de Julien du 11/12/2026)
+  // 1.21.2 : « carillon » et « tous_la » retirés (demande du propriétaire du 11/12/2026)
   point(dest, t, { points = 1 } = {}) {
     // la hauteur monte avec les points, sur la gamme pentatonique de ré
     const s = PENTA[degre(points)]

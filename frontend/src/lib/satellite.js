@@ -1,4 +1,4 @@
-// 1.26 (demande de Julien du 18/12/2026) : l'ouverture en vraies images, au choix dans Réglages (« satellite » par
+// 1.26 (demande du propriétaire du 18/12/2026) : l'ouverture en vraies images, au choix dans Réglages (« satellite » par
 // défaut, ou « dessin »).
 // - Carte en ligne (vue de la France, zooms, tour, film) : un style MapLibre fait ici : photographies aériennes de
 //   l'IGN sur la France (BD ORTHO, Géoplateforme, Licence ouverte Etalab 2.0), Sentinel-2 cloudless d'EOX ailleurs

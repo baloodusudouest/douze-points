@@ -6,8 +6,8 @@ le classement et le podium de chaque invité ; un envoi raté est gardé et rée
 1.16 : carnet ≥ 3.8 donne aussi `immich_id` (la personne d'Immich liée) ; il ne sert qu'à lire le portrait de la carte
 d'arrivée chez Immich et n'est jamais écrit dans la base ni rendu à un navigateur.
 1.21 : carnet ≥ 3.9 donne aussi `lieu` (point de l'adresse : {lat, lon, precision « maison » ou « ville »}, jamais
-l'adresse écrite) et `moi` (la fiche de Julien, Réglages › Ma fiche de carnet), pour l'ouverture « tout le monde est
-là » (zooms sur la maison de chaque invité, convergence vers chez Julien). Ni l'un ni l'autre n'est écrit dans la base.
+l'adresse écrite) et `moi` (la fiche du propriétaire, Réglages › Ma fiche de carnet), pour l'ouverture « tout le monde est
+là » (zooms sur la maison de chaque invité, convergence vers chez le propriétaire). Ni l'un ni l'autre n'est écrit dans la base.
 La liste est gardée dix minutes en mémoire ; rien n'en est écrit dans la base tant qu'un invité n'est pas choisi.
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ def personnes(cfg, frais: bool = False) -> list[dict]:
 
 
 def moi(cfg) -> dict | None:
-    """1.21 : la fiche de Julien dans carnet ({carnet_id, lieu}), ou None (carnet < 3.9, Ma fiche pas choisie)."""
+    """1.21 : la fiche du propriétaire dans carnet ({carnet_id, lieu}), ou None (carnet < 3.9, Ma fiche pas choisie)."""
     personnes(cfg)
     return _memoire["moi"]
 

@@ -5,7 +5,7 @@
   // écrans de la régie (Lancement, Ouverture, Accueil, Devoilement) sans leurs boutons : un seul code par écran.
   // `apercu` : la miniature de la télécommande (#/tele?apercu=1) : muette et en lecture seule (App.svelte), elle ne
   // s'allume pas et ne compte pas comme écran.
-  // Choix de Julien et arbitrages d'Ultron (06/12/2026) : un clic « Allumer l'écran télé » à chaque chargement (il
+  // Choix du propriétaire et arbitrages d'Ultron (06/12/2026) : un clic « Allumer l'écran télé » à chaque chargement (il
   // débloque le son, passe en plein écran et garde l'écran allumé) ; le dernier écran allumé gagne, l'ancien se tait.
   import { onMount, onDestroy } from 'svelte'
   import { api } from '$lib/api.js'
