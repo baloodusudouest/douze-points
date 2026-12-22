@@ -1151,6 +1151,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         r.put(f"{serveur}/api/soirees/{sid}/chansons", data={"texte": "Pays 1\tA\tT\nPays 2\tB\tU\nPays 3\tC\tV"})
         prenoms = ["Ondine", "Prosper", "Quentine"]
         ids = [r.post(f"{serveur}/api/invites", data={"prenom": f"{x} {nom}"}).json()["id"] for x in prenoms]
+        assert r.put(f"{serveur}/api/invites/{ids[2]}", data={"jury": True}).ok      # 1.36 : Quentine au jury
         gens = r.put(f"{serveur}/api/soirees/{sid}/attendus", data={"invites": ids}).json()["participants"]
         part = {g["prenom"].split()[0]: g["id"] for g in gens}
         assert r.post(f"{serveur}/api/soirees/{sid}/ouvrir").ok
@@ -1176,6 +1177,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         entrer("Prosper"), entrer("Quentine")                 # deux arrivées dans la même lecture
         p.locator("[data-sachet]").wait_for(timeout=6000)
         assert p.locator("[data-carte]").count() == 2
+        assert p.locator("[data-logo-role]").evaluate_all("l => l.map((e) => e.dataset.logoRole)") == ["jury", "public"]   # 1.36
         # 1.19 : la page Panini a remplacé l'écran ; Ondine (déjà là) est collée, les deux autres cases attendent
         album = p.locator("[data-album]")
         album.wait_for()

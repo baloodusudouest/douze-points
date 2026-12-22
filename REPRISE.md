@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 22/12/2026, version 1.35.0.
+À lire en premier. Mis à jour le 23/12/2026, version 1.36.0.
+
+> **État (23/12/2026) — 1.36.0** : `lib/Sachet.svelte` : `roles` (dérivé des cartes), `.roles` / `.role` (`data-logo-role` « jury » ou « public ») dans le seul paquet du milieu, animation `roles` (posé de 19 à 22,5 % des 13 s, déchirure à 26,4 %) ; `.roles.deux` si le sachet est partagé. `Reglages.svelte` : `essaiJury` alterne à chaque essai. Aucun changement du serveur. Tests `test_ecrans_136.py` (animation figée par `getAnimations().currentTime`). Jamais essayé sur la vraie installation.
 
 > **État (22/12/2026) — 1.35.0** : colonne `soiree.heure` (« HH:MM » ou NULL ; `base.preparer`), `main._date_soiree` / `_heure_soiree` (422), `POST` et `PUT /api/soirees` (date et heure : avant le dévoilement), `_resume` rend `heure`. Champs date et heure : création (`pages/Soiree.svelte`) et `ModifierSoiree.svelte`. `invitation.heure_en_clair` et `billet.js` `heureEnClair` / `quandBillet` : même règle (« 20 h 30 », « 20 h »). L'accroche de l'IA sans l'heure est rejetée (`_motif_heure`). Socle 0.18.0 recopié (`diffuser_maison.py --journal`) ; `_noter(..., maintenir=)` dans `changer_reglages`. Titre, date, heure : annuleur `soiree` (`_defaire_soiree`, `SOIREE_ANNULABLE`). `tools/controle_boutons.py` reste celui de l'appli (liste des `BoutonNu` vérifiée) ; `Rail.svelte` pas recopié (0.17.5, sans effet à 4 entrées). Tests `test_serveur_0135.py`, `test_ecrans_134.py`. Jamais essayé sur la vraie installation.
 

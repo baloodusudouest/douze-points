@@ -2,7 +2,8 @@
   // 1.16 : l'ouverture du sachet, sur l'écran du QR code quand des invités arrivent (et dans Réglages › Sons pour
   // l'essayer). 1.19 : refaite d'après la vidéo de référence, image par image (essai 2 validé par le propriétaire le 05/12/2026) :
   //   0 – 2,6 s    la bande de sachets, tous pareils, file et ralentit (deux « fantômes » au lieu d'un flou : AirPlay)
-  //   2,6 – 3,3 s  il n'en reste qu'un, il s'avance
+  //   2,5 – 3,3 s  il n'en reste qu'un, il s'avance ; 1.36 : le logo Jury (or) ou Public (argent) se pose dessus,
+  //                avant la déchirure (les deux logos si le sachet contient des cartes des deux)
   //   3,3 – 3,9 s  trait de lumière sur le haut ; la languette se soulève et la déchirure court de DROITE à GAUCHE
   //                (choix du propriétaire ; la vidéo va de gauche à droite), la lumière grossit dans l'ouverture
   //   3,9 – 4,6 s  gerbe de rayons, la carte sort côté dos, le sachet tombe
@@ -16,6 +17,8 @@
   // inclinaison ; sans cible (essai dans les Réglages), la carte se pose au centre et s'efface. `onpose(ids)` : les
   // cartes touchent leurs cases ; `onfini()` : fin de l'animation.
   import { onMount, onDestroy } from 'svelte'
+  import Star from '@lucide/svelte/icons/star'
+  import Users from '@lucide/svelte/icons/users'
   import Logo from '$lib/Logo.svelte'
   import * as sons from '$lib/sons.js'
   let { cartes = [], titre = '', qr = null, cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
@@ -28,6 +31,7 @@
   let minuteries = []
 
   const n = $derived(Math.max(1, cartes.length))
+  const roles = $derived([cartes.some((c) => c.jury) && 'jury', cartes.some((c) => !c.jury) && 'public'].filter(Boolean))
   const bienvenue = $derived(
     cartes.length <= 1 ? `Bienvenue ${cartes[0]?.prenom ?? ''} !`
       : `Bienvenue ${cartes.slice(0, -1).map((c) => c.prenom).join(', ')} et ${cartes.at(-1).prenom} !`)
@@ -67,7 +71,16 @@
       {/each}
       <div class="paquet {f ? 'cote' : 'milieu'}" style="--k: 0">
         <div class="alu"><div class="contenu"><span class="gros12"><Logo /></span><b>Douze points</b><small>{titre}</small></div></div>
-        {#if !f}<div class="lueur"></div><div class="ouvert"></div><div class="trait"></div><div class="languette"></div>{/if}
+        {#if !f}
+          <div class="roles" class:deux={roles.length > 1}>
+            {#each roles as role (role)}
+              <div class="role {role}" data-logo-role={role}>
+                <span class="medaille">{#if role === 'jury'}<Star fill="currentColor" />{:else}<Users />{/if}</span><b>{role === 'jury' ? 'Jury' : 'Public'}</b>
+              </div>
+            {/each}
+          </div>
+          <div class="lueur"></div><div class="ouvert"></div><div class="trait"></div><div class="languette"></div>
+        {/if}
       </div>
     </div>
   {/each}
@@ -139,10 +152,23 @@
     box-shadow: 0 3.3vh 6.7vh rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.4); }
   .alu::before, .alu::after { content: ''; position: absolute; left: 0; right: 0; height: 3.3vh; background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, rgba(255,255,255,.45) 3px 7px); }
   .alu::before { top: 0 } .alu::after { bottom: 0 }
-  .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: #251a39; text-align: center; padding: 0 2vh; }
+  .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: #251a39; text-align: center; padding: 0 2vh 6vh; }
   .gros12 { font-size: 18vh; line-height: 1; }
   .contenu :global(g) { stroke: #2b1b3d; }
   .contenu b { font-size: 3.8vh; } .contenu small { font-size: 2vh; font-weight: 600; opacity: .8; }
+
+  /* 1.36 : le logo Jury (or) ou Public (argent), posé sur le sachet du milieu une fois arrêté, avant la déchirure */
+  .roles { --m: 11vh; position: absolute; left: 0; right: 0; bottom: 5.6vh; display: flex; justify-content: center; gap: 1.2vh; animation: roles var(--t) both; }
+  .roles.deux { --m: 7.4vh; }
+  @keyframes roles { 0%, 19% { opacity: 0; transform: scale(1.9) rotate(-7deg); animation-timing-function: cubic-bezier(.3,0,.2,1) } 21.5% { opacity: 1; transform: scale(.95) rotate(0) } 22.5%, 100% { opacity: 1; transform: none } }
+  .role { --metal: conic-gradient(from 210deg, #fff, #c9ced6, #8c939e, #eef1f5, #a9b0ba, #f7f8fa, #fff); --plaque: linear-gradient(135deg, #2b303a, #4d5563 55%, #23272f); --mot: #f3f5f8; --encre: #1b2028;
+    display: flex; align-items: center; height: calc(var(--m) * .68); margin: calc(var(--m) * .16) 0; padding-right: calc(var(--m) * .3); border-radius: 999px;
+    background: var(--plaque); color: var(--mot); box-shadow: 0 .8vh 2vh rgba(0,0,0,.45), inset 0 0 0 .25vh rgba(255,255,255,.35); }
+  .role.jury { --metal: conic-gradient(from 210deg, #fff4bf, #e9bb4c, #a8721b, #ffe28f, #c58f2b, #fff0b0, #fff4bf); --plaque: linear-gradient(135deg, #ffe28f, #d9a53a 55%, #b57d20); --mot: #2c1d04; --encre: #2c1d04; }
+  .medaille { flex: none; display: grid; place-items: center; width: var(--m); height: var(--m); margin-right: calc(var(--m) * .14); border-radius: 50%; color: var(--encre);
+    background: var(--metal); box-shadow: 0 .5vh 1.4vh rgba(0,0,0,.45), inset 0 0 0 .35vh rgba(255,255,255,.55); }
+  .medaille :global(svg) { width: 58%; height: 58%; }
+  .role b { font-size: calc(var(--m) * .44); font-weight: 900; line-height: 1; }
 
   /* la déchirure (3,3 – 3,9 s), de DROITE à GAUCHE */
   .trait { position: absolute; left: -45%; right: -45%; top: 2.9vh; height: .7vh; z-index: 4; border-radius: 50%; opacity: 0;

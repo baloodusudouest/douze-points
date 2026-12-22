@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.36.0 — 23 décembre 2026 (logo Jury ou Public sur le sachet)
+- **Demande du propriétaire** : à l'arrivée d'un invité, le sachet porte le **logo Jury** (médaille or, étoile) ou **Public** (médaille argent, silhouettes) **avant de s'ouvrir**. Il se pose vers 2,6 s, quand le sachet du milieu s'arrête, et reste jusqu'à la chute du sachet (déchirure à 3,4 s). La bande qui file reste faite de sachets tous pareils.
+- La carte ne change pas : **or pour le jury**, argent pour le public. Durée et son inchangés.
+- Plusieurs arrivées dans le même sachet, des deux rôles : les deux logos côte à côte, plus petits.
+- Réglages › « Essayer l'arrivée » : tour à tour public et jury (avant, toujours public).
+- « Réduire les animations » : pas de sachet, donc pas de logo (la carte garde sa pastille), comme avant.
+- Tests : `test_ecrans_136.py`, `test_ecrans.py` (sachet partagé jury et public).
+- Jamais essayé sur la vraie installation (télé, AirPlay).
+
 ## 1.35.0 — 22 décembre 2026 (heure de la soirée, rattrapage du socle 0.18.0)
 - **Demande du propriétaire** : la soirée a une **date** et une **heure** facultatives, saisies à la création et dans « Modifier la soirée » (avant le dévoilement). La date n'était jusqu'ici saisissable nulle part à l'écran.
 - Le message d'invitation (IA du PC et messages tout prêts) dit « le <date> à <heure> » quand l'heure est connue, la date seule sinon ; une accroche de l'IA qui ne redit pas l'heure est remplacée par un message tout prêt. Le billet l'écrit aussi.
