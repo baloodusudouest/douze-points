@@ -14,7 +14,7 @@
 // (bloqué, muet) ; ecouterSon(nom) pour « Écouter » dans les Réglages ; decoder(octets) pour vérifier un fichier.
 
 export const NOMS = ['attente', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
-  'ouverture', 'carte', 'hymne', 'jury']
+  'ouverture', 'carte', 'hymne', 'jury', 'devoilement']
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
   point: 'Un pays reçoit ses points',
@@ -26,6 +26,7 @@ export const LIBELLES = {
   applaudissements: 'Applaudissements',
   ouverture: "Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)",
   carte: "Musique de la carte (ouverture « tout le monde est là » : faisceaux, zooms, chez nous)",
+  devoilement: 'Musique du dévoilement (de « Stop voting » au podium ; elle remplace les sons du dévoilement)',
   hymne: "Hymne d'ouverture (Réglages › Ouverture › L'hymne : ce soir, défilé des drapeaux, invités, 12)",
 }
 // 1.21 : « carte » se lance et s'arrête comme une boucle (arrêt en fondu à la fin des zooms), mais le fichier de l'hôte
@@ -33,7 +34,7 @@ export const LIBELLES = {
 // 1.40 : le jury a son son (un seul pour le top 5) ; sans fichier de l'hôte, c'est « Douze points » (le leur ou celui de l'appli)
 const REPLI = { jury: 'douze' }
 const BOUCLES = new Set(['attente', 'tambour', 'carte'])
-export const SANS_FABRIQUE = new Set(['carte', 'hymne'])
+export const SANS_FABRIQUE = new Set(['carte', 'hymne', 'devoilement'])
 const CLE_MUET = 'douze-points:muet'
 const ECART = 0.09              // secondes entre deux sons d'une rafale
 const VOIX_MAX = 6
@@ -459,12 +460,13 @@ export function ecouterSon(nom) {
 // ---------------------------------------------------------------- les boucles : attente, tambour
 // 1.26 : `depuis` (s) : reprendre le fichier à cette position (la musique de la carte après le film qui la portait) ;
 // `fondu` (s) à l'arrêt (la musique de la carte s'efface en 1,5 s quand le mode d'emploi arrive)
-export function boucle(nom, { depuis = 0 } = {}) {
+// `montee` (s) : la boucle arrive en fondu (1.41 : la musique d'attente après le podium)
+export function boucle(nom, { depuis = 0, montee = 0 } = {}) {
   if (silence) return
   trace(nom)
   if (!BOUCLES.has(nom)) return
   voulues.add(nom)
-  if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom, depuis)
+  if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom, depuis, montee)
 }
 
 export function arreter(nom, { fondu = 0.25 } = {}) {
@@ -473,7 +475,71 @@ export function arreter(nom, { fondu = 0.25 } = {}) {
 }
 
 export function arreterTout() {
+  taireMusique()
   for (const nom of [...voulues]) arreter(nom)
+}
+
+// ---------------------------------------------------------------- 1.41 : la musique du dévoilement
+// Un seul fichier, de « Stop voting » au podium. Le serveur dit où elle doit en être (`auto.musique_ms`) ; ici on la lance à
+// cet endroit et on la laisse courir sur l'horloge audio : elle n'est recalée (court fondu) que si elle s'écarte (Suivant,
+// Revenir, Pause, page rechargée, son débloqué en retard).
+const ECART_MUSIQUE = 0.35      // s : au-delà, on recale (en dessous, l'oreille et le réseau s'en accommodent)
+let musique = null              // { src, gain, debut, position, duree }
+
+/** Le fichier est là et se lit : la musique mène le dévoilement (les sons un par un se taisent). */
+export function musiquePrete() { return actifs && !!(tampons.get('devoilement') || octets.has('devoilement')) }
+export function dureeMusique() { return tampons.get('devoilement')?.duration ?? 0 }
+function ouEnEst() { return musique ? musique.position + ctx.currentTime - musique.debut : null }
+
+export function taireMusique(fondu = 0.4) {
+  if (!musique) return
+  const { src, gain } = musique, t = ctx.currentTime
+  musique = null
+  gain.gain.cancelScheduledValues(t)
+  gain.gain.setValueAtTime(gain.gain.value, t)
+  gain.gain.linearRampToValueAtTime(0, t + fondu)
+  try { src.stop(t + fondu + 0.05) } catch { /* déjà finie */ }
+}
+
+/** La musique doit en être à `ms` maintenant (null : en pause, elle se tait). Appelée à chaque lecture du serveur. */
+export function suivreMusique(ms) {
+  if (silence) return
+  if (ms === null || ms === undefined) { taireMusique(); return }
+  const tampon = tampons.get('devoilement')
+  if (!tampon || !peutJouer(false)) return
+  const voulu = ms / 1000
+  if (voulu >= tampon.duration - 0.05) { taireMusique(0.2); return }
+  if (musique && Math.abs(ouEnEst() - voulu) <= ECART_MUSIQUE) return
+  const recale = !!musique || voulu > 0.5
+  taireMusique(0.25)
+  trace('devoilement')
+  const t = ctx.currentTime + 0.02, src = ctx.createBufferSource(), gain = ctx.createGain()
+  src.buffer = tampon
+  gain.gain.setValueAtTime(recale ? 0.0001 : 1, t)
+  if (recale) gain.gain.linearRampToValueAtTime(1, t + 0.25)
+  src.connect(gain).connect(general)
+  src.start(t, Math.max(0, voulu))
+  musique = { src, gain, debut: t, position: Math.max(0, voulu) }
+}
+
+// La cloche des totaux, par-dessus la musique : dans sa gamme (mi bémol mineur pentatonique), plus aiguë avec plus de
+// points ; quatre petites notes qui montent en plus pour un 12 ; discrète pour un pays sans point.
+const CLOCHE = [0, 3, 5, 7, 10, 12, 14]
+const MI_BEMOL = 622.25
+function tinte(t, demiTons, niveau) {
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(niveau, t)
+  g.connect(general)
+  for (const [rapport, force, duree] of [[1, 1, 1.1], [2, 0.5, 0.8], [3.01, 0.28, 0.5], [4.2, 0.16, 0.3], [0.5, 0.25, 1]])
+    note(g, t, MI_BEMOL * 2 ** (demiTons / 12) * rapport, duree, { niveau: force, attaque: 0.003 })
+}
+export function cloche(points, { douze = false, dans = 0 } = {}) {
+  if (silence) return
+  trace('cloche')
+  if (!peutJouer(false)) return
+  const t = ctx.currentTime + Math.max(0.01, dans)
+  tinte(t, CLOCHE[Math.min(CLOCHE.length - 1, Math.floor(degre(points) * 0.75))], points > 0 ? 0.3 : 0.1)
+  if (douze) [12, 15, 19, 24].forEach((s, i) => tinte(t + 0.21 + i * 0.11, s, 0.16))
 }
 
 function arreterBoucle(nom, fondu = 0.25) {
@@ -481,15 +547,21 @@ function arreterBoucle(nom, fondu = 0.25) {
   if (b) { boucles.delete(nom); b.arreter(fondu) }
 }
 
-function demarrerBoucle(nom, depuis = 0) {
+function demarrerBoucle(nom, depuis = 0, montee = 0) {
   if (!actifs || !ctx || ctx.state !== 'running') return
-  const b = construireBoucle(nom, ctx.currentTime + 0.02, false, depuis)
+  const b = construireBoucle(nom, ctx.currentTime + 0.02, false, depuis, montee)
   if (b) boucles.set(nom, b)
 }
 
-function construireBoucle(nom, t, force, depuis = 0) {
+function construireBoucle(nom, t, force, depuis = 0, montee = 0) {
   const tampon = tampons.get(nom)
   const dest = sortie(t, force, tampon ? null : nom)
+  if (montee > 0) {
+    const plein = gainCalage(tampon ? null : nom) * (force ? volume : 1)
+    dest.gain.cancelScheduledValues(t)
+    dest.gain.setValueAtTime(0.0001, t)
+    dest.gain.linearRampToValueAtTime(plein, t + montee)
+  }
   let fin
   if (tampon) {
     const src = ctx.createBufferSource()

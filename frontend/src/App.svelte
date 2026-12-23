@@ -42,7 +42,7 @@
   let connecte = $state(null) // null : on ne sait pas encore
   let session = $state({ version: '' })
   let page = $state(lirePage())
-  // 1.31 : « #/reglages/calage » : la page de calage de l'hymne, sous Réglages
+  // 1.31 : « #/reglages/calage » : la page de calage de l'hymne, sous Réglages ; 1.41 : « …/calage-devoilement »
   let sous = $state(lireSous())
   function lireSous() { return location.hash.replace('#/', '').split('?')[0].split('/')[1] ?? '' }
   let changelog = $state(false)
@@ -114,6 +114,8 @@
             <ATraiter onmaj={(n) => (aTraiter = n)} ondeconnecte={() => (connecte = false)} />
           {:else if page === 'reglages' && sous === 'calage'}
             <CalageHymne />
+          {:else if page === 'reglages' && sous === 'calage-devoilement'}
+            <CalageHymne sorte="devoilement" />
           {:else if page === 'reglages'}
             <Reglages {session} {deconnecter} onversion={ouvrirChangelog} />
           {:else if page === 'connexion'}

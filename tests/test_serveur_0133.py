@@ -87,14 +87,14 @@ def test_essai_d_ecriture_vrai_dossier_et_boucle_horaire(appli, tmp_path):
 
 def test_ecriture_venue_d_un_autre_site_refusee_partout(appli):
     mauvais = {"Origin": "http://pirate.exemple", "Sec-Fetch-Site": "cross-site"}
-    for methode, chemin, corps in (("put", "/api/reglages", {"pas_note": 1}), ("post", "/api/soirees", {"concours": "x", "annee": 2027, "emission": "f"}),
+    for methode, chemin, corps in (("put", "/api/reglages", {"volume_sons": 1}), ("post", "/api/soirees", {"concours": "x", "annee": 2027, "emission": "f"}),
                                    ("post", "/api/restaurer", {"le": "2026-01-01"}), ("post", "/api/journal/1/annuler", None),
                                    ("post", "/api/services/carnet/verifier", None),
                                    ("post", "/api/maison/services/carnet/verifier", None)):      # la vraie route des fiches (D6)
         r = getattr(appli, methode)(chemin, headers=mauvais, **({"json": corps} if corps is not None else {}))
         assert r.status_code == 403, (chemin, r.status_code)
-    assert appli.put("/api/reglages", json={"pas_note": 1}, headers={"Sec-Fetch-Site": "same-origin"}).status_code == 200
-    assert appli.put("/api/reglages", json={"pas_note": 0.5}).status_code == 200            # sans en-tête : permis
+    assert appli.put("/api/reglages", json={"volume_sons": 1}, headers={"Sec-Fetch-Site": "same-origin"}).status_code == 200
+    assert appli.put("/api/reglages", json={"volume_sons": 50}).status_code == 200            # sans en-tête : permis
 
 
 def test_aucune_valeur_secrete_dans_les_reponses_get(tmp_path, monkeypatch):
@@ -155,16 +155,16 @@ def test_reprise_de_l_ancien_historique_sans_perte_sans_doublon_meme_apres_retou
 
 
 def test_reglages_au_journal_annulables_seulement_si_inchanges(appli):
-    appli.put("/api/reglages", json={"pas_note": 0.25})
-    ligne = next(x for x in lignes(appli) if "Pas de la note" in x["phrase"])
+    appli.put("/api/reglages", json={"volume_sons": 25})
+    ligne = next(x for x in lignes(appli) if "Volume des sons" in x["phrase"])
     assert ligne["origine"] == "ecran" and ligne["annulable"]
-    appli.put("/api/reglages", json={"pas_note": 1})
+    appli.put("/api/reglages", json={"volume_sons": 100})
     r = appli.post(f"/api/journal/{ligne['id']}/annuler")
     assert r.status_code == 409                                # changé depuis : rien n'est remis
-    assert appli.get("/api/reglages").json()["reglages"]["pas_note"] == 1.0
-    derniere = next(x for x in lignes(appli) if x["annulable"] and "Pas de la note" in x["phrase"])
+    assert appli.get("/api/reglages").json()["reglages"]["volume_sons"] == 100
+    derniere = next(x for x in lignes(appli) if x["annulable"] and "Volume des sons" in x["phrase"])
     assert appli.post(f"/api/journal/{derniere['id']}/annuler").status_code == 200
-    assert appli.get("/api/reglages").json()["reglages"]["pas_note"] == 0.25
+    assert appli.get("/api/reglages").json()["reglages"]["volume_sons"] == 25
 
 
 def test_le_secret_change_n_est_jamais_dans_le_journal_ni_annulable(appli):
@@ -193,7 +193,7 @@ def test_une_panne_du_journal_n_empeche_aucun_geste(appli, monkeypatch):
     def casse(*a, **k):
         raise sqlite3.OperationalError("disque plein")
     monkeypatch.setattr(main.ETAT["journal"], "ecrire", casse)
-    assert appli.put("/api/reglages", json={"pas_note": 0.25}).status_code == 200
+    assert appli.put("/api/reglages", json={"volume_sons": 25}).status_code == 200
     assert appli.post("/api/soirees", json={"concours": "Eurovision", "annee": 2027, "emission": "finale"}).status_code in (200, 201)
 
 
@@ -202,7 +202,7 @@ def test_journal_absent_l_appli_demarre_quand_meme(tmp_path):
     c = demarrer(tmp_path)
     try:
         assert c.get("/health").json()["ok"] is True
-        assert c.put("/api/reglages", json={"pas_note": 0.25}).status_code == 200
+        assert c.put("/api/reglages", json={"volume_sons": 25}).status_code == 200
         assert c.get("/api/journal").status_code == 503
     finally:
         c.__exit__(None, None, None)
@@ -265,21 +265,12 @@ def test_le_controle_des_boutons_refuse_un_bouton_nu_non_liste(tmp_path):
     assert any("Disparu.svelte" in p for p in problemes)
 
 
-def test_annuler_le_devoilement_automatique_remet_l_horloge_comme_le_changement(appli):
-    """D8 : annuler « Dévoilement automatique » depuis le Journal refait le même UPDATE de `pas_le` que le changement."""
-    from app.base import base
-    s = Soiree(appli, n=3)
-    with base(main.cfg().data) as cx:
-        cx.execute("UPDATE soiree SET etat='devoilement', pas_le=1.0 WHERE id=?", (s.id,))
-    assert appli.put("/api/reglages", json={"devoilement_auto": False}).status_code == 200
-    with base(main.cfg().data) as cx:
-        assert cx.execute("SELECT pas_le FROM soiree WHERE id=?", (s.id,)).fetchone()[0] > 1000      # remise à maintenant
-        cx.execute("UPDATE soiree SET pas_le=2.0 WHERE id=?", (s.id,))
-    ligne = next(x for x in lignes(appli) if "Dévoilement automatique" in x["phrase"] and x["annulable"])
-    assert appli.post(f"/api/journal/{ligne['id']}/annuler").status_code == 200
-    assert appli.get("/api/reglages").json()["reglages"]["devoilement_auto"] is True
-    with base(main.cfg().data) as cx:
-        assert cx.execute("SELECT pas_le FROM soiree WHERE id=?", (s.id,)).fetchone()[0] > 1000
+def test_annuler_un_reglage_retire_en_141_est_refuse(appli):
+    """1.41 : une ligne d'avant (pas de la note, temps des étapes) ne remet plus rien, et le dit."""
+    from app import journal as historique
+    for avant, apres in (({"pas_note": 0.5}, {"pas_note": 0.25}), ({"duree_jury": 15}, {"duree_jury": 20}), ({}, {})):
+        with pytest.raises(historique.PlusAnnulable):
+            main._defaire_reglage(avant, apres)
 
 
 def test_retirer_un_concours_une_image_un_film_un_invite_est_note_au_journal(appli):

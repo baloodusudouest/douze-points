@@ -65,7 +65,7 @@ def deposer_tout(client):
     (data / "sons" / "hymne.wav").write_bytes(wav())
     (data / "polices" / "hymne.ttf").write_bytes(TTF)
     (data / "videos" / "generique.mp4").write_bytes(MP4)
-    assert client.put("/api/reglages", json={"pas_note": 0.25, "hymne_tag": "fete", "ha_webhook": "http://ha.exemple/w"}).status_code == 200
+    assert client.put("/api/reglages", json={"volume_sons": 25, "hymne_tag": "fete", "ha_webhook": "http://ha.exemple/w"}).status_code == 200
 
 
 def test_130_export(client):
@@ -77,7 +77,7 @@ def test_130_export(client):
     z = zipfile.ZipFile(io.BytesIO(r.content))
     assert sorted(z.namelist()) == ["configuration.json", "polices/hymne.ttf", "sons/hymne.wav", "videos/generique.mp4"]
     entete = json.loads(z.read("configuration.json"))
-    assert entete["appli"] == "douze-points" and entete["reglages"]["pas_note"] == 0.25
+    assert entete["appli"] == "douze-points" and entete["reglages"]["volume_sons"] == 25
     assert entete["reglages"]["hymne_tag"] == "fete" and "ha_webhook" not in entete["reglages"]
     assert z.read("videos/generique.mp4") == MP4
     assert not list(main.ETAT["cfg"].data.glob(".export-*"))           # le zip préparé est effacé après l'envoi
@@ -93,13 +93,13 @@ def test_130_import_voir_puis_appliquer(client, tmp_path):
     with type(client)(main.app) as c2:
         connecter(c2)
         vu = c2.post("/api/configuration/import", content=zip_).json()
-        assert {d["cle"] for d in vu["differences"]} >= {"pas_note", "hymne_tag"}
+        assert {d["cle"] for d in vu["differences"]} >= {"volume_sons", "hymne_tag"}
         assert {(f["sorte"], f["etat"]) for f in vu["fichiers"]} == {("sons", "nouveau"), ("polices", "nouveau"), ("videos", "nouveau")}
-        assert c2.get("/api/reglages").json()["reglages"]["pas_note"] == 0.5                    # rien d'appliqué encore
+        assert c2.get("/api/reglages").json()["reglages"]["volume_sons"] == 70                    # rien d'appliqué encore
         fait = c2.post(f"/api/configuration/import/{vu['jeton']}").json()
         assert fait["erreurs"] == [] and len(fait["fichiers"]) == 3
         r = c2.get("/api/reglages").json()["reglages"]
-        assert r["pas_note"] == 0.25 and r["hymne_tag"] == "fete" and r["ha_webhook"] == {"regle": False, "fin": ""}
+        assert r["volume_sons"] == 25 and r["hymne_tag"] == "fete" and r["ha_webhook"] == {"regle": False, "fin": ""}
         assert c2.get("/api/polices").json()["hymne"]["fichier"] is True
         assert c2.get("/api/videos/generique").content == MP4
         assert any(x["nom"] == "hymne" and x["fichier"] for x in c2.get("/api/sons").json())
@@ -131,10 +131,10 @@ def test_130_import_refuse(client, entrees, code):
 
 def test_130_import_reglage_faux_rien_d_applique(client):
     connecter(client)
-    z = faux_zip({"configuration.json": json.dumps({"appli": "douze-points", "reglages": {"pas_note": 0.25, "hymne_decalage_ms": 99999}})})
+    z = faux_zip({"configuration.json": json.dumps({"appli": "douze-points", "reglages": {"volume_sons": 25, "hymne_decalage_ms": 99999}})})
     vu = client.post("/api/configuration/import", content=z).json()
     assert client.post(f"/api/configuration/import/{vu['jeton']}").status_code == 400
-    assert client.get("/api/reglages").json()["reglages"]["pas_note"] == 0.5
+    assert client.get("/api/reglages").json()["reglages"]["volume_sons"] == 70
 
 
 def test_130_export_et_import_demandent_une_session(client):

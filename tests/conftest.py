@@ -29,6 +29,19 @@ def connecter(client):
     assert client.post("/api/connexion", json={"mot_de_passe": MOT_DE_PASSE}).status_code == 200
 
 
+# 1.41 : les temps du dévoilement sont des repères (ms) sur sa musique. Ici, ceux d'avant la 1.41 pour douze chansons : départ
+# 10 s, jury 15 s, 5 s par pays du public (onze), révélation 73,2 s, podium 15 s.
+REPERES_1_40 = {"jury": 10000, "public": 25000, "revelation": 80000, "remontee": 88200, "victoire": 148200,
+                "podium": 153200, "fin": 168200}
+# Tests d'écran menés au toucher : rien ne passe seul pendant le test, sauf la révélation, courte
+REPERES_AU_TOUCHER = {"jury": 600000, "public": 1200000, "revelation": 3000000, "remontee": 3006600, "victoire": 3008600,
+                      "podium": 3038600, "fin": 3053600}
+
+
+def poser_reperes(client, reperes=REPERES_1_40):
+    assert client.put("/api/reglages", json={"devoilement_reperes": reperes}).status_code == 200
+
+
 class Soiree:
     """Une soirée de démonstration : `n` chansons (Pays 1…n) et quatre invités inventés."""
 

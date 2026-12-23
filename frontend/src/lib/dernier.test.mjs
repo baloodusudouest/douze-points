@@ -129,18 +129,22 @@ test('dureeEntree : 120 ms par pays, 2,5 s au plus', () => {
 })
 
 // ---- 1.9.0
-import { echelle, dureePlan, notesExemple } from './dernier.js'
+import { caler, dureePlan, notesExemple } from './dernier.js'
 
-test('echelle : la remontée tient dans le temps réglé, pause de 2 s gardée', () => {
-  const autres = Array.from({ length: 25 }, (_, i) => 300 - i * 11)          // beaucoup de pays
-  const p = plan(10, 301, autres)
-  const long = dureePlan(p)
-  assert.ok(long > 5000)
-  const court = echelle(p, 5000)
-  assert.ok(dureePlan(court) <= 5000 + 30 * court.etapes.length)
-  assert.equal(court.etapes.find((e) => e.pause).pause, 2000)                // la pause reste
-  assert.deepEqual(echelle(p, 10 * long), p)                                 // déjà assez court : inchangé
-  assert.deepEqual(echelle(p, 0), p)
+test('caler : la remontée dure toujours le temps de la musique, au milliseconde près', () => {
+  const autres = [170, 160, 150, 140, 130, 120, 110, 100, 90]
+  for (const [depart, arrivee] of [[60, 190], [95, 171], [60, 155], [60, 170], [180, 200], [165, 168]]) {
+    for (const ms of [14650, 28000, 1500]) {
+      const p = caler(plan(depart, arrivee, autres), ms)
+      assert.equal(dureePlan(p), ms, `${depart} → ${arrivee} en ${ms}`)
+      assert.ok(p.etapes.every((e) => e.duree >= 0 && e.pause >= 0))
+    }
+  }
+  const gagne = caler(plan(60, 190, autres), 14650)
+  assert.equal(gagne.etapes.at(-2).pause, 3809)                                  // « + 1 point » : le quart du temps
+  assert.equal(gagne.etapes.at(-1).duree, 1200)
+  assert.deepEqual(caler(plan(60, 60, autres), 14650).etapes, [])                // aucun point : rien à jouer
+  assert.deepEqual(caler(plan(60, 190, autres), 0), plan(60, 190, autres))
 })
 
 test('notesExemple : au pas de la soirée', () => {

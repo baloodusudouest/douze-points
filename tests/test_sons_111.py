@@ -46,7 +46,7 @@ def test_routes_des_sons(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
     liste = client.get("/api/sons").json()
-    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 11 and not any(x["fichier"] for x in liste)
+    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 12 and not any(x["fichier"] for x in liste)
     for nom, contenu in (("fanfare", MP3), ("point", M4A), ("tambour", OGG), ("douze", WAV)):
         r = client.put(f"/api/sons/{nom}", content=contenu, headers={"Content-Type": "application/octet-stream"})
         assert r.status_code == 200, (nom, r.text)
@@ -62,6 +62,39 @@ def test_routes_des_sons(client, tmp_path, monkeypatch):
     assert client.delete("/api/sons/fanfare").json()["fichier"] is False
     assert client.get("/api/sons/fanfare").status_code == 404
     assert client.delete("/api/sons/fanfare").status_code == 200          # déjà retiré : sans effet
+
+
+def test_141_fichiers_gardes_par_son(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(main.niveau, "disponible", lambda: False)
+    connecter(client)
+    def gardes(nom="jury"):
+        return {g["titre"]: g for x in client.get("/api/sons").json() if x["nom"] == nom for g in x["gardes"]}
+    # un fichier déposé avant la 1.41 rejoint la liste
+    (tmp_path / "sons").mkdir()
+    (tmp_path / "sons" / "jury.mp3").write_bytes(MP3)
+    assert gardes()["Mon fichier"]["joue"] is True
+    assert client.put("/api/sons/jury", params={"titre": "Cuivres 1"}, content=WAV).status_code == 200
+    g = gardes()
+    assert set(g) == {"Mon fichier", "Cuivres 1"} and g["Cuivres 1"]["joue"] and not g["Mon fichier"]["joue"]
+    assert client.put("/api/sons/jury", params={"titre": "Autre nom"}, content=WAV).status_code == 200      # le même : pas en double
+    assert set(gardes()) == {"Mon fichier", "Cuivres 1"}
+    # écouter, puis choisir l'ancien
+    a = g["Mon fichier"]["id"]
+    assert client.get(f"/api/sons/jury/gardes/{a}").content == MP3
+    assert client.post(f"/api/sons/jury/gardes/{a}/choisir").status_code == 200
+    assert client.get("/api/sons/jury").content == MP3 and gardes()["Mon fichier"]["joue"]
+    assert client.delete(f"/api/sons/jury/gardes/{a}").status_code == 409                                  # le son joué
+    # retour au son de l'appli : les deux fichiers restent gardés
+    client.delete("/api/sons/jury")
+    assert len(gardes()) == 2 and not any(x["joue"] for x in gardes().values())
+    assert client.delete(f"/api/sons/jury/gardes/{a}").status_code == 200 and set(gardes()) == {"Cuivres 1"}
+    for faux in ("0" * 16, "..", "x"):
+        assert client.post(f"/api/sons/jury/gardes/{faux}/choisir").status_code in (404, 405)
+    assert client.get(f"/api/sons/inconnu/gardes/{a}").status_code == 404
+    monkeypatch.setattr(main, "GARDES_MAX", 1)
+    assert client.put("/api/sons/jury", content=OGG).status_code == 409
+    client.cookies.clear()
+    assert client.get(f"/api/sons/jury/gardes/{a}").status_code == 401
 
 
 def test_sons_taille_type_et_nom(client, monkeypatch):
@@ -87,7 +120,6 @@ def test_sons_derriere_la_session(client):
 
 def test_revelation_compte_six_secondes(client, soiree, temps):
     assert main.COMPTE_REBOURS == 6.0
-    assert abs(main.duree_revelation(12) - (6 + 1.32 + 0.9 + 60 + 5)) < 1e-9
     jury_puis_public(client, soiree)                     # 12 chansons, jury puis public : dernier pas = 13
     action(client, soiree, "aller", pas=13)
     d = lu(client, soiree)
@@ -97,11 +129,10 @@ def test_revelation_compte_six_secondes(client, soiree, temps):
     # le téléphone d'un invité : même temps écoulé, et la révélation compte les 6 s
     tel = soiree.tel["Aglaé"]
     i = client.get(soiree.url("devoilement"), headers=tel).json()
-    assert i["compte_ms"] == 6000 and i["revelation_ms"] == 66000 and i["auto"]["ecoule_ms"] == 2500
+    assert i["compte_ms"] == 6000 and i["entree_ms"] == 2200 and i["remontee_ms"] == 60000 and i["auto"]["ecoule_ms"] == 2500
 
 
 def test_suivant_ignore_pendant_le_compte(client, soiree, temps):
-    client.put("/api/reglages", json={"devoilement_auto": False})
     jury_puis_public(client, soiree)
     action(client, soiree, "aller", pas=13)
     temps.t += 3
@@ -109,6 +140,7 @@ def test_suivant_ignore_pendant_le_compte(client, soiree, temps):
     assert r["pas"] == 13 and r["ignore"] == "compte_a_rebours"      # au toucher, pendant le compte : rien
     assert action(client, soiree, "suivant", depuis=13)["pas"] == 14   # la télé qui a fini : toujours écoutée
     action(client, soiree, "aller", pas=13)
-    temps.t += 6
+    for _ in range(3):
+        temps.t += 2
+        client.post(f"/api/soirees/{soiree.id}/regard")
     assert action(client, soiree, "suivant")["pas"] == 14             # après le compte : le podium
-    client.put("/api/reglages", json={"devoilement_auto": True})

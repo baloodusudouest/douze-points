@@ -14,6 +14,7 @@
   import EcranJumeaux from './EcranJumeaux.svelte'
   import DernierVote from '$lib/DernierVote.svelte'
   import CompteRebours from '$lib/CompteRebours.svelte'
+  import StopVote from '$lib/StopVote.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
   import { prefersReducedMotion } from 'svelte/motion'
@@ -133,12 +134,40 @@
     if (dx > 90 && dy < dx / 2 && !tele) onferme()
   }
 
-  // 1.8 : le pas est tenu par le serveur (conseil 1.8.0). Les points du public passent seuls toutes les 5 s ; cet écran
+  // 1.41 (choix du propriétaire du 23/12/2026) : la musique du dévoilement (Réglages › Sons) mène tout ; les temps des étapes sont
+  // ses repères (Réglages › Calage), tenus par le serveur, qui dit à chaque lecture où elle doit en être (`musique_ms`).
+  // Pendant qu'elle joue, les sons un par un se taisent ; restent les cloches des totaux. Sans fichier déposé : les sons de
+  // l'appli, comme avant. Une archive rejouée au toucher n'a pas de musique non plus (rien ne la mène).
+  const enDirect = $derived(d?.etat === 'devoilement')
+  const enMusique = () => enDirect && sons.musiquePrete()
+  function suivreMusique(lu) {
+    if (d?.etat !== 'devoilement' || !lu.auto || !sons.musiquePrete()) return
+    if (lu.auto.pause) { sons.suivreMusique(null); return }
+    const ms = lu.auto.musique_ms
+    if (ms === null || ms === undefined) return
+    if (!(attenteRevenue && lu.pas >= fin)) sons.suivreMusique(ms)      // la musique d'attente a pris la suite : on ne relance rien
+    attenteApresPodium(lu.pas, ms)
+  }
+  // après le podium, la musique d'attente revient en douceur quand le dernier accord s'éteint, et reste sur les jumeaux
+  let attenteRevenue = false
+  function attenteApresPodium(n, ms) {
+    if (n >= fin && ms / 1000 >= sons.dureeMusique() - 2.5) revenirAttente()
+    else if (n < fin && attenteRevenue) { attenteRevenue = false; sons.arreter('attente') }
+  }
+  function revenirAttente(couper = false) {
+    if (couper) sons.taireMusique(2)             // les jumeaux arrivent : une musique plus longue que le podium s'efface
+    if (attenteRevenue || apercu) return
+    attenteRevenue = true
+    sons.boucle('attente', { montee: 2 })
+  }
+
+  // 1.8 : le pas est tenu par le serveur (conseil 1.8.0). Tout passe seul ; cet écran
   // n'envoie jamais un numéro de pas, seulement des actions (suivant, revenir, pause, reprendre, aller), et prend le pas
   // que le serveur lui rend. Il relit le serveur chaque seconde, et tout de suite à l'échéance d'un pays.
   let auto = $state(null)          // { actif, pause, prochain_dans, duree } tel que lu
   let luA = $state(0)              // heure de la lecture de `auto` (horloge de cet écran)
   let maintenantMs = $state(Date.now())
+  let ecouleLu = 0                 // le temps déjà passé dans le pas, à la dernière lecture
   let charge = false               // le premier pas lu au chargement ne rejoue pas d'animation
   let gestes = 0                   // une lecture partie avant un geste est ignorée : elle date d'avant lui
   let echeance
@@ -150,8 +179,12 @@
     clearTimeout(echeance)
     if (auto?.actif && !auto.pause && auto.prochain_dans !== null)
       echeance = setTimeout(relire, auto.prochain_dans + 60)     // le pays suivant, à l'heure du serveur
-    if (lu.pas !== pas || !charge) aller(lu.pas, lu.auto?.ecoule_ms ?? null)
+    // 1.41 : la révélation reprise du début (après un trou sans régie) se rejoue, avec sa musique
+    const rejoue = lu.pas === pas && lu.pas === etapes.length && ecouleLu - (lu.auto?.ecoule_ms ?? 0) > 1500 && !lu.auto?.pause
+    if (lu.pas !== pas || !charge || rejoue) aller(lu.pas, lu.auto?.ecoule_ms ?? null)
+    ecouleLu = lu.auto?.ecoule_ms ?? 0
     charge = true
+    suivreMusique(lu)
   }
   async function relire() {
     if (!d || document.hidden) return
@@ -160,7 +193,7 @@
       const lu = await api.get(`/api/soirees/${soiree}/devoilement`)
       if (g === gestes && lu.etat === 'devoilement') appliquer(lu)
       // 1.9 : le podium a eu son temps, le serveur a terminé le dévoilement : place aux jumeaux
-      else if (lu.etat === 'devoilee' && d.etat === 'devoilement') { d.etat = 'devoilee'; jumeaux = true }
+      else if (lu.etat === 'devoilee' && d.etat === 'devoilement') { revenirAttente(true); d.etat = 'devoilee'; jumeaux = true }
     } catch { /* coupure passagère */ }
   }
   async function agir(action, extra = {}) {
@@ -177,18 +210,13 @@
     catch (e) { erreur = e.message }
   }
 
-  // 1.9 : les temps du dévoilement (Réglages) : durée maximum de la remontée, selfie en grand
-  let reglages = $state({ duree_revelation: 60, duree_selfie: 6, devoilement_auto: true })
-  let attenteFin
+  // 1.9 : le selfie en grand (Réglages)
+  let reglages = $state({ duree_selfie: 6 })
   function finRevelation() {
-    // 1.11.0 : le gagnant : le tambour s'arrête, la fanfare puis les applaudissements (sur l'horloge audio)
+    // 1.11.0 : le gagnant : le tambour s'arrête, la fanfare puis les applaudissements (sur l'horloge audio). 1.41 : avec la
+    // musique du dévoilement, rien : elle est déjà sur sa victoire. Le podium suit à son repère, au serveur.
     sons.arreter('tambour')
-    sons.enchainer(['fanfare', 'applaudissements'])
-    // l'animation est jouée : 5 s sur « Vainqueur », puis le podium (le serveur l'ignore s'il est déjà passé)
-    clearTimeout(attenteFin)
-    if (d?.etat !== 'devoilement' || !auto?.actif || auto.pause) return
-    const depuis = pas
-    attenteFin = setTimeout(() => { if (pas === depuis && auto?.actif && !auto.pause) agir('suivant', { depuis }) }, 5000)
+    if (!enMusique()) sons.enchainer(['fanfare', 'applaudissements'])
   }
   let finDemandee = false
   $effect(() => {
@@ -201,7 +229,8 @@
 
   onMount(async () => {
     mesurer()
-    api.get('/api/reglages').then((r) => { reglages = { ...reglages, ...r }; sons.regler(r) }).catch(() => {})
+    api.get('/api/reglages').then(({ reglages: r }) => { reglages = { ...reglages, ...r }; sons.regler(r) })      // 1.41 : dans `reglages` depuis la 1.33
+     .catch(() => {})
     try {
       const lu = await api.get(`/api/soirees/${soiree}/devoilement`)
       // 1.12 : notre pays n'est ni dans le tableau, ni appelé, ni au podium ; « Et notre pays ? » suit le podium
@@ -231,7 +260,7 @@
   function visibilite() {
     if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`/api/soirees/${soiree}/regard`).catch(() => {}) }
   }
-  onDestroy(() => { sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(attenteFin); try { verrou?.release() } catch { /* rien */ } })
+  onDestroy(() => { sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); try { verrou?.release() } catch { /* rien */ } })
 
   // Le temps qui reste avant le pays suivant (barre rose sous l'addition)
   let resteMs = $derived(auto?.actif && !auto.pause && auto.prochain_dans !== null ? Math.max(0, auto.prochain_dans - (maintenantMs - luA)) : null)
@@ -251,9 +280,9 @@
       compte = true
       compteDebut = Date.now() - Math.max(0, ecoule ?? 0)
     } else compte = false
-    if (animerDernier) sons.boucle('tambour')       // un seul roulement : du compte à rebours jusqu'à la fanfare
+    if (animerDernier && !enMusique()) sons.boucle('tambour')       // un seul roulement : du compte à rebours jusqu'à la fanfare
     else sons.arreter('tambour')
-    if (jouerPas && n >= 1 && n <= etapes.length) sonsDuPas(etapes[n - 1], n)
+    if (jouerPas && n >= 1 && n <= etapes.length) sonsDuPas(etapes[n - 1], n, ecoule ?? 0)
     clearTimeout(attenteTri)
     if (n === pas + 1 && n <= etapes.length) {
       // un pas en avant : les points s'ajoutent sur place, puis la ligne prend sa nouvelle place
@@ -267,13 +296,20 @@
   async function terminer() {
     if (apercu) return                             // 1.20 : l'aperçu attend que la télé passe aux jumeaux
     try { await api.post(`/api/soirees/${soiree}/terminer`) } catch { /* déjà terminée : on rejoue une archive */ }
+    revenirAttente(true)
     jumeaux = true
   }
   // 1.11.0 : les sons des points. Public : un son par pays, plus haut avec plus de points ; « douze » s'il a reçu un
   // 12. 1.40 (demande du propriétaire du 23/12/2026) : un seul son pour le jury, dont les
   // points arrivent ensemble (avant : un son par ligne du top 5).
   const aUnDouze = (lot) => lot.some((p) => p.points === 12)
-  function sonsDuPas(e, n) {
+  // 1.41 : avec la musique du dévoilement, une cloche quand le total s'affiche (1,35 s après le début du pays), rien d'autre
+  const TOTAL_POSE = 1350
+  function sonsDuPas(e, n, ecoule = 0) {
+    if (enMusique()) {
+      if (e?.phase === 'public' && n < etapes.length && ecoule < TOTAL_POSE) sons.cloche(e.total, { douze: aUnDouze(e.lot), dans: (TOTAL_POSE - ecoule) / 1000 })
+      return
+    }
     if (e?.phase === 'top') sons.jouer('jury')
     else if (e?.phase === 'public' && n < etapes.length) sons.jouer(aUnDouze(e.lot) ? 'douze' : 'point', { points: e.total })
   }
@@ -296,7 +332,7 @@
   $effect(() => {
     clearTimeout(attenteNotre)
     if (!fini) { vueNotre = false; return }
-    if (aNotre() && !vueNotre) attenteNotre = setTimeout(voirNotre, (reglages.duree_podium ?? 15) * 1000)
+    if (aNotre() && !vueNotre) attenteNotre = setTimeout(voirNotre, d.podium_ms ?? 13000)
   })
   onDestroy(() => clearTimeout(attenteNotre))
 
@@ -328,7 +364,8 @@
         <div class="pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total}
                        ordre={d.classement.map((l) => l.chanson)} gagnant={d.classement[0]?.chanson} anime={animerDernier}
-                       maxMs={reglages.duree_revelation * 1000} onfini={finRevelation} ondepasse={() => sons.jouer('depasse')} />
+                       entreeMs={d.revelation.entree_ms} remonteeMs={d.revelation.remontee_ms} onfini={finRevelation}
+                       ondepasse={() => { if (!enMusique()) sons.jouer('depasse') }} />
         </div>
         {/if}
       {/key}
@@ -359,9 +396,11 @@
 
       <div class="grid min-w-0 content-center justify-items-center overflow-hidden pt-14 text-center portrait:hidden">
         {#if pas === 0}
+          {#if !enDirect}      <!-- en direct : « Stop voting » couvre tout l'écran (plus bas) -->
           <p style="font-size: 30vh; line-height: 1"><Embleme src={d.images.logo ? `/api/soirees/${soiree}/image/logo?v=${d.images.logo}` : null} plaque={d.images.logo_plaque} /></p>
           <p class="mt-2 text-grand font-light">Le classement de la soirée</p>
           <p class="mt-3 text-muted-foreground">{d.invites.length} classements. Touche l'écran pour commencer.</p>
+          {/if}
         {:else if fini && vueNotre}
           <!-- 1.12 : après le podium, « Et notre pays ? » (moyenne du groupe, place aux notes) -->
           <div class="w-full min-w-0" in:fade={{ duration: 400 }}>
@@ -465,6 +504,10 @@
       </div>
     </div>
 
+    {/if}
+
+    {#if pas === 0 && enDirect}
+      <StopVote duree={auto?.duree ?? 10000} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} pause={enPause} />
     {/if}
 
     {#if fini}

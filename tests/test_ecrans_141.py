@@ -1,0 +1,112 @@
+"""1.41 à l'écran : la musique du dévoilement mène la télé du « Stop voting » aux jumeaux (vrai AudioContext, vrai fichier),
+et la page « Calage du dévoilement »."""
+from __future__ import annotations
+
+import json
+import math
+import struct
+
+import httpx
+import pytest
+
+from tests.conftest import Soiree, connecter
+from tests.test_ecrans import MOT_DE_PASSE, PC, TELEPHONE, Ecran, navigateur, serveur, sons_demandes  # noqa: F401
+
+TELE = {"width": 1920, "height": 1080}
+COURTS = {"jury": 7500, "public": 10000, "revelation": 14000, "remontee": 20600, "victoire": 24600, "podium": 26600, "fin": 29600}
+
+
+def wav_long(secondes: float) -> bytes:
+    n = int(8000 * secondes)
+    d = b"".join(struct.pack("<h", int(6000 * math.sin(2 * math.pi * 220 * i / 8000))) for i in range(n))
+    return (b"RIFF" + struct.pack("<I", 36 + len(d)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, 8000, 16000, 2, 16)
+            + b"data" + struct.pack("<I", len(d)) + d)
+
+
+@pytest.fixture()
+def api(serveur):
+    with httpx.Client(base_url=serveur, timeout=60) as c:
+        connecter(c)
+        yield c
+        c.put("/api/reglages", json={"devoilement_reperes": ""})
+        c.delete("/api/sons/devoilement")
+
+
+def entrer(p, adresse):
+    p.goto(adresse)
+    p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
+    p.get_by_role("button", name="Se connecter").click()
+
+
+def test_141_la_musique_mene_la_tele(serveur, navigateur, api):
+    assert api.put("/api/sons/devoilement", content=wav_long(28)).status_code == 200
+    assert api.put("/api/reglages", json={"devoilement_reperes": COURTS}).status_code == 200
+    s = Soiree(api, n=5)
+    for i in api.get("/api/invites").json():
+        api.put(f"/api/invites/{i['id']}", json={"jury": i["prenom"] == "Aglaé"})
+    s.tout_le_monde()
+    pc = Ecran(navigateur, TELE)
+    pc.contexte.add_init_script("""window.__DOUZE_POINTS_SONS = []; window.__MUSIQUE = [];
+      const o = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (t, d) { if (this.buffer.duration > 25) window.__MUSIQUE.push(d); return o.call(this, t, d) }""")
+    p = pc.page
+    try:
+        entrer(p, serveur + "/#/tele")
+        p.locator("[data-allumer]").click()
+        p.wait_for_timeout(1500)
+        assert api.post("/api/tele", json={"action": "devoiler", "soiree_id": s.id, "forcer": True}).status_code == 200
+        stop = p.locator("[data-stop-vote]")
+        stop.wait_for(timeout=6000)
+        p.wait_for_timeout(6300)
+        assert stop.inner_text().split() == "EUROPE, euh… LE SALON, STOP VOTING NOW! Les votes sont clos. Place aux points du jury.".split()
+        pc.verifier("tele-141-stop-voting")
+        p.get_by_role("list", name="Top 5 du jury").wait_for(timeout=5000)
+        p.get_by_text("Les points du public").first.wait_for(timeout=5000)
+        p.get_by_role("timer", name="La révélation dans").first.wait_for(timeout=8000)
+        p.get_by_text("Vainqueur", exact=True).wait_for(timeout=15000)
+        p.get_by_role("list", name="Podium").wait_for(timeout=5000)
+        demandes = sons_demandes(p)
+        assert demandes.count("devoilement") == 1, demandes                 # une seule musique, jamais recalée
+        assert demandes.count("cloche") >= 3                                # une par pays du public (pas le dernier)
+        for ancien in ("jury", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements"):
+            assert ancien not in demandes, demandes
+        assert p.evaluate("window.__MUSIQUE.length") == 1 and p.evaluate("window.__MUSIQUE[0]") < 2
+        p.get_by_role("heading", name="Les jumeaux de vote").wait_for(timeout=20000)
+        assert sons_demandes(p)[-1] == "attente"                             # la musique d'attente a pris la suite
+    finally:
+        pc.contexte.close()
+
+
+@pytest.mark.parametrize("taille, nom", [(PC, "pc"), (TELEPHONE, "tel")])
+def test_141_calage_du_devoilement(serveur, navigateur, api, taille, nom):
+    assert api.put("/api/sons/devoilement", content=wav_long(30)).status_code == 200
+    e = Ecran(navigateur, taille)
+    p = e.page
+    try:
+        entrer(p, serveur + "/#/reglages")
+        p.get_by_role("region", name="Calage").scroll_into_view_if_needed()
+        e.verifier(f"{nom}-141-section-calage")
+        p.locator("[data-ouvrir-calage-devoilement]").click()
+        p.get_by_role("heading", name="Calage du dévoilement").wait_for()
+        p.locator("#cal-jury").wait_for()
+        p.wait_for_function("document.querySelector('#cal-public').value === '23.00'")
+        assert p.locator(".piste .drapeau").count() == 8 and p.locator("#mesures").count() == 0
+        assert p.locator("#cal-stop").is_disabled()
+        p.locator("#cal-public").fill("21.50")
+        p.locator("#cal-public").dispatch_event("change")
+        e.verifier(f"{nom}-141-calage-devoilement")
+        p.locator("[data-enregistrer-calage]").click()
+        p.locator("[data-calage-message]").filter(has_text="prochain dévoilement").wait_for()
+        lus = json.loads(api.get("/api/reglages").json()["reglages"]["devoilement_reperes"])
+        assert lus["public"] == 21500 and lus["jury"] == 10000 and "stop" not in lus and "coups" not in lus
+        p.locator("#cal-remontee").fill("123")                               # trop près de la révélation : refusé, et dit
+        p.locator("#cal-remontee").dispatch_event("change")
+        p.locator("[data-enregistrer-calage]").click()
+        p.locator("[data-calage-message]").filter(has_text="6,5 s après la révélation").wait_for()
+        p.reload()
+        p.wait_for_function("document.querySelector('#cal-public')?.value === '21.50'")
+        p.locator("#appli").click()
+        p.locator("[data-calage-message]").filter(has_text="remis").wait_for()
+        assert api.get("/api/reglages").json()["reglages"]["devoilement_reperes"] == ""
+    finally:
+        e.contexte.close()

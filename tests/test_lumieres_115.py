@@ -128,7 +128,6 @@ def test_scene_suspense_porte_le_leader_d_avant():
 # ---------------------------------------------------------------- l'envoi, avec un faux Home Assistant
 
 def test_un_envoi_par_changement_et_aucun_doublon(client, soiree, ha, temps):
-    client.put("/api/reglages", json={"devoilement_auto": False})
     jury_puis_public(client, soiree)                              # 12 chansons : jury, 12 pays, podium (14)
     for _ in range(3):
         lu(client, soiree)                                        # la télé relit : rien de nouveau
@@ -161,7 +160,6 @@ def test_le_suspense_arrive_meme_si_des_pas_sont_sautes(client, soiree, ha, temp
 
 
 def test_lecteurs_en_parallele_un_seul_envoi(client, soiree, ha, temps):
-    client.put("/api/reglages", json={"devoilement_auto": False})
     jury_puis_public(client, soiree)
     action(client, soiree, "suivant")
     for p in PRENOMS:
@@ -185,7 +183,7 @@ def test_lecteurs_en_parallele_un_seul_envoi(client, soiree, ha, temps):
 
 
 def test_rien_sans_adresse_ni_interrupteur_ni_hors_devoilement(client, soiree, ha, temps):
-    client.put("/api/reglages", json={"ha_webhook": None, "devoilement_auto": False})
+    client.put("/api/reglages", json={"ha_webhook": None})
     jury_puis_public(client, soiree)
     lu(client, soiree)
     assert recu(ha) == []
@@ -212,7 +210,6 @@ def test_reglage_lumieres_salon(client):
 
 
 def test_aucune_donnee_personnelle_dans_les_scenes(client, soiree, ha, temps):
-    client.put("/api/reglages", json={"devoilement_auto": False})
     jury_puis_public(client, soiree)
     for p in range(1, 15):
         action(client, soiree, "aller", pas=p)
@@ -229,7 +226,7 @@ def test_aucune_donnee_personnelle_dans_les_scenes(client, soiree, ha, temps):
 def test_home_assistant_eteint_ou_lent_ne_retient_rien(client, soiree, temps, monkeypatch):
     lent = FauxHA(lent=3.0)
     monkeypatch.setattr(main, "LUMIERES", lumieres.Lumieres(poster=lent))
-    client.put("/api/reglages", json={"ha_webhook": URL, "devoilement_auto": False})
+    client.put("/api/reglages", json={"ha_webhook": URL})
     jury_puis_public(client, soiree)
     debut = time.monotonic()
     for p in range(1, 5):

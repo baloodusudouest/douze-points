@@ -116,9 +116,9 @@ def adresse() -> str:
 # (maison.Reglages) : repris une fois de l'ancienne variable de la stack au premier démarrage, puis seul l'écran
 # Réglages fait foi.
 REGLAGES_DEFAUTS = {"ha_webhook": "",
-                    # 1.9 : le dévoilement automatique et le temps de chaque étape, en secondes (choix du propriétaire, 20/11/2026)
-                    "devoilement_auto": True, "duree_depart": 10, "duree_jury": 15, "duree_public": 5,
-                    "duree_revelation": 60, "duree_podium": 15, "duree_selfie": 6, "duree_mode_emploi": 30,
+                    # 1.41 (choix du propriétaire, 23/12/2026) : le dévoilement est toujours automatique et suit les repères de sa
+                    # musique (REPERES_DEVOILEMENT) ; restent deux temps réglables, hors musique
+                    "duree_selfie": 6, "duree_mode_emploi": 30,
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
                     "sons": True, "volume_sons": 70,
                     # 1.12 : notre pays (code à deux lettres) : noté, commenté, classé, mais sans points (choix du propriétaire,
@@ -138,7 +138,8 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # (le son « hymne » de l'hôte, ses quatre parties : ce soir, défilé des drapeaux, invités, 12) ;
                     # décalage des affichages sur la musique (ms) ; tag Immich des photos « carte postale » des invités
                     "ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points",
-                    "hymne_reperes": ""}            # 1.31 : repères des écrans calés par l'hôte (JSON), vide : ceux de l'appli
+                    "hymne_reperes": "",            # 1.31 : repères des écrans calés par l'hôte (JSON), vide : ceux de l'appli
+                    "devoilement_reperes": ""}      # 1.41 : pareil pour le dévoilement (Réglages › Calage)
 STYLES_OUVERTURE = ("terre", "hymne")
 
 
@@ -151,8 +152,7 @@ def _hymne_manquant() -> bool:
     """1.30 : l'hymne est la seule ouverture et son fichier n'est pas déposé : pas d'ouverture, un avertissement."""
     return _style_ouverture() == "hymne" and not cfg().terre_en_choix and not _fichier_son("hymne")
 FONDS_CARTE = ("satellite", "dessin")
-DUREES = {"duree_depart": (2, 600), "duree_jury": (2, 600), "duree_public": (2, 120), "duree_revelation": (5, 300),
-          "duree_podium": (2, 600), "duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
+DUREES = {"duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
 # 1.33 (charte § 3.9) : l'adresse du webhook de Home Assistant (son identifiant vaut secret) n'est JAMAIS renvoyée au
 # navigateur : l'API rend {"regle": bool, "fin": "…"} (maison.Reglages(secrets=…)).
@@ -160,6 +160,8 @@ REGLAGES_SECRETS = ("ha_webhook",)
 # Jamais dans une sauvegarde (maison.est_secret l'écarte déjà ; la liste le dit en clair).
 EXCLUS_SAUVEGARDE = ("ha_webhook",)
 # Les noms affichés des réglages (Réglages, Journal, Restaurer) : une seule table, rendue par GET /api/reglages (« noms »).
+# Les réglages retirés en 1.41 (pas de la note, manuel ou automatique, temps des étapes) y restent : d'anciennes lignes du
+# Journal et d'anciennes sauvegardes les citent.
 REGLAGES_NOMS = {
     "pas_note": "Pas de la note", "ha_webhook": "Adresse du webhook de Home Assistant", "devoilement_auto": "Dévoilement automatique",
     "duree_depart": "Temps du départ", "duree_jury": "Temps du jury", "duree_public": "Temps par pays du public",
@@ -167,8 +169,9 @@ REGLAGES_NOMS = {
     "duree_mode_emploi": "Mode d'emploi sur la télé", "sons": "Sons sur la télé", "volume_sons": "Volume des sons",
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
-    "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "hymne_reperes": "Repères de l'hymne"}
-PAS_NOTE = {1.0: "1", 0.5: "0.5", 0.25: "0.25"}
+    "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "hymne_reperes": "Repères de l'hymne",
+    "devoilement_reperes": "Repères du dévoilement"}
+PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -505,7 +508,8 @@ async def _oublier_a_traiter(request, appel):
 
 NOMS_SONS = {"attente": "musique d'attente", "point": "points reçus", "douze": "douze points", "tambour": "tambour",
              "depasse": "pays dépassé", "fanfare": "fanfare du gagnant", "applaudissements": "applaudissements",
-             "ouverture": "ouverture du sachet", "carte": "musique de la carte", "hymne": "hymne d'ouverture", "jury": "points du jury"}
+             "ouverture": "ouverture du sachet", "carte": "musique de la carte", "hymne": "hymne d'ouverture", "jury": "points du jury",
+             "devoilement": "musique du dévoilement"}
 
 
 def _noter(quoi: str, phrase: str, origine: str | None = None, service: str | None = None, avant: dict | None = None,
@@ -552,6 +556,7 @@ PHRASES = {
     "son_nivele": (lambda s, c, d: f"Son « {_sons(c)} » mis au niveau.", None, "automatique"),
     "son_remplace": (lambda s, c, d: f"Son « {_sons(c)} » remplacé par un fichier.", None, None),
     "son_retire": (lambda s, c, d: f"Son « {_sons(c)} » : retour au son de l'appli.", None, None),
+    "son_garde_supprime": (lambda s, c, d: f"Un fichier gardé pour le son « {_sons(c)} » supprimé.", None, None),
     "police_deposee": (lambda s, c, d: "Police de l'hymne déposée.", None, None),
     "police_retiree": (lambda s, c, d: "Police de l'hymne retirée : Gloock revient.", None, None),
     "video_deposee": (lambda s, c, d: "Vidéo du générique déposée.", None, None),
@@ -689,27 +694,19 @@ async def _reprendre_en_fond(j, lot: int = TAILLE_LOT_REPRISE) -> int:
 
 def _defaire_reglage(avant, apres) -> None:
     """Annuleur du Journal (réglages et restauration) : remet les anciennes valeurs SEULEMENT si les valeurs actuelles
-    sont encore celles de la ligne. Permis en lecture seule : les réglages sont internes à l'appli (charte § 8). Le pas
-    de la note vit dans la base, les autres dans reglages.json."""
+    sont encore celles de la ligne. Permis en lecture seule : les réglages sont internes à l'appli (charte § 8)."""
     avant, apres = dict(avant or {}), dict(apres or {})
     if not apres:
         raise historique.PlusAnnulable("Cette ligne ne peut plus être annulée.")
-    pas_apres, pas_avant = apres.pop("pas_note", None), avant.pop("pas_note", None)
-    with base(cfg().data) as cx:
-        if pas_apres is not None and float(_reglage(cx, "pas_note") or 0) != float(pas_apres):
-            raise historique.PlusAnnulable("Ce réglage a changé depuis : rien n'a été remis.")
-        try:
-            if apres:
-                ETAT["reglages"].changer_si(apres, avant)
-        except maison.ValeurChangee as exc:
-            raise historique.PlusAnnulable("Ce réglage a changé depuis : rien n'a été remis.") from exc
-        except (TypeError, ValueError) as exc:
-            raise historique.PlusAnnulable("Ce réglage ne peut plus être remis.") from exc
-        if "devoilement_auto" in apres:        # comme `changer_reglages` : changer de mode en plein dévoilement remet l'horloge
-            cx.execute("UPDATE soiree SET pas_le=? WHERE etat='devoilement'", (horloge(),))
-        if pas_apres is not None and pas_avant is not None:
-            cx.execute("INSERT INTO reglage(cle, valeur) VALUES('pas_note', ?) ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur",
-                       (_pas_note(pas_avant),))
+    # 1.41 : une ligne d'avant la 1.41 peut citer un réglage retiré (pas de la note, temps des étapes) : plus rien à remettre
+    if any(k not in REGLAGES_DEFAUTS for k in apres):
+        raise historique.PlusAnnulable("Ce réglage n'existe plus : rien n'a été remis.")
+    try:
+        ETAT["reglages"].changer_si(apres, avant)
+    except maison.ValeurChangee as exc:
+        raise historique.PlusAnnulable("Ce réglage a changé depuis : rien n'a été remis.") from exc
+    except (TypeError, ValueError) as exc:
+        raise historique.PlusAnnulable("Ce réglage ne peut plus être remis.") from exc
 
 
 SOIREE_ANNULABLE = {"nom": "titre", "date": "date", "heure": "heure"}       # colonne → nom dans la phrase du Journal
@@ -1101,37 +1098,17 @@ def invite_modifier(invite_id: int, corps: dict = Body(...)):
 
 # ================================================================ régie : concours
 
-LIBELLE_PAS = {"1": "au point près", "0.5": "par demi-points", "0.25": "par quarts de point"}
-
-
-def _reglage(cx, cle: str) -> str:
-    r = cx.execute("SELECT valeur FROM reglage WHERE cle=?", (cle,)).fetchone()
-    return r["valeur"] if r else ""
-
-
 def tous_reglages(cx) -> dict:
     """Les réglages SANS leurs secrets (`publics`) : pour comparer, sauvegarder, exporter, journaliser. Jamais pour une
     réponse d'API (voir `vue_reglages`)."""
-    return {"pas_note": float(_reglage(cx, "pas_note")), **ETAT["reglages"].publics()}
+    return ETAT["reglages"].publics()
 
 
 def vue_reglages(cx) -> dict:
     """Ce que l'API rend (charte § 3.9) : comme `tous_reglages`, mais chaque secret devient {"regle": bool, "fin": "…"},
     jamais sa valeur. `noms` : le nom affiché de chaque réglage ; `secrets` : les clés secrètes."""
-    return {"reglages": {"pas_note": float(_reglage(cx, "pas_note")), **ETAT["reglages"].vue()},
-            "noms": REGLAGES_NOMS, "secrets": list(REGLAGES_SECRETS), "lecture_seule": cfg().lecture_seule}
-
-
-def _pas_note(v) -> str:
-    if isinstance(v, bool):
-        raise HTTPException(400, "Le pas de la note est 1, 0,5 ou 0,25.")
-    try:
-        cle_pas = PAS_NOTE.get(float(v))
-    except (TypeError, ValueError):
-        cle_pas = None
-    if cle_pas is None:
-        raise HTTPException(400, "Le pas de la note est 1, 0,5 ou 0,25.")
-    return cle_pas
+    return {"reglages": ETAT["reglages"].vue(),
+            "noms": REGLAGES_NOMS, "reperes_devoilement": REPERES_DEVOILEMENT, "secrets": list(REGLAGES_SECRETS), "lecture_seule": cfg().lecture_seule}
 
 
 def _ha_webhook(v) -> str | None:
@@ -1174,22 +1151,61 @@ def _reperes_hymne(v) -> str:
     return json.dumps(propres, separators=(",", ":")) if propres else ""
 
 
+# 1.41 : les repères du dévoilement, en millisecondes de sa musique (choix du propriétaire du 23/12/2026) : fin de « Stop voting »
+# = `jury`, fin du jury = `public`, fin du public = `revelation` (compte à rebours, puis les pays en lice), `remontee` du dernier
+# pays, `victoire`, `podium`, puis `fin` (les jumeaux de vote). Le temps du public est partagé entre les pays.
+REPERES_DEVOILEMENT = {"jury": 10000, "public": 23000, "revelation": 122000, "remontee": 135000, "victoire": 149650,
+                       "podium": 154650, "fin": 168000}
+ECART_REPERES = {"remontee": 6500}          # après la révélation : le compte à rebours (6 s) et le temps de voir les pays
+ECART_MIN = 500
+REPERE_MAX = 3_600_000
+
+
+def _reperes_devoilement(v) -> str:
+    """Les repères calés par l'hôte (Réglages › Calage), en texte JSON ; vide : ceux de l'appli. Toujours dans l'ordre."""
+    if v in (None, "", {}):
+        return ""
+    if isinstance(v, str):
+        try:
+            v = json.loads(v)
+        except ValueError:
+            raise HTTPException(400, "Les repères du dévoilement sont illisibles.")
+    if not isinstance(v, dict):
+        raise HTTPException(400, "Les repères du dévoilement sont illisibles.")
+    tous = dict(REPERES_DEVOILEMENT)
+    for k in tous:
+        if k in v:
+            x = v[k]
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= REPERE_MAX:
+                raise HTTPException(400, "Un repère du dévoilement est faux (millisecondes, une heure au plus).")
+            tous[k] = int(round(x))
+    avant = 0
+    for k, x in tous.items():
+        if x < avant + ECART_REPERES.get(k, ECART_MIN):
+            if k in ECART_REPERES:
+                raise HTTPException(400, "La remontée commence au moins 6,5 s après la révélation (le compte à rebours dure 6 s).")
+            raise HTTPException(400, "Les repères du dévoilement doivent se suivre : jury, public, révélation, remontée, victoire, podium, fin.")
+        avant = x
+    return json.dumps(tous, separators=(",", ":")) if tous != REPERES_DEVOILEMENT else ""
+
+
+def reperes_devoilement() -> dict:
+    """Les repères joués : ceux de l'hôte, sinon ceux de l'appli. Un réglage illisible ne casse jamais le dévoilement."""
+    try:
+        return {**REPERES_DEVOILEMENT, **json.loads(_reglage_auto("devoilement_reperes") or "{}")}
+    except (TypeError, ValueError):
+        return dict(REPERES_DEVOILEMENT)
+
+
 def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
     """Vérifie tout avant d'écrire (une valeur fausse : 400, rien n'est changé). Clés inconnues ignorées.
     Le Journal garde les valeurs d'avant et d'après (pour annuler), jamais l'adresse du webhook. `restauration` : la date de
     la sauvegarde qu'on remet (la ligne du Journal le dit)."""
     if not isinstance(corps, dict):
         raise HTTPException(400, "Réglages attendus sous forme d'objet.")
-    pas = _pas_note(corps["pas_note"]) if "pas_note" in corps else None
     propres = {}
     if "ha_webhook" in corps:
         propres["ha_webhook"] = _ha_webhook(corps["ha_webhook"])
-    if "devoilement_auto" in corps:                       # 1.9 : manuel (tout au toucher) ou automatique
-        if not isinstance(corps["devoilement_auto"], bool):
-            raise HTTPException(400, "Le dévoilement est manuel ou automatique (vrai ou faux).")
-        propres["devoilement_auto"] = corps["devoilement_auto"]
-        # changer de mode en plein dévoilement : l'horloge repart de maintenant (rien ne saute)
-        cx.execute("UPDATE soiree SET pas_le=? WHERE etat='devoilement'", (horloge(),))
     if "sons" in corps:                                   # 1.11 : sons sur la télé
         if not isinstance(corps["sons"], bool):
             raise HTTPException(400, "Les sons sont oui ou non (vrai ou faux).")
@@ -1218,6 +1234,8 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         propres["hymne_decalage_ms"] = int(v)
     if "hymne_reperes" in corps:                          # 1.31 : Réglages › Calage de l'hymne
         propres["hymne_reperes"] = _reperes_hymne(corps["hymne_reperes"])
+    if "devoilement_reperes" in corps:                    # 1.41 : Réglages › Calage du dévoilement
+        propres["devoilement_reperes"] = _reperes_devoilement(corps["devoilement_reperes"])
     if "hymne_tag" in corps:                              # 1.28 : tag Immich des photos « carte postale »
         v = " ".join(str(corps["hymne_tag"] or "").split())[:60]
         propres["hymne_tag"] = v
@@ -1240,9 +1258,6 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
             propres[cle] = int(v)
     avant_publics = tous_reglages(cx)
     secret_change = ""
-    if pas is not None:
-        cx.execute("INSERT INTO reglage(cle, valeur) VALUES('pas_note', ?) "
-                   "ON CONFLICT(cle) DO UPDATE SET valeur=excluded.valeur", (pas,))
     if propres:
         try:
             avant_tout, apres_tout = ETAT["reglages"].changer_avec_avant(propres)
@@ -1292,7 +1307,8 @@ SONS = ("attente", "point", "douze", "tambour", "depasse", "fanfare", "applaudis
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
         "carte",                         # 1.21 : musique de la carte et des zooms (fichier de l'hôte seulement)
         "hymne",                         # 1.28 : hymne d'ouverture (fichier de l'hôte seulement, repères dans lib/hymne.js)
-        "jury")                          # 1.40 : un seul son pour le top 5 du jury (sans fichier : « douze »)
+        "jury",                          # 1.40 : un seul son pour le top 5 du jury (sans fichier : « douze »)
+        "devoilement")                   # 1.41 : la musique du dévoilement (fichier de l'hôte, repères REPERES_DEVOILEMENT)
 SON_MAX = 5 * 1024 * 1024
 TYPES_SON = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 
@@ -1395,6 +1411,80 @@ def _original_son(nom: str):
     return None
 
 
+# ---------------------------------------------------------------- 1.41 : plusieurs fichiers gardés par son
+# Demande du propriétaire (23/12/2026) : garder son fichier et ceux qui sont générés, et passer de l'un à l'autre. Chaque
+# fichier déposé est gardé tel quel dans <données>/sons_gardes/<nom>/<empreinte>.<ext> (et son titre dans un .json) ;
+# <données>/sons/ ne change pas : le son joué, mis au niveau, et son original. Le fichier joué est reconnu à son
+# empreinte, sans pointeur à tenir à jour ; un fichier déposé avant la 1.41 rejoint la liste à la première lecture.
+GARDES_MAX = 12
+_EMPREINTES: dict[str, tuple[int, int, str]] = {}          # chemin → (mtime_ns, taille, empreinte)
+
+
+def _empreinte_fichier(f: Path) -> str:
+    e = f.stat()
+    memo = _EMPREINTES.get(str(f))
+    if not memo or memo[:2] != (e.st_mtime_ns, e.st_size):
+        memo = _EMPREINTES[str(f)] = (e.st_mtime_ns, e.st_size, hashlib.sha256(f.read_bytes()).hexdigest()[:16])
+    return memo[2]
+
+
+def _dossier_gardes(nom: str) -> Path:
+    if nom not in SONS:
+        raise HTTPException(404, "Son inconnu.")
+    return cfg().data / "sons_gardes" / nom
+
+
+def _son_joue(nom: str) -> str:
+    """L'empreinte du fichier joué (l'original déposé), ou vide : le son de l'appli."""
+    f = _original_son(nom) or _fichier_son(nom)
+    return _empreinte_fichier(f) if f and _fichier_son(nom) else ""
+
+
+def _garder_son(nom: str, contenu: bytes, ext: str, titre: str) -> None:
+    dossier = _dossier_gardes(nom)
+    dossier.mkdir(parents=True, exist_ok=True)
+    cle = hashlib.sha256(contenu).hexdigest()[:16]
+    fiche = dossier / f"{cle}.json"
+    if (dossier / f"{cle}.{ext}").is_file() and fiche.is_file():
+        return                                             # le même fichier : déjà gardé, sous son premier titre
+    provisoire = dossier / f".{cle}-{secrets.token_hex(4)}"
+    provisoire.write_bytes(contenu)
+    provisoire.replace(dossier / f"{cle}.{ext}")
+    fiche.write_text(json.dumps({"titre": " ".join(titre.split())[:80] or "Sans titre", "le": maintenant()}, ensure_ascii=False))
+
+
+def _garder_le_joue(nom: str) -> None:
+    """Le fichier en place qui n'est pas encore dans la liste (déposé avant la 1.41) y entre avant d'être remplacé."""
+    f = _original_son(nom) or _fichier_son(nom)
+    if f and _fichier_son(nom) and not (_dossier_gardes(nom) / f"{_empreinte_fichier(f)}{f.suffix}").is_file():
+        _garder_son(nom, f.read_bytes(), f.suffix[1:], "Mon fichier")
+
+
+def _gardes(nom: str) -> list[dict]:
+    dossier, joue, sortie = _dossier_gardes(nom), _son_joue(nom), []
+    if dossier.is_dir():
+        for f in dossier.iterdir():
+            if f.suffix[1:] not in TYPES_SON or f.name.startswith("."):
+                continue
+            try:
+                fiche = json.loads((dossier / f"{f.stem}.json").read_text())
+            except (OSError, ValueError):
+                fiche = {}
+            sortie.append({"id": f.stem, "titre": str(fiche.get("titre") or "Sans titre"), "le": str(fiche.get("le") or ""),
+                           "taille": f.stat().st_size, "joue": f.stem == joue})
+    return sorted(sortie, key=lambda x: (x["le"], x["id"]))
+
+
+def _garde(nom: str, cle: str) -> Path:
+    if re.fullmatch(r"[0-9a-f]{16}", cle):
+        for ext in TYPES_SON:
+            f = _dossier_gardes(nom) / f"{cle}.{ext}"
+            if f.is_file():
+                return f
+    _dossier_gardes(nom)                                   # son inconnu : 404 avec son message
+    raise HTTPException(404, "Ce fichier n'est plus gardé.")
+
+
 def _niveler_anciens() -> None:
     try:
         faits = niveau.niveler_anciens(_dossier_sons(), SONS, TYPES_SON)
@@ -1413,27 +1503,32 @@ def sons_lire():
     sortie = []
     for nom in SONS:
         f = _fichier_son(nom)
+        _garder_le_joue(nom)
         sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
-                       "nivele": bool(f) and bool(_original_son(nom))})
+                       "nivele": bool(f) and bool(_original_son(nom)), "gardes": _gardes(nom)})
     return sortie
 
 
 @app.put("/api/sons/{nom}")
-async def son_deposer(nom: str, request: Request):
+async def son_deposer(nom: str, request: Request, titre: str = ""):
     """Remplace un son de l'appli par un fichier (corps brut) : mp3, m4a, ogg ou wav, 5 Mo au plus. 1.21 : mis au
     niveau des autres (ffmpeg, −16 LUFS) ; l'original est gardé ; illisible ou silence : 400, rien n'est remplacé."""
     if nom not in SONS:
         raise HTTPException(404, "Son inconnu.")
-    return await _remplacer_son(nom, await request.body())
+    return await _remplacer_son(nom, await request.body(), titre=titre)
 
 
-async def _remplacer_son(nom: str, contenu: bytes, origine: str = "") -> dict:
+async def _remplacer_son(nom: str, contenu: bytes, origine: str = "", titre: str = "") -> dict:
     """Le dépôt d'un son (Réglages, ou 1.30 : import d'une configuration)."""
     if len(contenu) > SON_MAX:
         raise HTTPException(413, "Fichier trop lourd : 5 Mo au plus.")
     ext = _type_son(contenu)
     if not ext:
         raise HTTPException(415, "Format non reconnu : il faut un fichier mp3, m4a, ogg ou wav.")
+    _garder_le_joue(nom)                         # 1.41 : celui d'avant reste dans la liste
+    deja = {g["id"] for g in _gardes(nom)}
+    if hashlib.sha256(contenu).hexdigest()[:16] not in deja and len(deja) >= GARDES_MAX:
+        raise HTTPException(409, f"Déjà {GARDES_MAX} fichiers gardés pour ce son : supprime-en un d'abord.")
     dossier = _dossier_sons()
     originaux = dossier / "originaux"
     originaux.mkdir(parents=True, exist_ok=True)
@@ -1459,6 +1554,7 @@ async def _remplacer_son(nom: str, contenu: bytes, origine: str = "") -> dict:
         recu.unlink(missing_ok=True)
         provisoire.unlink(missing_ok=True)
     f = _fichier_son(nom)
+    _garder_son(nom, contenu, ext, titre or ("Importé" if origine == "import" else "Mon fichier"))
     with base(cfg().data) as cx:
         journal(cx, "son_remplace", nom, {"format": ext, "taille": len(contenu), "nivele": mesure is not None,
                                           **({"methode": mesure["methode"]} if mesure else {}),
@@ -1544,11 +1640,40 @@ def son_lire(nom: str):
     return FileResponse(f, media_type=TYPES_SON[f.suffix[1:]], headers={"Cache-Control": "no-store"})
 
 
+@app.get("/api/sons/{nom}/gardes/{cle}")
+def son_garde_lire(nom: str, cle: str):
+    """1.41 : un fichier gardé, tel que déposé (pour l'écouter avant de le choisir)."""
+    f = _garde(nom, cle)
+    return FileResponse(f, media_type=TYPES_SON[f.suffix[1:]], headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/sons/{nom}/gardes/{cle}/choisir")
+async def son_garde_choisir(nom: str, cle: str):
+    """1.41 : ce fichier devient le son joué (remis au niveau à partir de l'original gardé)."""
+    f = _garde(nom, cle)
+    if cle == _son_joue(nom):
+        return {"nom": nom, "fichier": True}
+    return await _remplacer_son(nom, f.read_bytes(), origine="gardé")
+
+
+@app.delete("/api/sons/{nom}/gardes/{cle}")
+def son_garde_supprimer(nom: str, cle: str):
+    f = _garde(nom, cle)
+    if cle == _son_joue(nom):
+        raise HTTPException(409, "C'est le son joué : choisis-en un autre, ou celui de l'appli, avant de le supprimer.")
+    f.unlink(missing_ok=True)
+    f.with_suffix(".json").unlink(missing_ok=True)
+    with base(cfg().data) as cx:
+        journal(cx, "son_garde_supprime", nom)
+    return {"nom": nom, "gardes": _gardes(nom)}
+
+
 @app.delete("/api/sons/{nom}")
 def son_retirer(nom: str):
-    """Revient au son de l'appli."""
+    """Revient au son de l'appli. 1.41 : le fichier reste gardé dans la liste."""
     f = _fichier_son(nom)
     if f:
+        _garder_le_joue(nom)
         f.unlink(missing_ok=True)
         if (o := _original_son(nom)):            # 1.21 : l'original gardé part aussi
             o.unlink(missing_ok=True)
@@ -2557,6 +2682,14 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
     return {"ok": True}
 
 
+def _temps_revelation() -> dict:
+    """1.41 : les temps du dernier vote, en ms : le compte à rebours, l'entrée des pays en lice, puis la remontée jusqu'à la
+    victoire, toujours aussi longue quels que soient les votes (la musique tombe juste)."""
+    rep, compte = reperes_devoilement(), int(COMPTE_REBOURS * 1000)
+    return {"compte_ms": compte, "entree_ms": rep["remontee"] - rep["revelation"] - compte,
+            "remontee_ms": rep["victoire"] - rep["remontee"]}
+
+
 def _devoilement(cx, s) -> dict:
     """Tout ce qu'il faut pour jouer le dévoilement, à partir des points gelés.
     1.12 : `chansons` porte `hors_points` ; notre pays n'est pas dans `classement` (ni donc au podium) et passe dans
@@ -2586,6 +2719,9 @@ def _devoilement(cx, s) -> dict:
          "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
     d["marche"] = _marche(d)
     d["pas"], d["auto"] = _pas_auto(s, d["marche"], horloge())
+    d["revelation"] = _temps_revelation()
+    rep = reperes_devoilement()
+    d["podium_ms"] = rep["fin"] - rep["podium"]          # « Et notre pays ? » arrive après ce temps
     return d
 
 
@@ -2622,12 +2758,11 @@ def _signaler_lumieres_soiree(soiree_id: int) -> None:
 
 
 # ================================================================ 1.8 : les points du public sans cliquer
-# Choix du propriétaire (20/11/2026) : chaque pays du public passe seul au bout de 5 s, le dernier aussi (il lance
-# l'animation des pays en lice) ; le top 5 du jury et le podium restent au toucher. Le pas est tenu par le serveur
+# Choix du propriétaire (20/11/2026, puis 23/12/2026) : tout passe seul, au rythme de la musique du dévoilement (repères
+# REPERES_DEVOILEMENT, ou ceux calés dans Réglages › Calage). Le pas est tenu par le serveur
 # (conseil 1.8.0) : il se calcule d'après l'heure du dernier changement (`pas_le`) ; les écrans envoient des actions,
 # jamais un numéro. L'horloge s'arrête quand aucune régie ne regarde plus (`vu_le`, relevé par /regard) : après un
 # trou (iPhone verrouillé, télé éteinte, reprise du lendemain), le défilement se retrouve en pause, jamais en avance.
-DUREE_AUTO = 5.0          # secondes par pays du public
 COMPTE_REBOURS = 6.0      # 1.11 : le compte à rebours 5 → 0 avant la remontée du dernier pays (visuel 8b)
 GARDE_REGIE = 4.0         # sans régie depuis ce temps, l'horloge s'arrête
 NOTRE_PAYS_S = 10.0       # 1.12 : le temps de « Et notre pays ? » après le podium (en automatique)
@@ -2643,66 +2778,62 @@ def _reglage_auto(cle: str):
     return ETAT["reglages"].get(cle) if "reglages" in ETAT else REGLAGES_DEFAUTS[cle]
 
 
-def duree_revelation(nb_chansons: int) -> float:
-    """1.11 : d'abord le compte à rebours (COMPTE_REBOURS). 1.9 : le plafond du dernier pas : entrée des drapeaux (120 ms par pays, 2,5 s au plus) + 0,9 s pour voir le
-    point de départ + la remontée (au plus `duree_revelation`) + 5 s sur « Vainqueur ». La télé, son animation
-    jouée, envoie « suivant » plus tôt (conseil 1.9.0 : un seul plan, celui de lib/dernier.js)."""
-    return (COMPTE_REBOURS + min(2.5, 0.12 * max(0, nb_chansons - 1)) + 0.9 + float(_reglage_auto("duree_revelation"))
-            + 5.0)
+def _debuts(m: dict) -> list[float]:
+    """1.41 : le début de chaque pas sur la musique du dévoilement, en secondes (dernière valeur : la fin). Pas 0 : « Stop
+    voting » ; le jury ; chaque pays du public (le temps du public, partagé) ; le dernier vote (compte à rebours, pays en
+    lice, remontée, victoire) ; le podium. Sans jury, le public commence au repère du jury."""
+    rep = {k: v / 1000 for k, v in reperes_devoilement().items()}
+    debuts, n = [0.0], len(m["public"])
+    if m["jures"]:
+        debuts.append(rep["jury"])
+    depart = rep["public"] if m["jures"] else rep["jury"]
+    avant_dernier = n - 1
+    debuts += [depart + (rep["revelation"] - depart) * k / avant_dernier for k in range(avant_dernier)] if n > 1 else []
+    if n:
+        debuts.append(rep["revelation"])
+    return debuts + [rep["podium"], rep["fin"]]
 
 
-def _duree_pas(pas: int, m: dict) -> float | None:
-    """Le temps d'un pas en automatique (1.9) : départ, jury, chaque pays du public, révélation, podium ; None :
-    au toucher."""
-    premier, dernier = _bornes_auto(m)
-    if pas == 0:
-        return float(_reglage_auto("duree_depart"))
-    if m["jures"] and pas == 1:
-        return float(_reglage_auto("duree_jury"))
-    if premier <= pas < dernier:
-        return float(_reglage_auto("duree_public"))
-    if pas == dernier and m["public"]:
-        return duree_revelation(len(m["public"]))
-    if pas == m["fin"]:      # 1.12 : « Et notre pays ? » suit le podium sur la télé : son temps s'ajoute
-        return float(_reglage_auto("duree_podium")) + (NOTRE_PAYS_S if m.get("notre_pays") else 0.0)
-    return None
+def _duree_pas(pas: int, m: dict) -> float:
+    """Le temps d'un pas (1.41 : d'après les repères de la musique, jamais au toucher)."""
+    debuts = _debuts(m)
+    # un seul pays en public : le départ (ou le jury) garde son temps, la musique saute ensuite à la révélation
+    d = debuts[pas + 1] - debuts[pas]
+    if len(m["public"]) == 1 and pas == _bornes_auto(m)[1] - 1:
+        rep = reperes_devoilement()
+        d = ((rep["public"] - rep["jury"]) if m["jures"] else rep["jury"]) / 1000
+    return d + (NOTRE_PAYS_S if pas == m["fin"] and m.get("notre_pays") else 0.0)      # 1.12 : « Et notre pays ? »
 
 
 def _pas_auto(s, m: dict, t: float) -> tuple[int, dict]:
     """Le pas effectif et l'état du défilement : {actif, pause, prochain_dans (ms ou None), duree (ms), terminer}.
-    1.9 : toutes les étapes s'enchaînent seules en automatique (réglage), aucune en manuel ; après le podium,
-    `terminer` dit que le dévoilement est à finir (fait par /regard ou par la télé)."""
+    1.9 : toutes les étapes s'enchaînent seules (1.41 : plus de mode manuel) ; après le podium, `terminer` dit que le
+    dévoilement est à finir (fait par /regard ou par la télé). 1.41 : `musique_ms`, où doit en être la musique du
+    dévoilement ; None en pause (la musique se tait ; à la reprise, le pas recommence et la musique avec lui)."""
     pas = max(0, min(int(s["pas_devoilement"] or 0), m["fin"]))
     # 1.11 : `ecoule_ms`, le temps déjà passé dans le pas effectif (d'après `pas_le`, l'heure du serveur) : la télé et
     # les téléphones y calent le compte à rebours du dernier pas (rechargés pendant le compte : au bon chiffre).
     auto = {"actif": False, "pause": bool(s["pause_auto"]), "prochain_dans": None, "duree": None, "terminer": False,
-            "mode": "auto" if _reglage_auto("devoilement_auto") else "manuel", "ecoule_ms": None}
+            "ecoule_ms": None, "musique_ms": None}
     if s["etat"] != "devoilement" or s["pas_le"] is None:
-        return pas, auto
-    if not _reglage_auto("devoilement_auto"):
-        auto["ecoule_ms"] = int(max(0.0, t - s["pas_le"]) * 1000)
         return pas, auto
     ref = t if s["vu_le"] is None else min(t, s["vu_le"] + GARDE_REGIE)
     ecoule = max(0.0, ref - s["pas_le"])
     if not s["pause_auto"]:
         while True:
             d = _duree_pas(pas, m)
-            if d is None:
-                break
-            if ecoule < d:
+            if ecoule < d - 1e-6:
                 auto["prochain_dans"] = int(round((d - ecoule) * 1000))
                 break
             if pas >= m["fin"]:                   # le podium a eu son temps : place aux jumeaux
                 auto["terminer"] = True
                 break
-            ecoule -= d
+            ecoule = max(0.0, ecoule - d)
             pas += 1
-    auto["ecoule_ms"] = int(max(0.0, ecoule) * 1000)
-    d = _duree_pas(pas, m)
-    if d is None:
-        return pas, auto
+        auto["musique_ms"] = int(round((_debuts(m)[pas] + ecoule) * 1000))
+    auto["ecoule_ms"] = int(round(max(0.0, ecoule) * 1000))
     auto["actif"] = True
-    auto["duree"] = int(d * 1000)
+    auto["duree"] = int(round(_duree_pas(pas, m) * 1000))
     return pas, auto
 
 
@@ -2766,6 +2897,9 @@ def pas(soiree_id: int, corps: dict = Body(...)):
                 and deja["ecoule_ms"] is not None and deja["ecoule_ms"] < COMPTE_REBOURS * 1000):
             # 1.11 (conseil) : pendant le compte à rebours, « suivant » au toucher est ignoré
             return {"ok": True, "pas": effectif, "auto": deja, "ignore": "compte_a_rebours"}
+        if action == "pause" and m["public"] and effectif == dernier:
+            # 1.41 : la révélation ne se coupe pas en deux (l'animation et la musique vont jusqu'à la victoire)
+            return {"ok": True, "pas": effectif, "auto": deja, "ignore": "revelation"}
         if action == "suivant":
             depuis = corps.get("depuis")
             if depuis is not None and int(depuis) != effectif:     # 1.9 : la télé a fini sa révélation trop tard
@@ -3581,7 +3715,7 @@ def invite_etat(jeton: str, request: Request):
     with lecture(cfg().data) as cx:          # 1.8 : relu toutes les 3 s par chaque téléphone
         s = _porte(cx, jeton)
         etat = {"nom": s["nom"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
-                "etat": s["etat"], "pas_note": float(_reglage(cx, "pas_note")), "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s)}
+                "etat": s["etat"], "pas_note": PAS_NOTE, "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s)}
         if s["etat"] == "brouillon":
             return etat
         brutes = _chansons(cx, s["id"])
@@ -3652,13 +3786,12 @@ def invite_noter(jeton: str, request: Request, corps: dict = Body(...)):
             cx.execute("DELETE FROM note WHERE participation_id=? AND chanson_id=?", (p["id"], chanson["id"]))
             cx.execute("DELETE FROM classement WHERE participation_id=? AND chanson_id=?", (p["id"], chanson["id"]))
         else:
-            pas_note = float(_reglage(cx, "pas_note"))
-            message = f"La note va de 0 à 20, {LIBELLE_PAS[str(_reglage(cx, 'pas_note'))]}."
+            message = "La note va de 0 à 20, au quart de point."
             try:
                 unites = float(corps["valeur"]) * ECHELLE
             except (TypeError, ValueError):
                 raise HTTPException(422, message)
-            if not math.isfinite(unites) or unites != int(unites) or not 0 <= unites <= 20 * ECHELLE or unites % (pas_note * ECHELLE):
+            if not math.isfinite(unites) or unites != int(unites) or not 0 <= unites <= 20 * ECHELLE or unites % (PAS_NOTE * ECHELLE):
                 raise HTTPException(422, message)
 
             commentaire = str(corps.get("commentaire") or "").strip()[:COMMENTAIRE_MAX]
@@ -3765,10 +3898,8 @@ def invite_devoilement(jeton: str, request: Request):
         "public": [{"chanson": c, "autres": somme(False, c), "total": somme(False, c, sans_moi=False)} for c in appelees],
     }
     sortie["auto"] = d["auto"]
-    # 1.9 : même plafond que la télé. 1.11 : compte à rebours compris (`compte_ms`) : la remontée dure au plus
-    # revelation_ms - compte_ms, après « Regardez la télé » pendant le compte.
-    sortie["compte_ms"] = int(COMPTE_REBOURS * 1000)
-    sortie["revelation_ms"] = int(_reglage_auto("duree_revelation")) * 1000 + sortie["compte_ms"]
+    # 1.11 : « Regardez la télé » pendant le compte à rebours ; 1.41 : puis les mêmes temps que la télé
+    sortie.update(d["revelation"])
     if pas >= m["fin"]:
         sortie["classement"] = d["classement"]
         sortie["notre_pays"] = d["notre_pays"]          # 1.12 : « Et notre pays ? », après le podium

@@ -53,7 +53,7 @@ def test_reprise_de_l_ancienne_variable_au_premier_demarrage(tmp_path, env):
     env.setenv("DOUZE_POINTS_HA_WEBHOOK", WEBHOOK)
     with demarrer(tmp_path) as c:
         connecter(c)
-        assert regl(c) == {"pas_note": 0.5, "ha_webhook": regle(WEBHOOK), **DEV}
+        assert regl(c) == {"ha_webhook": regle(WEBHOOK), **DEV}
         assert c.get("/api/session").json()["notification"] is True
         reprises = [p for p in phrases(c) if "repris de la stack" in p]
         assert len(reprises) == 1
@@ -74,7 +74,7 @@ def test_reprise_de_l_ancienne_variable_au_premier_demarrage(tmp_path, env):
 
 def test_sans_variable_le_defaut(client):
     connecter(client)
-    assert regl(client) == {"pas_note": 0.5, "ha_webhook": vide(), **DEV}
+    assert regl(client) == {"ha_webhook": vide(), **DEV}
     assert client.get("/api/session").json()["notification"] is False
 
 
@@ -82,8 +82,8 @@ def test_sans_variable_le_defaut(client):
 
 def test_changer_les_reglages(client, tmp_path):
     connecter(client)
-    r = client.put("/api/reglages", json={"ha_webhook": f"  {WEBHOOK} ", "pas_note": 0.25, "inconnu": 3})
-    assert r.status_code == 200 and r.json()["reglages"] == {"pas_note": 0.25, "ha_webhook": regle(WEBHOOK), **DEV}
+    r = client.put("/api/reglages", json={"ha_webhook": f"  {WEBHOOK} ", "pas_note": 1, "devoilement_auto": False, "duree_public": 9, "inconnu": 3})
+    assert r.status_code == 200 and r.json()["reglages"] == {"ha_webhook": regle(WEBHOOK), **DEV}
     assert WEBHOOK not in r.text
     assert client.get("/api/session").json()["notification"] is True
     assert json.loads((tmp_path / "reglages.json").read_text()) == {"ha_webhook": WEBHOOK, **DEV}
@@ -93,19 +93,19 @@ def test_changer_les_reglages(client, tmp_path):
     assert client.put("/api/reglages", json={"ha_webhook": None}).json()["reglages"]["ha_webhook"] == vide()
 
 
-@pytest.mark.parametrize("corps", [{"pas_note": "beaucoup"}, {"pas_note": 0.3}, {"pas_note": True}, {"pas_note": None},
+@pytest.mark.parametrize("corps", [{"volume_sons": "beaucoup"}, {"volume_sons": 0.3}, {"sons": 1}, {"duree_selfie": None},
                                    {"ha_webhook": 12}, {"ha_webhook": ["http://x"]}, {"ha_webhook": "pas une adresse"},
-                                   {"ha_webhook": WEBHOOK, "pas_note": 0.3}])
+                                   {"ha_webhook": WEBHOOK, "volume_sons": 0.3}])
 def test_mauvais_type_400_et_rien_ne_change(client, corps):
     connecter(client)
     r = client.put("/api/reglages", json=corps)
     assert r.status_code == 400 and r.json()["detail"]
-    assert regl(client) == {"pas_note": 0.5, "ha_webhook": vide(), **DEV}
+    assert regl(client) == {"ha_webhook": vide(), **DEV}
 
 
 def test_reglages_fermes_sans_connexion(client):
     assert client.get("/api/reglages").status_code == 401
-    assert client.put("/api/reglages", json={"pas_note": 1}).status_code == 401
+    assert client.put("/api/reglages", json={"volume_sons": 1}).status_code == 401
     assert client.get("/api/restaurer").status_code == 401
     assert client.post("/api/restaurer", json={"le": "2026-11-15"}).status_code == 401
 
@@ -114,7 +114,7 @@ def test_reglages_fermes_sans_connexion(client):
 
 def test_sauvegarde_ouverte_par_le_jeton_commun_seul(client, env):
     connecter(client)
-    client.put("/api/reglages", json={"ha_webhook": WEBHOOK, "pas_note": 1})
+    client.put("/api/reglages", json={"ha_webhook": WEBHOOK, "volume_sons": 20})
     client.cookies.clear()                                        # l'Anneau n'a pas de session
     env.setenv("MAISON_JETON", "jeton-commun")
     env.setenv("DOUZE_POINTS_CARNET_JETON", "jeton-de-la-paire")
@@ -126,7 +126,7 @@ def test_sauvegarde_ouverte_par_le_jeton_commun_seul(client, env):
     s = r.json()
     assert s["contrat"] == maison.CONTRAT_SAUVEGARDE == 1
     assert s["appli"] == "douze-points" and s["version"] == __version__
-    assert s["reglages"] == {"pas_note": 1.0, **DEV}
+    assert s["reglages"] == {**DEV, "volume_sons": 20}
     for interdit in ("ha_webhook", "webhook", WEBHOOK, "ha.exemple", MOT_DE_PASSE, "jeton-commun",
                      "DOUZE_POINTS", "MAISON_", "/data", "reglages.json"):
         assert interdit not in r.text, interdit
@@ -165,8 +165,8 @@ def anneau(sauvegardes):
 
 
 def test_restaurer_dates_differences_application(client, monkeypatch):
-    faux = anneau({"2026-11-14": {"pas_note": 0.25, "ha_webhook": "http://intrus.exemple/x", "disparu": 1},
-                   "2026-11-15": {"pas_note": 0.5}})
+    faux = anneau({"2026-11-14": {"volume_sons": 25, "pas_note": 0.25, "ha_webhook": "http://intrus.exemple/x", "disparu": 1},
+                   "2026-11-15": {"volume_sons": 70, "pas_note": 0.5}})
     monkeypatch.setattr(main, "LIRE_ANNEAU", faux)
     connecter(client)
     client.put("/api/reglages", json={"ha_webhook": WEBHOOK})
@@ -176,12 +176,12 @@ def test_restaurer_dates_differences_application(client, monkeypatch):
         "le": "2026-11-15", "version": "1.2.0", "differences": []}
     d = client.get("/api/restaurer", params={"le": "2026-11-14"}).json()
     # le webhook (exclu) et une clé que l'appli ne connaît plus ne sont jamais proposés
-    assert d["differences"] == [{"cle": "pas_note", "actuel": 0.5, "sauve": 0.25}]
+    assert d["differences"] == [{"cle": "volume_sons", "actuel": 70, "sauve": 25}]
     r = client.post("/api/restaurer", json={"le": "2026-11-14"})
     assert r.status_code == 200
-    assert r.json() == {"le": "2026-11-14", "restaures": ["pas_note"], "reglages": {"pas_note": 0.25, "ha_webhook": regle(WEBHOOK), **DEV}}
-    assert regl(client) == {"pas_note": 0.25, "ha_webhook": regle(WEBHOOK), **DEV}
-    assert any("restaurés depuis la sauvegarde du" in p and "Pas de la note" in p for p in phrases(client))
+    assert r.json() == {"le": "2026-11-14", "restaures": ["volume_sons"], "reglages": {**DEV, "ha_webhook": regle(WEBHOOK), "volume_sons": 25}}
+    assert regl(client) == {**DEV, "ha_webhook": regle(WEBHOOK), "volume_sons": 25}
+    assert any("restaurés depuis la sauvegarde du" in p and "Volume des sons" in p for p in phrases(client))
     assert client.post("/api/restaurer", json={"le": "2026-11-14"}).json()["restaures"] == []     # déjà fait
 
 
@@ -202,9 +202,9 @@ def test_restaurer_messages_clairs(client, monkeypatch):
     assert client.get("/api/restaurer", params={"le": "hier"}).status_code == 400
     assert client.post("/api/restaurer", json={}).status_code == 400
     # une sauvegarde abîmée (mauvais type) ne casse rien
-    monkeypatch.setattr(main, "LIRE_ANNEAU", anneau({"2026-11-14": {"pas_note": 0.3}}))
+    monkeypatch.setattr(main, "LIRE_ANNEAU", anneau({"2026-11-14": {"volume_sons": 0.3}}))
     assert client.post("/api/restaurer", json={"le": "2026-11-14"}).status_code == 400
-    assert regl(client)["pas_note"] == 0.5
+    assert regl(client)["volume_sons"] == 70
 
 
 def test_restaurer_par_le_vrai_chemin_sans_anneau(client, monkeypatch):

@@ -91,15 +91,26 @@ export function dureeEntree(nb, pasMs = 120, plafond = 2500) {
   return Math.min(plafond, Math.max(0, nb) * pasMs)
 }
 
-// ---- 1.9.0 : la révélation tient dans le temps réglé (choix du propriétaire du 20/11/2026) : rythme accéléré à proportion,
-// pause de 2 s à « + 1 point » gardée. Les pauses ne se compriment pas ; une étape garde au moins `minimum` ms.
-export function echelle(lePlan, maxMs, minimum = 30) {
-  if (!maxMs || !lePlan.etapes.length) return lePlan
-  const pauses = lePlan.etapes.reduce((t, e) => t + e.pause, 0)
-  const durees = lePlan.etapes.reduce((t, e) => t + e.duree, 0)
-  if (pauses + durees <= maxMs) return lePlan
-  const f = Math.max(0, maxMs - pauses) / durees
-  return { ...lePlan, etapes: lePlan.etapes.map((e) => ({ ...e, duree: Math.max(minimum, Math.round(e.duree * f)) })) }
+// ---- 1.41 : la remontée dure toujours le même temps (choix du propriétaire du 23/12/2026) : la victoire tombe sur la musique du
+// dévoilement, quels que soient les votes. La pause à « + 1 point » prend le quart du temps (`part`), le dernier bond une
+// seconde environ, les autres étapes se partagent le reste à proportion. La somme fait `ms` tout juste.
+export function caler(lePlan, ms, part = 0.26) {
+  const e = lePlan.etapes
+  if (!(ms > 0) || !e.length) return lePlan
+  const enPause = e.some((x) => x.pause > 0)
+  const pause = enPause ? Math.round(ms * part) : 0
+  const bond = e.length > 1 && enPause ? Math.min(1200, Math.round(ms * 0.12)) : 0
+  const autres = bond ? e.slice(0, -1) : e
+  const somme = autres.reduce((t, x) => t + x.duree, 0) || 1
+  let fait = 0
+  const etapes = e.map((x, i) => {
+    const duree = bond && i === e.length - 1 ? bond : Math.floor(((ms - pause - bond) * x.duree) / somme)
+    const nouvelle = { ...x, duree, pause: x.pause > 0 ? pause : 0 }
+    fait += nouvelle.duree + nouvelle.pause
+    return nouvelle
+  })
+  etapes[0] = { ...etapes[0], duree: etapes[0].duree + ms - fait }        // les arrondis
+  return { ...lePlan, etapes }
 }
 
 export function dureePlan(lePlan) {

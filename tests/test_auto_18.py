@@ -6,7 +6,7 @@ import pytest
 
 from app import base as base_mod
 from app import main
-from tests.conftest import PRENOMS
+from tests.conftest import PRENOMS, poser_reperes
 
 
 class Horloge:
@@ -29,6 +29,7 @@ def jury_puis_public(client, soiree):
         if i["prenom"] == "Aglaé":
             client.put(f"/api/invites/{i['id']}", json={"jury": True})
     soiree.tout_le_monde()
+    poser_reperes(client)
     assert client.post(f"/api/soirees/{soiree.id}/devoiler").status_code == 200
     # 12 chansons : pas 1 = top du jury, pas 2 à 13 = le public (13 = le dernier pays), 14 = podium
 

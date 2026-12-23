@@ -8,6 +8,7 @@ import dataclasses
 import pytest
 
 from app import main
+from tests.test_ecrans import playwright  # noqa: F401
 from tests.test_ecrans import MOT_DE_PASSE, PC, Ecran, enregistrer_bloc, navigateur, serveur  # noqa: F401
 
 IPHONE = {"width": 390, "height": 844}
@@ -60,24 +61,24 @@ def test_130_exporter_puis_importer(serveur, navigateur, tmp_path):
     try:
         connecter_page(p, serveur)
         p.goto(f"{serveur}/#/reglages")
-        p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
+        p.locator("[data-ouvrir-calage-devoilement]").wait_for()
+        assert p.get_by_label("Volume des sons").input_value() == "70"
         with p.expect_download() as tele:
             p.locator("[data-exporter-config]").click()
         fichier = tmp_path / tele.value.suggested_filename
         tele.value.save_as(fichier)
         assert fichier.name.startswith("douze-points-configuration-") and fichier.stat().st_size > 100
         # un réglage change ici, puis l'import le remet
-        p.get_by_role("button", name="Au quart de point (12,25)").click()
-        p.get_by_role("button", name="Au quart de point (12,25)", pressed=True).wait_for()
-        enregistrer_bloc(p, "pas")
+        p.get_by_label("Volume des sons").fill("25")
+        enregistrer_bloc(p, "devoilement")
         p.locator("[data-importer-config]").set_input_files(str(fichier))
         p.locator("[data-import-vu]").wait_for()
-        assert "Pas de la note" in p.locator("[data-import-vu]").inner_text()
+        assert "Volume des sons" in p.locator("[data-import-vu]").inner_text()
         p.locator("[data-import-vu]").scroll_into_view_if_needed()
         e.verifier("pc-130-import-vu")
         p.locator("[data-appliquer-import]").click()
         p.locator("[data-import-message]").filter(has_text="Importé").wait_for()
-        p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
+        playwright.expect(p.get_by_label("Volume des sons")).to_have_value("70")
         e.verifier("pc-130-import-fait")
     finally:
         e.contexte.close()

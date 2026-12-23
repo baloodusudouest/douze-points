@@ -354,7 +354,7 @@ Demandes de Julien du 20/12/2026, pour la vue hôte seulement (les téléphones 
 - **Passées** : les soirées archivées et les soirées dévoilées *et clôturées*. Repliable seulement au-delà de 5. Chaque ligne : Fiche, Rejouer, Vrais votes (clôturer à nouveau), Ouvrir, et Supprimer (appui maintenu, ou « Supprimer » puis « Valider » au toucher).
 - **À traiter** : des tuiles avec leur nombre, seulement ce qui attend une décision : « Soirées à clôturer » (dévoilées, pas encore clôturées), « Hymne manquant », « Dossier de données » (le dossier refuse l'écriture). Une soirée clôturée n'y laisse plus rien. « Rien à traiter. » sinon.
 - **Connexion** : le webhook de Home Assistant (secret : « Réglée (…fin) », « Remplacer », « Effacer »), les lumières du salon, le tag Immich et le renvoi des soirées clôturées à carnet sont sur la fiche de leur service. Réglages ne les montre plus.
-- **Réglages** : blocs Soirées (concours, pas de la note, notre pays, jury ou public), Dévoilement (étapes, sons), Ouverture, Exporter ou importer, Restaurer, Journal, état (Données, Écriture, adresse donnée aux invités : réglée ou non, jamais l'adresse).
+- **Réglages** : blocs Soirées (concours, notre pays, jury ou public), Dévoilement (musique et sons), Ouverture, Calage (hymne, dévoilement), Exporter ou importer, Restaurer, Journal, état (Données, Écriture, adresse donnée aux invités : réglée ou non, jamais l'adresse).
 - **Grille papier** : N°, Chanson, Note, Rang, Mon mot, avec le plus de place possible pour le mot ; plus de sous-titre qui répète le titre.
 - **Serveur** : Journal commun (`app/journal.py`, `/api/journal`), `/api/etat`, `/api/changelog`, même origine exigée pour toute écriture sous `/api/`, secrets jamais renvoyés.
 

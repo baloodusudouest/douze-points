@@ -16,26 +16,26 @@
   import { prefersReducedMotion } from 'svelte/motion'
   import { drapeau } from '$lib/pays.js'
   import Compteur from '$lib/Compteur.svelte'
-  import { avance, caseDe, colonnes, dureeEntree, echelle, place, placesAutres, plan, pourGagner, premier, RYTHME } from '$lib/dernier.js'
+  import { avance, caseDe, colonnes, dureeEntree, caler, place, placesAutres, plan, pourGagner, premier, RYTHME } from '$lib/dernier.js'
 
   // chansons : [{ id, pays, code_pays, ordre }] ; totaux : { id: total après ce pas } ; dernier : l'id du dernier pays ;
   // gain : ses points à ce pas ; ordre : ids pour départager une égalité ; gagnant : le vainqueur du classement de la
   // soirée (facultatif) ; anime : false = état final direct (rechargement, téléphone arrivé en retard, Revenir) ;
-  // compact : téléphone en portrait ; rythme : accéléré par les tests (window.__DOUZE_POINTS_RYTHME, jamais en soirée).
-  // 1.9.0 : maxMs = la durée maximum de la remontée (Réglages › Dévoilement, « Révélation ») : rythme accéléré à
-  // proportion, pause de 2 s gardée ; onfini() est appelé une fois l'animation jouée (la télé enchaîne sur le podium).
+  // compact : téléphone en portrait ; rythme : la part de chaque étape (lib/dernier.js).
+  // 1.41 : entreeMs (les pays en lice) et remonteeMs (la remontée jusqu'à la victoire) sont fixes, donnés par le serveur
+  // d'après les repères de la musique du dévoilement ; onfini() est appelé à la victoire.
   // 1.11.0 : ondepasse() est appelé une fois par pays dépassé, au début de l'étape qui le dépasse (les sons de la télé
   // suivent ainsi l'animation, même accélérée : aucun minuteur à part).
-  let { chansons, totaux, dernier, gain, ordre, gagnant = null, anime = true, compact = false, maxMs = 0,
+  let { chansons, totaux, dernier, gain, ordre, gagnant = null, anime = true, compact = false, entreeMs = 0, remonteeMs = 0,
         onfini = () => {}, ondepasse = () => {},
-        rythme = (typeof window !== 'undefined' && window.__DOUZE_POINTS_RYTHME) || RYTHME } = $props()
+        rythme = RYTHME } = $props()
 
   const parId = $derived(Object.fromEntries(chansons.map((c) => [c.id, c])))
   const autres = $derived(chansons.filter((c) => c.id !== dernier).map((c) => totaux[c.id]))
   const tete = $derived(premier(totaux, dernier, ordre))
   const depart = $derived(totaux[dernier] - gain)
   const arrivee = $derived(totaux[dernier])
-  const le_plan = $derived(echelle(plan(depart, arrivee, autres, rythme), maxMs))
+  const le_plan = $derived(caler(plan(depart, arrivee, autres, rythme), remonteeMs))
   const nb = $derived(chansons.length)
   // Les autres pays, du premier au dernier (à égalité, l'ordre du classement)
   const rangs = $derived.by(() => {
@@ -52,7 +52,7 @@
   let duree = $state(0)           // durée du compteur pour l'étape en cours
   let minuteur
   let lance = false
-  const vite = (rythme.rapide ?? RYTHME.rapide) / RYTHME.rapide          // les tests accélèrent aussi l'entrée
+  const vite = $derived((entreeMs || 3900) / 3900)       // l'entrée à plein temps : 2,5 s de drapeaux, puis 1,4 s d'attente
   const pasEntree = $derived(nb > 1 ? Math.round(dureeEntree(nb - 1, 120 * vite, 2500 * vite) / (nb - 1)) : 0)
 
   function jouer(i) {
@@ -74,11 +74,14 @@
       return
     }
     affiche = depart; duree = 0; phase = 'entree'
-    const entree = dureeEntree(nb - 1, 120 * vite, 2500 * vite) + Math.round(500 * vite)
+    const total = entreeMs || 3900
+    const entree = Math.min(total - 200, dureeEntree(nb - 1, 120 * vite, 2500 * vite) + Math.round(500 * vite))
     minuteur = setTimeout(() => {
       phase = 'montee'
-      if (!le_plan.etapes.length) { minuteur = setTimeout(() => { phase = 'fin'; onfini() }, Math.round(900 * vite)); return }
-      minuteur = setTimeout(() => jouer(0), Math.round(900 * vite))     // le temps de voir le point de départ
+      // le temps de voir le point de départ : la remontée commence pile à la fin de l'entrée ; sans point gagné, on
+      // attend quand même la victoire (la musique, elle, ne change pas)
+      if (!le_plan.etapes.length) { minuteur = setTimeout(() => { phase = 'fin'; onfini() }, total - entree + remonteeMs); return }
+      minuteur = setTimeout(() => jouer(0), total - entree)
     }, entree)
   })
   onDestroy(() => clearTimeout(minuteur))

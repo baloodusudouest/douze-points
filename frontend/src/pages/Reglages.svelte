@@ -4,7 +4,7 @@
   // invités), Dévoilement (étapes, sons), Ouverture, Configuration (exporter, importer), Restaurer, Journal, lignes d'état,
   // version et déconnexion. Les réglages d'un lien (webhook de Home Assistant, lumières du salon, envoi vers carnet) sont
   // sur la fiche du service, dans Connexion. Chaque réglage vaut dès qu'il est changé (le serveur le note au Journal).
-  import { onMount } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Interrupteur from '$lib/components/Interrupteur.svelte'
@@ -35,22 +35,19 @@
     invites = (await api.get('/api/invites')).filter((i) => i.actif)
     prendre(await api.get('/api/reglages'))
   }
-  let pasNote = $state(0.5)
   let charges = $state(false)      // le champ attend les réglages lus avant d'être modifiable
   // 1.33 : chaque bloc de réglages a son « Enregistrer » ; ce qu'on change reste un brouillon jusque-là. `prendre`
   // relit les réglages du serveur ; avec `bloc`, seules les cases de ce bloc sont remises (les brouillons des autres restent).
-  const BLOCS = { pas: ['pas_note'], pays: ['notre_pays'],
-    devoilement: ['devoilement_auto', 'sons', 'volume_sons', 'duree_depart', 'duree_jury', 'duree_public', 'duree_revelation', 'duree_podium', 'duree_selfie', 'duree_mode_emploi'],
+  const BLOCS = { pays: ['notre_pays'],
+    devoilement: ['sons', 'volume_sons', 'duree_selfie', 'duree_mode_emploi'],
     ouverture: ['ouverture_style', 'hymne_decalage_ms', 'hymne_tag', 'fond_carte', 'zooms_maisons'] }
   let messageBloc = $state({})        // « Enregistré. » ou l'erreur, par bloc
   let enregistrement = $state('')     // le bloc dont l'envoi est en cours
   function prendre(reponse, bloc = null) {
     const r = reponse.reglages ?? reponse      // PUT/GET /api/reglages : { reglages: {…} } ; restaurer : le dictionnaire seul
     const de = (b) => !bloc || bloc === b
-    if (de('pas')) pasNote = r.pas_note
     if (de('devoilement')) {
       for (const e of ETAPES) temps[e.cle] = r[e.cle] ?? temps[e.cle]
-      auto = r.devoilement_auto ?? true
       sonsActifs = r.sons ?? true
       volumeSons = r.volume_sons ?? 70
       sons.regler(r)
@@ -66,10 +63,9 @@
     charges = true
   }
   function brouillon(bloc) {
-    if (bloc === 'pas') return { pas_note: pasNote }
     if (bloc === 'pays') return { notre_pays: notrePays }
     if (bloc === 'devoilement') {
-      const o = { devoilement_auto: auto, sons: sonsActifs, volume_sons: Number(volumeSons) }
+      const o = { sons: sonsActifs, volume_sons: Number(volumeSons) }
       for (const e of ETAPES) o[e.cle] = Number(temps[e.cle])
       return o
     }
@@ -168,12 +164,38 @@
       const octets = await fichier.arrayBuffer()
       try { await sons.decoder(octets) }          // avis du conseil : un fichier illisible ici est refusé avant l'envoi
       catch { throw new Error(`« ${fichier.name} » ne se lit pas dans ce navigateur : rien n'est envoyé.`) }
-      const r = await fetch(`/api/sons/${nom}`, { method: 'PUT', credentials: 'same-origin', body: octets,
+      const titre = fichier.name.replace(/\.[a-z0-9]{2,4}$/i, '').replaceAll('_', ' ')
+      const r = await fetch(`/api/sons/${nom}?${new URLSearchParams({ titre })}`, { method: 'PUT', credentials: 'same-origin', body: octets,
         headers: { 'Content-Type': fichier.type || 'application/octet-stream' } })
       if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || `Le serveur a répondu ${r.status}.`)
       sons.oublier(nom)
       await sons.chargerFichiers()
       sonsMessage = `${sons.LIBELLES[nom]} : remplacé par « ${fichier.name} ».`
+      await lireSons()
+    } catch (x) { sonsMessage = x.message; sonsErreur = true } finally { enCours = '' }
+  }
+  // 1.41 (demande du propriétaire du 23/12/2026) : tous les fichiers déposés pour un son sont gardés ; on passe de l'un à
+  // l'autre, on écoute avant de choisir. Une seule écoute à la fois.
+  let ecoute = null, ecouteDe = $state('')
+  function arreterEcoute() { ecoute?.pause(); ecoute = null; ecouteDe = '' }
+  onDestroy(arreterEcoute)
+  function ecouterGarde(nom, g) {
+    const meme = ecouteDe === g.id
+    arreterEcoute()
+    if (meme) return
+    ecoute = new Audio(`/api/sons/${nom}/gardes/${g.id}`)
+    ecoute.volume = volumeSons / 100
+    ecouteDe = g.id
+    ecoute.onended = arreterEcoute
+    ecoute.play().catch(() => { sonsMessage = 'Ce fichier ne se lit pas dans ce navigateur.'; sonsMessageDe = nom; sonsErreur = true; arreterEcoute() })
+  }
+  async function surGarde(nom, g, supprimer = false) {
+    sonsMessage = ''; sonsMessageDe = nom; sonsErreur = false; enCours = nom; arreterEcoute()
+    try {
+      const r = await fetch(`/api/sons/${nom}/gardes/${g.id}${supprimer ? '' : '/choisir'}`, { method: supprimer ? 'DELETE' : 'POST', credentials: 'same-origin' })
+      if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || `Le serveur a répondu ${r.status}.`)
+      if (!supprimer) { sons.oublier(nom); await sons.chargerFichiers() }
+      sonsMessage = supprimer ? `« ${g.titre} » supprimé.` : `${sons.LIBELLES[nom]} : c'est maintenant « ${g.titre} ».`
       await lireSons()
     } catch (x) { sonsMessage = x.message; sonsErreur = true } finally { enCours = '' }
   }
@@ -260,24 +282,20 @@
     return `${d.pays.length} pays, ${d.invites.length} invité(s) : ${places} placé(s) sur ${d.groupes.length} lieu(x), ${d.sans_lieu.length} posé(s) chez nous` +
       (d.chez_moi ? '.' : ' ; « Ma fiche » de carnet sans point : arrivée au centre de notre pays.')
   }
-  // 1.9 : le dévoilement, manuel (tout au toucher) ou automatique, et le temps de chaque étape (choix du propriétaire)
+  // 1.41 (choix du propriétaire du 23/12/2026) : le dévoilement est toujours automatique, au rythme de sa musique (section
+  // Calage) ; ne restent que deux temps hors musique
   const ETAPES = [
-    { cle: 'duree_depart', nom: 'Départ', aide: 'de l\'écran d\'attente au top 5 du jury', min: 2, max: 600 },
-    { cle: 'duree_jury', nom: 'Jury', aide: 'le top 5, tous les points du jury d\'un coup', min: 2, max: 600 },
-    { cle: 'duree_public', nom: 'Public', aide: 'chaque pays, jusqu\'à l\'avant-dernier', min: 2, max: 120 },
-    { cle: 'duree_revelation', nom: 'Révélation', aide: 'durée maximum de la remontée du dernier pays', min: 5, max: 300 },
-    { cle: 'duree_podium', nom: 'Podium', aide: 'puis l\'écran des jumeaux', min: 2, max: 600 },
     { cle: 'duree_selfie', nom: 'Selfie d\'un duo en grand', aide: 'avant qu\'il se range dans sa carte', min: 2, max: 60 },
     { cle: 'duree_mode_emploi', nom: 'Mode d\'emploi sur la télé', aide: 'quand tout le monde est là', min: 5, max: 600 },
   ]
-  let auto = $state(true)
-  let temps = $state({ duree_depart: 10, duree_jury: 15, duree_public: 5, duree_revelation: 60, duree_podium: 15, duree_selfie: 6, duree_mode_emploi: 30 })
+  let temps = $state({ duree_selfie: 6, duree_mode_emploi: 30 })
   // 1.2 : restaurer les réglages depuis une sauvegarde gardée par l'Anneau (réglages seulement)
   const NOMS = { pas_note: 'Pas de la note', devoilement_auto: 'Dévoilement automatique',
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
-    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales' }
+    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
+    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -382,17 +400,6 @@
   </form>
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5">
-  <h2 class="text-intertitre font-semibold">Pas de la note</h2>
-  <p class="text-secondaire text-muted-foreground">Les invités notent de 0 à 20. Les notes déjà données restent telles quelles.</p>
-  <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Pas de la note">
-    {#each [[1, 'Au point (12, 13…)'], [0.5, 'Au demi-point (12,5)'], [0.25, 'Au quart de point (12,25)']] as [v, nom]}
-      <Button variant="outline" class="rounded-full" aria-pressed={pasNote === v} onclick={() => (pasNote = v)}>{nom}</Button>
-    {/each}
-  </div>
-  {@render enregistrerBloc('pas')}
-</section>
-
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Notre pays">
   <h2 class="text-intertitre font-semibold">Notre pays</h2>
   <p class="text-secondaire text-muted-foreground">Comme au concours, on ne vote pas pour son propre pays. Les invités le notent, le commentent et le classent, mais il ne reçoit aucun point : ses points vont à la chanson suivante de leur classement. Le réglage compte pour les soirées pas encore dévoilées.</p>
@@ -429,11 +436,10 @@
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
   <h2 class="text-intertitre font-semibold">Dévoilement</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">En automatique, chaque étape passe seule ; l'hôte garde Pause, Revenir et Suivant. En manuel, tout se fait au toucher.</p>
-  <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Manuel ou automatique">
-    <Button variant="outline" class="rounded-full" aria-pressed={!auto} disabled={!charges} onclick={() => (auto = false)}>Manuel</Button>
-    <Button variant="outline" class="rounded-full" aria-pressed={auto} disabled={!charges} onclick={() => (auto = true)}>Automatique</Button>
-  </div>
+  <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, plus bas.</p>
+  {#if charges && listeSons.length && !listeSons.some((x) => x.nom === 'devoilement' && x.fichier)}
+    <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Musique du dévoilement » (Afficher les sons, plus bas). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
+  {/if}
   <div class="mt-4 grid gap-2 sm:grid-cols-2">
     {#each ETAPES as e (e.cle)}
       <label class="flex items-center gap-3 rounded-xl border px-3 py-2">
@@ -475,6 +481,21 @@
             <span>{enCours === s.nom ? 'Envoi…' : 'Remplacer par un fichier'}</span>
           </label>
           {#if s.fichier}<Button variant="outline" size="sm" onclick={() => revenir(s.nom)} aria-label="Revenir au son de l'appli : {sons.LIBELLES[s.nom]}">Revenir au son de l'appli</Button>{/if}
+          {#if s.gardes?.length > (s.fichier ? 1 : 0)}
+            <!-- 1.41 : les fichiers gardés pour ce son ; celui qui joue est marqué -->
+            <ul class="grid basis-full gap-1 border-t pt-2" aria-label="Fichiers gardés : {sons.LIBELLES[s.nom]}" data-gardes={s.nom}>
+              {#each s.gardes as g (g.id)}
+                <li class="flex flex-wrap items-center gap-2 text-secondaire">
+                  <span class="min-w-0 flex-1 basis-40 truncate">{g.titre} {#if g.joue}<span class="rounded-full bg-primary/15 px-2 py-0.5 text-petit font-medium text-primary">Joué</span>{/if}</span>
+                  <Button variant="ghost" size="sm" onclick={() => ecouterGarde(s.nom, g)} aria-label="{ecouteDe === g.id ? 'Arrêter' : 'Écouter'} : {g.titre}">{ecouteDe === g.id ? 'Arrêter' : 'Écouter'}</Button>
+                  {#if !g.joue}
+                    <Button variant="outline" size="sm" disabled={!!enCours} onclick={() => surGarde(s.nom, g)} aria-label="Utiliser : {g.titre}">Utiliser</Button>
+                    <Button variant="ghost" size="sm" disabled={!!enCours} onclick={() => surGarde(s.nom, g, true)} aria-label="Supprimer : {g.titre}">Supprimer</Button>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          {/if}
           {#if sonsMessage && sonsMessageDe === s.nom}<p class="basis-full text-secondaire {sonsErreur ? 'text-destructive' : 'text-muted-foreground'}" role={sonsErreur ? 'alert' : 'status'} data-message-son={s.nom}>{sonsMessage}</p>{/if}
         </li>
       {/each}
@@ -538,10 +559,6 @@
         {#if police?.fichier}<BoutonMaintenu forme="bouton" nom="Retirer la police" onconfirme={retirerPolice} />{/if}
       </div>
       <p class="mt-1 text-petit text-muted-foreground">Arsenica (Zetafonts, l'Eurovision 2022) : la version d'essai (licence CC BY-NC, usage privé, crédit affiché à la fin de l'hymne) ou une licence achetée ; gardée sur le NAS, jamais dans l'appli. Fichier conseillé : ArsenicaTrial-Medium.ttf (lisible de loin) ; les chiffres restent en Gloock (barrés dans la version d'essai). woff2, woff, otf ou ttf, 5 Mo au plus.{#if policeMessage} {policeMessage}{/if}</p>
-      <div class="mt-2 flex flex-wrap items-center gap-2">
-        <a class="bouton-lien" href="#/reglages/calage" data-ouvrir-calage>Ouvrir le calage de l'hymne</a>
-        <span class="text-petit text-muted-foreground">Taper le rythme et faire glisser les écrans sur la musique.</span>
-      </div>
       <p class="mt-1 text-petit text-muted-foreground">Positif : les affichages arrivent plus tard. Photos « carte postale » : celles du tag où Immich reconnaît l'invité (sa fiche carnet liée à Immich), tirées au hasard. Le film est à refaire après un changement.</p>
     {/if}
   </fieldset>
@@ -581,6 +598,20 @@
   {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
     logo={soireeAuLogo ? `/api/soirees/${soireeAuLogo.id}/image/logo?v=${soireeAuLogo.images.logo}` : null} plaque={soireeAuLogo?.images.logo_plaque || ''} onfini={() => (essai = 0)} />{/key}
 {/if}
+
+<!-- 1.41 (demande du propriétaire du 23/12/2026) : une section pour les deux pages de calage -->
+<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Calage">
+  <h2 class="text-intertitre font-semibold">Calage</h2>
+  <p class="mt-1 text-secondaire text-muted-foreground">Quand tu changes de musique : écouter, taper le rythme et faire glisser chaque écran à sa place sur le morceau.</p>
+  <ul class="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Pages de calage">
+    <li class="rounded-xl border px-3 py-3"><span class="block text-secondaire font-medium">L'hymne d'ouverture</span>
+      <span class="mt-1 block text-petit text-muted-foreground">« Ce soir », le défilé, les invités, le 12. Le film est à refaire après un changement.</span>
+      <a class="bouton-lien mt-2" href="#/reglages/calage" data-ouvrir-calage>Ouvrir le calage de l'hymne</a></li>
+    <li class="rounded-xl border px-3 py-3"><span class="block text-secondaire font-medium">Le dévoilement</span>
+      <span class="mt-1 block text-petit text-muted-foreground">« Stop voting », le jury, le public, la révélation, la remontée, le vainqueur, le podium.</span>
+      <a class="bouton-lien mt-2" href="#/reglages/calage-devoilement" data-ouvrir-calage-devoilement>Ouvrir le calage du dévoilement</a></li>
+  </ul>
+</section>
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
   <h2 class="text-intertitre font-semibold">Exporter ou importer la configuration</h2>
@@ -624,7 +655,7 @@
 
 <section class="mt-4 rounded-2xl border bg-card p-5">
   <h2 class="text-intertitre font-semibold">Restaurer les réglages</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">L'Anneau garde chaque nuit une copie des réglages de Douze points (pas de la note). Choisis un jour, regarde ce qui changerait, puis confirme. Les soirées, les invités et les notes ne bougent pas.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">L'Anneau garde chaque nuit une copie des réglages de Douze points . Choisis un jour, regarde ce qui changerait, puis confirme. Les soirées, les invités et les notes ne bougent pas.</p>
   <div class="mt-3 flex flex-wrap items-center gap-2">
     <Button variant="outline" onclick={voirSauvegardes} disabled={restaurerAttente}>Voir les sauvegardes</Button>
     {#if dates.length}

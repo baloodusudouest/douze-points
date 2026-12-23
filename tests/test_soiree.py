@@ -3,8 +3,6 @@ from app.main import REGLAGES_DEFAUTS as _RD
 from app import main
 from tests.conftest import PRENOMS, Soiree, connecter
 
-# 1.9 : réglages du dévoilement (défauts)
-DEV = {k: v for k, v in _RD.items() if k != "ha_webhook"}
 
 
 def test_sante_publique_sans_aucun_nom(client, soiree):
@@ -259,21 +257,18 @@ def test_relier_un_pays_inconnu(client):
 
 
 def test_pas_de_la_note(client):
-    """1.0 : on note au point, au demi-point (par défaut) ou au quart de point."""
+    """1.41 : on note toujours au quart de point ; l'ancien réglage n'existe plus (envoyé quand même : ignoré)."""
     from tests.conftest import Soiree
     s = Soiree(client, n=3)
     tel = s.entrer("Aglaé")
     noter = lambda v: client.put(s.url("note"), headers=tel, json={"chanson_id": s.chansons[0], "valeur": v})
-    assert client.get("/api/reglages").json()["reglages"] == {"pas_note": 0.5, "ha_webhook": {"regle": False, "fin": ""}, **DEV}
-    assert s.etat("Aglaé")["pas_note"] == 0.5
-    assert noter(12.5).status_code == 200 and noter(12.25).status_code == 422
-    assert client.put("/api/reglages", json={"pas_note": 0.3}).status_code == 400
-    client.put("/api/reglages", json={"pas_note": 0.25})
-    assert noter(12.25).status_code == 200
+    assert client.put("/api/reglages", json={"pas_note": 1}).status_code == 200
+    assert "pas_note" not in client.get("/api/reglages").json()["reglages"]
+    assert s.etat("Aglaé")["pas_note"] == 0.25
+    assert noter(12.5).status_code == 200 and noter(12.25).status_code == 200
     assert s.etat("Aglaé")["moi"]["notes"][str(s.chansons[0])]["valeur"] == 12.25
-    client.put("/api/reglages", json={"pas_note": 1})
-    r = noter(12.5)
-    assert r.status_code == 422 and "au point près" in r.json()["detail"]
+    r = noter(12.3)
+    assert r.status_code == 422 and "quart de point" in r.json()["detail"]
     assert noter(20).status_code == 200 and noter(21).status_code == 422
 
 

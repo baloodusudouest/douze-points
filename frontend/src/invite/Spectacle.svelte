@@ -165,10 +165,10 @@
     {:else if dernierPas}
       {#key d.pas}
         <div class="min-h-0 flex-1">
-          <!-- 1.11.0 : revelation_ms compte le compte à rebours (compte_ms) ; la remontée a le reste, comme à la télé -->
+          <!-- 1.41 : l'entrée et la remontée durent autant qu'à la télé -->
           <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={appelee.chanson} gain={appelee.autres}
                        ordre={ordreDernier} gagnant={d.gagnant ?? null} anime={animerDernier}
-                       maxMs={Math.max(0, (d.revelation_ms || 0) - (d.compte_ms || 0))} compact />
+                       entreeMs={d.entree_ms ?? 0} remonteeMs={d.remontee_ms ?? 0} compact />
         </div>
       {/key}
     {:else}

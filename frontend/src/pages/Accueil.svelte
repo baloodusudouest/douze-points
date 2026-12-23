@@ -65,8 +65,8 @@
   let modeEmploi = $state(false)
   let presents = $state(0), attendus = $state(0)
   let chansons = $state([])
-  let reglages = { duree_mode_emploi: 30, pas_note: 0.5 }
-  let cran = $state(0.5)
+  let reglages = { duree_mode_emploi: 30 }
+  const cran = 0.25          // 1.41 : toujours au quart de point
   let minuterieEtat, minuteMode
   const CLE_VU = `douze-points:mode-emploi:${soiree.id}`
   function montrerMode() {
@@ -181,7 +181,8 @@
         && !ouverture && !demandeOuverture) lancerOuverture()
   }
   onMount(async () => {
-    try { reglages = { ...reglages, ...(await api.get('/api/reglages')) }; cran = reglages.pas_note; sons.regler(reglages) } catch { /* défauts */ }
+    // 1.41 : les valeurs sont dans `reglages` depuis la 1.33 ; lues au premier niveau, elles étaient ignorées
+    try { reglages = { ...reglages, ...(await api.get('/api/reglages')).reglages }; sons.regler(reglages) } catch { /* défauts */ }
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)
   })

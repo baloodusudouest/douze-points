@@ -7,11 +7,20 @@
   // et le film les prennent ; « Revenir aux repères de l'appli » les efface. Les raccords de la musique (mesures du
   // fichier) ne bougent pas : seuls les écrans suivent le calage (lib/hymne.js, `appliquerReperes`).
   // Les tapes restent dans ce navigateur seulement (localStorage), jamais sur le serveur.
-  import { onMount, onDestroy } from 'svelte'
+  // 1.41 (demande du propriétaire du 23/12/2026) : la même page cale le dévoilement (`sorte="devoilement"`,
+  // #/reglages/calage-devoilement, réglage `devoilement_reperes`) : ses écrans, son fichier, ses repères ; ni défilé ni coups.
+  import { onMount, onDestroy, untrack } from 'svelte'
   import { api } from '$lib/api.js'
   import { HYMNE_BASE, reperesDeBase } from '$lib/hymne.js'
 
-  const ECRANS = [
+  let { sorte = 'hymne' } = $props()
+  const deHymne = untrack(() => sorte) === 'hymne'
+  const SON = deHymne ? 'hymne' : 'devoilement', REGLAGE = deHymne ? 'hymne_reperes' : 'devoilement_reperes'
+  const ECRANS = !deHymne ? [
+    ['Les votes', [['stop', 'Stop voting', '#e5559f'], ['jury', 'Points du jury', '#7aa2e3'], ['public', 'Points du public', '#e5559f']]],
+    ['Le dernier pays', [['revelation', 'Révélation (compte à rebours)', '#ddd3e6'], ['remontee', 'Remontée du dernier pays', '#9a6bff'], ['victoire', 'Vainqueur', '#e9b949']]],
+    ['Fin', [['podium', 'Podium', '#5ccf8b'], ['fin', 'Jumeaux de vote', '#a79f94']]],
+  ] : [
     ['Ouverture', [['cesoir', '« Ce soir »', '#ddd3e6'], ['titre', 'Nom de la soirée', '#e5559f'], ['impact', 'Drapeau du pays hôte', '#5ccf8b'],
                    ['montee', 'Logo de la soirée', '#9a6bff'], ['competition', 'En compétition ce soir', '#e5559f'], ['drop', 'Défilé des pays', '#e9b949']]],
     ['Défilé et invités', [['finDefile', 'Fin du défilé · « Les invités »', '#e9b949'], ['cartes', 'Cartes des invités : début', '#4fb3ff'],
@@ -19,8 +28,11 @@
     ['Fin', [['noir', 'Noir', '#a79f94'], ['accord', 'Le 12 (accord)', '#e9b949'], ['sting', 'Dernier coup', '#e5559f']]],
   ]
   const NOMS = Object.fromEntries(ECRANS.flatMap(([, l]) => l.map(([k, n, c]) => [k, { n, c }])))
-  const ORDRE = ['cesoir', 'titre', 'impact', 'montee', 'competition', 'drop', 'finDefile', 'cartes', 'finCartes', 'ensemble', 'noir', 'accord', 'sting']
-  const CLE_TAPES = 'douze-points-calage-tapes'
+  const ORDRE = !deHymne ? ECRANS.flatMap(([, l]) => l.map(([k]) => k)) : ['cesoir', 'titre', 'impact', 'montee', 'competition', 'drop', 'finDefile', 'cartes', 'finCartes', 'ensemble', 'noir', 'accord', 'sting']
+  const CLE_TAPES = deHymne ? 'douze-points-calage-tapes' : 'douze-points-calage-tapes-devoilement'
+  let baseDevoilement = {}             // les repères de l'appli, donnés par le serveur
+  const deBase = () => (deHymne ? reperesDeBase() : { stop: 0, coups: [], ...baseDevoilement })
+  const deplacable = (k) => k !== 'stop'          // « Stop voting » ouvre toujours la musique
   const MESURES = HYMNE_BASE.mesures
 
   let message = $state('')
@@ -39,10 +51,13 @@
   onMount(async () => {
     scrollTo(0, 0)
     const el = (i) => racine.querySelector('#' + i)
-    let r = reperesDeBase()
+    let r = deBase()
     try {
-      const reg = await api.get('/api/reglages')
-      if (reg.hymne_reperes) { r = { ...r, ...JSON.parse(reg.hymne_reperes) }; calees = true }
+      const rep = await api.get('/api/reglages')
+      const reg = rep.reglages ?? rep
+      baseDevoilement = rep.reperes_devoilement ?? {}
+      r = deBase()
+      if (reg[REGLAGE]) { r = { ...r, ...JSON.parse(reg[REGLAGE]) }; calees = true }
     } catch { /* les repères de l'appli */ }
     const etat = { ecrans: Object.fromEntries(ORDRE.map((k) => [k, r[k]])), coups: [...r.coups], tapes: [], origine: null }
     try { etat.tapes = JSON.parse(localStorage.getItem(CLE_TAPES)) || [] } catch { /* stockage fermé */ }
@@ -52,7 +67,7 @@
     // ---------------------------------------------------------- audio (le fichier déposé)
     let ctx, tampon, source = null, debut = 0, position = 0, lecture = false, vitesse = 1, image = 0
     try {
-      const rep = await fetch('/api/sons/hymne', { credentials: 'same-origin' })
+      const rep = await fetch(`/api/sons/${SON}`, { credentials: 'same-origin' })
       if (!rep.ok) throw new Error('absent')
       ctx = new AudioContext()
       tampon = await ctx.decodeAudioData(await rep.arrayBuffer())
@@ -117,9 +132,9 @@
     }
     const origine = () => etat.origine ?? (tempo ? tempo.origine : null)
     el('origine').onchange = (e) => { etat.origine = e.target.value === '' ? null : Math.round(+e.target.value * 1000); calculerTempo(); dessiner() }
-    el('origineDrop').onclick = () => { etat.origine = etat.ecrans.drop; calculerTempo(); dessiner() }
+    el('origineDrop').onclick = () => { etat.origine = etat.ecrans[deHymne ? 'drop' : 'jury']; calculerTempo(); dessiner() }
     el('voirGrille').onchange = () => dessiner()
-    el('coupsDepuisTapes').onclick = () => {
+    if (deHymne) el('coupsDepuisTapes').onclick = () => {
       const c = etat.tapes.filter((x) => x < etat.ecrans.titre + 80)
       if (!c.length) { message = 'Aucune tape avant le nom de la soirée.'; return }
       etat.coups = c; if (Math.abs(c.at(-1) - etat.ecrans.titre) > 80) etat.coups.push(etat.ecrans.titre)
@@ -152,7 +167,7 @@
         }
       }
       g.fillStyle = '#e9b94988'; g.font = '11px Inter, sans-serif'
-      for (let i = 0; i <= MESURES; i++) {
+      if (deHymne) for (let i = 0; i <= MESURES; i++) {
         const xx = x(etat.ecrans.drop + i * mesure()); g.fillRect(xx, H - 14, 1, 14)
         if (i < MESURES) g.fillText(String(i + 1), xx + 3, H - 3)
       }
@@ -166,7 +181,7 @@
       const d = document.createElement('div'); d.className = 'drapeau'; d.dataset.k = k
       d.style.setProperty('--c', NOMS[k].c); d.style.setProperty('--y', 4 + (i % 2) * 24 + 'px')
       const s = document.createElement('span'); s.textContent = NOMS[k].n; d.append(s)
-      d.onpointerdown = (e) => glisser(e, k)
+      if (deplacable(k)) d.onpointerdown = (e) => glisser(e, k)
       piste.append(d); drapeaux[k] = d
     })
     function placer() { for (const [k, d] of Object.entries(drapeaux)) d.style.left = x(etat.ecrans[k]) + 'px' }
@@ -196,13 +211,14 @@
 
     // ---------------------------------------------------------- défilé, liste
     function mesures() {
+      if (!deHymne) return
       const m = mesure()
       el('mesureMs').textContent = `une mesure à l'écran = ${m.toFixed(0)} ms` + (tempo ? ` · tapée : ${(tempo.periode * 4).toFixed(0)} ms` : '')
       lesMesures = Array.from({ length: MESURES }, (_, i) => etat.ecrans.drop + i * m)
     }
     function liste() {
       ORDRE.forEach(ligne)
-      el('coupsTexte').textContent = etat.coups.map((c) => (c / 1000).toFixed(2)).join(' · ') + ' s'
+      if (deHymne) el('coupsTexte').textContent = etat.coups.map((c) => (c / 1000).toFixed(2)).join(' · ') + ' s'
     }
     function ligne(k) { const i = el('cal-' + k); if (i && document.activeElement !== i) i.value = (etat.ecrans[k] / 1000).toFixed(2) }
     gestes.saisie = (e) => {
@@ -220,6 +236,9 @@
       let k = null
       for (const c of ORDRE) if (ms >= etat.ecrans[c] && (k == null || etat.ecrans[c] >= etat.ecrans[k])) k = c
       let nom = k ? NOMS[k].n : 'Avant « Ce soir »', sous = ''
+      if (k === 'public') sous = "Son temps est partagé entre les pays (tous sauf le dernier)"
+      else if (k === 'revelation') sous = 'Compte à rebours de 6 s, puis les pays en lice'
+      else if (k === 'fin') sous = "Musique d'attente"
       if (k === 'drop') { const i = Math.floor((ms - etat.ecrans.drop) / mesure()); if (i < MESURES) { nom = `Pays ${i + 1} / ${MESURES}`; sous = 'Défilé des pays' } }
       else if (k === 'cartes') { const t = (etat.ecrans.finCartes - etat.ecrans.cartes) / 48; sous = `Temps ${Math.min(48, Math.floor((ms - etat.ecrans.cartes) / t) + 1)} / 48` }
       else if (k === 'accord') sous = '12 · points, la soirée · bords aux couleurs des drapeaux'
@@ -243,14 +262,16 @@
     // ---------------------------------------------------------- enregistrer
     el('enregistrer').onclick = async () => {
       try {
-        await api.put('/api/reglages', { hymne_reperes: { ...etat.ecrans, coups: etat.coups } })
-        enregistre = true; calees = true; message = 'Repères enregistrés : l\'hymne les prend ; le film est à refaire.'
+        const { stop: _, ...ecrans } = etat.ecrans
+        await api.put('/api/reglages', { [REGLAGE]: deHymne ? { ...etat.ecrans, coups: etat.coups } : ecrans })
+        enregistre = true; calees = true
+        message = deHymne ? 'Repères enregistrés : l\'hymne les prend ; le film est à refaire.' : 'Repères enregistrés : le prochain dévoilement les prend.'
       } catch (x) { message = x.message }
     }
     el('appli').onclick = async () => {
       try {
-        await api.put('/api/reglages', { hymne_reperes: '' })
-        const b = reperesDeBase(); ORDRE.forEach((k) => (etat.ecrans[k] = b[k])); etat.coups = [...b.coups]
+        await api.put('/api/reglages', { [REGLAGE]: '' })
+        const b = deBase(); ORDRE.forEach((k) => (etat.ecrans[k] = b[k])); etat.coups = [...b.coups]
         enregistre = true; calees = false; message = 'Repères de l\'appli remis (tes tapes sont gardées).'; liste(); dessiner(); mesures(); maj()
       } catch (x) { message = x.message }
     }
@@ -267,13 +288,13 @@
 <div bind:this={racine} class="calage" data-calage>
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <a href="#/reglages" class="retour" data-retour-reglages>← Revenir aux réglages</a>
-    <h1 class="mr-auto text-grand font-light tracking-tight">Calage de l'hymne</h1>
+    <h1 class="mr-auto text-grand font-light tracking-tight">{deHymne ? "Calage de l'hymne" : 'Calage du dévoilement'}</h1>
     <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
   </div>
   {#if sansHymne}
-    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">Aucun hymne déposé : dépose le son « Hymne d'ouverture » dans Réglages › Dévoilement › Sons, puis reviens ici.</p>
+    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : 'Aucune musique déposée : dépose le son « Musique du dévoilement »'} dans Réglages › Dévoilement › Sons, puis reviens ici.</p>
   {/if}
-  <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. La musique se coupe toujours aux mêmes mesures : seuls les écrans bougent.</p>
+  <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. {deHymne ? 'La musique se coupe toujours aux mêmes mesures : seuls les écrans bougent.' : 'Les écrans se suivent dans cet ordre ; la remontée commence au moins 6,5 s après la révélation.'}</p>
 
   <section class="ecran" aria-live="off">
     <div><div id="ecranNom" class="nom-ecran">{pret ? '' : 'Chargement…'}</div><div id="ecranSous" class="sous"></div></div>
@@ -305,9 +326,10 @@
       <p class="chiffre" id="bpm">—</p>
       <p class="petit" id="tempoTexte"></p>
       <div class="ligne"><span class="nom">Grille</span><label class="petit"><input type="checkbox" id="voirGrille" checked> visible</label>
-        <label class="petit">1er temps à <input type="number" id="origine" step="0.01"> s</label><Button variant="outline" id="origineDrop">= le défilé</Button></div>
-      <div class="ligne"><span class="nom">Coups de « Ce soir »</span><span class="petit" id="coupsTexte"></span><Button variant="outline" id="coupsDepuisTapes">Prendre les tapes avant le nom</Button></div>
+        <label class="petit">1er temps à <input type="number" id="origine" step="0.01"> s</label><Button variant="outline" id="origineDrop">{deHymne ? '= le défilé' : '= le jury'}</Button></div>
+      {#if deHymne}<div class="ligne"><span class="nom">Coups de « Ce soir »</span><span class="petit" id="coupsTexte"></span><Button variant="outline" id="coupsDepuisTapes">Prendre les tapes avant le nom</Button></div>{/if}
     </section>
+    {#if deHymne}
     <section class="carte">
       <h2>Le défilé, mesure par mesure</h2>
       <p class="petit">{MESURES} mesures, un pays chacune (la structure du fichier ne change pas). <span id="mesureMs"></span></p>
@@ -317,6 +339,7 @@
         {/each}
       </div>
     </section>
+    {/if}
   </div>
 
   <section class="carte mt-4">
@@ -326,8 +349,8 @@
         <p class="groupe">{groupe}</p>
         {#each l as [k, n, c] (k)}
           <div class="ligne" style="--c:{c}"><span class="nom"><i></i>{n}</span>
-            <input type="number" step="0.01" id="cal-{k}" data-k={k} aria-label="{n}, en secondes"> <span class="petit">s</span>
-            <Button variant="outline" size="sm" data-ici={k} onclick={() => gestes.ici(k)}>Ici</Button><Button variant="outline" size="sm" data-ecouter={k} onclick={() => gestes.ecouter(k)}>Écouter</Button></div>
+            <input type="number" step="0.01" id="cal-{k}" data-k={k} disabled={!deplacable(k)} aria-label="{n}, en secondes"> <span class="petit">s</span>
+            <Button variant="outline" size="sm" data-ici={k} disabled={!deplacable(k)} onclick={() => gestes.ici(k)}>Ici</Button><Button variant="outline" size="sm" data-ecouter={k} onclick={() => gestes.ecouter(k)}>Écouter</Button></div>
         {/each}
       {/each}
     </div>

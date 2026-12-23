@@ -24,6 +24,6 @@ L'adresse donnée aux invités (QR code, lien) est l'adresse **locale** de la tu
 
 ## Réglages et sauvegarde
 
-Les réglages d'usage se changent dans l'écran **Réglages** : pas de la note (au point, au demi-point, au quart de point) et adresse du webhook de Home Assistant. Ce dernier est repris une seule fois de l'ancienne variable `DOUZE_POINTS_HA_WEBHOOK` au premier démarrage de la 1.2, puis seul l'écran fait foi.
+Les réglages d'usage se changent dans l'écran **Réglages** : notre pays, jury ou public, sons, calage de l'hymne et du dévoilement, adresse du webhook de Home Assistant. Cette dernière est repris une seule fois de l'ancienne variable `DOUZE_POINTS_HA_WEBHOOK` au premier démarrage de la 1.2, puis seul l'écran fait foi.
 
 L'Anneau collecte chaque nuit les réglages par `GET /externe/sauvegarde` (jeton commun ; contrat de sauvegarde 1). Le webhook n'en sort jamais. « Restaurer les réglages » relit une sauvegarde chez l'Anneau, montre les différences et les applique après confirmation.

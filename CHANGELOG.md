@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.41.0 — 23 décembre 2026 (une musique pour tout le dévoilement)
+- **Demande du propriétaire** : le dévoilement suit **une seule musique**, de bout en bout. C'est un fichier à déposer (Réglages › Dévoilement › Afficher les sons › « Musique du dévoilement »). Pendant qu'elle joue, les sons un par un se taisent ; une **cloche** annonce chaque total, avec quatre petites notes en plus pour un 12. Après le podium, la **musique d'attente** revient en douceur et reste sur les jumeaux. Sans fichier : mêmes temps, avec les sons de l'appli.
+- **Temps fixes** : « Stop voting » jusqu'à 0:10, jury 0:23, public 2:02 (son temps est **partagé entre les pays**), révélation 2:15, victoire 2:30, podium 2:35, jumeaux 2:48. La remontée du dernier pays dure toujours autant, quels que soient les votes : la victoire tombe sur la musique.
+- **Nouvel écran** au début : « EUROPE, » barré d'un trait de feutre, « euh… LE SALON, » écrit à la main, puis « STOP VOTING NOW! ».
+- **Toujours automatique** : plus de mode manuel, plus de temps d'étape dans les Réglages. Pause, Revenir et Suivant restent, la musique suit. Pendant la révélation, Pause est sans effet.
+- **Notes toujours au quart de point** : le réglage « Pas de la note » disparaît. Les notes déjà données ne changent pas.
+- **Réglages › Calage** : une section pour les deux pages de calage, celle de l'hymne et la nouvelle, celle du dévoilement (écouter, taper le rythme, faire glisser chaque écran sur la musique).
+- **Plusieurs fichiers gardés par son** : tous les fichiers déposés sont gardés (douze au plus) ; on les écoute, on choisit celui qui joue, on supprime les autres. Déposer un fichier n'efface plus le précédent.
+- **Corrigé** : la télé ignorait depuis la 1.33 le volume, l'interrupteur des sons et les temps réglés (selfie, mode d'emploi). La page de calage de l'hymne ne relisait pas non plus les repères enregistrés.
+- Une ancienne ligne du Journal sur un réglage retiré ne peut plus être annulée ; une ancienne sauvegarde se restaure sans ces réglages.
+- API : réglage `devoilement_reperes` ; `auto.musique_ms`, `revelation` et `podium_ms` dans le dévoilement ; `entree_ms` et `remontee_ms` sur les téléphones ; `pas_note`, `devoilement_auto` et `duree_depart` à `duree_podium` retirés des réglages. Police Permanent Marker (Apache 2.0) dans l'appli.
+- Tests : `test_auto_19.py`, `test_ecrans_141.py`, `dernier.test.mjs`, `test_sons_111.py`.
+- Jamais essayé sur la vraie installation (vraie musique, télé, AirPlay).
+
 ## 1.40.0 — 23 décembre 2026 (un seul son pour le jury, Big 5 et pays hôte sur un seul écran)
 - **Demande du propriétaire** : les points du jury arrivent ensemble, donc **un seul son** (avant : un par ligne du top 5). Nouveau son « Les points du jury arrivent » dans Réglages › Sons, remplaçable par un fichier ; sans fichier, c'est « Douze points ».
 - **Demande du propriétaire** : dans l'hymne d'ouverture, **tous les Big 5 et le pays hôte sont sur un seul écran**, à la fin du défilé. Il dure de 2 à 4 mesures (3,4 à 6,8 s au tempo de l'hymne) : ce que les pays d'avant laissent libre. Finale de 26 : 20 pays, puis 2 mesures, sans toucher la musique ; 25 pays : 3 mesures ; 24 : 4. Au-delà, la musique s'allonge ou se raccourcit de mesures entières, comme avant.

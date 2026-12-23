@@ -31,11 +31,11 @@ PAYS = ["France", "Suède", "Italie", "Ukraine", "Norvège", "Espagne", "Suisse"
 
 
 def faux_anneau(adresse, jeton):
-    """Deux sauvegardes inventées : la plus récente au pas actuel, l'autre au quart de point."""
+    """Deux sauvegardes inventées : la plus récente au volume actuel, l'autre plus bas (et l'ancien pas de la note, ignoré)."""
     if "?le=" not in adresse:
         return {"dates": ["2026-11-15", "2026-11-14"]}
     le = adresse.rsplit("=", 1)[1]
-    return {"le": le, "version": "1.2.0", "reglages": {"pas_note": 0.5 if le == "2026-11-15" else 0.25}}
+    return {"le": le, "version": "1.2.0", "reglages": {"pas_note": 0.5, "volume_sons": 70 if le == "2026-11-15" else 25}}
 
 
 @pytest.fixture(scope="module")
@@ -204,6 +204,12 @@ def enregistrer_bloc(page, bloc):
     bouton.locator("xpath=..").get_by_text("Enregistré.").wait_for()
 
 
+def poser_reperes_ecran(page, serveur):
+    """1.41 : des temps si longs que rien ne passe seul pendant le test, sauf la révélation, courte."""
+    from tests.conftest import REPERES_AU_TOUCHER
+    assert page.request.put(f"{serveur}/api/reglages", data={"devoilement_reperes": REPERES_AU_TOUCHER}).ok
+
+
 def ouvrir_liste(page, titre):
     """1.32 : une liste de plus de 5 éléments est repliée au départ (Repliable) ; on l'ouvre par son en-tête."""
     bloc = page.locator("details[data-repliable]", has=page.locator("summary", has_text=titre)).first
@@ -234,9 +240,12 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.get_by_label("Nom d'un nouveau concours").fill("Concours de démonstration")
     p.get_by_role("button", name="Ajouter").click()
     p.get_by_role("button", name="Retirer Concours de démonstration").wait_for()
-    # 1.9 : le dévoilement, automatique par défaut, et le temps de chaque étape
-    assert p.get_by_role("group", name="Manuel ou automatique").get_by_role("button", name="Automatique").get_attribute("aria-pressed") == "true"
-    assert p.get_by_label("Public, en secondes").input_value() == "5"
+    # 1.41 : le dévoilement suit sa musique : ni manuel ou automatique, ni temps des étapes, ni pas de la note
+    p.locator("[data-musique-manquante]").wait_for()
+    assert p.get_by_role("group", name="Manuel ou automatique").count() == 0 and p.get_by_text("Pas de la note").count() == 0
+    assert p.get_by_label("Public, en secondes").count() == 0 and p.get_by_label("Selfie d'un duo en grand, en secondes").input_value() == "6"
+    assert p.get_by_role("list", name="Pages de calage").locator("a").count() == 2
+    poser_reperes_ecran(p, serveur)
     regie.verifier("pc-0-reglages")
     # Connexion : la tuile de carnet, ce qui y est lu, et « Vérifier »
     p.get_by_role("link", name="Connexion").click()
@@ -557,7 +566,8 @@ def test_une_soiree_entiere(serveur, navigateur):
     regie.verifier("pc-5-forcer")
     p.set_viewport_size(PAYSAGE)
     p.get_by_role("button", name="Dévoiler quand même").click()
-    p.get_by_text("Touche l'écran pour commencer.").wait_for()
+    p.locator("[data-stop-vote]").wait_for()                              # 1.41 : « Europe, euh… le salon, stop voting now! »
+    p.wait_for_timeout(6700)
     regie.verifier("paysage-6-devoilement-depart")
     # le téléphone de l'invité part de son propre classement, sans les points des autres
     t.get_by_role("list", name="Classement en direct").wait_for(timeout=10000)
@@ -573,10 +583,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.wait_for_timeout(600)
     assert p.locator(".rangee .total.fait").count() == 1
     regie.verifier("paysage-7-public")
-    # 1.7.0 : le dernier vote du public, joué en accéléré (le rythme réel : lib/dernier.js, testé par node)
-    vite = "window.__DOUZE_POINTS_RYTHME = {rapide: 200, lent: 60, pause: 300, final: 100, minimum: 20}"
-    p.evaluate(vite)
-    t.evaluate(vite)
+    # 1.7.0 : le dernier vote du public (1.41 : ses temps sont ceux des repères)
     compte = p.get_by_role("timer", name=re.compile("La révélation dans"))
     for _ in range(40):
         # 1.21 : « exact » : le bandeau « Le dernier vote du public dans 2 s » ne compte pas ; et une courte pause
@@ -705,22 +712,12 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     p.get_by_role("button", name="Se connecter").click()
     p.get_by_role("heading", name="Nouvelle soirée").wait_for()
 
-    # Réglages : deux membres du jury, les autres sont le public ; 1.9 : dévoilement en manuel (tout au toucher)
+    # Réglages : deux membres du jury, les autres sont le public ; 1.41 : des repères si longs que tout se mène au toucher
     p.get_by_role("link", name="Réglages").click()
-    p.get_by_role("group", name="Manuel ou automatique").get_by_role("button", name="Manuel").click()
-    p.get_by_role("group", name="Manuel ou automatique").get_by_role("button", name="Manuel").and_(p.locator('[aria-pressed="true"]')).wait_for()
-    # 1.33 : un changement reste un brouillon jusqu'à « Enregistrer » du bloc
-    assert p.request.get(f"{serveur}/api/reglages").json()["reglages"]["devoilement_auto"] is True
-    enregistrer_bloc(p, "devoilement")
+    poser_reperes_ecran(p, serveur)
     for prenom in ("Aglaé", "Barnabé"):
         p.get_by_role("button", name=f"{prenom} : jury").click()
         p.get_by_role("button", name=f"{prenom} : jury", pressed=True).wait_for()
-    p.get_by_role("button", name="Au quart de point (12,25)").click()
-    p.get_by_role("button", name="Au quart de point (12,25)", pressed=True).wait_for()
-    regie.verifier("pc-10-pas-de-la-note")
-    p.get_by_role("button", name="Au demi-point (12,5)").click()
-    p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
-    enregistrer_bloc(p, "pas")
     regie.verifier("pc-10-jury")
 
     api = p.request
@@ -763,14 +760,14 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     hote.verifier("tel-11-hote-depart")
     p.set_viewport_size(PAYSAGE)
     p.get_by_role("button", name="Reprendre le dévoilement").click()
-    p.get_by_text("Touche l'écran pour commencer.").wait_for()
+    p.locator("[data-stop-vote]").wait_for()
     h.get_by_role("button", name="Suivant", exact=True).click()          # le jury d'un coup, mené du téléphone
     h.get_by_text("Les points du jury").first.wait_for()
     p.get_by_role("list", name="Top 5 du jury").wait_for(timeout=10000)  # la télé a suivi
     h.wait_for_timeout(1600)
     hote.verifier("tel-11-hote-jury")
     h.get_by_role("button", name="Revenir").click()
-    p.get_by_text("Touche l'écran pour commencer.").wait_for(timeout=10000)
+    p.locator("[data-stop-vote]").wait_for(timeout=10000)
     # un glissement du doigt vers la droite referme l'écran ; un glissement trop court ne fait rien
     def glisser(dx):
         p.evaluate("""(dx) => {
@@ -780,11 +777,11 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
           ev('touchstart', 100); ev('touchend', 100 + dx)
         }""", dx)
     glisser(40)
-    assert p.get_by_text("Touche l'écran pour commencer.").count() == 1
+    assert p.locator("[data-stop-vote]").count() == 1
     glisser(250)
-    p.get_by_text("Touche l'écran pour commencer.").wait_for(state="detached")
+    p.locator("[data-stop-vote]").wait_for(state="detached")
     p.get_by_role("button", name="Reprendre le dévoilement").click()
-    p.get_by_text("Touche l'écran pour commencer.").wait_for()
+    p.locator("[data-stop-vote]").wait_for()
     suivant, vus = p.get_by_role("button", name="Pas suivant"), set()
     for _ in range(40):
         if p.get_by_role("button", name="Voir les jumeaux de vote").count():
@@ -878,7 +875,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     p.get_by_role("heading", name="Nouvelle soirée").wait_for()
     assert httpx.get(f"{serveur}/invite/{jeton}/api/etat").status_code == 404
     regie.verifier("pc-18-apres-suppression")
-    assert p.request.put(f"{serveur}/api/reglages", data={"devoilement_auto": True}).ok      # 1.9 : retour au défaut
+    assert p.request.put(f"{serveur}/api/reglages", data={"devoilement_reperes": ""}).ok      # retour aux repères de l'appli
 
 
 def test_reglages_webhook_et_restaurer(serveur, navigateur):
@@ -894,7 +891,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Se connecter").click()
         p.get_by_role("heading", name="Nouvelle soirée").wait_for()
         p.get_by_role("link", name="Réglages").click()
-        p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
+        p.locator("[data-ouvrir-calage-devoilement]").wait_for()
 
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, les 9 sons, écouter, remplacer, revenir
         # 1.29.1 : la liste est masquée à l'ouverture ; un bouton l'affiche et la masque
@@ -902,7 +899,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Afficher les sons").click()
         sons = p.get_by_role("list", name="Les sons")
         sons.locator("li").nth(8).wait_for()
-        assert sons.locator("li").count() == 11          # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord ; 1.28 : hymne ; 1.40 : jury
+        assert sons.locator("li").count() == 12          # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord ; 1.28 : hymne ; 1.40 : jury
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
@@ -935,6 +932,19 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Revenir au son de l'appli : Fanfare du gagnant").click()
         p.get_by_text("Fanfare du gagnant : de nouveau le son de l'appli.").wait_for()
         assert sons.get_by_text("Fichier de l'hôte").count() == 0
+        # 1.41 : le fichier reste gardé ; on le reprend, on en ajoute un autre, on passe de l'un à l'autre
+        liste = p.locator("[data-gardes='fanfare']")
+        liste.get_by_role("button", name="Utiliser : fanfare").click()
+        p.get_by_text("Fanfare du gagnant : c'est maintenant « fanfare ».").wait_for()
+        fichier.set_input_files({"name": "Cuivres_1.wav", "mimeType": "audio/wav", "buffer": wav_de_demo() + b"\0\0"})
+        liste.locator("li", has_text="Cuivres 1").get_by_text("Joué").wait_for()
+        assert liste.locator("li").count() == 2
+        liste.scroll_into_view_if_needed()
+        ecran.verifier(f"{nom}-19-sons-gardes")
+        p.get_by_role("button", name="Revenir au son de l'appli : Fanfare du gagnant").click()
+        for t in ("fanfare", "Cuivres 1"):
+            liste.get_by_role("button", name=f"Supprimer : {t}").click()
+            p.get_by_text(f"« {t} » supprimé.").wait_for()
 
         # 1.33 : l'adresse du webhook et les lumières du salon sont sur la fiche de Home Assistant, dans Connexion
         p.get_by_role("link", name="Connexion").click()
@@ -964,24 +974,24 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("switch", name="Lumières du salon pendant le dévoilement", checked=True).wait_for()
         ecran.verifier(f"{nom}-20-webhook")
         p.get_by_role("link", name="Réglages").click()
-        p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
+        p.locator("[data-ouvrir-calage-devoilement]").wait_for()
 
         p.get_by_role("button", name="Voir les sauvegardes").click()
         p.get_by_text("Rien à changer : les réglages sont déjà ceux du 15 nov. 2026.").wait_for()
         p.get_by_label("Date de la sauvegarde").select_option("2026-11-14")
         ecarts = p.get_by_role("list", name="Différences avec la sauvegarde")
-        ecarts.get_by_text("au quart de point").wait_for()
+        ecarts.get_by_text("Volume des sons").wait_for()
+        assert "Pas de la note" not in ecarts.inner_text()            # 1.41 : réglage retiré, jamais proposé
         assert "Webhook" not in ecarts.inner_text()                  # jamais dans une sauvegarde
         ecran.verifier(f"{nom}-21-restaurer")
         p.get_by_role("button", name="Restaurer ces réglages").click()
-        p.get_by_text("Réglages du 14 nov. 2026 restaurés : Pas de la note.").wait_for()
-        p.get_by_role("button", name="Au quart de point (12,25)", pressed=True).wait_for()
+        p.get_by_text("Réglages du 14 nov. 2026 restaurés : Volume des sons.").wait_for()
+        assert p.get_by_label("Volume des sons").input_value() == "25"
         ecran.verifier(f"{nom}-22-restaure")
 
         # retour à l'état de départ
-        p.get_by_role("button", name="Au demi-point (12,5)").click()
-        p.get_by_role("button", name="Au demi-point (12,5)", pressed=True).wait_for()
-        enregistrer_bloc(p, "pas")
+        p.get_by_label("Volume des sons").fill("70")
+        enregistrer_bloc(p, "devoilement")
         p.get_by_role("link", name="Connexion").click()
         p.locator("#tuile-home-assistant").click()
         supprimer_maintenu(p, p.get_by_role("button", name="Effacer l'adresse"))

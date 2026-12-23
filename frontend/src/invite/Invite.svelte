@@ -220,8 +220,8 @@
     await ecrire('PUT', 'note', { chanson_id: fiche.id, valeur: null })
     fiche = null
   }
-  // Le pas de la note, réglé par l'hôte : 1, ½ ou ¼ point
-  let cran = $derived(e?.pas_note || 0.5)
+  // Le pas de la note : au quart de point (1.41 : plus de réglage)
+  let cran = $derived(e?.pas_note || 0.25)
   const pas = (d) => { valeur = Math.max(0, Math.min(20, Math.round((valeur + d * cran) / cran) * cran)); touche = true }
 
   // ---- classement : flèches, ou glisser par la poignée
