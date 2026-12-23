@@ -282,6 +282,7 @@
   let soireeFinie = $state(0)
   let essaiDevoilement = $state(0)      // la soirée en cours d'essai (0 : aucune)
   let essaiAttente = $state(false)
+  let essaiLumieres = $state(false)     // 1.43 : avec les lumières du salon (jamais par surprise : non au départ)
   let essaiDevMessage = $state('')
   async function essayerDevoilement(ev) {
     ev.currentTarget.blur()             // sinon la barre d'espace (« Suivant ») relancerait l'essai
@@ -289,7 +290,7 @@
     essaiAttente = true
     try {
       await sons.preparerMusique()
-      await api.post(`/api/devoilement/essai/${soireeFinie}`)
+      await api.post(`/api/devoilement/essai/${soireeFinie}`, { lumieres: essaiLumieres })
       essaiDevoilement = soireeFinie
     } catch (x) { essaiDevMessage = x.message } finally { essaiAttente = false }
   }
@@ -539,7 +540,12 @@
         </select>
         <Button variant="outline" size="sm" disabled={essaiAttente} onclick={essayerDevoilement} data-essayer-devoilement>{essaiAttente ? 'Préparation…' : 'Essayer le dévoilement'}</Button>
       </div>
-      <p class="mt-1 text-petit text-muted-foreground">Comme en direct, sur cet appareil : la musique, les temps enregistrés, les vrais votes de la soirée. Rien n'est enregistré ; ni la télé, ni les téléphones, ni les lumières ne bougent.</p>
+      <p class="mt-1 text-petit text-muted-foreground">Comme en direct, sur cet appareil : la musique, les temps enregistrés, les vrais votes de la soirée. Rien n'est enregistré ; ni la télé, ni les téléphones ne bougent.</p>
+      <label class="mt-2 flex items-center gap-2 text-secondaire" data-essai-lumieres>
+        <input type="checkbox" bind:checked={essaiLumieres} disabled={essaiAttente} />
+        Avec les lumières du salon
+      </label>
+      <p class="mt-1 text-petit text-muted-foreground">Les lampes se mettent en place avant le départ et le salon revient comme avant à la fin. Pour que la Sync Box suive l'écran, le PC doit être recopié sur l'Apple TV (AirParrot).</p>
     {:else}
       <p class="text-secondaire text-muted-foreground">Essayer le dévoilement : possible dès qu'une soirée a été dévoilée.</p>
     {/if}

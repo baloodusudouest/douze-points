@@ -68,11 +68,12 @@ export function colonnes(nb, hauteur, seuil) {
   return hauteur / nb >= seuil ? 1 : 2
 }
 
-// Où se trouve une place : { col: 0 ou 1, rang: 1… dans sa colonne, lignes: nombre de lignes d'une colonne }.
+// Où se trouve une place : { col: 0 ou 1, rang: 1… dans sa colonne, lignes: nombre de lignes de SA colonne }
+// (nombre impair de pays : la colonne de droite a une place de moins, et ses numéros sont plus espacés).
 export function caseDe(placeN, nb, cols = 1) {
   const lignes = cols === 2 ? Math.ceil(nb / 2) : nb
   const p = Math.max(1, Math.min(nb, placeN))
-  return p <= lignes ? { col: 0, rang: p, lignes } : { col: 1, rang: p - lignes, lignes }
+  return p <= lignes ? { col: 0, rang: p, lignes } : { col: 1, rang: p - lignes, lignes: nb - lignes }
 }
 
 // La place de chacun des autres pays pendant la montée : ils sont rangés une fois pour toutes (`rangs`, du premier

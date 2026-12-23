@@ -9,7 +9,7 @@
   import { onMount, onDestroy } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
 
-  let { debut, duree = 6000, onfin = () => {} } = $props()
+  let { debut, fond = false, duree = 6000, onfin = () => {} } = $props()
 
   const chiffreA = (ecoule) => Math.max(0, 5 - Math.floor(ecoule / 1000))
   const ecoule = () => Date.now() - debut
@@ -33,7 +33,7 @@
   onDestroy(() => cancelAnimationFrame(image))
 </script>
 
-<div class="compte" class:reduit={prefersReducedMotion.current} role="timer" aria-label="La révélation dans {chiffre} secondes">
+<div class="compte" class:fond class:reduit={prefersReducedMotion.current} role="timer" aria-label="La révélation dans {chiffre} secondes">
   <p class="annonce">La révélation dans…</p>
   {#key chiffre}
     {#if !prefersReducedMotion.current}<div class="cadre" aria-hidden="true" style="animation-delay: -{decalage}ms"></div>{/if}
@@ -43,6 +43,10 @@
 
 <style>
   .compte { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; overflow: hidden; background: var(--background); }
+  /* 1.43 : sur le fond animé : le noir seulement derrière le chiffre, le tour reste rouge pour les lampes */
+  .compte.fond { background: none; }
+  .compte.fond::before { content: ''; position: absolute; inset: 15vh 16.5vw; border-radius: 6vh; background: rgba(10, 8, 12, 0.92); filter: blur(0.5vh); }
+  @media (orientation: portrait) { .compte.fond::before { inset: 15vh 8vw; } }
   /* au-dessus du cadre resserré (qui s'arrête à 25 % de la hauteur), sous les commandes de la télé */
   .annonce { position: absolute; top: max(3.6rem, calc(25% - 2.3em)); left: 0; right: 0; text-align: center; font-size: clamp(1rem, 4.2vh, 1.8rem);
     font-weight: 300; letter-spacing: 0.02em; color: var(--muted-foreground); }

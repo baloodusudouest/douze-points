@@ -16,7 +16,7 @@
   // Aides en une phrase, par réglage (le serveur ne les envoie pas : ce sont des mots de l'écran)
   const AIDES = {
     ha_webhook: "Adresse du réseau de la maison (pas celle de l'extérieur). Elle n'est jamais copiée dans les sauvegardes ni affichée en entier. Rien n'est envoyé à Home Assistant sans elle.",
-    lumieres_salon: "À chaque étape du dévoilement, Home Assistant reçoit le pays en tête et les couleurs de son drapeau (jamais un prénom, une note ni un commentaire). Si Home Assistant ne répond pas, le dévoilement continue sans lumières.",
+    lumieres_salon: "Au lancement du dévoilement, les lampes se mettent en place, puis suivent les couleurs du pays qui reçoit des points ; à la fin, le salon revient comme avant. Home Assistant ne reçoit que des couleurs et un code de pays (jamais un prénom, une note ni un commentaire). S'il ne répond pas, le dévoilement part au bout de 8 secondes, sans lui.",
     hymne_tag: "Le tag des photos « carte postale » dans Immich : celles où Immich reconnaît l'invité, tirées au hasard pour l'ouverture.",
   }
   let valeurs = $state(null)       // ce que le serveur a ; un secret : { regle, fin }

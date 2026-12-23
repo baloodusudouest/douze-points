@@ -1,25 +1,28 @@
-"""1.15 : les lumières du salon suivent le dévoilement (dossier 1.15.0, verdict du conseil du 04/12/2026).
+"""Les lumières du salon suivent le dévoilement (1.15 ; refait en 1.43 : contrat 2).
 
-Pendant le dévoilement, l'appli envoie l'ÉTAT COMPLET de la scène (contrat 1) au webhook de Home Assistant réglé dans
-Réglages (`ha_webhook`), si l'interrupteur « Lumières du salon » (`lumieres_salon`) est oui :
+1.43 (choix du propriétaire du 23/12/2026) : deux pilotes. Le fond animé de l'écran (frontend/src/lib/Fond.svelte) donne le
+rythme aux lampes de l'espace de synchro Hue ; Home Assistant, prévenu ici, s'occupe des autres et de la mise en place.
 
-    {"type": "douze_points", "contrat": 1, "soiree": 12, "debut_ts": 1796400000.0, "version": 7,
-     "phase": "attente" | "classement" | "suspense" | "vainqueur",
-     "leader": {"code": "SE", "couleurs": [[0, 106, 167], [254, 204, 0]], "sens": "horizontal"} | absent,
-     "suspense": {"debut_ts": 1796400123.4, "compte_ms": 6000}   (phase suspense seulement)}
+L'appli envoie l'ÉTAT COMPLET de la scène au webhook de Home Assistant réglé dans Connexion (`ha_webhook`), si
+l'interrupteur « Lumières du salon » (`lumieres_salon`) est oui :
 
-Home Assistant applique la dernière scène reçue et ignore une version plus ancienne pour le même `debut_ts`. Jamais
-de prénom, de note ni de commentaire : un code de pays et des couleurs. En suspense, le pays en tête est celui
-d'AVANT le dernier vote (les traces de Home Assistant gardent la charge).
+    {"type": "douze_points", "contrat": 2, "soiree": 12, "debut_ts": 1796400000.0, "version": 7,
+     "phase": "preparation" | "attente" | "classement" | "suspense" | "vainqueur" | "fin",
+     "retour": "http://<adresse>/ha/lumieres-pretes/<jeton>"   (preparation seulement, si l'adresse est connue)
+     "jury": true                                              (classement, pendant les points du jury)
+     "pays": {"code": "SE", "couleurs": [[0, 106, 167], [254, 204, 0]], "sens": "horizontal"}
+                                     (classement : le pays qui reçoit les points du public ; vainqueur : le gagnant)
+     "suspense": {"debut_ts": 1796400123.4, "compte_ms": 6000}}
 
-Fonctionnement (corrigé après Ultron et le conseil) :
-- `scene(...)` calcule la scène d'après le dévoilement lu (fonction pure, testée seule) ;
-- `Lumieres.signaler(...)` compare la scène à la dernière signalée pour la soirée (en mémoire, sous verrou : l'appli
-  tourne avec un seul processus) ; si elle a changé, elle reçoit un numéro de version et part dans une file de
-  longueur 1 (la dernière scène écrase celle qui attendait) ;
-- un seul fil d'envoi, en arrière-plan, poste la scène (délai de 2 s) : une route ne s'arrête jamais sur le réseau,
-  et Home Assistant éteint ou lent ne coûte rien au dévoilement. Le journal mémoire garde « envoyé / échec », jamais
-  l'adresse.
+- `preparation` : Home Assistant garde l'état du salon, règle l'espace Hue et la synchro, puis appelle `retour` (une seule
+  fois) : le dévoilement part. Sans réponse, il part quand même (main.ATTENTE_LUMIERES).
+- `fin` : retour à l'état gardé. Aucun nom de pays gagnant avant la victoire à l'écran.
+- Jamais de prénom, de note ni de commentaire : un code de pays et des couleurs.
+
+Fonctionnement : `scene(...)` est une fonction pure ; `Lumieres` compare la scène à la dernière signalée pour la soirée (en
+mémoire, sous verrou), lui donne un numéro de version et la met dans une file de longueur 1 ; un seul fil d'envoi, en
+arrière-plan (délai de 2 s) : une route ne s'arrête jamais sur le réseau. Le journal mémoire garde « envoyé / échec »,
+jamais l'adresse.
 """
 from __future__ import annotations
 
@@ -32,7 +35,8 @@ from typing import Callable
 
 import httpx
 
-CONTRAT = 1
+CONTRAT = 1                 # messages « soirée démarrée » et « essai »
+CONTRAT_SCENE = 2           # 1.43 : les scènes du dévoilement
 DELAI_ENVOI = 2.0
 # Repli d'un pays absent de la table : les couleurs de l'ambiance Eurovision du salon (rose, bleu, violet)
 REPLI = {"c": [[255, 40, 160], [40, 80, 255], [150, 40, 220]], "s": "vertical"}
@@ -61,76 +65,39 @@ def drapeau(code: str) -> dict:
 
 # ---------------------------------------------------------------- la scène, d'après le dévoilement lu
 
-def _lots(d: dict) -> tuple[dict, dict]:
-    """Points du jury et du public reçus par chaque chanson (mêmes règles que Devoilement.svelte)."""
-    jures = set(d["marche"]["jures"])
-    jury: dict[int, int] = {c["id"]: 0 for c in d["chansons"]}
-    public: dict[int, int] = {c["id"]: 0 for c in d["chansons"]}
-    for inv in d["invites"]:
-        cible = jury if inv["id"] in jures else public
-        for p in inv["points"]:
-            if p["chanson"] in cible:
-                cible[p["chanson"]] += p["points"]
-    return jury, public
-
-
-def totaux_au_pas(d: dict, pas: int) -> dict[int, int]:
-    """Les totaux affichés par la télé à un pas donné : pas 1 = tout le jury (s'il y en a un), puis un pays du public
-    par pas. Pas 0 : rien n'a été donné."""
-    jury, public = _lots(d)
-    totaux = {c["id"]: 0 for c in d["chansons"]}
-    reste = pas
-    if d["marche"]["jures"]:
-        if reste <= 0:
-            return totaux
-        for c, v in jury.items():
-            totaux[c] += v
-        reste -= 1
-    for c in d["marche"]["public"][:max(0, reste)]:
-        totaux[c] += public[c]
-    return totaux
-
-
-def leader_au_pas(d: dict, pas: int) -> dict | None:
-    """Le pays en tête de la télé à ce pas : le plus de points, à égalité le premier passé (même tri que la télé).
-    Au podium : le premier du classement du serveur (égalités départagées). Notre pays (hors points) n'est jamais en
-    tête ; pas de leader tant que personne n'a de point."""
-    chansons = {c["id"]: c for c in d["chansons"]}
-    if pas >= d["marche"]["fin"]:
-        if not d.get("classement"):
-            return None
-        return chansons.get(d["classement"][0]["chanson"])
-    totaux = totaux_au_pas(d, pas)
-    en_lice = [c for c in d["chansons"] if not c.get("hors_points")]
-    if not en_lice:
-        return None
-    meilleur = sorted(en_lice, key=lambda c: (-totaux[c["id"]], c["ordre"]))[0]
-    return meilleur if totaux[meilleur["id"]] > 0 else None
-
-
 def scene(d: dict, code_de: Callable[[dict], str], compte_ms: int, maintenant: float) -> dict | None:
-    """La scène (sans numéro de version ni debut_ts) d'un dévoilement lu par `_devoilement` ; None hors dévoilement.
-    Phase « suspense » dès que le dernier pas du public est atteint et pas encore révélé (au rattrapage aussi)."""
-    if d.get("etat") != "devoilement":
+    """La scène (sans numéro de version ni debut_ts) d'un dévoilement lu par `_devoilement` ; None hors dévoilement et
+    pendant la préparation des lampes. Le gagnant n'est nommé qu'une fois la remontée finie à l'écran."""
+    auto = d.get("auto") or {}
+    if d.get("etat") != "devoilement" or auto.get("preparation_ms"):
         return None
     m, pas = d["marche"], int(d["pas"] or 0)
-    dernier = (1 if m["jures"] else 0) + len(m["public"])
+    premier = 1 if m["jures"] else 0
+    dernier = premier + len(m["public"])
+    chansons = {c["id"]: c for c in d["chansons"]}
+
+    def pays(chanson: int) -> dict:
+        code = code_de(chansons[chanson])
+        return {"code": code, **drapeau(code)}
+
+    ecoule = auto.get("ecoule_ms") or 0
     if pas <= 0:
-        phase, leader = "attente", None
-    elif pas >= m["fin"]:
-        phase, leader = "vainqueur", leader_au_pas(d, pas)
-    elif m["public"] and pas == dernier:
-        phase, leader = "suspense", leader_au_pas(d, pas - 1)      # le pays en tête AVANT le dernier vote
-    else:
-        phase, leader = "classement", leader_au_pas(d, pas)
-    sc: dict = {"phase": phase}
-    if leader is not None:
-        code = code_de(leader)
-        sc["leader"] = {"code": code, **drapeau(code)}
-    if phase == "suspense":
-        ecoule = (d.get("auto") or {}).get("ecoule_ms") or 0
-        sc["suspense"] = {"debut_ts": round(maintenant - ecoule / 1000, 1), "compte_ms": int(compte_ms)}
-    return sc
+        return {"phase": "attente"}
+    revele = pas >= m["fin"]
+    if not revele and m["public"] and pas == dernier:
+        r = d.get("revelation") or {}
+        revele = bool(r) and ecoule >= r["compte_ms"] + r["entree_ms"] + r["remontee_ms"]
+        if not revele:
+            return {"phase": "suspense",
+                    "suspense": {"debut_ts": round(maintenant - ecoule / 1000, 1), "compte_ms": int(compte_ms)}}
+    if revele:
+        sc: dict = {"phase": "vainqueur"}
+        if d.get("classement"):
+            sc["pays"] = pays(d["classement"][0]["chanson"])
+        return sc
+    if pas <= premier:
+        return {"phase": "classement", "jury": True}
+    return {"phase": "classement", "pays": pays(m["public"][pas - premier - 1])}
 
 
 def _signature(sc: dict) -> str:
@@ -177,12 +144,26 @@ class Lumieres:
             self._derniere[soiree_id] = sig
             debut = self._debut.setdefault(soiree_id, round(self.horloge(), 1))
             self._version[soiree_id] = self._version.get(soiree_id, 0) + 1
-            charge = {"type": "douze_points", "contrat": CONTRAT, "soiree": soiree_id, "debut_ts": debut,
+            charge = {"type": "douze_points", "contrat": CONTRAT_SCENE, "soiree": soiree_id, "debut_ts": debut,
                       "version": self._version[soiree_id], **sc}
             self._attente = (url, charge)
             self._demarrer()
             self._reveil.notify()
             return charge
+
+    def preparer(self, soiree_id: int, retour: str, url: str) -> dict | None:
+        """1.43 : un dévoilement va commencer : Home Assistant met les lampes en place, puis appelle `retour`."""
+        self.oublier(soiree_id)
+        return self.signaler(soiree_id, {"phase": "preparation", **({"retour": retour} if retour else {})}, url)
+
+    def finir(self, soiree_id: int, url: str) -> dict | None:
+        """1.43 : le dévoilement est fini (ou l'essai fermé) : le salon revient à son état d'avant. Une seule fois, et
+        seulement si des scènes sont parties."""
+        with self._verrou:
+            connue = soiree_id in self._derniere
+        charge = self.signaler(soiree_id, {"phase": "fin"}, url) if connue else None
+        self.oublier(soiree_id)
+        return charge
 
     def oublier(self, soiree_id: int) -> None:
         """Fin du dévoilement : la prochaine fois, un nouveau debut_ts (Home Assistant repart de zéro)."""

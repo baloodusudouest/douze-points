@@ -104,7 +104,7 @@ test('caseDe : moitié haute à gauche, moitié basse à droite', () => {
   assert.deepEqual(caseDe(1, 26, 2), { col: 0, rang: 1, lignes: 13 })
   assert.deepEqual(caseDe(13, 26, 2), { col: 0, rang: 13, lignes: 13 })
   assert.deepEqual(caseDe(14, 26, 2), { col: 1, rang: 1, lignes: 13 })
-  assert.deepEqual(caseDe(25, 25, 2), { col: 1, rang: 12, lignes: 13 })   // nombre impair : la gauche a une ligne de plus
+  assert.deepEqual(caseDe(25, 25, 2), { col: 1, rang: 12, lignes: 12 })   // nombre impair : la droite a une ligne de moins
   assert.deepEqual(caseDe(7, 14, 1), { col: 0, rang: 7, lignes: 14 })
   assert.deepEqual(caseDe(99, 14, 1), { col: 0, rang: 14, lignes: 14 })
 })

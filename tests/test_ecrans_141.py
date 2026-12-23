@@ -140,6 +140,11 @@ def test_142_essayer_le_devoilement(serveur, navigateur, api, taille, nom):
             p.set_viewport_size({"width": taille["height"], "height": taille["width"]})      # l'iPhone tourné en paysage
         p.locator("[data-stop-vote]").wait_for(timeout=8000)
         p.wait_for_timeout(1500)
+        # 1.43 : le fond animé que la Sync Box recopie : rose pendant « Stop voting »
+        point = """([x, y]) => { const c = document.querySelector('[data-fond]'); return [...c.getContext('2d').getImageData(x, y, 1, 1).data] }"""
+        bord = p.evaluate(point, [120, 4])
+        assert bord[0] > 150 and bord[1] < 100 and bord[2] > 80, bord
+        assert not p.locator("[data-essai-lumieres] input").is_checked()
         e.verifier(f"{nom}-142-essai-stop")
         assert sons_demandes(p).count("devoilement") == 1
         p.get_by_text("Les points du jury : le top 5").wait_for(timeout=12000)
@@ -165,3 +170,32 @@ def test_142_essayer_le_devoilement(serveur, navigateur, api, taille, nom):
         assert api.get(f"/api/soirees/{finies[0]}/devoilement").json()["etat"] == "devoilee"
     finally:
         e.contexte.close()
+
+
+def test_143_les_lumieres_se_preparent_puis_le_depart(serveur, navigateur, api):
+    """La case « Avec les lumières du salon » : l'écran d'attente, puis le départ même si Home Assistant ne répond pas."""
+    assert api.put("/api/sons/devoilement", content=wav_long(28)).status_code == 200
+    finie = next((x["id"] for x in api.get("/api/soirees").json() if x["etat"] == "devoilee"), None)
+    if finie is None:
+        pytest.skip("aucune soirée finie : ce test suit test_142")
+    assert api.put("/api/reglages", json={"ha_webhook": "http://127.0.0.1:9/api/webhook/essai"}).status_code == 200
+    e = Ecran(navigateur, PC)
+    e.contexte.add_init_script("window.__DOUZE_POINTS_SONS = []")
+    p = e.page
+    try:
+        entrer(p, serveur + "/#/reglages")
+        p.get_by_label("Soirée finie à rejouer").select_option(str(finie))
+        p.locator("[data-essai-lumieres] input").check()
+        p.locator("[data-essayer-devoilement]").click()
+        p.locator("[data-preparation]").wait_for(timeout=8000)
+        p.wait_for_timeout(1500)
+        assert "devoilement" not in sons_demandes(p) and p.locator("[data-stop-vote]").count() == 0
+        e.verifier("pc-143-preparation")
+        p.locator("[data-stop-vote]").wait_for(timeout=12000)
+        p.wait_for_timeout(800)
+        assert sons_demandes(p).count("devoilement") == 1 and p.locator("[data-preparation]").count() == 0
+        p.get_by_role("button", name="Fermer").click()
+        p.locator("[data-essayer-devoilement]").wait_for()
+    finally:
+        e.contexte.close()
+        api.put("/api/reglages", json={"ha_webhook": None})

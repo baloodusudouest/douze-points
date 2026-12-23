@@ -9,27 +9,36 @@
   import { fade } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
   import * as sons from '$lib/sons.js'
-  let { duree = 10000, ecoule = 0, jury = true, pause = false } = $props()
+  let { fond = false, duree = 10000, ecoule = 0, jury = true, pause = false } = $props()
   const [depart, duree0] = untrack(() => [ecoule, duree])        // l'animation court seule ensuite
   if (typeof document !== 'undefined') document.fonts?.load('40px "Permanent Marker"', 'LE SALON, euh…').catch(() => {})
   // 1.42.1 : le bruit du feutre, quand il barre « EUROPE, » et écrit « euh… LE SALON, » (pas de geste à l'écran : pas de bruit)
   onMount(() => (prefersReducedMotion.current ? undefined : sons.feutre(depart)))
 </script>
 
-<div class="stop" class:reduit={prefersReducedMotion.current} class:pause style="--e: {-depart}ms; --d: {duree0}ms" role="status" aria-label="Europe, euh… le salon, stop voting now!"
+<div class="stop" class:fond class:reduit={prefersReducedMotion.current} class:pause style="--e: {-depart}ms; --d: {duree0}ms" role="status" aria-label="Europe, euh… le salon, stop voting now!"
      data-stop-vote out:fade={{ duration: prefersReducedMotion.current ? 0 : 350 }}>
   <i class="onde" aria-hidden="true"></i><i class="onde deux" aria-hidden="true"></i>
+  <div class="texte">
   <p class="europe"><span>EUROPE,</span><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 13 C 22 5, 40 15, 62 8 S 90 6, 99 11" /></svg></p>
   <p class="salon"><small>euh…</small><span>LE SALON,</span></p>
   <p class="gros">STOP</p>
   <p class="vote"><span>VOTING</span><span class="now">NOW!</span></p>
   <p class="clos">Les votes sont clos. {jury ? 'Place aux points du jury.' : 'Place aux points.'}</p>
+  </div>
   <i class="barre" aria-hidden="true"></i>
 </div>
 
 <style>
   .stop { --feutre: color-mix(in oklab, var(--primary) 45%, #fff); pointer-events: none; position: absolute; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; overflow: hidden; text-align: center;
     background: radial-gradient(ellipse at 50% 60%, color-mix(in oklab, var(--primary) 24%, var(--background)) 0, color-mix(in oklab, var(--primary) 7%, var(--background)) 45%, var(--background) 78%); }
+  .texte { position: relative; display: grid; justify-items: center; }
+  /* 1.43 : sur le fond animé : un panneau presque noir derrière les mots, le tour reste rose pour les lampes */
+  .stop.fond { background: none; }
+  .stop.fond::before { content: ''; position: absolute; inset: 14.5vh 16.5vw 13vh; border-radius: 6vh; background: radial-gradient(ellipse at 50% 60%, #2a0f20f2, #0e090df2 75%); filter: blur(0.4vh); }
+  .stop.fond .texte { scale: 0.9; }
+  .stop.fond .barre { background: #fff; opacity: 0.75; }
+  @media (orientation: portrait) { .stop.fond::before { inset: 22vh 4vw; } }
   p { position: relative; margin: 0; line-height: 0.98; }
   .europe { font-size: min(9vh, 7vw); font-weight: 300; letter-spacing: 0.26em; }
   .europe span { display: inline-block; margin-right: -0.26em; animation: choc 0.5s calc(var(--e) + 0.3s) cubic-bezier(0.2, 0.9, 0.2, 1) both, pale 0.5s calc(var(--e) + 1.7s) both; }

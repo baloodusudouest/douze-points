@@ -100,7 +100,8 @@
   const cols = $derived(colonnes(nb, hauteur, compact ? 22 : 30))
   const lignes = $derived(cols === 2 ? Math.ceil(nb / 2) : nb)
   const caseP = (p) => caseDe(p, nb, cols)
-  const haut = (p) => { const k = caseP(p); return `${((k.rang - 0.5) / k.lignes) * 100}%` }
+  // en face du numéro : même marge haute et basse que l'échelle (0,35rem)
+  const haut = (p) => { const k = caseP(p); return `calc(0.35rem + (100% - 0.7rem) * ${(k.rang - 0.5) / k.lignes})` }
   const echelleA = $derived(Array.from({ length: lignes }, (_, i) => i + 1))
   const echelleB = $derived(cols === 2 ? Array.from({ length: nb - lignes }, (_, i) => lignes + i + 1) : [])
   const prise = (p) => (!entree && p === placeDernier) || (tete !== null && p === placeDe[tete])
@@ -183,7 +184,7 @@
     position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; padding: 0.4rem 0.5rem 0.8rem; }
   .compact { --echelle-l: 2.3rem; padding: 0.2rem 0.1rem 0.4rem; }
   .titre { margin: 0 0 0.3rem; text-align: center; font-size: clamp(0.95rem, 3.2vh, 1.4rem); font-weight: 300; color: var(--primary); }
-  .scene { position: relative; display: grid; flex: 1; min-height: 0; padding-top: 1.8rem;
+  .scene { position: relative; display: grid; flex: 1; min-height: 0; padding-top: max(1.8rem, 6vh);
     grid-template-columns: minmax(0, 1fr) var(--echelle-l) minmax(0, 1fr); gap: clamp(0.4rem, 1.5vw, 1.2rem); }
   .compact .scene { gap: 0.3rem; padding-top: 1.6rem; }
   .deux .scene { grid-template-columns: minmax(0, 0.8fr) var(--echelle-l) minmax(0, 1.4fr) var(--echelle-l) minmax(0, 0.8fr); }

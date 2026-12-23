@@ -16,6 +16,7 @@
   import DernierVote from '$lib/DernierVote.svelte'
   import CompteRebours from '$lib/CompteRebours.svelte'
   import StopVote from '$lib/StopVote.svelte'
+  import Fond from '$lib/Fond.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
   import { prefersReducedMotion } from 'svelte/motion'
@@ -125,7 +126,7 @@
   function mesurer() { hauteurEcran = window.innerHeight }
   // Toutes les chansons tiennent dans la hauteur de l'écran : sur la télé les lignes gardent leur taille,
   // sur un iPhone elles rapetissent (quitte à devenir minuscules) plutôt que d'être coupées.
-  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran - 40 - (avecJury || !tele ? 20 : 0)) / d.chansons.length - 2)) : 36)
+  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran * (surFond && tele ? 0.885 : 1) - (surFond && tele ? 14 : 44) - (avecJury || !tele ? 20 : 0)) / d.chansons.length - 2)) : 36)
 
   // Sur l'iPhone, un glissement du doigt de gauche à droite referme l'écran (les boutons deviennent petits).
   let depart = null
@@ -173,7 +174,7 @@
   let ecouleLu = 0                 // le temps déjà passé dans le pas, à la dernière lecture
   let charge = false               // le premier pas lu au chargement ne rejoue pas d'animation
   let gestes = 0                   // une lecture partie avant un geste est ignorée : elle date d'avant lui
-  let echeance
+  let echeance, aussi
 
   function appliquer(lu) {
     if (lu.pas === null || lu.pas === undefined) return
@@ -182,6 +183,11 @@
     clearTimeout(echeance)
     if (auto?.actif && !auto.pause && auto.prochain_dans !== null)
       echeance = setTimeout(relire, auto.prochain_dans + 60)     // le pays suivant, à l'heure du serveur
+    // 1.43 : les lampes se mettent en place : relire à l'heure du départ ; et à la victoire, pour que le salon la suive
+    clearTimeout(aussi)
+    if (auto?.preparation_ms > 0) aussi = setTimeout(relire, auto.preparation_ms + 30)
+    else if (lu.pas === etapes.length && auto?.musique_ms != null && auto.musique_ms < d.bords.reperes.victoire)
+      aussi = setTimeout(relire, d.bords.reperes.victoire - auto.musique_ms + 30)
     // 1.41 : la révélation reprise du début (après un trou sans régie) se rejoue, avec sa musique
     const rejoue = lu.pas === pas && lu.pas === etapes.length && ecouleLu - (lu.auto?.ecoule_ms ?? 0) > 1500 && !lu.auto?.pause
     if (lu.pas !== pas || !charge || rejoue) aller(lu.pas, lu.auto?.ecoule_ms ?? null)
@@ -214,6 +220,12 @@
   }
 
   // 1.9 : le selfie en grand (Réglages)
+  // 1.43 : où en est la musique, à l'instant (fond animé) ; null en pause ou pendant la mise en place des lampes
+  const msMusique = () => (auto?.musique_ms == null || auto.pause ? null : auto.musique_ms + Date.now() - luA)
+  let preparation = $derived(auto?.preparation_ms > 0 && pas === 0)
+  // 1.43 : en direct, le drapeau du pays ondule sur tout l'écran (lib/Fond.svelte) et le contenu tient sur des panneaux
+  // sombres, à l'écart du pourtour que la Hue Sync Box recopie sur les lampes. Une archive garde le fond noir.
+  let surFond = $derived(enDirect && !preparation)
   let reglages = $state({ duree_selfie: 6 })
   function finRevelation() {
     // 1.11.0 : le gagnant : le tambour s'arrête, la fanfare puis les applaudissements (sur l'horloge audio). 1.41 : avec la
@@ -263,7 +275,7 @@
   function visibilite() {
     if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`${racine}/regard`).catch(() => {}) }
   }
-  onDestroy(() => { sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); try { verrou?.release() } catch { /* rien */ } })
+  onDestroy(() => { sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(aussi); if (essai) api.post(`${racine}/terminer`).catch(() => {}); try { verrou?.release() } catch { /* rien */ } })
 
   // Le temps qui reste avant le pays suivant (barre rose sous l'addition)
   let resteMs = $derived(auto?.actif && !auto.pause && auto.prochain_dans !== null ? Math.max(0, auto.prochain_dans - (maintenantMs - luA)) : null)
@@ -358,22 +370,23 @@
 <svelte:window onresize={mesurer} onkeydown={touche} />
 <svelte:document onvisibilitychange={visibilite} />
 
-<div class="fixed inset-0 z-30 bg-background" style="--jury: #7aa2e3; --public: var(--primary)"
+<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} data-tele-devoilement={tele || 'regie'} style="--jury: #7aa2e3; --public: var(--primary)"
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
       <div><p role="alert">{erreur}</p>{#if !tele}<Button variant="outline" class="pastille mt-4" onclick={onferme}>Fermer</Button>{/if}</div>
     </div>
   {:else if d}
+    {#if surFond && !jumeaux}<Fond {d} ms={msMusique} leger={tele !== 'ecran'} />{/if}
     <!-- Toute la surface avance d'un pas ; les trois commandes discrètes sont posées par-dessus -->
     <BoutonNu class="absolute inset-0 cursor-default" aria-label="Pas suivant" onclick={() => (fini ? null : agir('suivant'))}></BoutonNu>
 
     {#if dernierPas}
       {#key pas}
         {#if compte}
-          <CompteRebours debut={compteDebut} duree={COMPTE_MS} onfin={finCompte} />
+          <CompteRebours fond={surFond} debut={compteDebut} duree={COMPTE_MS} onfin={finCompte} />
         {:else}
-        <div class="pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div class="remontee pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total}
                        ordre={d.classement.map((l) => l.chanson)} gagnant={d.classement[0]?.chanson} anime={animerDernier}
                        entreeMs={d.revelation.entree_ms} remonteeMs={d.revelation.remontee_ms} onfini={finRevelation}
@@ -383,8 +396,8 @@
       {/key}
       {#if voile}<div class="voile" aria-hidden="true"></div>{/if}
     {:else}
-    <div class="pointer-events-none relative grid h-full gap-x-8 p-[max(1rem,env(safe-area-inset-top))] landscape:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <div class="min-w-0">
+    <div data-attente={surFond && pas === 0} class="tableau pointer-events-none relative grid h-full gap-x-8 p-[max(1rem,env(safe-area-inset-top))] landscape:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div class="panneau min-w-0">
         {#if avecJury || !tele}
           <!-- 1.42.1 : la légende et le temps qui reste sur une seule ligne (avant : l'un par-dessus l'autre) -->
           <div class="legende mb-1 flex h-4 items-center gap-4 overflow-hidden px-3 text-petit whitespace-nowrap text-muted-foreground" data-ligne-haut>
@@ -410,7 +423,7 @@
         </ol>
       </div>
 
-      <div class="grid min-w-0 content-center justify-items-center overflow-hidden pt-14 text-center portrait:hidden">
+      <div class="panneau cote-carte grid min-w-0 content-center justify-items-center overflow-hidden pt-14 text-center portrait:hidden">
         {#if pas === 0}
           {#if !enDirect}      <!-- en direct : « Stop voting » couvre tout l'écran (plus bas) -->
           <p style="font-size: 30vh; line-height: 1"><Embleme src={d.images.logo ? `/api/soirees/${soiree}/image/logo?v=${d.images.logo}` : null} plaque={d.images.logo_plaque} /></p>
@@ -522,8 +535,13 @@
 
     {/if}
 
-    {#if pas === 0 && enDirect}
-      <StopVote duree={auto?.duree ?? 10000} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} pause={enPause} />
+    {#if pas === 0 && enDirect && preparation}
+      <div class="pointer-events-none absolute inset-0 z-40 grid place-content-center justify-items-center gap-3 bg-background text-center" role="status" data-preparation out:fade={{ duration: 250 }}>
+        <p class="font-light tracking-tight" style="font-size: clamp(1.4rem, 6vh, 3rem)">Les lumières se préparent…</p>
+        <p class="text-muted-foreground" style="font-size: clamp(0.9rem, 2.8vh, 1.3rem)">Le dévoilement part dès qu'elles sont prêtes.</p>
+      </div>
+    {:else if pas === 0 && enDirect}
+      <StopVote fond={surFond} duree={auto?.duree ?? 10000} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} pause={enPause} />
     {/if}
 
     {#if fini}
@@ -550,6 +568,29 @@
 {#if jumeaux}<EcranJumeaux {soiree} {onferme} {tele} dureeSelfie={reglages.duree_selfie} />{/if}
 
 <style>
+  /* 1.43 : sur le fond animé, des panneaux sombres ; 10 % libres à gauche, 5 % en haut et en bas, davantage autour de la carte */
+  .sur-fond .panneau, .sur-fond .remontee { border-radius: 1.6vh; background: rgba(10, 8, 12, 0.84); }
+  .sur-fond .rangee:not(.recu, .en-tete) { background: transparent; }
+  .sur-fond .rangee.en-tete { background: color-mix(in oklab, var(--foreground) 10%, transparent); }
+  @media (orientation: landscape) {
+    .sur-fond .tableau { padding: 4.6vh 3.6vw 4.6vh max(10vw, env(safe-area-inset-left)); gap: 1.4vw; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+    .sur-fond .tableau .panneau { padding: 0.8vh 0.7vw; }
+    .sur-fond .tableau .cote-carte { align-self: center; min-height: 52vh; max-height: 84vh; padding: 3vh 1.6vw; }
+    .sur-fond .remontee { position: absolute; inset: 7.5vh 13vw 5.5vh; height: auto; padding: 0.6vh 1vw; }
+  }
+  @media (orientation: portrait) {
+    .sur-fond .tableau { padding: max(4vh, env(safe-area-inset-top)) 5vw 4vh; }
+    .sur-fond .remontee { position: absolute; inset: max(4rem, 7vh) 4vw 5vh; height: auto; padding: 0.5rem 0.2rem; }
+  }
+  .sur-fond .tableau[data-attente='true'] { visibility: hidden; }                /* rien derrière « Stop voting » */
+  /* la régie du téléphone : ses boutons sont posés en haut, la carte et la remontée passent dessous */
+  .sur-fond[data-tele-devoilement='regie'] .remontee { top: 3.9rem; left: max(1rem, env(safe-area-inset-left)); right: 1rem; }
+  .sur-fond .commandes > div { color: #fff; text-shadow: 0 0 0.4rem #000, 0 0 0.2rem #000; }
+  @media (orientation: landscape) {
+    .sur-fond[data-tele-devoilement='regie'] .tableau { padding: 0.7rem 1rem 0.7rem max(1rem, env(safe-area-inset-left)); gap: 0.8rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .sur-fond[data-tele-devoilement='regie'] .cote-carte { align-self: end; max-height: calc(100vh - 5rem); min-height: calc(100vh - 5rem); }
+  }
+  @media (orientation: portrait) { .sur-fond[data-tele-devoilement='regie'] .tableau { padding-top: 4.2rem; } }
   /* La hauteur d'une ligne (--h) dépend du nombre de chansons et de la hauteur de l'écran ; le texte suit. */
   .classement { gap: min(4px, calc(var(--h) * 0.08)); }
   .rangee { position: relative; display: flex; height: var(--h); align-items: center; gap: calc(var(--h) * 0.25); overflow: hidden;

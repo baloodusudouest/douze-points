@@ -11,6 +11,7 @@
   import { prefersReducedMotion } from 'svelte/motion'
   import Camera from '@lucide/svelte/icons/camera'
   import { api } from '$lib/api.js'
+  import Fond from '$lib/Fond.svelte'
   // 1.9 : le temps du selfie en grand se règle (Réglages › Dévoilement, « Selfie d'un duo en grand »)
   let { soiree, onferme = () => {}, dureeSelfie = 6, tele = '' } = $props()      // 1.20 : écran télé, sans bouton
 
@@ -62,7 +63,10 @@
   const noms = (d) => `${d.invites[0].prenom} et ${d.invites[1].prenom}`
 </script>
 
-<div class="fixed inset-0 z-30 flex flex-col bg-background p-[max(1rem,env(safe-area-inset-top))]">
+<!-- 1.43 : tout au milieu, sur un panneau sombre ; le tour reste rose pour les lampes (moins large s'il y a des photos ou plus de quatre duos) -->
+<div class="fixed inset-0 z-30 bg-background">
+<Fond leger={tele !== 'ecran'} />
+<div class="cadre flex flex-col" class:plein={!!j && (j.duos.length > 4 || j.duos.some((d) => d.photos > 0))}>
   <div class="flex items-start gap-3">
     <div class="mr-auto">
       <h1 class="font-light tracking-tight" style="font-size: clamp(1.4rem, 6vh, 2.8rem)">Les jumeaux de vote</h1>
@@ -115,15 +119,19 @@
     {/key}
   {/if}
 </div>
+</div>
 
 <style>
   :global(.nu-ecranjumeaux-commande) { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
+  .cadre { position: absolute; inset: 15vh 13vw; border-radius: 1.6vh; background: rgba(10, 8, 12, 0.88); padding: 3vh 1.6vw 2.4vh; }
+  .cadre.plein { inset: 8vh 8vw; }
+  @media (orientation: portrait), (max-height: 500px) { .cadre, .cadre.plein { inset: max(6vh, env(safe-area-inset-top)) 6vw 6vh; overflow-y: auto; } }
   .mosaique { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.2vw; width: 100%; padding: 2vh 0; }
   @media (orientation: portrait) { .mosaique { grid-template-columns: 1fr; } }
   .duo { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 0.8vh; border-radius: 1rem; border: 1px solid var(--border);
     background: var(--card); padding: 2.2vh 1vw; text-align: center; animation: entrer 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     transition: box-shadow 0.8s, border-color 0.8s, background 0.8s; }
-  .photo-duo { width: 100%; max-height: 34vh; object-fit: cover; aspect-ratio: 4 / 3; border-radius: 0.6rem; animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .photo-duo { width: 100%; max-height: 27vh; object-fit: cover; aspect-ratio: 4 / 3; border-radius: 0.6rem; animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .duo .noms { display: flex; max-width: 100%; flex-direction: column; align-items: center; line-height: 1.15;
     font-size: clamp(1rem, 4.6vh, 2.1rem); font-weight: 300; }
   /* le prénom entier, sur deux lignes s'il le faut, jamais « … » */

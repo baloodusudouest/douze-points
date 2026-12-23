@@ -94,35 +94,92 @@ def _faux_devoilement(jures=True, hors=None):
             "classement": [{"chanson": 2}, {"chanson": 3}, {"chanson": 1}], "auto": {"ecoule_ms": 0}}
 
 
-def test_leader_au_pas_comme_la_tele():
+def test_143_scene_a_chaque_pas():
     d = _faux_devoilement()
-    assert lumieres.leader_au_pas(d, 0) is None                  # rien de donné
-    assert lumieres.leader_au_pas(d, 1)["id"] == 1               # le jury : 12 pour la 1
-    assert lumieres.leader_au_pas(d, 2)["id"] == 1               # public de la 1 : 1 point → 13
-    assert lumieres.leader_au_pas(d, 3)["id"] == 2               # public de la 2 : 12 → 22 (jury 10 + 12)
-    assert lumieres.leader_au_pas(d, 5)["id"] == 2               # podium : le classement du serveur
+    d["revelation"] = {"compte_ms": 6000, "entree_ms": 7000, "remontee_ms": 14000}
+    code = {1: "SE", 2: "FR", 3: "RS"}
 
-
-def test_egalite_premier_passe_et_notre_pays_jamais_en_tete():
-    d = _faux_devoilement(jures=False)
-    # sans jury : pas 1 = public de la 1 (12 + 1 = 13), pas 2 = public de la 2 (10 + 12 = 22)
-    assert lumieres.leader_au_pas(d, 1)["id"] == 1
-    d["invites"] = [{"id": 11, "points": [{"chanson": 1, "points": 5}, {"chanson": 2, "points": 5}]}]
-    assert lumieres.leader_au_pas(d, 2)["id"] == 1               # égalité : le premier passé
-    d = _faux_devoilement(hors=1)
-    assert lumieres.leader_au_pas(d, 1) is None or lumieres.leader_au_pas(d, 1)["id"] != 1
-
-
-def test_scene_suspense_porte_le_leader_d_avant():
-    d = _faux_devoilement()
-    d["pas"] = 4                                                 # dernier pays du public (la 3)
-    d["auto"] = {"ecoule_ms": 1500}
-    sc = lumieres.scene(d, lambda c: "", 6000, 2000.0)
-    assert sc["phase"] == "suspense"
-    assert sc["suspense"] == {"debut_ts": 1998.5, "compte_ms": 6000}
-    # avant le dernier vote : 1 (12+1 = 13), 2 (10+12 = 22) → la 2 ; après, la 3 aurait 10+12 = 22 elle aussi
-    assert sc["leader"]["code"] == ""
+    def sc(pas, ecoule=0, **k):
+        d.update(pas=pas, auto={"ecoule_ms": ecoule, **k})
+        return lumieres.scene(d, lambda c: code[c["id"]], 6000, 2000.0)
+    assert sc(0) == {"phase": "attente"}
+    assert sc(0, preparation_ms=3000) is None                    # les lampes se mettent en place : rien d'autre ne part
+    assert sc(1) == {"phase": "classement", "jury": True}
+    assert sc(2)["pays"]["code"] == "SE" and sc(3)["pays"]["code"] == "FR"      # le pays qui reçoit les points
+    assert sc(4, 1500) == {"phase": "suspense", "suspense": {"debut_ts": 1998.5, "compte_ms": 6000}}
+    assert sc(4, 26990)["phase"] == "suspense"                   # le gagnant jamais avant la fin de la remontée
+    assert sc(4, 27000) == {"phase": "vainqueur", "pays": {"code": "FR", **lumieres.drapeau("FR")}} == sc(5)
     assert lumieres.scene({**d, "etat": "devoilee"}, lambda c: "", 6000, 0) is None
+
+
+def pretes(client, ha):
+    """Home Assistant répond : les lampes sont en place (adresse à usage unique du message de préparation)."""
+    retour = [x for x in recu(ha) if x["phase"] == "preparation"][-1]["retour"]
+    assert retour.startswith("http://douze.exemple:8088/ha/lumieres-pretes/")
+    return client.post(retour.removeprefix("http://douze.exemple:8088"))
+
+
+@pytest.fixture(autouse=True)
+def adresse_connue(monkeypatch):
+    monkeypatch.setattr(main, "adresse", lambda: "http://douze.exemple:8088")
+
+
+def test_143_les_lampes_puis_le_depart_puis_le_retour(client, soiree, ha, temps):
+    jury_puis_public(client, soiree)
+    d = lu(client, soiree)
+    assert phases(ha) == ["preparation"] and d["pas"] == 0
+    assert d["auto"]["preparation_ms"] == 8000 and d["auto"]["musique_ms"] is None and d["auto"]["ecoule_ms"] == 0
+    temps.t += 2
+    assert pretes(client, ha).status_code == 200                  # Home Assistant a répondu en 2 s
+    assert lu(client, soiree)["auto"]["preparation_ms"] == 1300
+    assert pretes(client, ha).status_code == 404                  # une seule fois
+    temps.t += 1.5
+    d = lu(client, soiree)
+    assert d["auto"]["preparation_ms"] == 0 and d["auto"]["musique_ms"] == 200
+    assert phases(ha) == ["preparation", "attente"]
+    client.post(f"/api/soirees/{soiree.id}/terminer")
+    client.post(f"/api/soirees/{soiree.id}/terminer")
+    assert phases(ha) == ["preparation", "attente", "fin"]        # le salon revient comme avant, une seule fois
+    assert client.post("/ha/lumieres-pretes/nimporte").status_code == 404
+
+
+def test_143_sans_reponse_le_devoilement_part_quand_meme(client, soiree, ha, temps):
+    jury_puis_public(client, soiree)
+    for _ in range(5):
+        temps.t += 2
+        client.post(f"/api/soirees/{soiree.id}/regard")
+    d = lu(client, soiree)
+    assert d["auto"]["pause"] is False and d["auto"]["musique_ms"] == 2000
+    n = d["auto"]["musique_ms"]
+    assert pretes(client, ha).status_code == 200                  # une réponse tardive ne recule rien
+    assert lu(client, soiree)["auto"]["musique_ms"] == n
+
+
+def test_143_sans_lumieres_aucune_attente(client, soiree, ha, temps):
+    client.put("/api/reglages", json={"lumieres_salon": False})
+    jury_puis_public(client, soiree)
+    assert lu(client, soiree)["auto"]["preparation_ms"] == 0 and lu(client, soiree)["auto"]["musique_ms"] == 0
+    assert recu(ha) == []
+
+
+def test_143_l_essai_avec_les_lumieres(client, soiree, ha, temps):
+    racine = f"/api/devoilement/essai/{soiree.id}"
+    jury_puis_public(client, soiree)
+    client.post(f"/api/soirees/{soiree.id}/terminer")
+    n = len(recu(ha))
+    client.post(racine)                                           # sans la case : rien ne part
+    client.get(racine + "/devoilement")
+    assert len(recu(ha)) == n
+    client.post(racine, json={"lumieres": True})
+    assert client.get(racine + "/devoilement").json()["auto"]["preparation_ms"] == 8000
+    assert pretes(client, ha).status_code == 200
+    temps.t += 1.4
+    assert client.get(racine + "/devoilement").json()["auto"]["musique_ms"] == 100
+    client.post(racine + "/pas", json={"action": "suivant"})
+    client.post(racine + "/terminer")
+    assert phases(ha)[n:] == ["preparation", "attente", "classement", "fin"]
+    client.put("/api/reglages", json={"ha_webhook": None})
+    assert client.post(racine, json={"lumieres": True}).status_code == 409
 
 
 # ---------------------------------------------------------------- l'envoi, avec un faux Home Assistant
@@ -131,22 +188,22 @@ def test_un_envoi_par_changement_et_aucun_doublon(client, soiree, ha, temps):
     jury_puis_public(client, soiree)                              # 12 chansons : jury, 12 pays, podium (14)
     for _ in range(3):
         lu(client, soiree)                                        # la télé relit : rien de nouveau
-    assert phases(ha) == ["attente"]
+    assert phases(ha) == ["preparation"]
     action(client, soiree, "suivant")                             # le jury
     for _ in range(3):
         lu(client, soiree)
     r = recu(ha)
-    assert [x["phase"] for x in r] == ["attente", "classement"]
+    assert [x["phase"] for x in r] == ["preparation", "classement"]
     assert [x["version"] for x in r] == [1, 2]
     assert len({x["debut_ts"] for x in r}) == 1
-    assert r[1]["leader"]["couleurs"] and r[1]["leader"]["sens"] in ("vertical", "horizontal")
+    assert r[1]["jury"] is True
     action(client, soiree, "aller", pas=13)                       # le dernier pays du public
     action(client, soiree, "suivant", depuis=13)                  # le podium
     p = phases(ha)
     assert p[-2:] == ["suspense", "vainqueur"]
     assert [x["version"] for x in recu(ha)] == list(range(1, len(p) + 1))
     gagnant = client.get(f"/api/soirees/{soiree.id}/devoilement").json()["classement"][0]["chanson"]
-    assert recu(ha)[-1]["leader"]["code"] == ""                   # « Pays n » : pas de drapeau, le repli
+    assert recu(ha)[-1]["pays"]["code"] == ""                   # « Pays n » : pas de drapeau, le repli
     assert gagnant
 
 
@@ -154,9 +211,9 @@ def test_le_suspense_arrive_meme_si_des_pas_sont_sautes(client, soiree, ha, temp
     """Automatique : personne ne relit pendant plusieurs pas ; la scène suivante rattrape l'état (conseil)."""
     jury_puis_public(client, soiree)
     lu(client, soiree)
-    regarder(client, soiree, temps, 1080)                         # l'horloge avance, sans relecture
+    regarder(client, soiree, temps, 1088)                         # l'horloge avance, sans relecture
     assert lu(client, soiree)["pas"] == 13
-    assert phases(ha) == ["attente", "suspense"]
+    assert phases(ha) == ["preparation", "suspense"]
 
 
 def test_lecteurs_en_parallele_un_seul_envoi(client, soiree, ha, temps):
@@ -179,7 +236,7 @@ def test_lecteurs_en_parallele_un_seul_envoi(client, soiree, ha, temps):
     for f in fils:
         f.join()
     assert not erreurs
-    assert phases(ha) == ["attente", "classement"]
+    assert phases(ha) == ["preparation", "classement"]
 
 
 def test_rien_sans_adresse_ni_interrupteur_ni_hors_devoilement(client, soiree, ha, temps):
@@ -195,6 +252,7 @@ def test_rien_sans_adresse_ni_interrupteur_ni_hors_devoilement(client, soiree, h
     lu(client, soiree)
     assert phases(ha) == ["classement"]
     client.post(f"/api/soirees/{soiree.id}/terminer")
+    assert phases(ha) == ["classement", "fin"]
     n = len(recu(ha))
     client.get(f"/api/soirees/{soiree.id}/devoilement")
     action(client, soiree, "aller", pas=3)                        # soirée dévoilée : rejouée, rien ne part
@@ -217,10 +275,10 @@ def test_aucune_donnee_personnelle_dans_les_scenes(client, soiree, ha, temps):
     for interdit in PRENOMS + ["Avis de", "commentaire", "note", "prenom", "Artiste", "Titre"]:
         assert interdit not in texte, interdit
     for r in recu(ha):
-        assert set(r) <= {"type", "contrat", "soiree", "debut_ts", "version", "phase", "leader", "suspense"}
-        assert r["contrat"] == 1 and r["type"] == "douze_points"
-        if "leader" in r:
-            assert set(r["leader"]) == {"code", "couleurs", "sens"}
+        assert set(r) <= {"type", "contrat", "soiree", "debut_ts", "version", "phase", "pays", "jury", "retour", "suspense"}
+        assert r["contrat"] == 2 and r["type"] == "douze_points"
+        if "pays" in r:
+            assert set(r["pays"]) == {"code", "couleurs", "sens"}
 
 
 def test_home_assistant_eteint_ou_lent_ne_retient_rien(client, soiree, temps, monkeypatch):
@@ -270,13 +328,13 @@ def test_regie_absente_pendant_le_suspense_une_seule_version(client, soiree, ha,
     rebours : le début du suspense calculé dérive, mais aucune nouvelle version ne part."""
     jury_puis_public(client, soiree)
     lu(client, soiree)
-    regarder(client, soiree, temps, 1080)                         # dernier pays du public atteint
+    regarder(client, soiree, temps, 1088)                         # dernier pays du public atteint
     lu(client, soiree)
     for _ in range(8):
         temps.t += 1.0003                                         # plus de « regard » : horloge figée côté pas
         lu(client, soiree)
     r = recu(ha)
-    assert [x["phase"] for x in r] == ["attente", "suspense"]
+    assert [x["phase"] for x in r] == ["preparation", "suspense"]
     assert r[-1]["suspense"]["compte_ms"] == 6000
 
 

@@ -385,8 +385,8 @@ def _essai_home_assistant():
 SERVICES.ajouter(
     "home-assistant", "Home Assistant",
     lit="Rien.",
-    ecrit="Pendant le dévoilement, si « Lumières du salon » est oui : le pays en tête et les couleurs de son drapeau, "
-          "à chaque étape, jusqu'au vainqueur. À chaque soirée démarrée : son numéro seul, qui met en pause la garde "
+    ecrit="Si « Lumières du salon » est oui : la mise en place des lampes au lancement du dévoilement, puis à chaque étape "
+          "les couleurs du drapeau du pays qui reçoit des points, le vainqueur, et le retour à l'état d'avant. À chaque soirée démarrée : son numéro seul, qui met en pause la garde "
           "HDMI du salon jusqu'à 6 h. Jamais un prénom, une note ni un commentaire.",
     regle=lambda: bool(_reglage_auto("ha_webhook")), reglage="l'adresse du webhook, réglée plus bas sur cette fiche",
     essai=_essai_home_assistant,
@@ -2680,12 +2680,11 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
         # 1.3.1 : un double appui ne relance pas le tirage pendant l'animation
         if not cx.execute("UPDATE soiree SET etat='devoilement', forcee=?, mode_devoilement=?, ordre_devoilement=?, "
                           "pas_devoilement=0, pas_le=?, pause_auto=0, vu_le=? WHERE id=? AND etat='ouverte'",
-                          (1 if forcer else 0, mode, json.dumps(passage), horloge(), horloge(), soiree_id)).rowcount:
+                          (1 if forcer else 0, mode, json.dumps(passage), horloge() + _attente_lumieres(), horloge(), soiree_id)).rowcount:
             raise HTTPException(409, "Le dévoilement est déjà lancé.")
         journal(cx, "devoilement_lance", str(soiree_id),
                 {"force": forcer, "retenus": len(retenus), "ecartes": len(ecartes)})
-    LUMIERES.oublier(soiree_id)               # 1.15 : un nouveau dévoilement, un nouveau debut_ts
-    _signaler_lumieres_soiree(soiree_id)
+    _preparer_lumieres(soiree_id)             # 1.43 : les lampes se mettent en place avant le départ
     return {"ok": True}
 
 
@@ -2729,6 +2728,9 @@ def _devoilement(cx, s) -> dict:
     d["revelation"] = _temps_revelation()
     rep = reperes_devoilement()
     d["podium_ms"] = rep["fin"] - rep["podium"]          # « Et notre pays ? » arrive après ce temps
+    # 1.43 : de quoi animer le fond de l'écran sur la musique (lib/fond.js)
+    d["bords"] = {"debuts": _debuts(d["marche"]), "reperes": rep,
+                  "drapeaux": {c["id"]: lumieres.drapeau(code_de(c)) for c in chansons}}
     return d
 
 
@@ -2750,6 +2752,62 @@ def _signaler_lumieres(s, d: dict) -> None:
         LUMIERES.signaler(s["id"], lumieres.scene(d, code_de, int(COMPTE_REBOURS * 1000), horloge()), url)
     except Exception:                       # les lumières ne doivent jamais casser le dévoilement
         logging.getLogger("douze_points").exception("Lumières du salon : scène non calculée")
+
+
+# 1.43 (demande du propriétaire du 23/12/2026) : au lancement, Home Assistant garde l'état du salon, règle l'espace Hue et la
+# synchro, puis le dit ici ; le dévoilement part alors. Pas de réponse : il part au bout d'ATTENTE_LUMIERES. À la fin (les
+# jumeaux, ou l'essai fermé), le salon revient à son état d'avant. L'essai d'une soirée finie (1.42) a la clé -<id>.
+ATTENTE_LUMIERES = 8.0          # s
+DEPART_APRES = 1.3              # s entre la réponse et le départ : tous les écrans ont le temps de le lire (relecture : 1 s)
+
+
+def _url_lumieres() -> str:
+    return str(_reglage_auto("ha_webhook") or "") if _reglage_auto("lumieres_salon") else ""
+
+
+def _attente_lumieres() -> float:
+    return ATTENTE_LUMIERES if _url_lumieres() else 0.0
+
+
+def _preparer_lumieres(cle: int) -> None:
+    url = _url_lumieres()
+    if not url:
+        LUMIERES.oublier(cle)
+        return
+    jeton, attendus = secrets.token_urlsafe(24), ETAT.setdefault("lumieres_attendues", {})
+    for j in [j for j, c in attendus.items() if c == cle]:
+        del attendus[j]
+    attendus[jeton] = cle
+    try:
+        base_url = adresse()
+    except Exception:                       # noqa: BLE001 — Anneau injoignable : pas de retour, le délai suffit
+        base_url = ""
+    LUMIERES.preparer(cle, f"{base_url.rstrip('/')}/ha/lumieres-pretes/{jeton}" if base_url else "", url)
+
+
+def _finir_lumieres(cle: int) -> None:
+    url = str(_reglage_auto("ha_webhook") or "")
+    if url:
+        LUMIERES.finir(cle, url)
+
+
+@app.post("/ha/lumieres-pretes/{jeton}")
+def lumieres_pretes(jeton: str):
+    """Home Assistant : les lampes sont en place. Adresse à usage unique, donnée dans le message de préparation ; elle ne
+    peut qu'avancer un départ déjà demandé."""
+    cle = ETAT.setdefault("lumieres_attendues", {}).pop(jeton, None)
+    if cle is None:
+        raise HTTPException(404, "Rien n'attend ces lumières.")
+    depart = horloge() + DEPART_APRES
+    if cle < 0:
+        essai = ETAT.get("essais_devoilement", {}).get(-cle)
+        if essai and essai["pas_devoilement"] == 0 and not essai["pause_auto"] and essai["pas_le"] > depart:
+            essai["pas_le"] = depart
+    else:
+        with base(cfg().data) as cx:
+            cx.execute("UPDATE soiree SET pas_le=? WHERE id=? AND etat='devoilement' AND pas_devoilement=0 AND pause_auto=0 "
+                       "AND pas_le>?", (depart, cle, depart))
+    return {"ok": True}
 
 
 def _signaler_lumieres_soiree(soiree_id: int) -> None:
@@ -2821,9 +2879,11 @@ def _pas_auto(s, m: dict, t: float) -> tuple[int, dict]:
     # 1.11 : `ecoule_ms`, le temps déjà passé dans le pas effectif (d'après `pas_le`, l'heure du serveur) : la télé et
     # les téléphones y calent le compte à rebours du dernier pas (rechargés pendant le compte : au bon chiffre).
     auto = {"actif": False, "pause": bool(s["pause_auto"]), "prochain_dans": None, "duree": None, "terminer": False,
-            "ecoule_ms": None, "musique_ms": None}
+            "ecoule_ms": None, "musique_ms": None, "preparation_ms": 0}
     if s["etat"] != "devoilement" or s["pas_le"] is None:
         return pas, auto
+    # 1.43 : un départ dans le futur : les lampes du salon se mettent en place, rien ne joue encore
+    preparation = max(0.0, s["pas_le"] - t) if pas == 0 and not s["pause_auto"] else 0.0
     ref = t if s["vu_le"] is None else min(t, s["vu_le"] + GARDE_REGIE)
     ecoule = max(0.0, ref - s["pas_le"])
     if not s["pause_auto"]:
@@ -2838,6 +2898,9 @@ def _pas_auto(s, m: dict, t: float) -> tuple[int, dict]:
             ecoule = max(0.0, ecoule - d)
             pas += 1
         auto["musique_ms"] = int(round((_debuts(m)[pas] + ecoule) * 1000))
+        if preparation:
+            auto.update(preparation_ms=int(round(preparation * 1000)), musique_ms=None,
+                        prochain_dans=auto["prochain_dans"] + int(round(preparation * 1000)))
     auto["ecoule_ms"] = int(round(max(0.0, ecoule) * 1000))
     auto["actif"] = True
     auto["duree"] = int(round(_duree_pas(pas, m) * 1000))
@@ -2945,6 +3008,7 @@ def regard(soiree_id: int):
     """1.8 : une régie regarde le dévoilement (toutes les 2 s). Après un trou de plus de GARDE_REGIE secondes, le
     défilement est figé au pas qu'il avait atteint et mis en pause : rien n'a défilé sans personne devant l'écran."""
     t = horloge()
+    fini = False
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
         if s["etat"] != "devoilement":
@@ -2964,6 +3028,9 @@ def regard(soiree_id: int):
                 cx.execute("UPDATE soiree SET etat='devoilee', devoilee_le=? WHERE id=? AND etat='devoilement'",
                            (maintenant(), soiree_id))
                 journal(cx, "devoilement_termine_seul", str(soiree_id))
+                fini = True
+    if fini:
+        _finir_lumieres(soiree_id)            # 1.43 : place aux jumeaux, le salon revient comme avant
     return {"ok": True}
 
 
@@ -2978,6 +3045,7 @@ def terminer(soiree_id: int):
         if etat != "devoilement":
             raise HTTPException(409, "Aucun dévoilement en cours.")
         cx.execute("UPDATE soiree SET etat='devoilee', devoilee_le=? WHERE id=?", (maintenant(), soiree_id))
+    _finir_lumieres(soiree_id)                # 1.43
     return {"ok": True}
 
 
@@ -3001,21 +3069,33 @@ def _noter_essai(soiree_id: int, **valeurs) -> None:
 
 
 @app.post("/api/devoilement/essai/{soiree_id}")
-def essai_commencer(soiree_id: int):
-    """Repart du début (« Stop voting »)."""
+def essai_commencer(soiree_id: int, corps: dict = Body(default={})):
+    """Repart du début (« Stop voting »). 1.43 : `lumieres` : avec les lumières du salon, comme en vrai."""
+    avec = corps.get("lumieres") is True
+    if avec and not _url_lumieres():
+        raise HTTPException(409, "Les lumières du salon ne sont pas réglées : Connexion › Home Assistant.")
     with lecture(cfg().data) as cx:
         if _soiree(cx, soiree_id)["etat"] not in FINIES:
             raise HTTPException(409, "L'essai se fait sur une soirée déjà dévoilée.")
     t = horloge()
-    ETAT.setdefault("essais_devoilement", {})[soiree_id] = {"etat": "devoilement", "pas_devoilement": 0, "pas_le": t,
-                                                            "pause_auto": 0, "vu_le": t}
+    ETAT.setdefault("essais_devoilement", {})[soiree_id] = {
+        "etat": "devoilement", "pas_devoilement": 0, "pas_le": t + (_attente_lumieres() if avec else 0.0), "pause_auto": 0,
+        "vu_le": t, "lumieres": avec}
+    if avec:
+        _preparer_lumieres(-soiree_id)
+    else:
+        _finir_lumieres(-soiree_id)           # un essai précédent les avait peut-être allumées
     return {"ok": True}
 
 
 @app.get("/api/devoilement/essai/{soiree_id}/devoilement")
 def essai_lire(soiree_id: int):
     with lecture(cfg().data) as cx:
-        return _devoilement(cx, _soiree_essai(cx, soiree_id))
+        s = _soiree_essai(cx, soiree_id)
+        d = _devoilement(cx, s)
+    if s["lumieres"]:
+        _signaler_lumieres({"id": -soiree_id}, d)
+    return d
 
 
 @app.post("/api/devoilement/essai/{soiree_id}/pas")
@@ -3035,6 +3115,10 @@ def essai_pas(soiree_id: int, corps: dict = Body(...)):
     suite = {"pas_devoilement": nouveau, "pas_le": t, "pause_auto": 1 if pause else 0, "vu_le": t}
     _noter_essai(soiree_id, **suite)
     p, auto = _pas_auto({**s, **suite}, m, t)
+    if s["lumieres"]:                         # 1.43 : tout de suite, sans attendre la prochaine lecture
+        with lecture(cfg().data) as cx:
+            d = _devoilement(cx, _soiree_essai(cx, soiree_id))
+        _signaler_lumieres({"id": -soiree_id}, d)
     return {"ok": True, "pas": p, "auto": auto}
 
 
@@ -3052,6 +3136,7 @@ def essai_regard(soiree_id: int):
         _noter_essai(soiree_id, pas_devoilement=p, pas_le=t, pause_auto=1)
     elif not s["pause_auto"] and _pas_auto({**s, "vu_le": t}, m, t)[1]["terminer"]:
         _noter_essai(soiree_id, etat="devoilee")          # le podium a eu son temps : place aux jumeaux, comme en direct
+        _finir_lumieres(-soiree_id)
     _noter_essai(soiree_id, vu_le=t)
     return {"ok": True}
 
@@ -3061,6 +3146,7 @@ def essai_terminer(soiree_id: int):
     with lecture(cfg().data) as cx:
         _soiree_essai(cx, soiree_id)
     _noter_essai(soiree_id, etat="devoilee")
+    _finir_lumieres(-soiree_id)
     return {"ok": True}
 
 

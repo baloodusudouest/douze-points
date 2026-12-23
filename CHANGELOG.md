@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.43.0 — 23 décembre 2026 (les lumières du dévoilement)
+- **Demande du propriétaire** : les lampes du salon suivaient à peine le dévoilement. Deux pilotes maintenant : un **fond animé** en couleur, que la Hue Sync Box recopie sur les lampes de son espace ; Home Assistant s'occupe des autres.
+- **Fond animé** (télé, téléphone de l'hôte, essai), réglé sur cinq essais filmés par le propriétaire : rose pour « Stop voting », bleu pour le jury, puis le **vrai drapeau du pays qui reçoit** qui ondule sur tout l'écran (doré pour un 12) ; un battement rouge au compte à rebours, le drapeau du dernier pays pendant la remontée, celui du vainqueur ensuite, rose pour les jumeaux. Les couleurs sombres sont plus vives, pour allumer les lampes. « Réduire les animations » : drapeau immobile, ni éclat ni battement.
+- **Panneaux sombres** derrière les textes ; le tour de l'écran reste libre, car la Sync Box fait la moyenne d'une bande le long des bords. Une archive rejouée au toucher garde le fond noir.
+- **Mise en place avant le départ** : au lancement, Home Assistant garde l'état du salon, règle l'espace Hue et la synchro, puis le dit à Douze points ; la télé affiche « Les lumières se préparent… ». Sans réponse au bout de 8 s, le dévoilement part quand même.
+- **À la fin** (les jumeaux, ou l'essai fermé), le salon revient à son état d'avant.
+- **Essayer le dévoilement** : case « Avec les lumières du salon », décochée au départ.
+- Home Assistant reçoit le pays **qui reçoit** des points (avant : le pays en tête, qui change rarement). Le vainqueur n'est envoyé qu'à la fin de la remontée.
+- **À faire** : installer `douze_points_lumieres.yaml` v2.0 dans Home Assistant (l'ancien ignore ces messages) et créer l'espace Hue « Douze points ».
+- **Remontée du dernier pays, corrigé** (capture du propriétaire) : avec un nombre impair de pays, les drapeaux de la colonne de droite glissaient par rapport à leur numéro (12 places à droite, drapeaux placés sur 13). Chaque drapeau est maintenant en face du sien.
+- API : contrat 2 des scènes, `POST /ha/lumieres-pretes/{jeton}` (jeton à usage unique), `preparation_ms` et `bords` dans le dévoilement, `lumieres` au lancement de l'essai.
+- Tests : `fond.test.mjs`, `test_lumieres_115.py`, `test_ecrans_141.py`, `test_ecrans_143.py`.
+- Le fond animé a été vu en vidéo sur la vraie télé. Jamais essayé sur la vraie installation : l'appli elle-même, la mise en place des lampes et Home Assistant.
+
 ## 1.42.1 — 23 décembre 2026 (textes superposés, vrais drapeaux, bruit de feutre)
 - **Remarque du propriétaire** (capture) : sur le téléphone ou le PC de l'hôte, « Suite dans … s » s'écrivait par-dessus la légende « Jury / Public ». Ils sont maintenant l'un à côté de l'autre, avec « Glisse vers la droite pour sortir » sur iPhone. L'écran télé n'a pas changé.
 - iPhone en paysage : « Revenir » recouvrait le total du premier pays ; les commandes sont plus étroites.

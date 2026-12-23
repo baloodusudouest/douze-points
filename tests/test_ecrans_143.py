@@ -1,0 +1,46 @@
+"""1.43 à l'écran : la remontée à 25 pays (13 places à gauche, 12 à droite), chaque drapeau en face de son numéro."""
+from __future__ import annotations
+
+from tests.conftest import Soiree
+from tests.test_ecrans import TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans_141 import COURTS, api, entrer, wav_long  # noqa: F401
+
+ECARTS = """() => {
+  const m = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2 }
+  const numeros = Object.fromEntries([...document.querySelectorAll('.echelle li')].map((n) => [parseInt(n.textContent), m(n)]))
+  return [...document.querySelectorAll('.drapeau-seul')].map((f) => { const p = parseInt(f.title.split(', ').pop()); return [p, Math.abs(m(f) - numeros[p])] })
+}"""
+
+
+def test_les_drapeaux_en_face_de_leur_numero(serveur, navigateur, api):
+    assert api.put("/api/sons/devoilement", content=wav_long(28)).status_code == 200
+    assert api.put("/api/reglages", json={"devoilement_reperes": COURTS}).status_code == 200
+    s = Soiree(api, n=25, ouvrir=False)
+    noms = ["Suède", "Italie", "Royaume-Uni"] + [f"Pays {i}" for i in range(4, 26)]
+    lu = api.put(f"/api/soirees/{s.id}/chansons", json={"texte": "\n".join(f"{x}\tArtiste\tTitre {i}" for i, x in enumerate(noms))}).json()
+    s.chansons = [c["id"] for c in lu["chansons"]]
+    assert api.post(f"/api/soirees/{s.id}/ouvrir").status_code == 200
+    s.tout_le_monde()
+    e = Ecran(navigateur, {"width": 1280, "height": 720})                      # un seul écran télé à la fois : on change sa taille
+    p = e.page
+    try:
+        entrer(p, serveur + "/#/tele")
+        p.locator("[data-allumer]").click()
+        p.wait_for_timeout(1500)
+        assert api.post("/api/tele", json={"action": "devoiler", "soiree_id": s.id, "forcer": True}).status_code == 200
+        p.locator('[data-fond][data-drapeaux="3"]').wait_for(timeout=9000)          # les vrais drapeaux, d'après le nom du pays
+        p.locator(".carte.dernier-pays").wait_for(timeout=45000)
+        for nom, taille in (("tele", None), ("tel", TELEPHONE)):
+            if taille:
+                p.set_viewport_size(taille)
+            p.wait_for_timeout(300)
+            for _ in range(30):                                                # un drapeau dépassé glisse d'une place : attendre qu'il soit posé
+                ecarts = p.evaluate(ECARTS)
+                if max(x for _, x in ecarts) < 1.5:
+                    break
+                p.wait_for_timeout(100)
+            assert p.locator(".echelle").count() == 2, nom
+            e.verifier(f"dernier-aligne-{nom}")
+            assert len(ecarts) == 23 and max(x for _, x in ecarts) < 1.5, (nom, ecarts)
+    finally:
+        e.contexte.close()
