@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.41.1 — 23 décembre 2026 (quatre sons dans Réglages)
+- **Demande du propriétaire** : la liste des sons n'en montre plus que **quatre** : musique d'attente, ouverture du sachet, hymne d'ouverture, musique du dévoilement.
+- Les sept sons que la musique du dévoilement remplace (points, douze points, jury, tambour, pays dépassé, fanfare, applaudissements) ne servent plus que de **secours**, sans musique ou quand on rejoue une ancienne soirée : toujours ceux de l'appli. Les fichiers déjà déposés pour eux restent sur le NAS, sans être joués ni exportés ; un ancien export s'importe sans eux.
+- « Musique de la carte » n'apparaît que si « La Terre la nuit » est remise en choix.
+- L'hymne et le dévoilement n'ont pas de son de l'appli : leur bouton dit « Ne plus utiliser ».
+- Tests : `test_sons_111.py`, `test_130.py`, `test_ecrans.py`.
+- Jamais essayé sur la vraie installation.
+
 ## 1.41.0 — 23 décembre 2026 (une musique pour tout le dévoilement)
 - **Demande du propriétaire** : le dévoilement suit **une seule musique**, de bout en bout. C'est un fichier à déposer (Réglages › Dévoilement › Afficher les sons › « Musique du dévoilement »). Pendant qu'elle joue, les sons un par un se taisent ; une **cloche** annonce chaque total, avec quatre petites notes en plus pour un 12. Après le podium, la **musique d'attente** revient en douceur et reste sur les jumeaux. Sans fichier : mêmes temps, avec les sons de l'appli.
 - **Temps fixes** : « Stop voting » jusqu'à 0:10, jury 0:23, public 2:02 (son temps est **partagé entre les pays**), révélation 2:15, victoire 2:30, podium 2:35, jumeaux 2:48. La remontée du dernier pays dure toujours autant, quels que soient les votes : la victoire tombe sur la musique.

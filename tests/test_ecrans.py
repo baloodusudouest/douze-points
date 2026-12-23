@@ -893,13 +893,13 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("link", name="Réglages").click()
         p.locator("[data-ouvrir-calage-devoilement]").wait_for()
 
-        # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, les 9 sons, écouter, remplacer, revenir
+        # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, écouter, remplacer, revenir
         # 1.29.1 : la liste est masquée à l'ouverture ; un bouton l'affiche et la masque
         assert p.get_by_role("list", name="Les sons").count() == 0
         p.get_by_role("button", name="Afficher les sons").click()
         sons = p.get_by_role("list", name="Les sons")
-        sons.locator("li").nth(8).wait_for()
-        assert sons.locator("li").count() == 12          # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord ; 1.28 : hymne ; 1.40 : jury
+        sons.locator("li").nth(3).wait_for()
+        assert sons.locator("li").count() in (4, 5)      # 1.41.1 : quatre sons, et la carte si « La Terre la nuit » est en choix
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
@@ -907,15 +907,15 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         interrupteur.click()
         p.get_by_role("switch", name="Sons sur la télé", checked=True).wait_for()
         enregistrer_bloc(p, "devoilement")
-        p.get_by_role("button", name="Écouter : Fanfare du gagnant").click()
-        assert "fanfare" in sons_demandes(p)
-        fichier = p.get_by_label("Remplacer par un fichier : Fanfare du gagnant")
+        p.get_by_role("button", name="Écouter : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
+        assert "ouverture" in sons_demandes(p)
+        fichier = p.get_by_label("Remplacer par un fichier : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)")
         fichier.set_input_files(image_de_demo("4x4", "pas-un-son"))           # illisible : refusé avant l'envoi
         # 1.34.2 : le message est sur la ligne du son, pas sous la liste
-        p.locator("[data-message-son='fanfare'][role='alert']", has_text="ne se lit pas dans ce navigateur").wait_for()
+        p.locator("[data-message-son='ouverture'][role='alert']", has_text="ne se lit pas dans ce navigateur").wait_for()
         fichier.set_input_files({"name": "fanfare.wav", "mimeType": "audio/wav", "buffer": wav_de_demo()})
-        p.locator("[data-message-son='fanfare'][role='status']", has_text="Fanfare du gagnant : remplacé par « fanfare.wav ».").wait_for()
-        assert p.get_by_text("Fanfare du gagnant : remplacé par").count() == 1
+        p.locator("[data-message-son='ouverture'][role='status']", has_text="Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : remplacé par « fanfare.wav ».").wait_for()
+        assert p.get_by_text("Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : remplacé par").count() == 1
         sons.get_by_text("Fichier de l'hôte, mis au niveau").wait_for()          # 1.21 : ffmpeg
         assert httpx.get(f"{serveur}/api/sons").status_code == 401                # derrière la session
         ecran.verifier(f"{nom}-19-sons")
@@ -929,19 +929,19 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.wait_for_timeout(4000)                              # 1.19 : « Bienvenue … » (10,8 – 13 s)
         assert "Bienvenue Camille" in p.locator("[data-bienvenue]").inner_text()
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
-        p.get_by_role("button", name="Revenir au son de l'appli : Fanfare du gagnant").click()
-        p.get_by_text("Fanfare du gagnant : de nouveau le son de l'appli.").wait_for()
+        p.get_by_role("button", name="Revenir au son de l'appli : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
+        p.get_by_text("Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : de nouveau le son de l'appli.").wait_for()
         assert sons.get_by_text("Fichier de l'hôte").count() == 0
         # 1.41 : le fichier reste gardé ; on le reprend, on en ajoute un autre, on passe de l'un à l'autre
-        liste = p.locator("[data-gardes='fanfare']")
+        liste = p.locator("[data-gardes='ouverture']")
         liste.get_by_role("button", name="Utiliser : fanfare").click()
-        p.get_by_text("Fanfare du gagnant : c'est maintenant « fanfare ».").wait_for()
+        p.get_by_text("Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : c'est maintenant « fanfare ».").wait_for()
         fichier.set_input_files({"name": "Cuivres_1.wav", "mimeType": "audio/wav", "buffer": wav_de_demo() + b"\0\0"})
         liste.locator("li", has_text="Cuivres 1").get_by_text("Joué").wait_for()
         assert liste.locator("li").count() == 2
         liste.scroll_into_view_if_needed()
         ecran.verifier(f"{nom}-19-sons-gardes")
-        p.get_by_role("button", name="Revenir au son de l'appli : Fanfare du gagnant").click()
+        p.get_by_role("button", name="Revenir au son de l'appli : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
         for t in ("fanfare", "Cuivres 1"):
             liste.get_by_role("button", name=f"Supprimer : {t}").click()
             p.get_by_text(f"« {t} » supprimé.").wait_for()

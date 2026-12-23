@@ -206,7 +206,7 @@
       if (!r.ok) throw new Error(`Le serveur a répondu ${r.status}.`)
       sons.oublier(nom)
       await sons.chargerFichiers()
-      sonsMessage = `${sons.LIBELLES[nom]} : de nouveau le son de l'appli.`
+      sonsMessage = `${sons.LIBELLES[nom]} : ${sons.SANS_FABRIQUE.has(nom) ? 'plus de fichier joué, il reste dans la liste' : "de nouveau le son de l'appli"}.`
       await lireSons()
     } catch (x) { sonsMessage = x.message; sonsErreur = true }
   }
@@ -457,7 +457,7 @@
       <h3 class="mr-auto font-semibold">Sons sur la télé</h3>
       <Interrupteur coche={sonsActifs} label="Sons sur la télé" disabled={!charges} onchange={(v) => (sonsActifs = v)} />
     </div>
-    <p class="mt-1 text-secondaire text-muted-foreground">Fabriqués par l'appli ; chacun peut être remplacé par un fichier (mp3, m4a, ogg ou wav, 5 Mo au plus). La télé a aussi son bouton haut-parleur pour couper d'un geste.</p>
+    <p class="mt-1 text-secondaire text-muted-foreground">La musique d'attente et le sachet ont un son de l'appli ; l'hymne et le dévoilement attendent ton fichier (mp3, m4a, ogg ou wav, 5 Mo au plus). La télé a aussi son bouton haut-parleur pour couper d'un geste.</p>
     <label class="mt-3 flex items-center gap-3 text-secondaire">
       <span class="w-16 shrink-0">Volume</span>
       <input type="range" min="0" max="100" step="5" class="min-w-0 flex-1" bind:value={volumeSons} disabled={!charges || !sonsActifs}
@@ -480,7 +480,7 @@
                    aria-label="Remplacer par un fichier : {sons.LIBELLES[s.nom]}" disabled={!!enCours} onchange={(ev) => remplacer(s.nom, ev)} />
             <span>{enCours === s.nom ? 'Envoi…' : 'Remplacer par un fichier'}</span>
           </label>
-          {#if s.fichier}<Button variant="outline" size="sm" onclick={() => revenir(s.nom)} aria-label="Revenir au son de l'appli : {sons.LIBELLES[s.nom]}">Revenir au son de l'appli</Button>{/if}
+          {#if s.fichier}<Button variant="outline" size="sm" onclick={() => revenir(s.nom)} aria-label="{sons.SANS_FABRIQUE.has(s.nom) ? 'Ne plus utiliser' : "Revenir au son de l'appli"} : {sons.LIBELLES[s.nom]}">{sons.SANS_FABRIQUE.has(s.nom) ? 'Ne plus utiliser' : "Revenir au son de l'appli"}</Button>{/if}
           {#if s.gardes?.length > (s.fichier ? 1 : 0)}
             <!-- 1.41 : les fichiers gardés pour ce son ; celui qui joue est marqué -->
             <ul class="grid basis-full gap-1 border-t pt-2" aria-label="Fichiers gardés : {sons.LIBELLES[s.nom]}" data-gardes={s.nom}>

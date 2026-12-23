@@ -1303,12 +1303,15 @@ def reglages_ecrire(corps: dict = Body(...)):
 # sauvegarde des réglages. Le type est reconnu aux premiers octets, jamais au nom du fichier.
 # 1.21.2 : « carillon » (un invité arrive) et « tous_la » (tout le monde est là) retirés à la demande du propriétaire : le
 # sachet salue chaque arrivée (1.16), l'ouverture « tout le monde est là » prend la suite (1.21)
-SONS = ("attente", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
+SONS = ("attente",
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
-        "carte",                         # 1.21 : musique de la carte et des zooms (fichier de l'hôte seulement)
+        "carte",                         # 1.21 : musique de la carte (« La Terre la nuit », en sommeil : cachée des Réglages)
         "hymne",                         # 1.28 : hymne d'ouverture (fichier de l'hôte seulement, repères dans lib/hymne.js)
-        "jury",                          # 1.40 : un seul son pour le top 5 du jury (sans fichier : « douze »)
         "devoilement")                   # 1.41 : la musique du dévoilement (fichier de l'hôte, repères REPERES_DEVOILEMENT)
+# 1.41.1 (demande du propriétaire du 23/12/2026) : la musique du dévoilement remplace ces sons. Ils ne servent plus que de
+# secours (pas de musique, archive rejouée), toujours ceux de l'appli : plus de dépôt. Les fichiers déjà déposés restent
+# dans <données>/sons/ et sons_gardes/, sans être joués ni exportés.
+SONS_RETIRES = ("point", "douze", "jury", "tambour", "depasse", "fanfare", "applaudissements")
 SON_MAX = 5 * 1024 * 1024
 TYPES_SON = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 
@@ -1502,6 +1505,8 @@ def sons_lire():
     """Les sons de l'appli, et pour chacun s'il est remplacé par un fichier de l'hôte (1.21 : `nivele` : mis au niveau)."""
     sortie = []
     for nom in SONS:
+        if nom == "carte" and not cfg().terre_en_choix:      # 1.41.1 : seulement avec « La Terre la nuit »
+            continue
         f = _fichier_son(nom)
         _garder_le_joue(nom)
         sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
@@ -1821,6 +1826,8 @@ def _lire_import(chemin: Path) -> dict:
                 continue
             m = re.fullmatch(r"(sons|polices|videos)/([a-z0-9_]+)\.([a-z0-9]+)", nom)
             sorte, base_nom, ext = m.groups() if m else ("", "", "")
+            if sorte == "sons" and base_nom in SONS_RETIRES and ext in TYPES_SON:
+                continue                                     # 1.41.1 : un export d'avant, avec des sons retirés
             permis = {"sons": (SONS, TYPES_SON, SON_MAX), "polices": (("hymne",), TYPES_POLICE, POLICE_MAX),
                       "videos": (VIDEOS, TYPES_VIDEO, VIDEO_MAX)}.get(sorte)
             if not permis or base_nom not in permis[0] or ext not in permis[1]:

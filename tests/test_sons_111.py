@@ -1,5 +1,7 @@
 """1.11.0 : sons sur la télé (réglages, fichiers de l'hôte) et compte à rebours avant la révélation (+6 s).
 Le temps est simulé (`main.horloge`)."""
+import dataclasses
+
 import pytest
 
 from app import main
@@ -46,64 +48,82 @@ def test_routes_des_sons(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
     liste = client.get("/api/sons").json()
-    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 12 and not any(x["fichier"] for x in liste)
-    for nom, contenu in (("fanfare", MP3), ("point", M4A), ("tambour", OGG), ("douze", WAV)):
+    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 5 and not any(x["fichier"] for x in liste)
+    for nom, contenu in (("ouverture", MP3), ("attente", M4A), ("hymne", OGG), ("devoilement", WAV)):
         r = client.put(f"/api/sons/{nom}", content=contenu, headers={"Content-Type": "application/octet-stream"})
         assert r.status_code == 200, (nom, r.text)
     presents = {x["nom"] for x in client.get("/api/sons").json() if x["fichier"]}
-    assert presents == {"fanfare", "point", "tambour", "douze"}
-    r = client.get("/api/sons/fanfare")
+    assert presents == {"ouverture", "attente", "hymne", "devoilement"}
+    r = client.get("/api/sons/ouverture")
     assert r.status_code == 200 and r.content == MP3 and r.headers["content-type"].startswith("audio/mpeg")
-    assert (tmp_path / "sons" / "fanfare.mp3").is_file()
+    assert (tmp_path / "sons" / "ouverture.mp3").is_file()
     # un autre format remplace l'ancien fichier (un seul par son)
-    assert client.put("/api/sons/fanfare", content=WAV).status_code == 200
-    assert sorted(f.name for f in (tmp_path / "sons").glob("fanfare.*")) == ["fanfare.wav"]
+    assert client.put("/api/sons/ouverture", content=WAV).status_code == 200
+    assert sorted(f.name for f in (tmp_path / "sons").glob("ouverture.*")) == ["ouverture.wav"]
     # revenir au son de l'appli
-    assert client.delete("/api/sons/fanfare").json()["fichier"] is False
-    assert client.get("/api/sons/fanfare").status_code == 404
-    assert client.delete("/api/sons/fanfare").status_code == 200          # déjà retiré : sans effet
+    assert client.delete("/api/sons/ouverture").json()["fichier"] is False
+    assert client.get("/api/sons/ouverture").status_code == 404
+    assert client.delete("/api/sons/ouverture").status_code == 200          # déjà retiré : sans effet
+
+
+def test_1411_quatre_sons(client, tmp_path, monkeypatch):
+    """1.41.1 : quatre sons dans Réglages ; les sons que la musique du dévoilement remplace ne se déposent plus, et un
+    fichier déjà déposé reste sur le disque sans être joué."""
+    monkeypatch.setattr(main.niveau, "disponible", lambda: False)
+    connecter(client)
+    monkeypatch.setitem(main.ETAT, "cfg", dataclasses.replace(main.cfg(), terre_en_choix=False))
+    (tmp_path / "sons").mkdir()
+    for nom in main.SONS_RETIRES:
+        (tmp_path / "sons" / f"{nom}.mp3").write_bytes(MP3)
+    assert [x["nom"] for x in client.get("/api/sons").json()] == ["attente", "ouverture", "hymne", "devoilement"]
+    for nom in main.SONS_RETIRES:
+        assert client.put(f"/api/sons/{nom}", content=MP3).status_code == 404
+        assert client.get(f"/api/sons/{nom}").status_code == 404
+        assert client.delete(f"/api/sons/{nom}").status_code == 404
+        assert (tmp_path / "sons" / f"{nom}.mp3").is_file()
+    assert not [n for n, _ in main._fichiers_config() if n.startswith("sons/")]
 
 
 def test_141_fichiers_gardes_par_son(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
-    def gardes(nom="jury"):
+    def gardes(nom="ouverture"):
         return {g["titre"]: g for x in client.get("/api/sons").json() if x["nom"] == nom for g in x["gardes"]}
     # un fichier déposé avant la 1.41 rejoint la liste
     (tmp_path / "sons").mkdir()
-    (tmp_path / "sons" / "jury.mp3").write_bytes(MP3)
+    (tmp_path / "sons" / "ouverture.mp3").write_bytes(MP3)
     assert gardes()["Mon fichier"]["joue"] is True
-    assert client.put("/api/sons/jury", params={"titre": "Cuivres 1"}, content=WAV).status_code == 200
+    assert client.put("/api/sons/ouverture", params={"titre": "Cuivres 1"}, content=WAV).status_code == 200
     g = gardes()
     assert set(g) == {"Mon fichier", "Cuivres 1"} and g["Cuivres 1"]["joue"] and not g["Mon fichier"]["joue"]
-    assert client.put("/api/sons/jury", params={"titre": "Autre nom"}, content=WAV).status_code == 200      # le même : pas en double
+    assert client.put("/api/sons/ouverture", params={"titre": "Autre nom"}, content=WAV).status_code == 200      # le même : pas en double
     assert set(gardes()) == {"Mon fichier", "Cuivres 1"}
     # écouter, puis choisir l'ancien
     a = g["Mon fichier"]["id"]
-    assert client.get(f"/api/sons/jury/gardes/{a}").content == MP3
-    assert client.post(f"/api/sons/jury/gardes/{a}/choisir").status_code == 200
-    assert client.get("/api/sons/jury").content == MP3 and gardes()["Mon fichier"]["joue"]
-    assert client.delete(f"/api/sons/jury/gardes/{a}").status_code == 409                                  # le son joué
+    assert client.get(f"/api/sons/ouverture/gardes/{a}").content == MP3
+    assert client.post(f"/api/sons/ouverture/gardes/{a}/choisir").status_code == 200
+    assert client.get("/api/sons/ouverture").content == MP3 and gardes()["Mon fichier"]["joue"]
+    assert client.delete(f"/api/sons/ouverture/gardes/{a}").status_code == 409                                  # le son joué
     # retour au son de l'appli : les deux fichiers restent gardés
-    client.delete("/api/sons/jury")
+    client.delete("/api/sons/ouverture")
     assert len(gardes()) == 2 and not any(x["joue"] for x in gardes().values())
-    assert client.delete(f"/api/sons/jury/gardes/{a}").status_code == 200 and set(gardes()) == {"Cuivres 1"}
+    assert client.delete(f"/api/sons/ouverture/gardes/{a}").status_code == 200 and set(gardes()) == {"Cuivres 1"}
     for faux in ("0" * 16, "..", "x"):
-        assert client.post(f"/api/sons/jury/gardes/{faux}/choisir").status_code in (404, 405)
+        assert client.post(f"/api/sons/ouverture/gardes/{faux}/choisir").status_code in (404, 405)
     assert client.get(f"/api/sons/inconnu/gardes/{a}").status_code == 404
     monkeypatch.setattr(main, "GARDES_MAX", 1)
-    assert client.put("/api/sons/jury", content=OGG).status_code == 409
+    assert client.put("/api/sons/ouverture", content=OGG).status_code == 409
     client.cookies.clear()
-    assert client.get(f"/api/sons/jury/gardes/{a}").status_code == 401
+    assert client.get(f"/api/sons/ouverture/gardes/{a}").status_code == 401
 
 
 def test_sons_taille_type_et_nom(client, monkeypatch):
     monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
     trop = b"ID3" + b"\x00" * (main.SON_MAX + 1)
-    assert client.put("/api/sons/point", content=trop).status_code == 413
+    assert client.put("/api/sons/attente", content=trop).status_code == 413
     for faux in (b"\x89PNG\r\n\x1a\n" + b"\x00" * 40, b"<svg></svg>", b"", b"RIFF\x00\x00\x00\x00AVI "):
-        assert client.put("/api/sons/point", content=faux).status_code == 415, faux[:8]
+        assert client.put("/api/sons/attente", content=faux).status_code == 415, faux[:8]
     for methode in ("get", "delete"):
         assert getattr(client, methode)("/api/sons/inconnu").status_code == 404
     assert client.put("/api/sons/inconnu", content=MP3).status_code == 404
@@ -113,9 +133,9 @@ def test_sons_taille_type_et_nom(client, monkeypatch):
 def test_sons_derriere_la_session(client):
     # sans connexion : rien
     assert client.get("/api/sons").status_code == 401
-    assert client.put("/api/sons/fanfare", content=MP3).status_code == 401
-    assert client.get("/api/sons/fanfare").status_code == 401
-    assert client.delete("/api/sons/fanfare").status_code == 401
+    assert client.put("/api/sons/ouverture", content=MP3).status_code == 401
+    assert client.get("/api/sons/ouverture").status_code == 401
+    assert client.delete("/api/sons/ouverture").status_code == 401
 
 
 def test_revelation_compte_six_secondes(client, soiree, temps):

@@ -15,18 +15,12 @@
 
 export const NOMS = ['attente', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
   'ouverture', 'carte', 'hymne', 'jury', 'devoilement']
+// 1.41.1 : les sons que l'hôte peut remplacer ; les autres (points, tambour, fanfare…) ne servent plus que de secours
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
-  point: 'Un pays reçoit ses points',
-  douze: 'Douze points',
-  jury: 'Les points du jury arrivent (un seul son pour le top 5)',
-  tambour: 'Roulement de tambour (compte à rebours et remontée)',
-  depasse: 'Un pays dépassé',
-  fanfare: 'Fanfare du gagnant',
-  applaudissements: 'Applaudissements',
   ouverture: "Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)",
   carte: "Musique de la carte (ouverture « tout le monde est là » : faisceaux, zooms, chez nous)",
-  devoilement: 'Musique du dévoilement (de « Stop voting » au podium ; elle remplace les sons du dévoilement)',
+  devoilement: 'Musique du dévoilement (de « Stop voting » au podium)',
   hymne: "Hymne d'ouverture (Réglages › Ouverture › L'hymne : ce soir, défilé des drapeaux, invités, 12)",
 }
 // 1.21 : « carte » se lance et s'arrête comme une boucle (arrêt en fondu à la fin des zooms), mais le fichier de l'hôte

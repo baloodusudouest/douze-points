@@ -242,3 +242,14 @@ def test_130_visages_sans_permission_le_film_part_quand_meme(avec_carnet, monkey
     from tests.journal_aide import lignes
     j = next(x for x in lignes(c) if "Visages reconnus" in x["phrase"])
     assert "face.create" in json.dumps(j)
+
+
+def test_1411_import_d_un_export_avec_des_sons_retires(client):
+    """1.41.1 : un export d'avant porte encore la fanfare ou les points : ils sont sautés, le reste s'importe."""
+    connecter(client)
+    z = faux_zip({"configuration.json": json.dumps({"appli": "douze-points", "reglages": {"volume_sons": 25}}),
+                  "sons/fanfare.mp3": MP3, "sons/point.wav": MP3})
+    vu = client.post("/api/configuration/import", content=z)
+    assert vu.status_code == 200 and vu.json()["fichiers"] == []
+    r = client.post(f"/api/configuration/import/{vu.json()['jeton']}").json()
+    assert r["reglages"] == ["volume_sons"] and r["fichiers"] == [] and r["erreurs"] == []

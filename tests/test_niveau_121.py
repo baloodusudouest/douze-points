@@ -36,32 +36,32 @@ def test_deux_niveaux_tres_differents_ressortent_au_meme_niveau(client, tmp_path
     fort = fabriquer(tmp_path / "fort.mp3", -1)
     doux = fabriquer(tmp_path / "doux.wav", -32, sorte="wav")
     assert abs(niveau.mesure_i(tmp_path / "fort.mp3") - niveau.mesure_i(tmp_path / "doux.wav")) > 20
-    for nom, contenu in (("fanfare", fort), ("carte", doux)):
+    for nom, contenu in (("ouverture", fort), ("carte", doux)):
         r = client.put(f"/api/sons/{nom}", content=contenu)
         assert r.status_code == 200, r.text
         assert r.json()["nivele"] is True
-    for nom in ("fanfare", "carte"):
+    for nom in ("ouverture", "carte"):
         f = tmp_path / "sons" / f"{nom}.m4a"
         assert f.is_file()
         assert abs(niveau.mesure_i(f) - niveau.CIBLE_I) <= 1.0, nom
         assert crete_vraie(f) <= -1.0 + 0.2, nom
     # l'original est gardé tel quel, à côté
-    assert (tmp_path / "sons" / "originaux" / "fanfare.mp3").read_bytes() == fort
+    assert (tmp_path / "sons" / "originaux" / "ouverture.mp3").read_bytes() == fort
     assert (tmp_path / "sons" / "originaux" / "carte.wav").read_bytes() == doux
     liste = {x["nom"]: x for x in client.get("/api/sons").json()}
-    assert liste["fanfare"]["nivele"] is True and liste["point"]["nivele"] is False
-    assert client.get("/api/sons/fanfare").headers["content-type"].startswith("audio/mp4")
+    assert liste["ouverture"]["nivele"] is True and liste["attente"]["nivele"] is False
+    assert client.get("/api/sons/ouverture").headers["content-type"].startswith("audio/mp4")
     # « Revenir au son de l'appli » : son et original partent
-    client.delete("/api/sons/fanfare")
-    assert not list((tmp_path / "sons").glob("fanfare.*")) and not list((tmp_path / "sons" / "originaux").glob("fanfare.*"))
+    client.delete("/api/sons/ouverture")
+    assert not list((tmp_path / "sons").glob("ouverture.*")) and not list((tmp_path / "sons" / "originaux").glob("ouverture.*"))
 
 
 def test_son_tres_court_gain_de_crete(client, tmp_path):
     connecter(client)
     court = fabriquer(tmp_path / "court.wav", -20, duree=0.3, sorte="wav")
-    r = client.put("/api/sons/point", content=court)
+    r = client.put("/api/sons/attente", content=court)
     assert r.status_code == 200 and r.json()["nivele"] is True
-    assert -7.0 <= crete_vraie(tmp_path / "sons" / "point.m4a") <= -1.0        # crête visée −3 dBFS (AAC : ±3 dB sur 0,3 s)
+    assert -7.0 <= crete_vraie(tmp_path / "sons" / "attente.m4a") <= -1.0        # crête visée −3 dBFS (AAC : ±3 dB sur 0,3 s)
 
 
 @pytest.mark.parametrize("duree", [0.45, 1.0, 2.3, 3.2])
@@ -94,27 +94,27 @@ def test_loudnorm_en_panne_le_gain_simple_prend_le_relais(tmp_path, monkeypatch)
 def test_silence_ou_illisible_rien_n_est_remplace(client, tmp_path):
     connecter(client)
     bon = fabriquer(tmp_path / "bon.mp3", -10)
-    assert client.put("/api/sons/douze", content=bon).status_code == 200
-    avant = (tmp_path / "sons" / "douze.m4a").read_bytes()
+    assert client.put("/api/sons/devoilement", content=bon).status_code == 200
+    avant = (tmp_path / "sons" / "devoilement.m4a").read_bytes()
     subprocess.run(["ffmpeg", "-nostdin", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "3",
                     str(tmp_path / "silence.wav")], check=True, capture_output=True)
     for contenu in ((tmp_path / "silence.wav").read_bytes(), b"ID3" + b"\x00" * 400):
-        r = client.put("/api/sons/douze", content=contenu)
+        r = client.put("/api/sons/devoilement", content=contenu)
         assert r.status_code == 400 and "Rien n'est remplacé" in r.json()["detail"]
-    assert (tmp_path / "sons" / "douze.m4a").read_bytes() == avant
-    assert sorted(p.name for p in (tmp_path / "sons").iterdir()) == ["douze.m4a", "originaux"]      # aucun temporaire
-    assert sorted(p.name for p in (tmp_path / "sons" / "originaux").iterdir()) == ["douze.mp3"]
+    assert (tmp_path / "sons" / "devoilement.m4a").read_bytes() == avant
+    assert sorted(p.name for p in (tmp_path / "sons").iterdir()) == ["devoilement.m4a", "originaux"]      # aucun temporaire
+    assert sorted(p.name for p in (tmp_path / "sons" / "originaux").iterdir()) == ["devoilement.mp3"]
 
 
 def test_anciens_sons_mis_au_niveau_une_seule_fois(tmp_path):
     dossier = tmp_path / "sons"
     dossier.mkdir()
     fabriquer(dossier / "attente.ogg", -28, sorte="ogg")
-    (dossier / "point.mp3").write_bytes(b"ID3" + b"\x00" * 300)          # illisible : laissé tel quel
+    (dossier / "hymne.mp3").write_bytes(b"ID3" + b"\x00" * 300)          # illisible : laissé tel quel
     faits = niveau.niveler_anciens(dossier, main.SONS, main.TYPES_SON)
     assert faits == ["attente"]
     assert (dossier / "attente.m4a").is_file() and not (dossier / "attente.ogg").exists()
     assert (dossier / "originaux" / "attente.ogg").is_file()
-    assert (dossier / "point.mp3").is_file() and not (dossier / "originaux" / "point.mp3").exists()
+    assert (dossier / "hymne.mp3").is_file() and not (dossier / "originaux" / "hymne.mp3").exists()
     assert abs(niveau.mesure_i(dossier / "attente.m4a") - niveau.CIBLE_I) <= 1.0
     assert niveau.niveler_anciens(dossier, main.SONS, main.TYPES_SON) == []      # pas deux fois
