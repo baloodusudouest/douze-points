@@ -13,6 +13,7 @@
   import { dateCourte } from '$lib/dates.ts'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import * as sons from '$lib/sons.js'
+  import Devoilement from './Devoilement.svelte'
   import { PAYS, drapeau } from '$lib/pays.js'
   import Sachet from '$lib/Sachet.svelte'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
@@ -269,7 +270,28 @@
   let essaiOuverture = $state(null)    // données de GET /api/ouverture/essai
   let essaiMessage = $state('')
   async function lireSoireesEssai() {
-    try { soireesEssai = (await api.get('/api/soirees')).filter((x) => ['brouillon', 'ouverte'].includes(x.etat)) } catch { /* plus tard */ }
+    try {
+      const toutes = await api.get('/api/soirees')
+      soireesEssai = toutes.filter((x) => ['brouillon', 'ouverte'].includes(x.etat))
+      soireesFinies = toutes.filter((x) => ['devoilee', 'archivee'].includes(x.etat))
+      if (!soireesFinies.some((x) => x.id === soireeFinie)) soireeFinie = soireesFinies[0]?.id ?? 0
+    } catch { /* plus tard */ }
+  }
+  // 1.42 (demande du propriétaire du 23/12/2026) : essayer le dévoilement sur une soirée déjà finie, avec sa musique et ses temps
+  let soireesFinies = $state([])
+  let soireeFinie = $state(0)
+  let essaiDevoilement = $state(0)      // la soirée en cours d'essai (0 : aucune)
+  let essaiAttente = $state(false)
+  let essaiDevMessage = $state('')
+  async function essayerDevoilement(ev) {
+    ev.currentTarget.blur()             // sinon la barre d'espace (« Suivant ») relancerait l'essai
+    essaiDevMessage = ''
+    essaiAttente = true
+    try {
+      await sons.preparerMusique()
+      await api.post(`/api/devoilement/essai/${soireeFinie}`)
+      essaiDevoilement = soireeFinie
+    } catch (x) { essaiDevMessage = x.message } finally { essaiAttente = false }
   }
   async function essayerOuverture() {
     essaiMessage = ''
@@ -508,6 +530,21 @@
     {#if sonsMessage && !(voirSons && listeSons.some((s) => s.nom === sonsMessageDe))}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
   </div>
   {@render enregistrerBloc('devoilement')}
+  <!-- 1.42 : essayer le dévoilement sur une soirée finie -->
+  <div class="mt-4 border-t pt-4" role="group" aria-label="Essayer le dévoilement">
+    {#if soireesFinies.length}
+      <div class="flex flex-wrap items-center gap-2">
+        <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeFinie} aria-label="Soirée finie à rejouer" onfocus={lireSoireesEssai}>
+          {#each soireesFinies as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}
+        </select>
+        <Button variant="outline" size="sm" disabled={essaiAttente} onclick={essayerDevoilement} data-essayer-devoilement>{essaiAttente ? 'Préparation…' : 'Essayer le dévoilement'}</Button>
+      </div>
+      <p class="mt-1 text-petit text-muted-foreground">Comme en direct, sur cet appareil : la musique, les temps enregistrés, les vrais votes de la soirée. Rien n'est enregistré ; ni la télé, ni les téléphones, ni les lumières ne bougent.</p>
+    {:else}
+      <p class="text-secondaire text-muted-foreground">Essayer le dévoilement : possible dès qu'une soirée a été dévoilée.</p>
+    {/if}
+    {#if essaiDevMessage}<p class="mt-2 text-secondaire text-destructive" role="alert">{essaiDevMessage}</p>{/if}
+  </div>
 </section>
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
   <h2 class="text-intertitre font-semibold">Ouverture « tout le monde est là »</h2>
@@ -591,6 +628,9 @@
   <p class="mt-1 text-petit text-muted-foreground">{terreEnChoix ? 'Avec une soirée : ses vrais invités et leurs lieux, pour vérifier les zooms avant le jour J.' : 'Avec une soirée : ses vrais pays, invités et photos, pour vérifier l\'hymne avant le jour J.'} Rien n'est enregistré.</p>
   {#if essaiMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{essaiMessage}</p>{/if}
 </section>
+{#if essaiDevoilement}
+  <Devoilement soiree={essaiDevoilement} essai onferme={() => (essaiDevoilement = 0)} />
+{/if}
 {#if essaiOuverture}
   <OuvertureSoiree donnees={essaiOuverture} essai onfini={() => { essaiMessage = bilanEssai(essaiOuverture); essaiOuverture = null }} />
 {/if}

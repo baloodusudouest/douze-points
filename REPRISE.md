@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 23/12/2026, version 1.41.1.
+À lire en premier. Mis à jour le 23/12/2026, version 1.42.0.
+
+> **État (23/12/2026) — 1.42.0** : « Essayer le dévoilement ». Serveur (`main.py`, section « 1.42 ») : `ETAT["essais_devoilement"][soiree_id]` (etat, pas, pas_le, pause, vu_le) posé par-dessus la soirée (`_soiree_essai`), jamais écrit en base ; mêmes règles que le vrai (`_pas_auto`, et `_action_pas` sorti de la route `/pas`) ; seulement `devoilee` ou `archivee`. Écran : `Devoilement.svelte` prop `essai` → `racine` des adresses ; monté par `Reglages.svelte` ; `sons.preparerMusique()` attend le décodage. Un redémarrage du conteneur arrête l'essai. Jamais essayé sur la vraie installation.
 
 > **État (23/12/2026) — 1.41.1** : `SONS` réduit à `attente`, `ouverture`, `carte`, `hymne`, `devoilement` ; `SONS_RETIRES` : les sept sons remplacés par la musique, fabriqués par `lib/sons.js` seulement (secours sans musique, archive rejouée), routes en 404, sautés à l'import ; fichiers laissés sur le disque ; `NOMS_SONS` les garde pour les anciennes lignes du Journal. `GET /api/sons` cache `carte` sans `terre_en_choix`. Jamais essayé sur la vraie installation.
 

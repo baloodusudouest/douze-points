@@ -2883,6 +2883,38 @@ def devoilement(soiree_id: int):
 ACTIONS_PAS = ("suivant", "revenir", "pause", "reprendre", "aller")
 
 
+def _action_pas(s, m: dict, action: str, corps: dict, t: float) -> tuple[dict | None, int, bool]:
+    """Ce que fait une action au pas effectif : (réponse toute faite si elle est ignorée, sinon None ; le pas ; la pause).
+    N'écrit rien : la soirée en cours l'enregistre en base, l'essai (1.42) en mémoire."""
+    effectif, deja = _pas_auto(s, m, t)
+    pause = bool(s["pause_auto"])
+    premier, dernier = _bornes_auto(m)
+    if (action == "suivant" and corps.get("depuis") is None and m["public"] and effectif == dernier
+            and deja["ecoule_ms"] is not None and deja["ecoule_ms"] < COMPTE_REBOURS * 1000):
+        # 1.11 (conseil) : pendant le compte à rebours, « suivant » au toucher est ignoré
+        return {"ok": True, "pas": effectif, "auto": deja, "ignore": "compte_a_rebours"}, effectif, pause
+    if action == "pause" and m["public"] and effectif == dernier:
+        # 1.41 : la révélation ne se coupe pas en deux (l'animation et la musique vont jusqu'à la victoire)
+        return {"ok": True, "pas": effectif, "auto": deja, "ignore": "revelation"}, effectif, pause
+    if action == "suivant":
+        depuis = corps.get("depuis")
+        if depuis is not None and int(depuis) != effectif:     # 1.9 : la télé a fini sa révélation trop tard
+            return {"ok": True, "pas": effectif, "auto": deja}, effectif, pause
+        nouveau = effectif + 1
+    elif action == "revenir":
+        nouveau, pause = effectif - 1, True
+    elif action in ("pause", "reprendre"):
+        nouveau, pause = effectif, action == "pause"
+    else:
+        nouveau = int(corps.get("pas", 0))
+    nouveau = max(0, min(m["fin"], nouveau))
+    if action in ("suivant", "aller", "revenir") and not premier <= effectif < dernier:
+        pause = False                     # on entre dans le public depuis le jury ou le départ : il défile
+    if action == "revenir" and not premier <= nouveau < dernier:
+        pause = False                     # revenir au jury ou au départ ne laisse pas de pause en réserve
+    return None, nouveau, pause
+
+
 @app.post("/api/soirees/{soiree_id}/pas")
 def pas(soiree_id: int, corps: dict = Body(...)):
     """Fait avancer le dévoilement. 1.8 : une action appliquée par le serveur au pas effectif (conseil 1.8.0) :
@@ -2897,33 +2929,9 @@ def pas(soiree_id: int, corps: dict = Body(...)):
         if s["etat"] != "devoilement":       # soirée déjà dévoilée (on rejoue une archive) : rien à garder
             return {"ok": True, "pas": None}
         m = _devoilement(cx, s)["marche"]
-        effectif, deja = _pas_auto(s, m, t)
-        pause = bool(s["pause_auto"])
-        premier, dernier = _bornes_auto(m)
-        if (action == "suivant" and corps.get("depuis") is None and m["public"] and effectif == dernier
-                and deja["ecoule_ms"] is not None and deja["ecoule_ms"] < COMPTE_REBOURS * 1000):
-            # 1.11 (conseil) : pendant le compte à rebours, « suivant » au toucher est ignoré
-            return {"ok": True, "pas": effectif, "auto": deja, "ignore": "compte_a_rebours"}
-        if action == "pause" and m["public"] and effectif == dernier:
-            # 1.41 : la révélation ne se coupe pas en deux (l'animation et la musique vont jusqu'à la victoire)
-            return {"ok": True, "pas": effectif, "auto": deja, "ignore": "revelation"}
-        if action == "suivant":
-            depuis = corps.get("depuis")
-            if depuis is not None and int(depuis) != effectif:     # 1.9 : la télé a fini sa révélation trop tard
-                p, auto = _pas_auto(s, m, t)
-                return {"ok": True, "pas": p, "auto": auto}
-            nouveau = effectif + 1
-        elif action == "revenir":
-            nouveau, pause = effectif - 1, True
-        elif action in ("pause", "reprendre"):
-            nouveau, pause = effectif, action == "pause"
-        else:
-            nouveau = int(corps.get("pas", 0))
-        nouveau = max(0, min(m["fin"], nouveau))
-        if action in ("suivant", "aller", "revenir") and not premier <= effectif < dernier:
-            pause = False                     # on entre dans le public depuis le jury ou le départ : il défile
-        if action == "revenir" and not premier <= nouveau < dernier:
-            pause = False                     # revenir au jury ou au départ ne laisse pas de pause en réserve
+        reponse, nouveau, pause = _action_pas(s, m, action, corps, t)
+        if reponse:
+            return reponse
         cx.execute("UPDATE soiree SET pas_devoilement=?, pas_le=?, pause_auto=?, vu_le=? WHERE id=?",
                    (nouveau, t, 1 if pause else 0, t, soiree_id))
         s = _soiree(cx, soiree_id)
@@ -2970,6 +2978,89 @@ def terminer(soiree_id: int):
         if etat != "devoilement":
             raise HTTPException(409, "Aucun dévoilement en cours.")
         cx.execute("UPDATE soiree SET etat='devoilee', devoilee_le=? WHERE id=?", (maintenant(), soiree_id))
+    return {"ok": True}
+
+
+# ================================================================ 1.42 : essayer le dévoilement (Réglages)
+# Demande du propriétaire (23/12/2026) : rejouer une soirée déjà finie comme en direct, avec la musique et ses temps, pour
+# vérifier le calage. L'état du défilement vit en mémoire : la soirée n'est jamais modifiée, ni les téléphones ni les
+# lumières ni la télé ne bougent. Les mêmes règles que le vrai (`_pas_auto`, `_action_pas`).
+FINIES = ("devoilee", "archivee")
+
+
+def _soiree_essai(cx, soiree_id: int) -> dict:
+    s = _soiree(cx, soiree_id)
+    essai = ETAT.get("essais_devoilement", {}).get(soiree_id)
+    if not essai or s["etat"] not in FINIES:
+        raise HTTPException(409, "Cet essai n'est plus en cours : relance-le depuis Réglages.")
+    return {**dict(s), **essai}
+
+
+def _noter_essai(soiree_id: int, **valeurs) -> None:
+    ETAT["essais_devoilement"][soiree_id].update(valeurs)
+
+
+@app.post("/api/devoilement/essai/{soiree_id}")
+def essai_commencer(soiree_id: int):
+    """Repart du début (« Stop voting »)."""
+    with lecture(cfg().data) as cx:
+        if _soiree(cx, soiree_id)["etat"] not in FINIES:
+            raise HTTPException(409, "L'essai se fait sur une soirée déjà dévoilée.")
+    t = horloge()
+    ETAT.setdefault("essais_devoilement", {})[soiree_id] = {"etat": "devoilement", "pas_devoilement": 0, "pas_le": t,
+                                                            "pause_auto": 0, "vu_le": t}
+    return {"ok": True}
+
+
+@app.get("/api/devoilement/essai/{soiree_id}/devoilement")
+def essai_lire(soiree_id: int):
+    with lecture(cfg().data) as cx:
+        return _devoilement(cx, _soiree_essai(cx, soiree_id))
+
+
+@app.post("/api/devoilement/essai/{soiree_id}/pas")
+def essai_pas(soiree_id: int, corps: dict = Body(...)):
+    action = str(corps.get("action") or "aller")
+    if action not in ACTIONS_PAS:
+        raise HTTPException(422, "Action inconnue.")
+    t = horloge()
+    with lecture(cfg().data) as cx:
+        s = _soiree_essai(cx, soiree_id)
+        if s["etat"] != "devoilement":
+            return {"ok": True, "pas": None}
+        m = _devoilement(cx, s)["marche"]
+    reponse, nouveau, pause = _action_pas(s, m, action, corps, t)
+    if reponse:
+        return reponse
+    suite = {"pas_devoilement": nouveau, "pas_le": t, "pause_auto": 1 if pause else 0, "vu_le": t}
+    _noter_essai(soiree_id, **suite)
+    p, auto = _pas_auto({**s, **suite}, m, t)
+    return {"ok": True, "pas": p, "auto": auto}
+
+
+@app.post("/api/devoilement/essai/{soiree_id}/regard")
+def essai_regard(soiree_id: int):
+    """Comme /regard : sans écran depuis GARDE_REGIE, l'essai s'est mis en pause au pas atteint."""
+    t = horloge()
+    with lecture(cfg().data) as cx:
+        s = _soiree_essai(cx, soiree_id)
+        if s["etat"] != "devoilement":
+            return {"ok": True}
+        m = _devoilement(cx, s)["marche"]
+    if t - s["vu_le"] > GARDE_REGIE and not s["pause_auto"]:
+        p, _ = _pas_auto(s, m, t)
+        _noter_essai(soiree_id, pas_devoilement=p, pas_le=t, pause_auto=1)
+    elif not s["pause_auto"] and _pas_auto({**s, "vu_le": t}, m, t)[1]["terminer"]:
+        _noter_essai(soiree_id, etat="devoilee")          # le podium a eu son temps : place aux jumeaux, comme en direct
+    _noter_essai(soiree_id, vu_le=t)
+    return {"ok": True}
+
+
+@app.post("/api/devoilement/essai/{soiree_id}/terminer")
+def essai_terminer(soiree_id: int):
+    with lecture(cfg().data) as cx:
+        _soiree_essai(cx, soiree_id)
+    _noter_essai(soiree_id, etat="devoilee")
     return {"ok": True}
 
 

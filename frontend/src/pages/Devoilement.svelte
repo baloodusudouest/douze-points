@@ -22,7 +22,9 @@
   // 1.20 : `tele` = 'ecran' (l'écran télé du PC, piloté par la télécommande : aucun bouton de régie, le clic et le
   // clavier du PC restent en secours) ou 'apercu' (la miniature de la télécommande : rien n'est écrit, aucun son,
   // aucun geste ; api.js refuse de toute façon les écritures). '' : le téléphone de l'hôte, comme avant.
-  let { soiree, onferme = () => {}, tele = '' } = $props()
+  // 1.42 : `essai` : une soirée finie rejouée comme en direct (Réglages) ; l'état vit à part au serveur, rien n'est enregistré
+  let { soiree, onferme = () => {}, tele = '', essai = false } = $props()
+  const racine = $derived(essai ? `/api/devoilement/essai/${soiree}` : `/api/soirees/${soiree}`)
   const apercu = tele === 'apercu'
 
   let d = $state(null)
@@ -190,7 +192,7 @@
     if (!d || document.hidden) return
     const g = gestes
     try {
-      const lu = await api.get(`/api/soirees/${soiree}/devoilement`)
+      const lu = await api.get(`${racine}/devoilement`)
       if (g === gestes && lu.etat === 'devoilement') appliquer(lu)
       // 1.9 : le podium a eu son temps, le serveur a terminé le dévoilement : place aux jumeaux
       else if (lu.etat === 'devoilee' && d.etat === 'devoilement') { revenirAttente(true); d.etat = 'devoilee'; jumeaux = true }
@@ -206,7 +208,7 @@
       else if (action === 'aller') aller(extra.pas)
       return
     }
-    try { appliquer(await api.post(`/api/soirees/${soiree}/pas`, { action, ...extra })) }
+    try { appliquer(await api.post(`${racine}/pas`, { action, ...extra })) }
     catch (e) { erreur = e.message }
   }
 
@@ -232,7 +234,7 @@
     api.get('/api/reglages').then(({ reglages: r }) => { reglages = { ...reglages, ...r }; sons.regler(r) })      // 1.41 : dans `reglages` depuis la 1.33
      .catch(() => {})
     try {
-      const lu = await api.get(`/api/soirees/${soiree}/devoilement`)
+      const lu = await api.get(`${racine}/devoilement`)
       // 1.12 : notre pays n'est ni dans le tableau, ni appelé, ni au podium ; « Et notre pays ? » suit le podium
       d = { ...lu, chansons: lu.chansons.filter((c) => !c.hors_points).map(normaliser),
             notres: lu.chansons.filter((c) => c.hors_points).map(normaliser), nbChansons: lu.chansons.length }
@@ -249,7 +251,7 @@
   const horlogeEcran = setInterval(() => (maintenantMs = Date.now()), 100)
   // 1.8 : « je regarde » toutes les 2 s : sans régie devant l'écran, le serveur arrête le défilement (iPhone verrouillé)
   const regard = setInterval(() => {
-    if (d?.etat === 'devoilement' && !document.hidden && !apercu) api.post(`/api/soirees/${soiree}/regard`).catch(() => {})
+    if (d?.etat === 'devoilement' && !document.hidden && !apercu) api.post(`${racine}/regard`).catch(() => {})
   }, 2000)
   // 1.8 : l'écran reste allumé pendant le dévoilement (sinon l'iPhone se verrouille et la recopie AirPlay s'arrête)
   let verrou = null
@@ -258,7 +260,7 @@
     try { if ('wakeLock' in navigator && !document.hidden) verrou = await navigator.wakeLock.request('screen') } catch { /* refusé : tant pis */ }
   }
   function visibilite() {
-    if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`/api/soirees/${soiree}/regard`).catch(() => {}) }
+    if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`${racine}/regard`).catch(() => {}) }
   }
   onDestroy(() => { sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); try { verrou?.release() } catch { /* rien */ } })
 
@@ -295,7 +297,7 @@
   let jumeaux = $state(false)
   async function terminer() {
     if (apercu) return                             // 1.20 : l'aperçu attend que la télé passe aux jumeaux
-    try { await api.post(`/api/soirees/${soiree}/terminer`) } catch { /* déjà terminée : on rejoue une archive */ }
+    try { await api.post(`${racine}/terminer`) } catch { /* déjà terminée : on rejoue une archive */ }
     revenirAttente(true)
     jumeaux = true
   }
@@ -410,7 +412,7 @@
           </div>
           {#if !tele}
           <Button variant="outline" class="nu-devoilement-bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</Button>
-          <p class="mt-1.5 text-petit text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
+          <p class="mt-1.5 text-petit text-muted-foreground">{essai ? "Essai : rien n'est enregistré." : 'Termine la soirée et ouvre les résultats sur les téléphones.'}</p>
           {/if}
         {:else if fini}
           {@const podium = tableau.slice(0, 3)}
@@ -432,7 +434,7 @@
           <!-- 1.8 : le bouton des jumeaux sous le podium (avant : en haut à droite) -->
           {#if !tele}
           <Button variant="outline" class="nu-devoilement-bouton-jumeaux pointer-events-auto mt-4" onclick={terminer}>Voir les jumeaux de vote</Button>
-          <p class="mt-1.5 text-petit text-muted-foreground">Termine la soirée et ouvre les résultats sur les téléphones.</p>
+          <p class="mt-1.5 text-petit text-muted-foreground">{essai ? "Essai : rien n'est enregistré." : 'Termine la soirée et ouvre les résultats sur les téléphones.'}</p>
           {/if}
         {:else}
           {#key pas}

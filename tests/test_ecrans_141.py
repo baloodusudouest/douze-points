@@ -110,3 +110,44 @@ def test_141_calage_du_devoilement(serveur, navigateur, api, taille, nom):
         assert api.get("/api/reglages").json()["reglages"]["devoilement_reperes"] == ""
     finally:
         e.contexte.close()
+
+
+@pytest.mark.parametrize("taille, nom", [(PC, "pc"), (TELEPHONE, "tel")])
+def test_142_essayer_le_devoilement(serveur, navigateur, api, taille, nom):
+    """Réglages › Dévoilement › « Essayer le dévoilement » : une soirée finie rejouée avec la musique, sans rien changer."""
+    assert api.put("/api/sons/devoilement", content=wav_long(28)).status_code == 200
+    assert api.put("/api/reglages", json={"devoilement_reperes": COURTS}).status_code == 200
+    finies = [x["id"] for x in api.get("/api/soirees").json() if x["etat"] == "devoilee"]
+    if not finies:                                                             # lancé seul : le serveur est commun aux tests
+        s = Soiree(api, n=5)
+        s.tout_le_monde()
+        assert api.post(f"/api/soirees/{s.id}/devoiler", json={"forcer": True}).status_code == 200
+        api.post(f"/api/soirees/{s.id}/terminer")
+        finies = [s.id]
+    e = Ecran(navigateur, taille)
+    e.contexte.add_init_script("window.__DOUZE_POINTS_SONS = []")
+    p = e.page
+    try:
+        entrer(p, serveur + "/#/reglages")
+        p.get_by_label("Soirée finie à rejouer").select_option(str(finies[0]))
+        p.locator("[data-essayer-devoilement]").scroll_into_view_if_needed()
+        e.verifier(f"{nom}-142-essai")
+        p.locator("[data-essayer-devoilement]").click()
+        if taille is TELEPHONE:
+            p.set_viewport_size({"width": taille["height"], "height": taille["width"]})      # l'iPhone tourné en paysage
+        p.locator("[data-stop-vote]").wait_for(timeout=8000)
+        p.wait_for_timeout(1500)
+        e.verifier(f"{nom}-142-essai-stop")
+        assert sons_demandes(p).count("devoilement") == 1
+        p.get_by_role("timer", name="La révélation dans").first.wait_for(timeout=20000, state="attached")
+        p.get_by_role("button", name="Tout afficher").click()
+        p.get_by_role("button", name="Voir les jumeaux de vote").wait_for(timeout=5000, state="attached")
+        p.get_by_role("heading", name="Les jumeaux de vote").wait_for(timeout=20000)      # seul, au bout du podium
+        p.get_by_role("button", name="Fermer").last.click()
+        p.get_by_role("heading", name="Les jumeaux de vote").wait_for(state="detached")
+        if taille is TELEPHONE:
+            p.set_viewport_size(taille)
+        p.locator("[data-essayer-devoilement]").wait_for()                                # de retour dans Réglages
+        assert api.get(f"/api/soirees/{finies[0]}/devoilement").json()["etat"] == "devoilee"
+    finally:
+        e.contexte.close()

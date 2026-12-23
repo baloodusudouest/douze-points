@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.42.0 — 23 décembre 2026 (essayer le dévoilement)
+- **Demande du propriétaire** : Réglages › Dévoilement › **« Essayer le dévoilement »** rejoue une soirée déjà finie **comme en direct** : « Stop voting », la musique, les temps enregistrés dans Calage, les vrais votes, le podium, les jumeaux. Pause, Revenir, Suivant et Tout afficher marchent.
+- **Rien n'est enregistré** : la soirée ne change pas ; ni la télé, ni les téléphones, ni les lumières ne bougent. L'essai se voit sur l'appareil où on le lance.
+- L'essai attend que la musique soit chargée (5 s au plus) avant de partir.
+- API : `POST /api/devoilement/essai/<id>` (repart du début), puis `/devoilement`, `/pas`, `/regard`, `/terminer` dessous ; état en mémoire.
+- Tests : `test_essai_142.py`, `test_ecrans_141.py`.
+- Jamais essayé sur la vraie installation.
+
 ## 1.41.1 — 23 décembre 2026 (quatre sons dans Réglages)
 - **Demande du propriétaire** : la liste des sons n'en montre plus que **quatre** : musique d'attente, ouverture du sachet, hymne d'ouverture, musique du dévoilement.
 - Les sept sons que la musique du dévoilement remplace (points, douze points, jury, tambour, pays dépassé, fanfare, applaudissements) ne servent plus que de **secours**, sans musique ou quand on rejoue une ancienne soirée : toujours ceux de l'appli. Les fichiers déjà déposés pour eux restent sur le NAS, sans être joués ni exportés ; un ancien export s'importe sans eux.

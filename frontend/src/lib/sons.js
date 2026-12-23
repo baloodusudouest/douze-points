@@ -482,6 +482,13 @@ let musique = null              // { src, gain, debut, position, duree }
 
 /** Le fichier est là et se lit : la musique mène le dévoilement (les sons un par un se taisent). */
 export function musiquePrete() { return actifs && !!(tampons.get('devoilement') || octets.has('devoilement')) }
+/** 1.42 : « Essayer le dévoilement » attend que la musique soit prête à partir (5 s au plus ; sans fichier : tout de suite). */
+export async function preparerMusique() {
+  debloquer()
+  await chargerFichiers()
+  for (let i = 0; i < 50 && fichiers.has('devoilement') && !tampons.has('devoilement'); i++)
+    await new Promise((r) => setTimeout(r, 100))
+}
 export function dureeMusique() { return tampons.get('devoilement')?.duration ?? 0 }
 function ouEnEst() { return musique ? musique.position + ctx.currentTime - musique.debut : null }
 
