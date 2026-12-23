@@ -55,7 +55,10 @@ def images(chemin):
     """Chaque image du film, décodée (aucune erreur de décodage tolérée), et la durée du son."""
     r = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(chemin), "-map", "0:v", "-fps_mode", "passthrough",
                         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], check=True, capture_output=True)
-    assert not r.stderr, r.stderr[:300]
+    # le ffmpeg des contrôles GitHub écrit une fois « Error parsing Opus packet header » en fin de fichier pour tout WebM à
+    # piste Opus, même fabriqué par lui (vérifié avec un témoin le 23/12/2026) : une seule de ces lignes est permise
+    erreurs = r.stderr.decode().strip().splitlines()
+    assert len(erreurs) <= 1 and all("Error parsing Opus packet header" in x for x in erreurs), erreurs[:3]
     pas = 320 * 180 * 3
     return [Image.frombytes("RGB", (320, 180), r.stdout[i:i + pas]) for i in range(0, len(r.stdout), pas)]
 
