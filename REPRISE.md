@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 23/12/2026, version 1.38.0.
+À lire en premier. Mis à jour le 23/12/2026, version 1.39.0.
+
+> **État (23/12/2026) — 1.39.0** : film refait tout seul après la photo apéro. Serveur (`main.py`, section « 1.39 ») : `apero_deposer` → `_demander_film` (`soiree.film_demande`, jeton neuf par photo ; hymne seulement) ; `a-tourner` attend 8 s au plus (un onglet caché ralentit ses minuteries) ; suivi en mémoire `ETAT["tournages"]` (une page à la fois, `TOURNAGE_MUET_S`, `TOURNAGE_ESSAIS`) ; `_demande_servie` au dépôt d'un film à jour ; `empreinte_base` (sans la photo apéro) gardée dans le `.json` du film → `film.raccord`. Interface : `lib/FilmAuto.svelte` (monté par `App`, régie et `#/tele`, jamais l'aperçu ; `lib/ordinateur.js` écarte téléphones et http), `lib/filmHymne.js` (sorti de `Tournage.svelte` : `tournerHymne`, `raccorder`, `entier`), `lib/webm.js` (relit nos WebM). Pièges : le raccord se fait entre deux images clés, jamais sur une image à cartes postales (tirées au hasard) ; aucune `setTimeout` dans la boucle d'images. Jamais essayé sur la vraie installation.
 
 > **État (23/12/2026) — 1.38.0** : `Sachet.svelte` : le devant des sachets est le snippet `devant(ouvrant)`, commun aux 21 paquets (logo de l'évènement ou « 12 ») ; `data-logo-sachet` seulement sur celui du milieu. Le logo du rôle (`.role`, `data-logo-role`) est au dos de chaque carte (`.dos .int`) ; plus de `.roles` ni d'animation sur le sachet (1.36). Jamais essayé sur la vraie installation.
 

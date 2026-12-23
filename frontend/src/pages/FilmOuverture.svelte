@@ -4,7 +4,7 @@
   // l'ouverture joue l'animation en direct (1.21). Le film devient « à refaire » dès que ce qu'il montre change :
   // pays, invités (prénom, photo de jury ou de public), lieux, chez nous, musique de la carte, fond de carte (empreinte
   // calculée par le serveur).
-  import { onMount } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
 
@@ -27,7 +27,22 @@
   async function lire() {
     try { etat = await api.get(`/api/soirees/${soiree.id}/ouverture`) } catch (e) { erreur = e.message }
   }
-  onMount(lire)
+  // 1.39 : la photo apéro envoyée, le PC refait la vidéo tout seul : cet écran (le téléphone, souvent) dit où il en est
+  let auto = $state(null)          // { demande, en_cours, pourcent, erreur }
+  let minuterie
+  async function suivre() {
+    clearTimeout(minuterie)
+    try {
+      const avant = auto?.demande
+      auto = await api.get(`/api/soirees/${soiree.id}/ouverture/film/tournage`)
+      if (avant && !auto.demande) await lire()
+    } catch { /* au tour suivant */ }
+    if (!parti && auto?.demande) minuterie = setTimeout(suivre, 2000)
+  }
+  let parti = false
+  // au montage, puis à chaque image déposée (la photo apéro en est une)
+  $effect(() => { void JSON.stringify(soiree.images); untrack(() => { lire(); suivre() }) })
+  onDestroy(() => { parti = true; clearTimeout(minuterie) })
 
   async function preparer() {
     erreur = ''
@@ -39,6 +54,7 @@
   async function fin() {
     tournage = false
     await lire()
+    suivre()
   }
   async function retirer() {
     erreur = ''
@@ -60,19 +76,29 @@
         Film de l'ouverture
         {#if statut === 'pret'}
           <span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-petit font-medium text-emerald-300">Prêt</span>
+        {:else if auto?.en_cours}
+          <span class="rounded-full bg-primary/15 px-2 py-0.5 text-petit font-medium text-primary" data-film-en-cours>En cours sur le PC — {auto.pourcent} %</span>
         {:else if statut === 'perime'}
           <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-petit font-medium text-amber-300" data-film-a-refaire>Vidéo à refaire</span>
         {/if}
       </h2>
       <p class="text-secondaire text-muted-foreground">
         {#if statut === 'aucun'}
-          La carte, les invités et la plongée sur la maison, filmés d'avance sur le PC : à la soirée, tout est fluide. Sans film, l'animation est jouée en direct.
+          La carte, les invités et la plongée sur la maison, filmés d'avance sur le PC : à la soirée, tout est fluide. Prépare-la avant l'apéro : la photo apéro s'y ajoutera toute seule, en quelques secondes. Sans film, l'animation est jouée en direct.
         {:else if statut === 'pret'}
           {duree(film.duree)}, fait le {quand(film.fait_le)}{film.incompletes ? ` — ${film.incompletes} image(s) prise(s) avant la fin du chargement des cartes` : ''}.
+        {:else if film.raccord}
+          Seule la photo apéro manque au film : le reste est prêt, l'ajout est rapide.
         {:else}
           Les invités, leurs lieux, les pays ou la musique ont changé depuis le film : refais-le, sinon l'animation sera jouée en direct.
         {/if}
       </p>
+      {#if auto?.demande && !auto.en_cours && statut !== 'pret'}
+        <p class="mt-1 text-secondaire" role="status" data-film-attend>
+          {#if auto.erreur}La vidéo ne s'est pas faite toute seule ({auto.erreur}) : refais-la depuis le PC.
+          {:else}La vidéo se refait toute seule dès que Douze points est ouvert sur le PC, en https, dans Chrome ou Edge (régie ou écran télé).{/if}
+        </p>
+      {/if}
       {#if etat && !etat.tuiles}
         <p class="mt-1 text-secondaire text-muted-foreground">Aucun fond de carte (DOUZE_POINTS_TUILES vide) : pas de film possible.</p>
       {:else if pourquoiPasDeFilm}

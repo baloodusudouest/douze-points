@@ -270,7 +270,7 @@
 <!-- formulaire d'ajout d'un invité (prénom tapé, ou personne de carnet) : avant la soirée et, depuis la 1.17, pendant -->
 {#snippet formulaireAjout()}
   <form class="mt-2 flex gap-2" onsubmit={ajouter}>
-    <input class="saisie flex-1" bind:value={prenom} oninput={taper} placeholder="Prénom ou nom" maxlength="40" aria-label="Prénom d'un nouvel invité" autocomplete="off" required />
+    <input class="saisie flex-1" style="width: 0; min-width: 0" bind:value={prenom} oninput={taper} placeholder="Prénom ou nom" maxlength="40" aria-label="Prénom d'un nouvel invité" autocomplete="off" required />
     <Button type="submit" variant="outline">Ajouter</Button>
   </form>
   {#if propositions.length}

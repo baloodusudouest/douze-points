@@ -23,6 +23,7 @@
   import { installer as installerSons, taire } from '$lib/sons.js'
   import { passerEnLectureSeule } from '$lib/api.js'
   import Tele from './pages/Tele.svelte'
+  import FilmAuto from '$lib/FilmAuto.svelte'
 
   // Menu : À traiter, puis le travail de l'appli, puis Connexion et Réglages
   const onglets = [
@@ -89,6 +90,8 @@
 </script>
 
 {#if !ecranTele}<Ouverture />{/if}
+<!-- 1.39 : la vidéo de l'ouverture se refait seule après la photo apéro (jamais dans l'aperçu de la télécommande) -->
+{#if connecte && !apercu}<FilmAuto tele={ecranTele} />{/if}
 
 <svelte:window onhashchange={() => { if (location.hash.startsWith('#/tele') !== ecranTele) location.reload(); else { page = lirePage(); sous = lireSous() } }} />
 

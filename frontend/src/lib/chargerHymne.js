@@ -40,14 +40,15 @@ function image(src, delai = 6000) {
 }
 
 /** { d, drapeaux, images: { logo, apero, portraits, cartes }, famille (police), brut (ArrayBuffer du fichier, ou null), message }. */
-export async function chargerHymne(donnees, { delai = 6000 } = {}) {
+export async function chargerHymne(donnees, { delai = 6000, leger = false } = {}) {
   const d = deroule(donnees.pays ?? [], donnees.hymne?.decalage_ms ?? 0, donnees.hymne?.reperes ?? null)   // 1.31 : repères calés
-  const cartesUrls = donnees.soiree_id > 0
+  // 1.39 : `leger` : de quoi redessiner « tous ensemble » seulement (ni cartes postales, ni drapeaux, ni musique)
+  const cartesUrls = donnees.soiree_id > 0 && !leger
     ? api.get(`/api/soirees/${donnees.soiree_id}/ouverture/cartes`).catch(() => ({ cartes: {}, message: 'Photos indisponibles.' }))
     : Promise.resolve({ cartes: {}, message: '' })
-  const brut = fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+  const brut = leger ? null : fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
   const [drapeaux, logo, apero, portraits, c, famille] = await Promise.all([
-    chargerDrapeaux((donnees.pays ?? []).map((p) => p.code), { largeur: 960, hauteur: 720 }).catch(() => new Map()),
+    leger ? new Map() : chargerDrapeaux((donnees.pays ?? []).map((p) => p.code), { largeur: 960, hauteur: 720 }).catch(() => new Map()),
     image(donnees.logo, delai), image(donnees.apero, delai),
     chargerPortraits(donnees.invites ?? [], delai), cartesUrls, chargerPolice(donnees),
   ])

@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.39.0 — 23 décembre 2026 (la vidéo se fait toute seule après la photo apéro)
+- **Demande du propriétaire** : dès que la photo apéro est envoyée, la vidéo de l'ouverture se fait, sans rien toucher. Elle se tourne sur l'ordinateur où Douze points est ouvert **en https** (Chrome ou Edge) : la régie, même à l'arrière-plan, ou l'écran télé. Aucun ordinateur ouvert : la demande attend, et part dès qu'il l'est.
+- **Au plus vite** : la photo apéro ne se voit que dans « tous ensemble » (8 s sur 100). Si la vidéo était prête à part elle, **seul ce passage est refait**, le reste est repris tel quel. Mesuré en 1080p sur la machine de développement : 10 s au lieu de 110 s. Sans vidéo prête, ou si autre chose a changé, elle est tournée en entier.
+- **Sur le téléphone** (Soirée › Film de l'ouverture) : « En cours sur le PC — 43 % », puis « Prêt » ; ou ce qui manque pour qu'elle parte.
+- « Refaire la vidéo » profite aussi du raccord et passe devant le tournage tout seul. Le film de l'hymne ne se met plus en pause quand l'onglet est caché.
+- Le tournage s'efface devant une arrivée, l'ouverture et le dévoilement. Une photo remplacée en cours de route relance le tournage avec la bonne. Trois échecs : la main revient au bouton.
+- Seulement pour l'hymne d'ouverture (la « Terre la nuit » ne montre pas la photo apéro).
+- iPhone : la page d'une soirée en préparation ne déborde plus à droite (champ d'ajout d'un invité).
+- Base : colonne `soiree.film_demande`. API : `GET /api/ouverture/a-tourner`, `GET` et `POST /api/soirees/<id>/ouverture/film/tournage`, `base_film` au dépôt du film, `empreinte_base` et `film.raccord` dans l'ouverture. Tests : `test_film_139.py`, `test_ecrans_139.py`.
+- Jamais essayé sur la vraie installation (vrai PC, vraie photo d'iPhone, vidéo de 100 Mo par Tailscale).
+
 ## 1.38.0 — 23 décembre 2026 (logo de l'évènement sur tous les sachets, rôle au dos de la carte)
 - **Remarque du propriétaire** (capture) : le logo de l'évènement est sur **tous les sachets de la bande**, plus seulement sur celui qui s'ouvre. Sans logo déposé, le « 12 » partout.
 - **Demande du propriétaire** : le logo **Jury** (or) ou **Public** (argent) quitte le sachet et passe **au dos de la carte qui sort** ; on le voit de 4 à 6,5 s environ, avant que la carte se retourne. Arrivées groupées : chaque carte porte le sien.

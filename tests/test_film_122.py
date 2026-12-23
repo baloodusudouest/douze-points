@@ -21,7 +21,7 @@ def test_empreinte_stable_et_sensible(avec_carnet):
     c = avec_carnet
     sid = soiree_avec(c)
     d = c.get(f"/api/soirees/{sid}/ouverture").json()
-    assert len(d["empreinte"]) == 20 and d["film"] == {"present": False, "a_jour": False}
+    assert len(d["empreinte"]) == 20 and d["film"] == {"present": False, "a_jour": False, "raccord": False}
     assert c.get(f"/api/soirees/{sid}/ouverture").json()["empreinte"] == d["empreinte"]        # stable
     # ce qui change le film change l'empreinte : un invité de plus, puis la musique de la carte
     autre = dict(d, invites=d["invites"] + [{"id": 999, "prenom": "Ninon", "jury": False}])

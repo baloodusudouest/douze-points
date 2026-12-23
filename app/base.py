@@ -126,6 +126,8 @@ def preparer(data: Path) -> None:
             cx.execute("ALTER TABLE soiree ADD COLUMN apero TEXT")
         if "ouverture_le" not in colonnes:       # 1.21 : l'ouverture « tout le monde est là » jouée (une fois par soirée)
             cx.execute("ALTER TABLE soiree ADD COLUMN ouverture_le TEXT")
+        if "film_demande" not in colonnes:       # 1.39 : film de l'ouverture à refaire tout seul (jeton de la demande ; NULL : rien)
+            cx.execute("ALTER TABLE soiree ADD COLUMN film_demande TEXT")
         if "cloturee_le" not in colonnes:
             cx.execute("ALTER TABLE soiree ADD COLUMN cloturee_le TEXT")
             # reprise (conseil 1.9.0) : les soirées déjà dévoilées ont déjà été envoyées à carnet : clôturées d'office,

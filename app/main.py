@@ -3528,6 +3528,7 @@ async def apero_deposer(soiree_id: int, request: Request):
             cx.execute("INSERT INTO photo(soiree_id, participation_id, duo_participation_id, fichier, type, taille, recue_le, apero) "
                        "VALUES(?,0,NULL,?,?,?,?,1)", (soiree_id, envoi, forme[1], len(contenu), maintenant()))
         journal(cx, "photo_apero", str(soiree_id))
+        _demander_film(cx, soiree_id)            # 1.39 : la vidéo se refait tout de suite, sur le PC
     if ancien:
         (images / ancien).unlink(missing_ok=True)
     if envoi:
@@ -4498,7 +4499,9 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["empreinte"] = empreinte_film(d)
-    d["film"] = _etat_film(soiree_id, d["empreinte"])
+    d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro
+    d["film"] = _etat_film(soiree_id, d["empreinte"], d["empreinte_base"])
+    d["film"]["raccord"] = d["film"]["raccord"] and d["ouverture_style"] == "hymne"
     return d
 
 
@@ -4660,6 +4663,12 @@ def empreinte_film(d: dict) -> str:
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
 
+def empreinte_base(d: dict) -> str:
+    """1.39 : l'empreinte sans la photo apéro. Un film qui a la même base ne diffère que par « tous ensemble » : le PC
+    ne refait que ce passage (lib/filmHymne.js)."""
+    return empreinte_film({**d, "apero": ""})
+
+
 def _dossier_films():
     return cfg().data / "films"
 
@@ -4669,15 +4678,19 @@ def _fichiers_film(soiree_id: int):
     return d / f"ouverture-{soiree_id}.webm", d / f"ouverture-{soiree_id}.json"
 
 
-def _etat_film(soiree_id: int, empreinte: str) -> dict:
+def _etat_film(soiree_id: int, empreinte: str, base_film: str = "") -> dict:
     f, m = _fichiers_film(soiree_id)
     if not f.is_file() or not m.is_file():
-        return {"present": False, "a_jour": False}
+        return {"present": False, "a_jour": False, "raccord": False}
     try:
         meta = json.loads(m.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"present": False, "a_jour": False}
-    return {"present": True, "a_jour": meta.get("empreinte") == empreinte, "duree": meta.get("duree", 0),
+        return {"present": False, "a_jour": False, "raccord": False}
+    a_jour = meta.get("empreinte") == empreinte
+    # 1.39 : seul le passage de la photo apéro est à refaire (un film d'avant la 1.39 n'a pas de `base` : fait sans photo
+    # apéro, son empreinte est justement la base)
+    raccord = bool(base_film) and not a_jour and base_film in (meta.get("base"), meta.get("empreinte"))
+    return {"present": True, "a_jour": a_jour, "raccord": raccord, "duree": meta.get("duree", 0),
             "reperes": meta.get("reperes", {}), "fait_le": meta.get("fait_le", ""), "taille": f.stat().st_size,
             "incompletes": meta.get("incompletes", 0), "version": int(f.stat().st_mtime)}
 
@@ -4694,12 +4707,14 @@ def _nombre(texte: str, nom: str, maxi: float) -> float:
 
 @app.put("/api/soirees/{soiree_id}/ouverture/film")
 async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", duree: str = "0", reperes: str = "{}",
-                       incompletes: int = 0):
+                       incompletes: int = 0, base_film: str = ""):
     """Le film tourné par le navigateur du PC (WebM, en flux, 400 Mo au plus), avec l'empreinte des données qui ont
     servi au tournage, sa durée (s) et ses repères (s depuis le début : zooms, convergence, plongee)."""
     with lecture(cfg().data) as cx:
         _soiree(cx, soiree_id)
     if not re.fullmatch(r"[0-9a-f]{20}", empreinte or ""):
+        raise HTTPException(422, "Empreinte invalide.")
+    if base_film and not re.fullmatch(r"[0-9a-f]{20}", base_film):
         raise HTTPException(422, "Empreinte invalide.")
     d = _nombre(duree, "Durée", 900)
     try:
@@ -4729,10 +4744,11 @@ async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", du
         temporaire.replace(f)
     finally:
         temporaire.unlink(missing_ok=True)
-    m.write_text(json.dumps({"empreinte": empreinte, "duree": round(d, 3), "reperes": r, "fait_le": maintenant(),
+    m.write_text(json.dumps({"empreinte": empreinte, "base": base_film, "duree": round(d, 3), "reperes": r, "fait_le": maintenant(),
                              "incompletes": max(0, int(incompletes))}, ensure_ascii=False), encoding="utf-8")
     with base(cfg().data) as cx:
         journal(cx, "film_ouverture", str(soiree_id), {"taille": taille, "duree": round(d, 1)})
+    await asyncio.to_thread(_demande_servie, soiree_id)
     return _etat_film(soiree_id, empreinte)
 
 
@@ -4751,6 +4767,128 @@ def film_retirer(soiree_id: int):
     with base(cfg().data) as cx:
         journal(cx, "film_retire", str(soiree_id))
     return {"present": False, "a_jour": False}
+
+
+# ---------------------------------------------------------------- 1.39 : le film refait tout seul après la photo apéro
+# Demande du propriétaire (23/12/2026) : la photo apéro arrive en dernier ; la vidéo se fait aussitôt. Le NAS ne fabrique pas
+# de vidéo (décision du 12/12/2026) : il note une demande (`soiree.film_demande`, un jeton neuf par photo), et un écran
+# de l'hôte ouvert sur le PC (régie ou écran télé, en https) la prend, tourne et dépose le film. Une seule page à la
+# fois : celle qui tourne donne des nouvelles ; muette depuis TOURNAGE_MUET_S, sa place est libre.
+TOURNAGE_MUET_S = 45.0
+TOURNAGE_ESSAIS = 3                       # par demande : ensuite, « Refaire la vidéo » à la main
+TOURNAGE_ETATS = ("brouillon", "ouverte", "devoilee")      # pas pendant le dévoilement (le PC est sur la télé)
+ATTENTE_DEMANDE_MAX_S = 8.0
+
+
+def _tournages() -> dict:
+    return ETAT.setdefault("tournages", {"verrou": threading.Lock(), "par_soiree": {}})
+
+
+def _demander_film(cx, soiree_id: int) -> None:
+    """Dans la transaction de la photo apéro. Seulement pour l'hymne : sans son fichier, aucun film possible."""
+    if _style_ouverture() == "hymne" and _fichier_son("hymne"):
+        cx.execute("UPDATE soiree SET film_demande=? WHERE id=?", (secrets.token_hex(6), soiree_id))
+
+
+def _demande_servie(soiree_id: int) -> None:
+    """Un film vient d'arriver : s'il est à jour, la demande est servie ; sinon (une photo de plus entre-temps), elle reste."""
+    try:
+        if not _donnees_ouverture(soiree_id)["film"]["a_jour"]:
+            return
+        with base(cfg().data) as cx:
+            cx.execute("UPDATE soiree SET film_demande=NULL WHERE id=?", (soiree_id,))
+    except HTTPException:                     # soirée supprimée pendant l'envoi
+        return
+    _tournages()["par_soiree"].pop(soiree_id, None)
+
+
+def _suivi(t: dict, soiree_id: int, demande: str) -> dict:
+    """Sous le verrou : le suivi de la demande en cours (remis à zéro pour une demande neuve)."""
+    p = t["par_soiree"].get(soiree_id)
+    if not p or p["demande"] != demande:
+        p = t["par_soiree"][soiree_id] = {"demande": demande, "onglet": "", "vu": 0.0, "pourcent": 0, "essais": 0, "erreur": ""}
+    return p
+
+
+def _pris(p: dict) -> bool:
+    return bool(p["onglet"]) and time.monotonic() - p["vu"] < TOURNAGE_MUET_S
+
+
+def _film_a_tourner() -> dict:
+    with lecture(cfg().data) as cx:
+        rangs = cx.execute("SELECT id, film_demande FROM soiree WHERE film_demande IS NOT NULL AND cloturee_le IS NULL "
+                           f"AND etat IN ({','.join('?' * len(TOURNAGE_ETATS))}) ORDER BY id DESC", TOURNAGE_ETATS).fetchall()
+    t = _tournages()
+    with t["verrou"]:
+        for r in rangs:
+            p = _suivi(t, r["id"], r["film_demande"])
+            if not _pris(p) and p["essais"] < TOURNAGE_ESSAIS:
+                return {"soiree_id": r["id"], "demande": r["film_demande"]}
+    return {"soiree_id": None}
+
+
+@app.get("/api/ouverture/a-tourner")
+async def film_a_tourner(request: Request, attendre: float = 0):
+    """La soirée dont le film est demandé et que personne ne tourne. La réponse attend (8 s au plus) qu'il y en ait une :
+    un onglet à l'arrière-plan, dont le navigateur ralentit les minuteries, l'apprend quand même tout de suite."""
+    fin = time.monotonic() + (min(max(attendre, 0.0), ATTENTE_DEMANDE_MAX_S) if math.isfinite(attendre) else 0.0)
+    while True:
+        if "cfg" not in ETAT:                          # le serveur s'arrête
+            return JSONResponse({"soiree_id": None}, headers=AUCUN_CACHE)
+        r = await asyncio.to_thread(_film_a_tourner)
+        if r["soiree_id"] is not None or time.monotonic() >= fin or await request.is_disconnected():
+            return JSONResponse(r, headers=AUCUN_CACHE)
+        await asyncio.sleep(0.5)
+
+
+@app.get("/api/soirees/{soiree_id}/ouverture/film/tournage")
+def tournage_lire(soiree_id: int):
+    """Où en est le film demandé (affiché sur le téléphone de l'hôte)."""
+    with lecture(cfg().data) as cx:
+        demande = _soiree(cx, soiree_id)["film_demande"]
+    if not demande:
+        return {"demande": False, "en_cours": False, "pourcent": 0, "erreur": ""}
+    t = _tournages()
+    with t["verrou"]:
+        p = _suivi(t, soiree_id, demande)
+        return {"demande": True, "en_cours": _pris(p), "pourcent": p["pourcent"],
+                "erreur": p["erreur"] if p["essais"] >= TOURNAGE_ESSAIS and not _pris(p) else ""}
+
+
+@app.post("/api/soirees/{soiree_id}/ouverture/film/tournage")
+def tournage_suivre(soiree_id: int, corps: dict = Body(...)):
+    """La page qui tourne : `prendre` (`force` : le bouton de l'hôte passe devant), `avance` (donne des nouvelles),
+    `echec` (rend la place, avec la raison), `lacher`. `continuer` faux : une photo plus récente ou une autre page."""
+    action, onglet = str(corps.get("action") or ""), str(corps.get("onglet") or "")[:64]
+    if action not in ("prendre", "avance", "echec", "lacher") or not onglet:
+        raise HTTPException(422, "Demande inconnue.")
+    with lecture(cfg().data) as cx:
+        demande = _soiree(cx, soiree_id)["film_demande"]
+    if not demande:                                    # rien de demandé : le bouton de l'hôte tourne sans suivi
+        return {"continuer": False}
+    if action == "prendre" and not corps.get("force") and _donnees_ouverture(soiree_id)["film"]["a_jour"]:
+        _demande_servie(soiree_id)                     # déjà fait
+        return {"continuer": False}
+    t = _tournages()
+    with t["verrou"]:
+        p = _suivi(t, soiree_id, demande)
+        if action != "prendre" and corps.get("demande") != demande:
+            return {"continuer": False}
+        if _pris(p) and p["onglet"] != onglet and not (action == "prendre" and corps.get("force")):
+            return {"continuer": False}
+        if action in ("echec", "lacher"):
+            p.update(onglet="", pourcent=0)
+            if action == "echec":
+                p["erreur"] = str(corps.get("erreur") or "")[:200]
+            return {"continuer": False}
+        if action == "prendre":
+            p.update(essais=p["essais"] + 1, pourcent=0)
+        try:
+            p["pourcent"] = max(0, min(100, int(corps.get("pourcent") or 0)))
+        except (TypeError, ValueError, OverflowError):
+            raise HTTPException(422, "Avancement invalide.")
+        p.update(onglet=onglet, vu=time.monotonic())
+        return {"continuer": True, "demande": demande}
 
 
 # ---------------------------------------------------------------- 1.21 : la vidéo du générique
