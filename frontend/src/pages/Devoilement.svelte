@@ -123,10 +123,12 @@
     couleur: COULEURS[i % COULEURS.length], largeur: 6 + Math.random() * 6, tourne: Math.random() * 360, rond: i % 4 === 0,
   }))
 
-  function mesurer() { hauteurEcran = window.innerHeight }
+  let largeurEcran = $state(1280)
+  function mesurer() { hauteurEcran = window.innerHeight; largeurEcran = window.innerWidth }
+  const serre = $derived(!tele && (hauteurEcran <= 500 || largeurEcran < 1100))      // la régie sur un téléphone
   // Toutes les chansons tiennent dans la hauteur de l'écran : sur la télé les lignes gardent leur taille,
   // sur un iPhone elles rapetissent (quitte à devenir minuscules) plutôt que d'être coupées.
-  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran * (surFond && tele ? 0.885 : 1) - (surFond && tele ? 14 : 44) - (avecJury || !tele ? 20 : 0)) / d.chansons.length - 2)) : 36)
+  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran * (surFond && !serre ? 0.885 : 1) - (surFond && !serre ? 14 : 44) - (avecJury || !tele ? 20 : 0)) / d.chansons.length - 2)) : 36)
 
   // Sur l'iPhone, un glissement du doigt de gauche à droite referme l'écran (les boutons deviennent petits).
   let depart = null
@@ -370,14 +372,14 @@
 <svelte:window onresize={mesurer} onkeydown={touche} />
 <svelte:document onvisibilitychange={visibilite} />
 
-<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} data-tele-devoilement={tele || 'regie'} style="--jury: #7aa2e3; --public: var(--primary)"
+<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:serre data-tele-devoilement={tele || 'regie'} style="--jury: #7aa2e3; --public: var(--primary)"
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
       <div><p role="alert">{erreur}</p>{#if !tele}<Button variant="outline" class="pastille mt-4" onclick={onferme}>Fermer</Button>{/if}</div>
     </div>
   {:else if d}
-    {#if surFond && !jumeaux}<Fond {d} ms={msMusique} leger={tele !== 'ecran'} />{/if}
+    {#if surFond && !jumeaux}<Fond {d} ms={msMusique} leger={tele === 'apercu' || serre} />{/if}
     <!-- Toute la surface avance d'un pas ; les trois commandes discrètes sont posées par-dessus -->
     <BoutonNu class="absolute inset-0 cursor-default" aria-label="Pas suivant" onclick={() => (fini ? null : agir('suivant'))}></BoutonNu>
 
@@ -573,9 +575,10 @@
   .sur-fond .rangee:not(.recu, .en-tete) { background: transparent; }
   .sur-fond .rangee.en-tete { background: color-mix(in oklab, var(--foreground) 10%, transparent); }
   @media (orientation: landscape) {
-    .sur-fond .tableau { padding: 4.6vh 3.6vw 4.6vh max(10vw, env(safe-area-inset-left)); gap: 1.4vw; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
-    .sur-fond .tableau .panneau { padding: 0.8vh 0.7vw; }
+    .sur-fond .tableau { padding: 4.6vh 6.5vw 4.6vh max(10vw, env(safe-area-inset-left)); gap: 1.4vw; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+    .sur-fond .tableau .panneau { align-self: center; padding: 0.8vh 0.7vw; }
     .sur-fond .tableau .cote-carte { align-self: center; min-height: 52vh; max-height: 84vh; padding: 3vh 1.6vw; }
+    .sur-fond:not(.serre) .marche { width: 9.4vw; }
     .sur-fond .remontee { position: absolute; inset: 7.5vh 13vw 5.5vh; height: auto; padding: 0.6vh 1vw; }
   }
   @media (orientation: portrait) {
@@ -583,14 +586,17 @@
     .sur-fond .remontee { position: absolute; inset: max(4rem, 7vh) 4vw 5vh; height: auto; padding: 0.5rem 0.2rem; }
   }
   .sur-fond .tableau[data-attente='true'] { visibility: hidden; }                /* rien derrière « Stop voting » */
-  /* la régie du téléphone : ses boutons sont posés en haut, la carte et la remontée passent dessous */
-  .sur-fond[data-tele-devoilement='regie'] .remontee { top: 3.9rem; left: max(1rem, env(safe-area-inset-left)); right: 1rem; }
-  .sur-fond .commandes > div { color: #fff; text-shadow: 0 0 0.4rem #000, 0 0 0.2rem #000; }
+  /* la régie d'un téléphone (`serre`) : ses boutons sont posés en haut, la carte et la remontée passent dessous. Sur un PC, la
+     régie et l'essai gardent les marges de la télé (1.43.1) : c'est leur image qui est recopiée, et les lampes en dépendent. */
+  .sur-fond[data-tele-devoilement='regie'] .remontee { top: max(3.9rem, 7.5vh); }
+  .sur-fond.serre .remontee { left: max(1rem, env(safe-area-inset-left)); right: 1rem; }
   @media (orientation: landscape) {
-    .sur-fond[data-tele-devoilement='regie'] .tableau { padding: 0.7rem 1rem 0.7rem max(1rem, env(safe-area-inset-left)); gap: 0.8rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-    .sur-fond[data-tele-devoilement='regie'] .cote-carte { align-self: end; max-height: calc(100vh - 5rem); min-height: calc(100vh - 5rem); }
+    .sur-fond.serre .tableau { padding: 0.7rem 1rem 0.7rem max(1rem, env(safe-area-inset-left)); gap: 0.8rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .sur-fond.serre .tableau .panneau { align-self: stretch; }
+    .sur-fond.serre .tableau .cote-carte { align-self: end; max-height: calc(100vh - 5rem); min-height: calc(100vh - 5rem); }
   }
-  @media (orientation: portrait) { .sur-fond[data-tele-devoilement='regie'] .tableau { padding-top: 4.2rem; } }
+  @media (orientation: portrait) { .sur-fond.serre .tableau { padding-top: 4.2rem; } }
+  .sur-fond .commandes > div { color: #fff; text-shadow: 0 0 0.4rem #000, 0 0 0.2rem #000; }
   /* La hauteur d'une ligne (--h) dépend du nombre de chansons et de la hauteur de l'écran ; le texte suit. */
   .classement { gap: min(4px, calc(var(--h) * 0.08)); }
   .rangee { position: relative; display: flex; height: var(--h); align-items: center; gap: calc(var(--h) * 0.25); overflow: hidden;

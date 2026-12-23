@@ -44,3 +44,28 @@ def test_les_drapeaux_en_face_de_leur_numero(serveur, navigateur, api):
             assert len(ecarts) == 23 and max(x for _, x in ecarts) < 1.5, (nom, ecarts)
     finally:
         e.contexte.close()
+
+
+def test_le_tour_de_l_ecran_reste_libre(serveur, navigateur, api):
+    """1.43.1 (essai filmé par le propriétaire) : « Essayer le dévoilement » sur le PC recopié : les panneaux laissent la bande du bord aux lampes."""
+    finie = next(x["id"] for x in api.get("/api/soirees").json() if x["etat"] in ("devoilee", "devoilement"))
+    api.post(f"/api/soirees/{finie}/terminer")
+    assert api.put("/api/sons/devoilement", content=wav_long(28)).status_code == 200
+    assert api.put("/api/reglages", json={"devoilement_reperes": COURTS}).status_code == 200
+    e = Ecran(navigateur, {"width": 1920, "height": 1080})
+    p = e.page
+    try:
+        entrer(p, serveur + "/#/reglages")
+        p.get_by_label("Soirée finie à rejouer").select_option(str(finie))
+        p.locator("[data-essayer-devoilement]").click()
+        p.get_by_text("Les points du public").wait_for(timeout=20000)
+        marges = """(q) => [...document.querySelectorAll(q)].map((n) => n.getBoundingClientRect()).map((b) => [b.left / innerWidth, b.top / innerHeight, 1 - b.right / innerWidth, 1 - b.bottom / innerHeight])"""
+        liste, carte = p.evaluate(marges, ".sur-fond .tableau .panneau")
+        assert liste[0] > 0.095 and min(liste[1], liste[3]) > 0.04, liste
+        assert carte[2] > 0.06 and min(carte[1], carte[3]) > 0.15, carte
+        e.verifier("essai-pc-marges")
+        p.locator(".sur-fond .remontee").wait_for(timeout=30000)
+        (g, h, d, b), = p.evaluate(marges, ".sur-fond .remontee")
+        assert min(g, d) > 0.12 and min(h, b) > 0.05, (g, h, d, b)
+    finally:
+        e.contexte.close()

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.43.1 — 24 décembre 2026 (les lampes derrière la télé pendant les pays)
+- **Essai filmé par le propriétaire** : « Essayer le dévoilement » sur le PC recopié sur la télé ; pendant les pays, le bandeau et la Hue Play derrière la télé s'éteignaient. La régie d'un PC reprenait la mise en page serrée du téléphone : les panneaux allaient presque jusqu'au bord, et la Sync Box ne lisait que du noir. Elle a maintenant les marges de la télé ; la mise en page serrée reste pour les petits écrans.
+- Le classement n'occupe que la hauteur de ses lignes, et la carte de droite s'écarte du bord : plus de couleur pour les lampes, sur la télé aussi.
+- Test : `test_ecrans_143.py` (le tour de l'écran reste libre).
+- Vu sur la vraie installation en 1.43.0 : mise en place des lampes en 4 s environ, « Stop voting », jury, drapeaux de la pièce. Jamais essayé sur la vraie installation : cette correction, la fin du dévoilement et le retour à l'état d'avant.
+
 ## 1.43.0 — 23 décembre 2026 (les lumières du dévoilement)
 - **Demande du propriétaire** : les lampes du salon suivaient à peine le dévoilement. Deux pilotes maintenant : un **fond animé** en couleur, que la Hue Sync Box recopie sur les lampes de son espace ; Home Assistant s'occupe des autres.
 - **Fond animé** (télé, téléphone de l'hôte, essai), réglé sur cinq essais filmés par le propriétaire : rose pour « Stop voting », bleu pour le jury, puis le **vrai drapeau du pays qui reçoit** qui ondule sur tout l'écran (doré pour un 12) ; un battement rouge au compte à rebours, le drapeau du dernier pays pendant la remontée, celui du vainqueur ensuite, rose pour les jumeaux. Les couleurs sombres sont plus vives, pour allumer les lampes. « Réduire les animations » : drapeau immobile, ni éclat ni battement.
