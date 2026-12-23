@@ -1177,7 +1177,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         entrer("Prosper"), entrer("Quentine")                 # deux arrivées dans la même lecture
         p.locator("[data-sachet]").wait_for(timeout=6000)
         assert p.locator("[data-carte]").count() == 2
-        assert p.locator("[data-logo-role]").evaluate_all("l => l.map((e) => e.dataset.logoRole)") == ["jury", "public"]   # 1.36
+        assert p.locator("[data-logo-role]").evaluate_all("l => l.map((e) => e.dataset.logoRole)") == ["public", "jury"]   # 1.38 : au dos de chaque carte
         # 1.19 : la page Panini a remplacé l'écran ; Ondine (déjà là) est collée, les deux autres cases attendent
         album = p.locator("[data-album]")
         album.wait_for()

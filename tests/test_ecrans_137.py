@@ -62,18 +62,25 @@ def test_logo_de_l_evenement_sur_le_sachet(serveur, navigateur, taille, nom):  #
             assert p.locator("[data-logo-sachet]").count() == 0 and milieu.locator(".gros12").count() == 1
         else:
             logo = p.locator("[data-logo-sachet]")
+            assert p.locator(".paquet").count() == 21 == p.locator(".paquet .cartouche img").count()   # 1.37.1 : toute la bande
+            assert p.locator(".paquet .gros12").count() == 0
             assert logo.count() == 1 and milieu.locator(".gros12").count() == 0
             p.wait_for_function("() => document.querySelector('[data-logo-sachet] img').naturalWidth > 0", timeout=3000)
             nat, vu = logo.locator("img").evaluate("i => [i.naturalWidth / i.naturalHeight, i.offsetWidth / i.offsetHeight]")
             assert abs(nat - vu) < 0.05 * nat                        # entier, à son format
-            b, a, t, role = (milieu.locator(x).bounding_box() for x in (".cartouche", ".alu", "small", "[data-logo-role]"))
+            b, a, t = (milieu.locator(x).bounding_box() for x in (".cartouche", ".alu", "small"))
             assert b["x"] >= a["x"] and b["x"] + b["width"] <= a["x"] + a["width"]
             assert b["y"] >= a["y"] + a["height"] * 0.07             # sous la languette qui se déchire
-            assert t["y"] + t["height"] <= role["y"] + 1             # un long titre ne touche pas le logo du rôle
+            assert t["y"] + t["height"] <= a["y"] + a["height"] * 0.95
+            assert milieu.locator("[data-logo-role]").count() == 0   # 1.38 : le rôle est au dos de la carte
             plaque = logo.evaluate("e => e.style.background")
             assert bool(plaque) is (sorte == "sombre")
         ecran.verifier(f"{nom}-137-{sorte}")
+        if png:
+            p.evaluate(FIGER, 2300)                                  # la bande presque arrêtée
+            ecran.verifier(f"{nom}-1371-bande-{sorte}")
     # le logo ne se charge pas : retour au « 12 »
     p.evaluate("() => document.querySelector('[data-logo-sachet] img').dispatchEvent(new Event('error'))")
     p.locator(".paquet.milieu .gros12").wait_for()
+    assert p.locator(".paquet .cartouche").count() == 0
     ecran.contexte.close()

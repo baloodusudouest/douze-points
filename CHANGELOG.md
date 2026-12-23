@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.38.0 — 23 décembre 2026 (logo de l'évènement sur tous les sachets, rôle au dos de la carte)
+- **Remarque du propriétaire** (capture) : le logo de l'évènement est sur **tous les sachets de la bande**, plus seulement sur celui qui s'ouvre. Sans logo déposé, le « 12 » partout.
+- **Demande du propriétaire** : le logo **Jury** (or) ou **Public** (argent) quitte le sachet et passe **au dos de la carte qui sort** ; on le voit de 4 à 6,5 s environ, avant que la carte se retourne. Arrivées groupées : chaque carte porte le sien.
+- Tests : `test_ecrans_136.py`, `test_ecrans_137.py`, `test_ecrans.py`.
+- Jamais essayé sur la vraie installation (télé, AirPlay).
+
 ## 1.37.0 — 23 décembre 2026 (logo de l'évènement sur le sachet qui s'ouvre)
 - **Demande du propriétaire** : le sachet du milieu, celui qui s'ouvre, porte le **logo de l'Eurovision de l'année** à la place du « 12 » : c'est le logo déposé dans la soirée (Images). Il est entier, dans un cartouche nuit, le fond pour lequel les logos sont faits ; un logo trop sombre garde sa plaque claire (1.33.3).
 - Sans logo déposé, ou s'il ne se charge pas : le « 12 », comme avant. Les autres sachets de la bande gardent le « 12 ».

@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 23/12/2026, version 1.37.0.
+À lire en premier. Mis à jour le 23/12/2026, version 1.38.0.
+
+> **État (23/12/2026) — 1.38.0** : `Sachet.svelte` : le devant des sachets est le snippet `devant(ouvrant)`, commun aux 21 paquets (logo de l'évènement ou « 12 ») ; `data-logo-sachet` seulement sur celui du milieu. Le logo du rôle (`.role`, `data-logo-role`) est au dos de chaque carte (`.dos .int`) ; plus de `.roles` ni d'animation sur le sachet (1.36). Jamais essayé sur la vraie installation.
 
 > **État (23/12/2026) — 1.37.0** : `Sachet.svelte` reçoit `logo` et `plaque` (`Accueil` : `image('logo')`, `soiree.images.logo_plaque` ; `Reglages` : `soireeAuLogo`), cartouche `.cartouche` (`data-logo-sachet`) dans le paquet `--k: 0` des trois bandes, repli sur le « 12 » (`logoCasse`). Aucun changement du serveur. Tests `test_ecrans_137.py`. Jamais essayé sur la vraie installation.
 

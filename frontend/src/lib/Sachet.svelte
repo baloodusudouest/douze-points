@@ -2,18 +2,17 @@
   // 1.16 : l'ouverture du sachet, sur l'écran du QR code quand des invités arrivent (et dans Réglages › Sons pour
   // l'essayer). 1.19 : refaite d'après la vidéo de référence, image par image (essai 2 validé par le propriétaire le 05/12/2026) :
   //   0 – 2,6 s    la bande de sachets, tous pareils, file et ralentit (deux « fantômes » au lieu d'un flou : AirPlay)
-  //   2,5 – 3,3 s  il n'en reste qu'un, il s'avance ; 1.36 : le logo Jury (or) ou Public (argent) se pose dessus,
-  //                avant la déchirure (les deux logos si le sachet contient des cartes des deux)
+  //   2,6 – 3,3 s  il n'en reste qu'un, il s'avance
   //   3,3 – 3,9 s  trait de lumière sur le haut ; la languette se soulève et la déchirure court de DROITE à GAUCHE
   //                (choix du propriétaire ; la vidéo va de gauche à droite), la lumière grossit dans l'ouverture
   //   3,9 – 4,6 s  gerbe de rayons, la carte sort côté dos, le sachet tombe
-  //   4,6 – 6,3 s  dos de la carte sur les lasers, elle pivote · 6,3 – 6,8 s retournement · 6,8 – 9,9 s tenue, reflets
+  //   4,6 – 6,3 s  dos de la carte sur les lasers (1.38 : avec le logo Jury ou Public), elle pivote · 6,3 – 6,8 s retournement · 6,8 – 9,9 s tenue, reflets
   //   9,9 – 11,2 s le fond s'efface sur l'album Panini, la carte vole se coller dans sa case (`cibles`)
   //   10,8 – 13 s  « Bienvenue … » sur l'album
   // Face : photo pleine carte (prise à l'arrivée ou portrait d'Immich ; sinon l'initiale), prénom, Jury (or) ou
   // Public (argent). Seulement des transformations et de l'opacité, une seule couche floue (la lueur).
-  // `logo` (1.37) : le logo de l'évènement déposé dans la soirée (Eurovision de l'année), à la place du « 12 » sur le
-  // sachet du milieu, celui qui s'ouvre ; sur un cartouche nuit, le fond pour lequel les logos sont faits, ou sur
+  // `logo` (1.37) : le logo de l'évènement déposé dans la soirée (Eurovision de l'année), à la place du « 12 » sur tous
+  // les sachets de la bande (1.37.1 ; la 1.37.0 ne le mettait que sur celui qui s'ouvre) ; sur un cartouche nuit, le fond pour lequel les logos sont faits, ou sur
   // `plaque` (couleur calculée à l'import) s'il s'y perdrait. Sans logo, ou s'il ne se charge pas : le « 12 ».
   // `qr` : le QR des invités en bas à droite, HORS de l'élément animé (net et immobile pour être scanné).
   // `cibles` : { id: { x, y, l, r } } centre de chaque case par rapport au centre de l'écran (px), largeur de la case,
@@ -35,7 +34,6 @@
   let minuteries = []
 
   const n = $derived(Math.max(1, cartes.length))
-  const roles = $derived([cartes.some((c) => c.jury) && 'jury', cartes.some((c) => !c.jury) && 'public'].filter(Boolean))
   const bienvenue = $derived(
     cartes.length <= 1 ? `Bienvenue ${cartes[0]?.prenom ?? ''} !`
       : `Bienvenue ${cartes.slice(0, -1).map((c) => c.prenom).join(', ')} et ${cartes.at(-1).prenom} !`)
@@ -62,6 +60,16 @@
   onDestroy(() => minuteries.forEach(clearTimeout))
 </script>
 
+{#snippet devant(ouvrant)}
+  <!-- le devant d'un sachet, le même pour toute la bande (1.37.1) ; `ouvrant` : celui du milieu, repéré pour les tests -->
+  <div class="alu"><div class="contenu">
+    {#if logo && !logoCasse}
+      <span class="cartouche" style:background={plaque || null} data-logo-sachet={ouvrant ? '' : null}><img src={logo} alt="" onerror={() => (logoCasse = true)} /></span>
+    {:else}<span class="gros12"><Logo /></span>{/if}
+    <b>Douze points</b><small>{titre}</small>
+  </div></div>
+{/snippet}
+
 <div class="sc" role="status" aria-live="polite" aria-label={bienvenue} data-sachet>
   <div class="fond" aria-hidden="true"></div>
   <div class="trainees" aria-hidden="true"></div>
@@ -71,23 +79,11 @@
   {#each ['fantome f2', 'fantome f1', ''] as f (f)}
     <div class="bande {f}" aria-hidden="true">
       {#each [-3, -2, -1, 1, 2, 3] as k (k)}
-        <div class="paquet cote" style="--k: {k}"><div class="alu"><div class="contenu"><span class="gros12"><Logo /></span><b>Douze points</b><small>{titre}</small></div></div></div>
+        <div class="paquet cote" style="--k: {k}">{@render devant(false)}</div>
       {/each}
       <div class="paquet {f ? 'cote' : 'milieu'}" style="--k: 0">
-        <div class="alu"><div class="contenu">
-          {#if logo && !logoCasse}
-            <span class="cartouche" style:background={plaque || null} data-logo-sachet={f ? null : ''}><img src={logo} alt="" onerror={() => (logoCasse = true)} /></span>
-          {:else}<span class="gros12"><Logo /></span>{/if}
-          <b>Douze points</b><small>{titre}</small>
-        </div></div>
+        {@render devant(!f)}
         {#if !f}
-          <div class="roles" class:deux={roles.length > 1}>
-            {#each roles as role (role)}
-              <div class="role {role}" data-logo-role={role}>
-                <span class="medaille">{#if role === 'jury'}<Star fill="currentColor" />{:else}<Users />{/if}</span><b>{role === 'jury' ? 'Jury' : 'Public'}</b>
-              </div>
-            {/each}
-          </div>
           <div class="lueur"></div><div class="ouvert"></div><div class="trait"></div><div class="languette"></div>
         {/if}
       </div>
@@ -100,7 +96,10 @@
     <div class="carte" class:jury={c.jury} data-carte={c.prenom} data-role={c.jury ? 'jury' : 'public'}
          style="--teinte: {teinte(c.prenom)}; --sz: {reduc}; --ex: {ecart(j)}; --dl: {j * DECALAGE}ms; {vol(c)}">
       <div class="tourne">
-        <div class="dos" aria-hidden="true"><div class="int"><span class="logo-dos"><Logo /></span><i>DOUZE POINTS</i></div><span class="reflet"></span></div>
+        <div class="dos" aria-hidden="true"><div class="int"><span class="logo-dos"><Logo /></span><i>DOUZE POINTS</i>
+          <div class="role" data-logo-role={c.jury ? 'jury' : 'public'}>
+            <span class="medaille">{#if c.jury}<Star fill="currentColor" />{:else}<Users />{/if}</span><b>{c.jury ? 'Jury' : 'Public'}</b>
+          </div></div><span class="reflet"></span></div>
         <div class="face">
           <div class="photo">
             {#if c.portrait && photos[c.id] !== false}
@@ -161,7 +160,7 @@
     box-shadow: 0 3.3vh 6.7vh rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.4); }
   .alu::before, .alu::after { content: ''; position: absolute; left: 0; right: 0; height: 3.3vh; background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, rgba(255,255,255,.45) 3px 7px); }
   .alu::before { top: 0 } .alu::after { bottom: 0 }
-  .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: #251a39; text-align: center; padding: 0 2vh 6vh; }
+  .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: #251a39; text-align: center; padding: 0 2vh; }
   .gros12 { font-size: 18vh; line-height: 1; }
   /* 1.37 : le logo de l'évènement, entier dans son format (paysage, carré ou haut), jamais rogné */
   .cartouche { display: grid; place-items: center; padding: 1.3vh; border-radius: 1.8vh; background: radial-gradient(ellipse at 50% 40%, #1b1d5c 0%, #0c0d34 60%, #05061a 100%);
@@ -170,14 +169,11 @@
   .contenu :global(g) { stroke: #2b1b3d; }
   .contenu b { font-size: 3.8vh; } .contenu small { font-size: 2vh; font-weight: 600; opacity: .8; }
 
-  /* 1.36 : le logo Jury (or) ou Public (argent), posé sur le sachet du milieu une fois arrêté, avant la déchirure */
-  .roles { --m: 11vh; position: absolute; left: 0; right: 0; bottom: 5.6vh; display: flex; justify-content: center; gap: 1.2vh; animation: roles var(--t) both; }
-  .roles.deux { --m: 7.4vh; }
-  @keyframes roles { 0%, 19% { opacity: 0; transform: scale(1.9) rotate(-7deg); animation-timing-function: cubic-bezier(.3,0,.2,1) } 21.5% { opacity: 1; transform: scale(.95) rotate(0) } 22.5%, 100% { opacity: 1; transform: none } }
-  .role { --metal: conic-gradient(from 210deg, #fff, #c9ced6, #8c939e, #eef1f5, #a9b0ba, #f7f8fa, #fff); --plaque: linear-gradient(135deg, #2b303a, #4d5563 55%, #23272f); --mot: #f3f5f8; --encre: #1b2028;
-    display: flex; align-items: center; height: calc(var(--m) * .68); margin: calc(var(--m) * .16) 0; padding-right: calc(var(--m) * .3); border-radius: 999px;
+  /* 1.38 : le logo Jury (or) ou Public (argent) au dos de la carte (1.36 : sur le sachet) */
+  .role { --m: 11vh; --metal: conic-gradient(from 210deg, #fff, #c9ced6, #8c939e, #eef1f5, #a9b0ba, #f7f8fa, #fff); --plaque: linear-gradient(135deg, #2b303a, #4d5563 55%, #23272f); --mot: #f3f5f8; --encre: #1b2028;
+    position: absolute; bottom: 4.6vh; display: flex; align-items: center; height: calc(var(--m) * .68); padding-right: calc(var(--m) * .3); border-radius: 999px;
     background: var(--plaque); color: var(--mot); box-shadow: 0 .8vh 2vh rgba(0,0,0,.45), inset 0 0 0 .25vh rgba(255,255,255,.35); }
-  .role.jury { --metal: conic-gradient(from 210deg, #fff4bf, #e9bb4c, #a8721b, #ffe28f, #c58f2b, #fff0b0, #fff4bf); --plaque: linear-gradient(135deg, #ffe28f, #d9a53a 55%, #b57d20); --mot: #2c1d04; --encre: #2c1d04; }
+  .carte.jury .role { --metal: conic-gradient(from 210deg, #fff4bf, #e9bb4c, #a8721b, #ffe28f, #c58f2b, #fff0b0, #fff4bf); --plaque: linear-gradient(135deg, #ffe28f, #d9a53a 55%, #b57d20); --mot: #2c1d04; --encre: #2c1d04; }
   .medaille { flex: none; display: grid; place-items: center; width: var(--m); height: var(--m); margin-right: calc(var(--m) * .14); border-radius: 50%; color: var(--encre);
     background: var(--metal); box-shadow: 0 .5vh 1.4vh rgba(0,0,0,.45), inset 0 0 0 .35vh rgba(255,255,255,.55); }
   .medaille :global(svg) { width: 58%; height: 58%; }
