@@ -6,8 +6,8 @@
 // le temps fort : entrées de 120 ms au plus, glissement du défilé fini sur la mesure, invités sur les temps.
 //   - ouverture : « Ce soir » sur les cuivres, puis le nom de la soirée, le drapeau du pays hôte, le logo, puis
 //     « En compétition ce soir » (1.29.1) jusqu'au drop ;
-//   - défilé : un carton par mesure (drapeau, nom, artiste, rang) ; les Big 5 et le pays hôte regroupés à la fin si
-//     le défilé manque de mesures ;
+//   - défilé : un carton par mesure (drapeau, nom, artiste, rang), puis les Big 5 et le pays hôte ensemble sur un
+//     seul écran (1.40) ;
 //   - invités : le prénom entouré de ses photos « carte postale » (Immich, tag des réglages), puis la photo de
 //     l'apéro « tous ensemble » avec tous les visages ;
 //   - le 12 doré sur l'accord final, avec les confettis.
@@ -321,22 +321,37 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       g.strokeStyle = 'rgba(255, 255, 255, 0.22)'; g.textBaseline = 'alphabetic'; g.strokeText(premier.code, 50 * k, H - 50 * k); g.restore()
       texte(g, `${rangDe.get(premier.code)} / ${total}`, L - 50 * k, 60 * k, 30 * k, { poids: 600, couleur: '#f6a6cf', align: 'right' })
     } else {
-      // les qualifiés d'office, deux ou trois par carton
-      const nb = c.pays.length, w = L * (nb === 2 ? 0.3 : 0.24), hh = w * 0.75, ecart = L * 0.05
-      const x0 = L / 2 - (nb * w + (nb - 1) * ecart) / 2
+      // 1.40 : tous les qualifiés d'office sur un seul écran : une rangée jusqu'à trois, deux au-delà ; les drapeaux se
+      // posent l'un après l'autre sur les temps (les demi-temps si l'écran est court), tous là à la moitié de l'écran
+      const nb = c.pays.length, rangees = nb <= 3 ? 1 : 2, parRangee = Math.ceil(nb / rangees)
+      const temps = MESURE / 4, pas = (nb - 1) * temps <= (c.mesures * MESURE) / 2 ? temps : temps / 2
+      const w = L * (rangees === 1 ? (nb === 2 ? 0.3 : 0.24) : Math.min(0.165, 0.7 / parRangee)), hh = w * 0.75
+      const cellule = L * (rangees === 1 ? (nb === 2 ? 0.36 : 0.3) : Math.min(0.31, 0.94 / parRangee))
+      const e = rangees === 1 ? 1 : 0.72                              // les textes suivent la taille des drapeaux
       const hote = c.pays.some((p) => p.statut === 'hote'), big = c.pays.some((p) => p.statut === 'big5')
-      texte(g, big && hote ? 'Big 5 et pays hôte' : hote ? 'Pays hôte' : 'Big 5', L / 2, H * 0.13, 56 * k, { poids: 400, couleur: titre })
-      c.pays.forEach((p, j) => {
-        const x = x0 + j * (w + ecart), y = H * 0.24, img = drapeaux.get(p.code)
-        const a = lin(t, j * 120, j * 120 + 260)
-        g.save(); g.globalAlpha = a
-        g.shadowColor = 'rgba(0, 0, 0, 0.6)'; g.shadowBlur = 40 * k; g.shadowOffsetY = 14 * k
-        if (img) g.drawImage(img, x, y + (1 - a) * 30 * k, w, hh); else { g.fillStyle = '#e5559f'; g.fillRect(x, y, w, hh) }
+      texte(g, big && hote ? 'Big 5 et pays hôte' : hote ? 'Pays hôte' : 'Big 5', L / 2, H * (rangees === 1 ? 0.13 : 0.065), 56 * k * (rangees === 1 ? 1 : 0.9), { poids: 400, couleur: titre })
+      const ajuste = (mot, x, y, taille, options) => {
+        g.save(); g.font = `400 ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`
+        const l = g.measureText(mot).width
         g.restore()
-        texte(g, p.nom || p.code, x + w / 2, y + hh + 70 * k, 60 * k, { poids: 400, alpha: a, couleur: titre })
-        if (p.artiste) texte(g, p.artiste, x + w / 2, y + hh + 120 * k, 32 * k, { poids: 400, couleur: '#f2ece2', alpha: a })
-        if (p.titre) texte(g, `« ${p.titre} »`, x + w / 2, y + hh + 165 * k, 26 * k, { poids: 400, couleur: '#ddd3e6', alpha: a })
-        if (p.statut === 'hote') texte(g, 'hôte', x + w / 2, y - 26 * k, 26 * k, { poids: 600, couleur: '#f3c35a', alpha: a })
+        texte(g, mot, x, y, l > cellule * 0.94 ? (taille * cellule * 0.94) / l : taille, { poids: 400, ...options })
+      }
+      c.pays.forEach((p, j) => {
+        const rang = Math.floor(j / parRangee), dansRang = Math.min(parRangee, nb - rang * parRangee)
+        const cx = L / 2 + ((j % parRangee) - (dansRang - 1) / 2) * cellule
+        const x = cx - w / 2, y = rangees === 1 ? H * 0.24 : H * (0.135 + rang * 0.435), img = drapeaux.get(p.code)
+        const a = j === 0 ? 1 : lin(t, j * pas - 40, j * pas + 80)
+        if (a <= 0) return
+        g.save(); g.globalAlpha = a
+        g.shadowColor = 'rgba(0, 0, 0, 0.6)'; g.shadowBlur = 40 * k * e; g.shadowOffsetY = 14 * k * e
+        if (img) g.drawImage(img, x, y + (1 - a) * 30 * k, w, hh); else { g.fillStyle = '#e5559f'; g.fillRect(x, y, w, hh) }
+        // un filet clair : une bande noire (Allemagne) ne se perd pas dans le fond
+        g.shadowColor = 'transparent'; g.strokeStyle = 'rgba(255, 255, 255, 0.22)'; g.lineWidth = 2 * k; g.strokeRect(x, y + (1 - a) * 30 * k, w, hh)
+        g.restore()
+        const bas = y + hh
+        ajuste(p.statut === 'hote' ? `${p.nom || p.code} · hôte` : p.nom || p.code, cx, bas + 66 * k * e, 60 * k * e, { alpha: a, couleur: p.statut === 'hote' ? '#f3c35a' : titre })
+        if (p.artiste) ajuste(p.artiste, cx, bas + 126 * k * e, 34 * k * e, { couleur: '#f2ece2', alpha: a })
+        if (p.titre) ajuste(`« ${p.titre} »`, cx, bas + 174 * k * e, 28 * k * e, { couleur: '#ddd3e6', alpha: a })
       })
       const rangs = c.pays.map((p) => rangDe.get(p.code))
       texte(g, `${Math.min(...rangs)}–${Math.max(...rangs)} / ${total}`, L - 50 * k, 60 * k, 30 * k, { poids: 600, couleur: '#f6a6cf', align: 'right' })
@@ -352,7 +367,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     if (i > 0 && u < 1) carton(g, d.cartons[i - 1], L, H, k, t - d.cartonsA[i - 1])
     g.save()
     g.beginPath(); g.rect(L * (1 - doux(u)), 0, L, H); g.clip()
-    carton(g, d.cartons[i], L, H, k, t - debut)
+    carton(g, d.cartons[i], L, H, k, t - d.cartonsA[i])
     g.restore()
     // la pulsation sur chaque temps
     const temps = MESURE / 4, phase = ((t - d.drop) % temps) / temps

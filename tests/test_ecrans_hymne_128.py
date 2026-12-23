@@ -65,7 +65,7 @@ def test_hymne_d_ouverture(serveur, navigateur, api, lieux):
         p = tele.page
         p.locator('[data-ouverture="carte"]').wait_for(state="attached", timeout=8000)
         # 26 pays, 22 mesures : Big 5 et hôte en deux cartons de trois, à la fin du défilé
-        p.locator('[data-hymne="22"]').wait_for(state="attached", timeout=10000)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=10000)
         assert p.locator("[data-zooms]").count() == 0 and p.locator("[data-carte-globe]").count() == 0
         p.wait_for_timeout(1200)
         tele.verifier("hymne-1-ce-soir")
@@ -98,7 +98,7 @@ def test_hymne_d_ouverture(serveur, navigateur, api, lieux):
 
 
 def test_hymne_fin_du_defile_regroupee(serveur, navigateur, api, lieux):
-    """Les deux derniers cartons du défilé : Big 5 et pays hôte, trois drapeaux chacun."""
+    """1.40 : le dernier écran du défilé : les Big 5 et le pays hôte ensemble, deux mesures (20 pays avant)."""
     sid = soiree_finale(api)
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
@@ -107,7 +107,7 @@ def test_hymne_fin_du_defile_regroupee(serveur, navigateur, api, lieux):
     try:
         ouvrir_accueil(tele, serveur, sid)
         p = tele.page
-        p.locator('[data-hymne="22"]').wait_for(state="attached", timeout=10000)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=10000)
         p.wait_for_timeout(600)
         tele.verifier("hymne-4b-big5-et-hote")
         p.wait_for_timeout(1700)
@@ -128,7 +128,7 @@ def test_hymne_en_competition_ce_soir(serveur, navigateur, api, lieux):
     try:
         ouvrir_accueil(tele, serveur, sid)
         p = tele.page
-        p.locator('[data-hymne="22"]').wait_for(state="attached", timeout=10000)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=10000)
         p.wait_for_timeout(300)
         tele.verifier("hymne-1d-logo")
         p.wait_for_timeout(1900)

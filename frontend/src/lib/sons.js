@@ -14,11 +14,12 @@
 // (bloqué, muet) ; ecouterSon(nom) pour « Écouter » dans les Réglages ; decoder(octets) pour vérifier un fichier.
 
 export const NOMS = ['attente', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
-  'ouverture', 'carte', 'hymne']
+  'ouverture', 'carte', 'hymne', 'jury']
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
   point: 'Un pays reçoit ses points',
   douze: 'Douze points',
+  jury: 'Les points du jury arrivent (un seul son pour le top 5)',
   tambour: 'Roulement de tambour (compte à rebours et remontée)',
   depasse: 'Un pays dépassé',
   fanfare: 'Fanfare du gagnant',
@@ -29,6 +30,8 @@ export const LIBELLES = {
 }
 // 1.21 : « carte » se lance et s'arrête comme une boucle (arrêt en fondu à la fin des zooms), mais le fichier de l'hôte
 // n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix du propriétaire, « un son que je dépose »)
+// 1.40 : le jury a son son (un seul pour le top 5) ; sans fichier de l'hôte, c'est « Douze points » (le leur ou celui de l'appli)
+const REPLI = { jury: 'douze' }
 const BOUCLES = new Set(['attente', 'tambour', 'carte'])
 export const SANS_FABRIQUE = new Set(['carte', 'hymne'])
 const CLE_MUET = 'douze-points:muet'
@@ -413,6 +416,7 @@ export function jouer(nom, options = {}) {
 }
 
 function lancer(nom, t, options = {}) {
+  if (REPLI[nom] && !tampons.get(nom)) nom = REPLI[nom]
   const tampon = tampons.get(nom)
   const dest = sortie(t, !!options.force, tampon ? null : nom)
   let duree

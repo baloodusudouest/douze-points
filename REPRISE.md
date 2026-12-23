@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 23/12/2026, version 1.39.0.
+À lire en premier. Mis à jour le 23/12/2026, version 1.40.0.
+
+> **État (23/12/2026) — 1.40.0** : `lib/hymne.js` `planDefile` : un carton par pays (`mesures: 1`), puis un seul carton `groupe` avec tous les `big5` / `hote` (deux au moins), de `GROUPE_MIN` à `GROUPE_MAX` mesures ; `cartonsA` et `cartonA` comptent les mesures (plus un carton = une mesure). `sceneHymne.js` : deux rangées au-delà de trois drapeaux. `empreinte_film` : format 7 (films à refaire). Sons : `jury` (`REPLI` sur `douze` sans fichier), joué une fois par `sonsDuPas`. Jamais essayé sur la vraie installation.
 
 > **État (23/12/2026) — 1.39.0** : film refait tout seul après la photo apéro. Serveur (`main.py`, section « 1.39 ») : `apero_deposer` → `_demander_film` (`soiree.film_demande`, jeton neuf par photo ; hymne seulement) ; `a-tourner` attend 8 s au plus (un onglet caché ralentit ses minuteries) ; suivi en mémoire `ETAT["tournages"]` (une page à la fois, `TOURNAGE_MUET_S`, `TOURNAGE_ESSAIS`) ; `_demande_servie` au dépôt d'un film à jour ; `empreinte_base` (sans la photo apéro) gardée dans le `.json` du film → `film.raccord`. Interface : `lib/FilmAuto.svelte` (monté par `App`, régie et `#/tele`, jamais l'aperçu ; `lib/ordinateur.js` écarte téléphones et http), `lib/filmHymne.js` (sorti de `Tournage.svelte` : `tournerHymne`, `raccorder`, `entier`), `lib/webm.js` (relit nos WebM). Pièges : le raccord se fait entre deux images clés, jamais sur une image à cartes postales (tirées au hasard) ; aucune `setTimeout` dans la boucle d'images. Jamais essayé sur la vraie installation.
 

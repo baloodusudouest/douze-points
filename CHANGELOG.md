@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.40.0 — 23 décembre 2026 (un seul son pour le jury, Big 5 et pays hôte sur un seul écran)
+- **Demande du propriétaire** : les points du jury arrivent ensemble, donc **un seul son** (avant : un par ligne du top 5). Nouveau son « Les points du jury arrivent » dans Réglages › Sons, remplaçable par un fichier ; sans fichier, c'est « Douze points ».
+- **Demande du propriétaire** : dans l'hymne d'ouverture, **tous les Big 5 et le pays hôte sont sur un seul écran**, à la fin du défilé. Il dure de 2 à 4 mesures (3,4 à 6,8 s au tempo de l'hymne) : ce que les pays d'avant laissent libre. Finale de 26 : 20 pays, puis 2 mesures, sans toucher la musique ; 25 pays : 3 mesures ; 24 : 4. Au-delà, la musique s'allonge ou se raccourcit de mesures entières, comme avant.
+- Les drapeaux de cet écran se posent l'un après l'autre sur les temps ; le pays hôte est en doré.
+- **Les vidéos déjà faites sont à refaire** (le défilé a changé) : « Vidéo à refaire ».
+- Tests : `hymne.test.mjs`, `test_ecrans_hymne_128.py`, `test_ecrans.py`.
+- Jamais essayé sur la vraie installation (vrai hymne, télé).
+
 ## 1.39.0 — 23 décembre 2026 (la vidéo se fait toute seule après la photo apéro)
 - **Demande du propriétaire** : dès que la photo apéro est envoyée, la vidéo de l'ouverture se fait, sans rien toucher. Elle se tourne sur l'ordinateur où Douze points est ouvert **en https** (Chrome ou Edge) : la régie, même à l'arrière-plan, ou l'écran télé. Aucun ordinateur ouvert : la demande attend, et part dès qu'il l'est.
 - **Au plus vite** : la photo apéro ne se voit que dans « tous ensemble » (8 s sur 100). Si la vidéo était prête à part elle, **seul ce passage est refait**, le reste est repris tel quel. Mesuré en 1080p sur la machine de développement : 10 s au lieu de 110 s. Sans vidéo prête, ou si autre chose a changé, elle est tournée en entier.

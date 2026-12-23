@@ -2,9 +2,8 @@
 // parties : ce soir (le nom et le logo de la soirée), défilé des drapeaux (un pays par mesure), les invités (photos
 // « carte postale » autour du prénom, puis la photo de l'apéro « tous ensemble »), le 12.
 // Repères mesurés sur le fichier du 19/12/2026 (1:39,6, environ 141 BPM) : énergie, basses, attaques.
-// Le défilé garde chaque pays dans sa mesure. Plus de pays que de mesures : les Big 5 et le pays hôte se regroupent à
-// 2 ou 3 drapeaux par carton, à la fin du défilé (une à trois mesures gagnées, ou plus) ; s'il en manque encore (ou sans
-// Big 5 : Intervision), la musique s'allonge en répétant des mesures du défilé. Moins de pays : la musique se raccourcit
+// Le défilé garde chaque pays dans sa mesure ; les Big 5 et le pays hôte sont ensemble sur un seul écran, à la fin
+// (1.40, planDefile). S'il manque des mesures (ou sans Big 5 : Intervision), la musique s'allonge en répétant des mesures du défilé. Moins de pays : la musique se raccourcit
 // en retirant des mesures. Les raccords tombent sur les mesures, avec un fondu de quelques millisecondes.
 
 export const HYMNE_BASE = Object.freeze({
@@ -62,31 +61,24 @@ export function appliquerReperes(r) {
 export const FONDU_RACCORD = 0.012                                       // s, à chaque raccord de mesures
 const RETRAIT_MAX = 16                                                   // 6 pays au moins
 
-/** Les cartons du défilé : [{ pays: [p], groupe: bool }], et le nombre de mesures ajoutées (+) ou retirées (−). */
+/** 1.40 : l'écran commun des Big 5 et du pays hôte dure de 2 à 4 mesures (3,4 à 6,8 s au tempo de l'hymne). */
+export const GROUPE_MIN = 2, GROUPE_MAX = 4
+
+/** Les cartons du défilé : [{ pays: [p], groupe, mesures }], et le nombre de mesures ajoutées (+) ou retirées (−).
+ * 1.40 (demande du propriétaire du 23/12/2026) : un pays par mesure, puis tous les Big 5 et le pays hôte sur un seul
+ * écran, qui prend les mesures laissées par les pays d'avant (moins de pays avant : il dure plus longtemps), sans
+ * dépasser une mesure par pays montré. */
 export function planDefile(pays) {
-  const n = pays.length, M = HYMNE.mesures
-  if (n <= M) {
-    const delta = n === M ? 0 : -Math.min(RETRAIT_MAX, M - n)
-    return { cartons: pays.map((p) => ({ pays: [p], groupe: false })), delta, gagnees: 0 }
-  }
+  const M = HYMNE.mesures
   const speciaux = pays.filter((p) => p.statut === 'big5' || p.statut === 'hote')
-  const m = speciaux.length, besoin = n - M
-  let groupes = []
-  let gagnees = 0
+  const m = speciaux.length
+  const cartons = (m >= 2 ? pays.filter((p) => !speciaux.includes(p)) : pays).map((p) => ({ pays: [p], groupe: false, mesures: 1 }))
   if (m >= 2) {
-    const maxGain = m - Math.ceil(m / 3)                        // trois drapeaux par carton au plus
-    gagnees = Math.min(besoin, maxGain)
-    const g = m - gagnees                                       // nombre de cartons pour les qualifiés d'office
-    // tailles égales à un près, les plus gros cartons d'abord ; les cartons d'un seul pays restent seuls
-    const base = Math.floor(m / g), reste = m % g
-    let i = 0
-    for (let k = 0; k < g; k++) { const t = base + (k < reste ? 1 : 0); groupes.push(speciaux.slice(i, i + t)); i += t }
+    const mesures = Math.max(GROUPE_MIN, Math.min(GROUPE_MAX, m, M - cartons.length))
+    cartons.push({ pays: speciaux, groupe: true, mesures })
   }
-  if (!gagnees) groupes = []
-  const autres = gagnees ? pays.filter((p) => !speciaux.includes(p)) : pays
-  const cartons = [...autres.map((p) => ({ pays: [p], groupe: false })),
-                   ...groupes.map((g) => ({ pays: g, groupe: g.length > 1 }))]
-  return { cartons, delta: cartons.length - M, gagnees }
+  const total = cartons.reduce((n, c) => n + c.mesures, 0)
+  return { cartons, delta: Math.max(-RETRAIT_MAX, total - M) }
 }
 
 /** Les morceaux du fichier (ms, dans l'ordre) qui font la musique adaptée à `delta` mesures. */
@@ -126,7 +118,7 @@ export function deroule(pays, decalage = 0, reperes = undefined) {
     montee: HYMNE.montee + decalage,
     competition: HYMNE.competition + decalage,
     drop: HYMNE.drop + decalage,
-    cartonsA: plan.cartons.map((_, i) => HYMNE.drop + decalage + i * MESURE),
+    cartonsA: plan.cartons.map((_, i) => HYMNE.drop + decalage + plan.cartons.slice(0, i).reduce((n, c) => n + c.mesures, 0) * MESURE),
     finDefile: apres(HYMNE.finDefile),
     invites: Object.fromEntries(Object.entries(HYMNE.invites).map(([k, v]) => [k, apres(v)])),
     noir: apres(HYMNE.noir), accord: apres(HYMNE.accord), sting: apres(HYMNE.sting),
@@ -148,7 +140,9 @@ export function debutsInvites(d, n) {
 /** Le carton du défilé au temps t (index), ou -1 hors défilé. */
 export function cartonA(d, t) {
   if (t < d.drop || t >= d.finDefile) return -1
-  return Math.min(d.cartons.length - 1, Math.floor((t - d.drop) / MESURE))
+  let i = d.cartonsA.length - 1
+  while (i > 0 && t < d.cartonsA[i]) i--
+  return i
 }
 
 /** La partie de l'hymne au temps t : ouverture, defile, invites, ensemble, final. */

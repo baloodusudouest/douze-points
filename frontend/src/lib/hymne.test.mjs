@@ -12,31 +12,32 @@ test('22 pays : un par mesure, musique telle quelle', () => {
   assert.deepEqual(morceaux(0), [[0, HYMNE.duree]])
 })
 
-test('finale de 26 avec Big 5 et hôte : deux cartons de trois, à la fin, sans toucher la musique', () => {
-  const liste = pays(26, [3, 8, 12, 17, 21, 25])
-  const p = planDefile(liste)
-  assert.equal(p.cartons.length, 22); assert.equal(p.delta, 0); assert.equal(p.gagnees, 4)
-  assert.deepEqual(p.cartons.slice(-2).map((c) => c.pays.length), [3, 3])
-  assert.ok(p.cartons.slice(0, 20).every((c) => !c.groupe && !['big5', 'hote'].includes(c.pays[0].statut)))
-})
-
-test('23, 24, 25 pays : une, deux, trois mesures gagnées', () => {
-  for (const [n, g] of [[23, 1], [24, 2], [25, 3]]) {
-    const p = planDefile(pays(n, [0, 1, 2, 3, 4, 5]))
-    assert.equal(p.gagnees, g); assert.equal(p.cartons.length, 22); assert.equal(p.delta, 0)
-    assert.ok(p.cartons.every((c) => c.pays.length <= 3))
+test('1.40 : Big 5 et hôte sur un seul écran, à la fin, plus long s\'il y a moins de pays avant', () => {
+  // [pays, mesures de l'écran commun, mesures ajoutées ou retirées à la musique]
+  for (const [n, g, delta] of [[27, 2, 1], [26, 2, 0], [25, 3, 0], [24, 4, 0], [23, 4, -1], [15, 4, -9]]) {
+    const speciaux = [0, 3, 4, 8, 9, n - 1]
+    const p = planDefile(pays(n, speciaux)), c = p.cartons.at(-1)
+    assert.equal(p.cartons.length, n - 6 + 1); assert.equal(c.pays.length, 6); assert.ok(c.groupe)
+    assert.equal(c.mesures, g, `${n} pays`); assert.equal(p.delta, delta, `${n} pays`)
+    assert.ok(p.cartons.slice(0, -1).every((x) => x.mesures === 1 && x.pays.length === 1 && !x.pays[0].statut))
   }
 })
 
-test('27 pays (Vienne 2015) : quatre gagnées, la musique s\'allonge d\'une mesure', () => {
-  const p = planDefile(pays(27, [0, 1, 2, 3, 4, 5]))
-  assert.equal(p.gagnees, 4); assert.equal(p.delta, 1); assert.equal(p.cartons.length, 23)
-  assert.ok(Math.abs(duree(morceaux(1)) - (HYMNE.duree + MESURE_AUDIO)) < 2)
+test('1.40 : le temps de l\'écran commun suit le tempo', () => {
+  const d = deroule(pays(26, [0, 1, 2, 3, 4, 5]))
+  assert.equal(cartonA(d, d.cartonsA[20] - 1), 19); assert.equal(cartonA(d, d.cartonsA[20] + 1), 20); assert.equal(cartonA(d, d.finDefile - 1), 20)
+  assert.ok(Math.abs(d.finDefile - d.cartonsA[20] - 2 * MESURE) < 5)
+})
+
+test('deux pays marqués : deux mesures ; un seul : dans le défilé', () => {
+  const deux = planDefile(pays(12, [1, 2])).cartons.at(-1)
+  assert.equal(deux.pays.length, 2); assert.equal(deux.mesures, 2)
+  assert.ok(planDefile(pays(12, [1])).cartons.every((c) => !c.groupe))
 })
 
 test('Intervision, 23 pays sans Big 5 : la musique s\'allonge, aucun regroupement', () => {
   const p = planDefile(pays(23))
-  assert.equal(p.gagnees, 0); assert.equal(p.delta, 1); assert.ok(p.cartons.every((c) => !c.groupe))
+  assert.equal(p.delta, 1); assert.ok(p.cartons.every((c) => !c.groupe))
 })
 
 test('demi-finale de 15 pays : sept mesures retirées', () => {

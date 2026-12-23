@@ -270,14 +270,13 @@
     jumeaux = true
   }
   // 1.11.0 : les sons des points. Public : un son par pays, plus haut avec plus de points ; « douze » s'il a reçu un
-  // 12. Jury (top 5) : un son à l'arrivée de chaque ligne (animationstart) ; en mouvement réduit, tous d'un coup.
-  const aUnDouze = (lot, chanson) => lot.some((p) => p.points === 12 && (chanson === undefined || p.chanson === chanson))
+  // 12. 1.40 (demande du propriétaire du 23/12/2026) : un seul son pour le jury, dont les
+  // points arrivent ensemble (avant : un son par ligne du top 5).
+  const aUnDouze = (lot) => lot.some((p) => p.points === 12)
   function sonsDuPas(e, n) {
-    if (e?.phase === 'top' && prefersReducedMotion.current) for (const t of [...e.top].reverse()) sonDuJury(t)
+    if (e?.phase === 'top') sons.jouer('jury')
     else if (e?.phase === 'public' && n < etapes.length) sons.jouer(aUnDouze(e.lot) ? 'douze' : 'point', { points: e.total })
   }
-  function sonDuJury(t) { sons.jouer(aUnDouze(courant?.lot ?? [], t.chanson) ? 'douze' : 'point', { points: t.points }) }
-  function arriveeJury(t) { if (jouerPas) sonDuJury(t) }
   let attenteVoile
   function finCompte() {
     compte = false
@@ -405,7 +404,7 @@
                   {#each courant.top as t, i (t.chanson)}
                     {@const c = chansons[t.chanson]}
                     <!-- du cinquième au premier, l'un après l'autre -->
-                    <li class:premier={i === 0} style="animation-delay: {(courant.top.length - 1 - i) * 0.45}s" onanimationstart={() => arriveeJury(t)}>
+                    <li class:premier={i === 0} style="animation-delay: {(courant.top.length - 1 - i) * 0.45}s">
                       <span class="chiffre rang">{i + 1}</span>
                       <span class="shrink-0">{drapeau(c.pays, c.code_pays)}</span>
                       <span class="min-w-0 flex-1 truncate text-left">{c.pays}</span>

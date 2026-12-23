@@ -505,7 +505,7 @@ async def _oublier_a_traiter(request, appel):
 
 NOMS_SONS = {"attente": "musique d'attente", "point": "points reçus", "douze": "douze points", "tambour": "tambour",
              "depasse": "pays dépassé", "fanfare": "fanfare du gagnant", "applaudissements": "applaudissements",
-             "ouverture": "ouverture du sachet", "carte": "musique de la carte", "hymne": "hymne d'ouverture"}
+             "ouverture": "ouverture du sachet", "carte": "musique de la carte", "hymne": "hymne d'ouverture", "jury": "points du jury"}
 
 
 def _noter(quoi: str, phrase: str, origine: str | None = None, service: str | None = None, avant: dict | None = None,
@@ -1291,7 +1291,8 @@ def reglages_ecrire(corps: dict = Body(...)):
 SONS = ("attente", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements",
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
         "carte",                         # 1.21 : musique de la carte et des zooms (fichier de l'hôte seulement)
-        "hymne")                         # 1.28 : hymne d'ouverture (fichier de l'hôte seulement, repères dans lib/hymne.js)
+        "hymne",                         # 1.28 : hymne d'ouverture (fichier de l'hôte seulement, repères dans lib/hymne.js)
+        "jury")                          # 1.40 : un seul son pour le top 5 du jury (sans fichier : « douze »)
 SON_MAX = 5 * 1024 * 1024
 TYPES_SON = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 
@@ -4652,7 +4653,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 6,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 7,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),

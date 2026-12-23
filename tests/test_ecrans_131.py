@@ -71,7 +71,7 @@ def test_131_carte_et_bords(serveur, navigateur, api, lieux, depart, attente, no
     try:
         ouvrir_accueil(tele, serveur, sid)
         p = tele.page
-        p.locator('[data-hymne="22"]').wait_for(state="attached", timeout=10000)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=10000)
         p.wait_for_timeout(attente)
         tele.verifier(nom)
     finally:

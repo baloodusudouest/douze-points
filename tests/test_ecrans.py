@@ -823,6 +823,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
                     assert p.locator(".rangee .total.fait").count() >= 1
     assert vus == {"top", "Les points du public", "compte"}
     # 1.11.0 : sur la télé, le top 5 du jury a sonné ; sur le téléphone de l'hôte (page des invités), aucun son
+    assert sons_demandes(p).count("jury") >= 1               # 1.40 : un seul son par arrivée du jury
     assert "point" in sons_demandes(p) or "douze" in sons_demandes(p)
     assert sons_demandes(h) == [] and h.evaluate("window.__AUDIO.contextes") == 0
     p.get_by_role("list", name="Podium").wait_for()
@@ -901,7 +902,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Afficher les sons").click()
         sons = p.get_by_role("list", name="Les sons")
         sons.locator("li").nth(8).wait_for()
-        assert sons.locator("li").count() == 10          # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord ; 1.28 : hymne
+        assert sons.locator("li").count() == 11          # 1.16 : sachet ; 1.21 : carte ; 1.21.2 : sans carillon ni accord ; 1.28 : hymne ; 1.40 : jury
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
