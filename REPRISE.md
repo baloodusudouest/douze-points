@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 23/12/2026, version 1.36.0.
+À lire en premier. Mis à jour le 23/12/2026, version 1.37.0.
+
+> **État (23/12/2026) — 1.37.0** : `Sachet.svelte` reçoit `logo` et `plaque` (`Accueil` : `image('logo')`, `soiree.images.logo_plaque` ; `Reglages` : `soireeAuLogo`), cartouche `.cartouche` (`data-logo-sachet`) dans le paquet `--k: 0` des trois bandes, repli sur le « 12 » (`logoCasse`). Aucun changement du serveur. Tests `test_ecrans_137.py`. Jamais essayé sur la vraie installation.
 
 > **État (23/12/2026) — 1.36.0** : `lib/Sachet.svelte` : `roles` (dérivé des cartes), `.roles` / `.role` (`data-logo-role` « jury » ou « public ») dans le seul paquet du milieu, animation `roles` (posé de 19 à 22,5 % des 13 s, déchirure à 26,4 %) ; `.roles.deux` si le sachet est partagé. `Reglages.svelte` : `essaiJury` alterne à chaque essai. Aucun changement du serveur. Tests `test_ecrans_136.py` (animation figée par `getAnimations().currentTime`). Jamais essayé sur la vraie installation.
 

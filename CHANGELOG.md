@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.37.0 — 23 décembre 2026 (logo de l'évènement sur le sachet qui s'ouvre)
+- **Demande du propriétaire** : le sachet du milieu, celui qui s'ouvre, porte le **logo de l'Eurovision de l'année** à la place du « 12 » : c'est le logo déposé dans la soirée (Images). Il est entier, dans un cartouche nuit, le fond pour lequel les logos sont faits ; un logo trop sombre garde sa plaque claire (1.33.3).
+- Sans logo déposé, ou s'il ne se charge pas : le « 12 », comme avant. Les autres sachets de la bande gardent le « 12 ».
+- Réglages › « Essayer l'arrivée » : avec le logo et le nom de la dernière soirée à venir qui en a un.
+- Aucun logo officiel dans le dépôt. Tests : `test_ecrans_137.py`.
+- Jamais essayé sur la vraie installation (vrai logo, télé, AirPlay).
+
 ## 1.36.0 — 23 décembre 2026 (logo Jury ou Public sur le sachet)
 - **Demande du propriétaire** : à l'arrivée d'un invité, le sachet porte le **logo Jury** (médaille or, étoile) ou **Public** (médaille argent, silhouettes) **avant de s'ouvrir**. Il se pose vers 2,6 s, quand le sachet du milieu s'arrête, et reste jusqu'à la chute du sachet (déchirure à 3,4 s). La bande qui file reste faite de sachets tous pareils.
 - La carte ne change pas : **or pour le jury**, argent pour le public. Durée et son inchangés.

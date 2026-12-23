@@ -21,6 +21,8 @@
   let journal = $state(null)          // le Journal se relit par journal.lire(), jamais en le recréant
   // 1.16 : « Essayer l'arrivée » joue l'ouverture du sachet avec un invité inventé, sur cet appareil
   let essai = $state(0)
+  // 1.37 : l'essai de l'arrivée montre le logo de la dernière soirée pas encore jouée qui en a un
+  const soireeAuLogo = $derived(soireesEssai.find((x) => x.images?.logo))
   let essaiJury = $state(true)          // 1.36 : un essai sur deux en jury (le premier en public)
 
   let concours = $state([])
@@ -480,7 +482,7 @@
     {/if}
     <div class="mt-3 flex flex-wrap items-center gap-3">
       <Button variant="outline" size="sm" onclick={() => { essaiJury = !essaiJury; essai += 1 }}>Essayer l'arrivée</Button>
-      <span class="text-petit text-muted-foreground">L'ouverture du sachet de l'écran du QR code, avec un invité inventé, tour à tour public (argent) et jury (or).</span>
+      <span class="text-petit text-muted-foreground">L'ouverture du sachet de l'écran du QR code, avec un invité inventé, tour à tour public (argent) et jury (or), et le logo de la dernière soirée à venir.</span>
     </div>
     {#if sonsMessage && !(voirSons && listeSons.some((s) => s.nom === sonsMessageDe))}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
   </div>
@@ -576,7 +578,8 @@
   <OuvertureSoiree donnees={essaiOuverture} essai onfini={() => { essaiMessage = bilanEssai(essaiOuverture); essaiOuverture = null }} />
 {/if}
 {#if essai}
-  {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre="Soirée d'essai" forcerSon onfini={() => (essai = 0)} />{/key}
+  {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
+    logo={soireeAuLogo ? `/api/soirees/${soireeAuLogo.id}/image/logo?v=${soireeAuLogo.images.logo}` : null} plaque={soireeAuLogo?.images.logo_plaque || ''} onfini={() => (essai = 0)} />{/key}
 {/if}
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">

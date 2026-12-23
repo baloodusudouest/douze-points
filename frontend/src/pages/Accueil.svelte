@@ -337,7 +337,7 @@
   </AlbumPanini>
 {/if}
 {#if courant}
-  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} />{/key}
+  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/key}
 {/if}
 {#if ouverture}
   {#key ouverture.version}<OuvertureSoiree donnees={ouverture.donnees} version={ouverture.version} {tele} commande={ouvertureTele} onfini={finOuverture} />{/key}

@@ -12,6 +12,9 @@
   //   10,8 – 13 s  « Bienvenue … » sur l'album
   // Face : photo pleine carte (prise à l'arrivée ou portrait d'Immich ; sinon l'initiale), prénom, Jury (or) ou
   // Public (argent). Seulement des transformations et de l'opacité, une seule couche floue (la lueur).
+  // `logo` (1.37) : le logo de l'évènement déposé dans la soirée (Eurovision de l'année), à la place du « 12 » sur le
+  // sachet du milieu, celui qui s'ouvre ; sur un cartouche nuit, le fond pour lequel les logos sont faits, ou sur
+  // `plaque` (couleur calculée à l'import) s'il s'y perdrait. Sans logo, ou s'il ne se charge pas : le « 12 ».
   // `qr` : le QR des invités en bas à droite, HORS de l'élément animé (net et immobile pour être scanné).
   // `cibles` : { id: { x, y, l, r } } centre de chaque case par rapport au centre de l'écran (px), largeur de la case,
   // inclinaison ; sans cible (essai dans les Réglages), la carte se pose au centre et s'efface. `onpose(ids)` : les
@@ -21,13 +24,14 @@
   import Users from '@lucide/svelte/icons/users'
   import Logo from '$lib/Logo.svelte'
   import * as sons from '$lib/sons.js'
-  let { cartes = [], titre = '', qr = null, cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
+  let { cartes = [], titre = '', qr = null, logo = null, plaque = '', cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
 
   const DUREE = 13000                      // la vidéo de référence dure 13,05 s
   const POSE = 0.866                       // la carte touche sa case à 86,6 % (11,26 s)
   const DECALAGE = 90                      // ms entre deux cartes d'un même sachet
   let photos = $state({})                  // id → true (chargée) / false (pas de photo)
   let qrCasse = $state(false)
+  let logoCasse = $state(false)
   let minuteries = []
 
   const n = $derived(Math.max(1, cartes.length))
@@ -70,7 +74,12 @@
         <div class="paquet cote" style="--k: {k}"><div class="alu"><div class="contenu"><span class="gros12"><Logo /></span><b>Douze points</b><small>{titre}</small></div></div></div>
       {/each}
       <div class="paquet {f ? 'cote' : 'milieu'}" style="--k: 0">
-        <div class="alu"><div class="contenu"><span class="gros12"><Logo /></span><b>Douze points</b><small>{titre}</small></div></div>
+        <div class="alu"><div class="contenu">
+          {#if logo && !logoCasse}
+            <span class="cartouche" style:background={plaque || null} data-logo-sachet={f ? null : ''}><img src={logo} alt="" onerror={() => (logoCasse = true)} /></span>
+          {:else}<span class="gros12"><Logo /></span>{/if}
+          <b>Douze points</b><small>{titre}</small>
+        </div></div>
         {#if !f}
           <div class="roles" class:deux={roles.length > 1}>
             {#each roles as role (role)}
@@ -154,6 +163,10 @@
   .alu::before { top: 0 } .alu::after { bottom: 0 }
   .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: #251a39; text-align: center; padding: 0 2vh 6vh; }
   .gros12 { font-size: 18vh; line-height: 1; }
+  /* 1.37 : le logo de l'évènement, entier dans son format (paysage, carré ou haut), jamais rogné */
+  .cartouche { display: grid; place-items: center; padding: 1.3vh; border-radius: 1.8vh; background: radial-gradient(ellipse at 50% 40%, #1b1d5c 0%, #0c0d34 60%, #05061a 100%);
+    box-shadow: 0 .8vh 2.2vh rgba(20,10,50,.4), 0 0 0 .3vh rgba(255,255,255,.75); }
+  .cartouche img { display: block; max-width: 35vh; max-height: 20vh; width: auto; height: auto; object-fit: contain; border-radius: .8vh; }
   .contenu :global(g) { stroke: #2b1b3d; }
   .contenu b { font-size: 3.8vh; } .contenu small { font-size: 2vh; font-weight: 600; opacity: .8; }
 
