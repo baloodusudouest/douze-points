@@ -110,6 +110,20 @@ def test_photo_apero_raccordee(serveur, navigateur, api, hymne, tmp_path):  # no
         r = api.get(f"/api/soirees/{sid}/ouverture").json()["film"]["reperes"]
         assert change and min(change) >= int(r["convergence"] * FPS) - 1 and max(change) <= int(r["plongee"] * FPS) + 1
         assert paquets(avant, "a") == paquets(apres, "a")                             # la musique n'a pas bougé
+        for f in (avant, apres):
+            t = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "packet=pts_time,size,flags", "-of", "csv=p=0", str(f)], capture_output=True, text=True)
+            l = t.stdout.split()
+            print("DIAG", f.name, len(l), l[:3], l[-4:], "min", min(int(x.split(",")[1]) for x in l), "err", t.stderr[:200])
+            for piste in ("0:v", "0:a"):
+                t = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(f), "-map", piste, "-f", "null", "-"], capture_output=True, text=True)
+                print("DIAG", piste, t.returncode, t.stderr[:300])
+            t = subprocess.run(["ffmpeg", "-v", "trace", "-i", str(f), "-map", "0:v", "-f", "null", "-"], capture_output=True, text=True)
+            L = t.stderr.splitlines(); k = [i for i, x in enumerate(L) if "Opus packet header" in x]
+            print("DIAG trace", len(k), [L[max(0, i - 3):i + 2] for i in k[:2]])
+        print("DIAG", subprocess.run("google-chrome --version; ffmpeg -version | head -1", shell=True, capture_output=True, text=True).stdout)
+        w = tmp_path / "t.webm"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=d=2:s=320x180:r=4", "-f", "lavfi", "-i", "sine=d=2", "-c:v", "libvpx-vp9", "-c:a", "libopus", str(w)])
+        print("DIAG temoin", subprocess.run(["ffmpeg", "-v", "error", "-i", str(w), "-map", "0:v", "-f", "null", "-"], capture_output=True, text=True).stderr)
         ia, ib = images(avant), images(apres)
         assert len(ib) == len(b)
         milieu = int((r["convergence"] + 5) * FPS)
