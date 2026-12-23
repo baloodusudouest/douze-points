@@ -256,9 +256,60 @@ function bruit() {
   return bruitBlanc
 }
 
+// Un coup de feutre : le frottement de la pointe (souffle entre 1 et 7 kHz, qui suit la vitesse de la main) et son petit
+// couinement (une note aiguë qui glisse : +1 vers l'aigu, -1 vers le grave).
+// [début en s, durée, sens, force] ; les débuts suivent les animations de StopVote.svelte (1,4 s, 1,95 s, 2,6 s)
+const TRAITS_FEUTRE = [
+  [1.42, 0.38, 1, 1],
+  [1.98, 0.1, 1, 0.6], [2.1, 0.09, -1, 0.55], [2.21, 0.13, 1, 0.6], [2.42, 0.03, -1, 0.5], [2.48, 0.03, -1, 0.5],
+  [2.62, 0.08, -1, 0.7], [2.72, 0.07, 1, 0.65], [2.84, 0.09, 1, 0.75], [2.95, 0.08, -1, 0.7], [3.05, 0.09, -1, 0.75],
+  [3.15, 0.08, 1, 0.7], [3.25, 0.11, -1, 0.8],
+]
+function traitDeFeutre(dest, t, duree, sens, force) {
+  const fin = t + duree, g = ctx.createGain()
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.linearRampToValueAtTime(force, t + Math.min(0.02, duree / 3))
+  g.gain.linearRampToValueAtTime(force * 0.65, t + duree * 0.7)
+  g.gain.linearRampToValueAtTime(0.0001, fin)
+  g.connect(dest)
+  const souffle = ctx.createBufferSource(), haut = ctx.createBiquadFilter(), bande = ctx.createBiquadFilter(), gs = ctx.createGain()
+  souffle.buffer = bruit()
+  haut.type = 'highpass'; haut.frequency.setValueAtTime(1000, t)
+  bande.type = 'bandpass'; bande.Q.setValueAtTime(2.2, t)
+  bande.frequency.setValueAtTime(sens > 0 ? 2300 : 3600, t)
+  bande.frequency.linearRampToValueAtTime(sens > 0 ? 3900 : 2200, fin)
+  gs.gain.setValueAtTime(0.9, t)
+  souffle.connect(haut).connect(bande).connect(gs).connect(g)
+  souffle.start(t, (t * 7.3) % 1.2, duree + 0.05)
+  if (duree < 0.06) return                                   // un point : le toc de la pointe, sans couinement
+  const f = 1500 + 260 * ((t * 13.7) % 1), o = ctx.createOscillator(), go = ctx.createGain()
+  const grain = ctx.createOscillator(), gg = ctx.createGain()   // la pointe accroche et glisse : la note tremble
+  grain.frequency.setValueAtTime(47, t)
+  gg.gain.setValueAtTime(90, t)
+  grain.connect(gg).connect(o.frequency)
+  grain.start(t)
+  grain.stop(fin + 0.02)
+  o.type = 'triangle'
+  o.frequency.setValueAtTime(f, t)
+  o.frequency.linearRampToValueAtTime(f * (sens > 0 ? 1.45 : 0.72), fin)
+  go.gain.setValueAtTime(0.0001, t)
+  go.gain.linearRampToValueAtTime(0.3, t + duree * 0.45)
+  go.gain.linearRampToValueAtTime(0.1, fin)
+  o.connect(go).connect(g)
+  o.start(t)
+  o.stop(fin + 0.02)
+}
+
 // ---------------------------------------------------------------- les sons fabriqués (une seule tonalité : ré)
 // Chacun reçoit sa sortie (gain branché sur le gain général) et l'heure de départ ; il rend sa durée.
 const FABRIQUES = {
+  // 1.42.1 (demande du propriétaire du 23/12/2026) : le feutre indélébile de « Stop voting » (lib/StopVote.svelte) : le trait
+  // qui barre « EUROPE, », puis « euh… » et « LE SALON, » écrits à la main. `ecoule` (s) : déjà passé, rien n'est rejoué.
+  feutre(dest, t, { ecoule = 0 } = {}) {
+    for (const [debutTrait, duree, sens, force] of TRAITS_FEUTRE)
+      if (debutTrait >= ecoule - 0.03) traitDeFeutre(dest, t + Math.max(0, debutTrait - ecoule), duree, sens, force)
+    return Math.max(0.1, 3.4 - ecoule)
+  },
   // 1.21.2 : « carillon » et « tous_la » retirés (demande du propriétaire du 11/12/2026)
   point(dest, t, { points = 1 } = {}) {
     // la hauteur monte avec les points, sur la gamme pentatonique de ré
@@ -542,6 +593,20 @@ export function cloche(points, { douze = false, dans = 0 } = {}) {
   tinte(t, CLOCHE[Math.min(CLOCHE.length - 1, Math.floor(degre(points) * 0.75))], points > 0 ? 0.3 : 0.1)
   if (douze) [12, 15, 19, 24].forEach((s, i) => tinte(t + 0.21 + i * 0.11, s, 0.16))
 }
+
+/** 1.42.1 : le feutre de « Stop voting », par-dessus la musique ; `ecoule` (ms) depuis le début de l'écran. Rend de quoi
+ * l'arrêter (écran fermé, étape sautée). */
+export function feutre(ecoule = 0) {
+  if (silence) return () => {}
+  trace('feutre')
+  if (!peutJouer(false)) return () => {}
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(NIVEAU_FEUTRE, ctx.currentTime)
+  g.connect(general)
+  FABRIQUES.feutre(g, ctx.currentTime + 0.01, { ecoule: ecoule / 1000 })
+  return () => { try { g.disconnect() } catch { /* déjà fait */ } }
+}
+const NIVEAU_FEUTRE = 0.8
 
 function arreterBoucle(nom, fondu = 0.25) {
   const b = boucles.get(nom)

@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 23/12/2026, version 1.42.0.
+À lire en premier. Mis à jour le 23/12/2026, version 1.42.1.
+
+> **État (23/12/2026) — 1.42.1** : `Devoilement.svelte` : snippet `reperes` (temps restant, consignes du téléphone) rendu dans la ligne de la légende (`data-ligne-haut`) quand le tableau est là, sinon à gauche des boutons. Drapeaux : `lib/Drapeau.svelte` (image ; `seul` sans marge) partout, `drapeau()` de `pays.js` (émoji) seulement dans les `<option>`. `sons.feutre(ecoule)` : `TRAITS_FEUTRE` suit les délais des animations de `StopVote.svelte`. Jamais essayé sur la vraie installation.
 
 > **État (23/12/2026) — 1.42.0** : « Essayer le dévoilement ». Serveur (`main.py`, section « 1.42 ») : `ETAT["essais_devoilement"][soiree_id]` (etat, pas, pas_le, pause, vu_le) posé par-dessus la soirée (`_soiree_essai`), jamais écrit en base ; mêmes règles que le vrai (`_pas_auto`, et `_action_pas` sorti de la route `/pas`) ; seulement `devoilee` ou `archivee`. Écran : `Devoilement.svelte` prop `essai` → `racine` des adresses ; monté par `Reglages.svelte` ; `sons.preparerMusique()` attend le décodage. Un redémarrage du conteneur arrête l'essai. Jamais essayé sur la vraie installation.
 

@@ -3,7 +3,8 @@
   // comme les autres, mais ne reçoit pas de points (comme au concours) : on montre la moyenne des notes du groupe et la
   // place qu'il aurait eue d'après ces notes. `bilan` : { chanson, moyenne, place_notes, sur, notes } (serveur) ;
   // `chanson` : { pays, code_pays, artiste, titre }. `grand` : la version de la télé.
-  import { drapeau, note } from '$lib/pays.js'
+  import Drapeau from '$lib/Drapeau.svelte'
+  import { note } from '$lib/pays.js'
   let { bilan, chanson, grand = false } = $props()
   const place = (n) => (n === 1 ? '1re' : `${n}e`)
 </script>
@@ -11,7 +12,7 @@
 {#if bilan && chanson}
   <section class="notre text-center" class:grand aria-label="Et notre pays ?">
     <p class="titre font-light text-muted-foreground">Et notre pays ?</p>
-    <p class="pays mt-1 truncate font-light tracking-tight">{drapeau(chanson.pays, chanson.code_pays)} {chanson.pays}</p>
+    <p class="pays mt-1 truncate font-light tracking-tight"><Drapeau pays={chanson.pays} code={chanson.code_pays} />{chanson.pays}</p>
     {#if chanson.artiste || chanson.titre}<p class="truncate text-secondaire text-muted-foreground">{chanson.artiste}{chanson.titre ? ' – ' + chanson.titre : ''}</p>{/if}
     {#if bilan.moyenne !== null && bilan.moyenne !== undefined}
       <p class="chiffre moyenne mt-2">{note(bilan.moyenne)}<span class="sur">/20</span></p>

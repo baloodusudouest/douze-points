@@ -1,8 +1,8 @@
 <script>
+  import Drapeau from '$lib/Drapeau.svelte'
   import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // Les vrais votes du concours, face à notre soirée. Tout le monde les voit dès qu'ils sont saisis ;
   // l'hôte connecté les saisit ici, depuis son téléphone, pendant que le concours donne ses résultats.
-  import { drapeau } from '$lib/pays.js'
   let { resultats, parId, soiree = null, onchange } = $props()
 
   let saisie = $state(false)
@@ -48,7 +48,7 @@
           {@const c = parId[v.chanson]}
           <li class="flex items-center gap-2 rounded-lg px-2 py-1 {v.rang === 1 ? 'bg-primary/20' : ''}">
             <span class="w-6 text-right text-muted-foreground">{v.rang}</span>
-            <span class="min-w-0 flex-1 truncate">{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+            <span class="min-w-0 flex-1 truncate"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
             <span class="chiffre w-12 text-right text-courant">{v.total}</span>
             <!-- 1.12 : notre pays n'a pas de rang chez nous (aucun point) -->
             <span class="w-12 text-right text-muted-foreground">{v.notre_rang == null ? '—' : `${v.notre_rang}e`}</span>
@@ -66,7 +66,7 @@
         {#each resultats.vrais as v (v.chanson)}
           {@const c = parId[v.chanson]}
           <label class="flex items-center gap-2 text-secondaire">
-            <span class="min-w-0 flex-1 truncate">{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+            <span class="min-w-0 flex-1 truncate"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
             <input class="saisie w-16 text-center" inputmode="numeric" aria-label="{c.pays} : vrais points du jury" bind:value={valeurs[v.chanson].jury} />
             <input class="saisie w-16 text-center" inputmode="numeric" aria-label="{c.pays} : vrais points du public" bind:value={valeurs[v.chanson].public} />
           </label>

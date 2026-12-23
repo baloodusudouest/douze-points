@@ -1,11 +1,12 @@
 <script>
+  import Drapeau from '$lib/Drapeau.svelte'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'   // 1.33.1 : retour en vrai bouton (le lien débordait de sa pastille)
   import Repliable from '$lib/components/Repliable.svelte'
   // L'écran de travail de l'hôte : préparer la soirée, l'ouvrir, suivre qui a envoyé, dévoiler.
   // Aucune note ni aucun classement n'y apparaît avant le dévoilement : l'hôte note lui aussi.
   import { onMount, onDestroy } from 'svelte'
   import { api } from '$lib/api.js'
-  import { drapeau, EMISSIONS, titreEvenement, normaliser } from '$lib/pays.js'
+  import { EMISSIONS, titreEvenement, normaliser } from '$lib/pays.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
@@ -386,7 +387,7 @@
           <ol class="grid gap-1 p-2 text-secondaire">
             {#each s.chansons as c (c.id)}
               <li class="flex gap-2"><span class="w-6 text-right text-muted-foreground">{c.ordre}</span>
-                <span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+                <span><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
                 <span class="truncate text-muted-foreground">{c.artiste}{c.titre ? ', ' + c.titre : ''}</span>
                 {#if c.hors_points}<span class="ml-auto shrink-0 text-petit text-muted-foreground" title="Réglages › Notre pays">Notre pays, sans points</span>{/if}</li>
             {/each}
@@ -539,7 +540,7 @@
       <ol class="grid gap-1 p-2 sm:grid-cols-2">
         {#each s.chansons as c (c.id)}
           <li class="flex items-center gap-1"><Button variant="ghost" data-selection="propre" class="min-w-0 flex-1 justify-start gap-2 font-normal aria-pressed:bg-primary aria-pressed:text-primary-foreground" aria-pressed={s.chanson_en_cours === c.id} onclick={() => enCours(s.chanson_en_cours === c.id ? null : c.id)}>
-            <span class="w-6 text-right opacity-70">{c.ordre}</span><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+            <span class="w-6 text-right opacity-70">{c.ordre}</span><span><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
             <span class="truncate text-secondaire opacity-70">{c.artiste}{c.titre ? ', ' + c.titre : ''}</span>
           </Button>
           <Button variant="ghost" size="icon" class="shrink-0 text-muted-foreground" aria-label="Corriger le libellé : {c.pays}"

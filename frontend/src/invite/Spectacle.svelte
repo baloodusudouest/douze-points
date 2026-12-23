@@ -1,4 +1,5 @@
 <script>
+  import Drapeau from '$lib/Drapeau.svelte'
   import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // Le dévoilement sur le téléphone d'un invité (1.0). On regarde le concours à la télé : chacun suit le
   // classement sur son téléphone, l'hôte fait avancer les pas depuis le sien.
@@ -9,7 +10,7 @@
   import { flip } from 'svelte/animate'
   import { cubicInOut } from 'svelte/easing'
   import { fade } from 'svelte/transition'
-  import { drapeau, normaliser } from '$lib/pays.js'
+  import { normaliser } from '$lib/pays.js'
   import Compteur from '$lib/Compteur.svelte'
   import Podium from './Podium.svelte'
   import DernierVote from '$lib/DernierVote.svelte'
@@ -140,7 +141,7 @@
         {:else if phaseJury}<span>Les points du jury</span>
         {:else if dernierPas && regardezTele}<span>Le dernier vote du public</span>
         {:else if appelee}
-          <span class="min-w-0 truncate">{drapeau(parId[appelee.chanson].pays, parId[appelee.chanson].code_pays)} {parId[appelee.chanson].pays} : <b>+{appelee.autres}</b> des autres invités</span>
+          <span class="min-w-0 truncate"><Drapeau pays={parId[appelee.chanson].pays} code={parId[appelee.chanson].code_pays} />{parId[appelee.chanson].pays} : <b>+{appelee.autres}</b> des autres invités</span>
           <span class="ml-auto shrink-0 text-petit opacity-75">{d.public.length} sur {d.nb_public}</span>
         {:else}<span>{d.moi ? 'Ton classement' : 'Le classement'}</span><span class="ml-auto text-petit opacity-75">en attente de l'hôte</span>{/if}
       </div>
@@ -180,7 +181,7 @@
           <li animate:flip={{ duration: 900, easing: cubicInOut }}
               class="rangee" class:recu-jury={phaseJury && l.jury > 0} class:recu-public={appelee?.chanson === l.c.id}>
             <span class="rang">{i + 1}</span>
-            <span class="min-w-0 flex-1 truncate">{drapeau(l.c.pays, l.c.code_pays)} {l.c.pays}</span>
+            <span class="min-w-0 flex-1 truncate"><Drapeau pays={l.c.pays} code={l.c.code_pays} />{l.c.pays}</span>
             {#if d.moi}<span class="col moi">{l.moi || ''}</span>{/if}
             {#if d.avec_jury}<span class="col jury">{#if d.jury}<Compteur valeur={l.jury} />{/if}</span>{/if}
             <span class="col pub">{#if l.pub || autres[l.c.id] === 0}<Compteur valeur={l.pub} />{/if}</span>

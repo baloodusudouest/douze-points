@@ -5,12 +5,15 @@
   // « euh… LE SALON, » est écrit au feutre, comme une correction à la main (Permanent Marker, licence Apache 2.0, dans l'appli),
   // du même feutre que le trait qui barre « EUROPE, ».
   import '@fontsource/permanent-marker/latin-400.css'
-  import { untrack } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { fade } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
+  import * as sons from '$lib/sons.js'
   let { duree = 10000, ecoule = 0, jury = true, pause = false } = $props()
   const [depart, duree0] = untrack(() => [ecoule, duree])        // l'animation court seule ensuite
   if (typeof document !== 'undefined') document.fonts?.load('40px "Permanent Marker"', 'LE SALON, euh…').catch(() => {})
+  // 1.42.1 : le bruit du feutre, quand il barre « EUROPE, » et écrit « euh… LE SALON, » (pas de geste à l'écran : pas de bruit)
+  onMount(() => (prefersReducedMotion.current ? undefined : sons.feutre(depart)))
 </script>
 
 <div class="stop" class:reduit={prefersReducedMotion.current} class:pause style="--e: {-depart}ms; --d: {duree0}ms" role="status" aria-label="Europe, euh… le salon, stop voting now!"

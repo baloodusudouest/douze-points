@@ -1,4 +1,5 @@
 <script>
+  import Drapeau from '$lib/Drapeau.svelte'
   import Repliable from '$lib/components/Repliable.svelte'
   // 1.18 : modifier une soirée déjà créée, au lieu de la supprimer et de la recréer.
   // Jusqu'au dévoilement : informations (concours, ville, année, émission, titre) et chansons (ajouter à sa place,
@@ -7,7 +8,7 @@
   // Soirée ouverte : une chanson ajoutée rouvre les classements déjà envoyés (bandeau sur les téléphones).
   import { onMount } from 'svelte'
   import { api } from '$lib/api.js'
-  import { drapeau, EMISSIONS, titreEvenement } from '$lib/pays.js'
+  import { EMISSIONS, titreEvenement } from '$lib/pays.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import ArrowUp from '@lucide/svelte/icons/arrow-up'
   import ArrowDown from '@lucide/svelte/icons/arrow-down'
@@ -126,7 +127,7 @@
       {#each chansons as c, i (c.id)}
         <li class="flex items-center gap-2 rounded-lg border px-2 py-1 text-secondaire" data-chanson={c.pays}>
           <span class="w-6 text-right text-muted-foreground">{c.ordre}</span>
-          <span class="min-w-0 flex-1 truncate">{drapeau(c.pays, c.code_pays)} {c.pays}<span class="text-muted-foreground">{c.artiste ? ` · ${c.artiste}` : ''}{c.titre ? `, ${c.titre}` : ''}</span></span>
+          <span class="min-w-0 flex-1 truncate"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}<span class="text-muted-foreground">{c.artiste ? ` · ${c.artiste}` : ''}{c.titre ? `, ${c.titre}` : ''}</span></span>
           <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Monter {c.pays}" disabled={i === 0 || occupe} onclick={() => deplacer(i, -1)}><ArrowUp class="size-4" aria-hidden="true" /></Button>
           <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Descendre {c.pays}" disabled={i === chansons.length - 1 || occupe} onclick={() => deplacer(i, 1)}><ArrowDown class="size-4" aria-hidden="true" /></Button>
           <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Retirer {c.pays}" disabled={occupe} onclick={() => demanderRetrait(c)}><X class="size-4" aria-hidden="true" /></Button>

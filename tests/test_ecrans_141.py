@@ -66,6 +66,7 @@ def test_141_la_musique_mene_la_tele(serveur, navigateur, api):
         p.get_by_text("Vainqueur", exact=True).wait_for(timeout=15000)
         p.get_by_role("list", name="Podium").wait_for(timeout=5000)
         demandes = sons_demandes(p)
+        assert demandes.count("feutre") == 1, demandes                      # 1.42.1 : le trait et « euh… le salon »
         assert demandes.count("devoilement") == 1, demandes                 # une seule musique, jamais recalée
         assert demandes.count("cloche") >= 3                                # une par pays du public (pas le dernier)
         for ancien in ("jury", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements"):
@@ -120,6 +121,8 @@ def test_142_essayer_le_devoilement(serveur, navigateur, api, taille, nom):
     finies = [x["id"] for x in api.get("/api/soirees").json() if x["etat"] == "devoilee"]
     if not finies:                                                             # lancé seul : le serveur est commun aux tests
         s = Soiree(api, n=5)
+        for i in api.get("/api/invites").json():
+            api.put(f"/api/invites/{i['id']}", json={"jury": i["prenom"] == "Aglaé"})
         s.tout_le_monde()
         assert api.post(f"/api/soirees/{s.id}/devoiler", json={"forcer": True}).status_code == 200
         api.post(f"/api/soirees/{s.id}/terminer")
@@ -139,6 +142,17 @@ def test_142_essayer_le_devoilement(serveur, navigateur, api, taille, nom):
         p.wait_for_timeout(1500)
         e.verifier(f"{nom}-142-essai-stop")
         assert sons_demandes(p).count("devoilement") == 1
+        p.get_by_text("Les points du jury : le top 5").wait_for(timeout=12000)
+        p.wait_for_timeout(700)
+        # 1.42.1 : en haut à gauche, la légende et le temps qui reste ne se chevauchent pas, ni avec les boutons
+        boites = p.evaluate("""() => { const v = (e) => e.getBoundingClientRect()
+          return [...document.querySelectorAll('[data-ligne-haut] > span, .nu-devoilement-commande, .classement .total')].map(v)
+            .filter((b) => b.width > 0).map((b) => [b.left, b.top, b.right, b.bottom]) }""")
+        assert len(boites) >= 6 and p.locator("[data-ligne-haut] [role=timer]").inner_text().startswith("Suite dans")
+        for n, a in enumerate(boites):
+            for b in boites[n + 1:]:
+                assert a[2] <= b[0] + 0.5 or b[2] <= a[0] + 0.5 or a[3] <= b[1] + 0.5 or b[3] <= a[1] + 0.5, (a, b)
+        e.verifier(f"{nom}-1421-jury")
         p.get_by_role("timer", name="La révélation dans").first.wait_for(timeout=20000, state="attached")
         p.get_by_role("button", name="Tout afficher").click()
         p.get_by_role("button", name="Voir les jumeaux de vote").wait_for(timeout=5000, state="attached")

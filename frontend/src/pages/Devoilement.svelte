@@ -1,4 +1,5 @@
 <script>
+  import Drapeau from '$lib/Drapeau.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // Le dévoilement, joué sur le téléphone de l'hôte (en paysage, recopié sur la télé) à partir des points figés.
@@ -8,7 +9,7 @@
   import { cubicInOut } from 'svelte/easing'
   import { fade, scale } from 'svelte/transition'
   import { api } from '$lib/api.js'
-  import { drapeau, note, normaliser } from '$lib/pays.js'
+  import { note, normaliser } from '$lib/pays.js'
   import Embleme from '$lib/Embleme.svelte'
   import Compteur from '$lib/Compteur.svelte'
   import EcranJumeaux from './EcranJumeaux.svelte'
@@ -124,7 +125,7 @@
   function mesurer() { hauteurEcran = window.innerHeight }
   // Toutes les chansons tiennent dans la hauteur de l'écran : sur la télé les lignes gardent leur taille,
   // sur un iPhone elles rapetissent (quitte à devenir minuscules) plutôt que d'être coupées.
-  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran - 40 - (avecJury ? 20 : 0)) / d.chansons.length - 2)) : 36)
+  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran - 40 - (avecJury || !tele ? 20 : 0)) / d.chansons.length - 2)) : 36)
 
   // Sur l'iPhone, un glissement du doigt de gauche à droite referme l'écran (les boutons deviennent petits).
   let depart = null
@@ -345,6 +346,15 @@
   }
 </script>
 
+{#snippet reperes()}
+  {#if auto?.actif && courant?.phase !== 'public'}
+    <!-- 1.9 : les autres étapes passent seules aussi : le temps qui reste, discret -->
+    <span role="timer">{enPause ? 'En pause' : `Suite dans ${Math.max(1, Math.ceil((resteMs ?? 0) / 1000))} s`}</span>
+  {/if}
+  <span class="landscape:hidden">Tourne le téléphone en paysage.</span>
+  <span class="geste hidden min-w-0 truncate portrait:hidden">Glisse vers la droite pour sortir</span>
+{/snippet}
+
 <svelte:window onresize={mesurer} onkeydown={touche} />
 <svelte:document onvisibilitychange={visibilite} />
 
@@ -375,15 +385,19 @@
     {:else}
     <div class="pointer-events-none relative grid h-full gap-x-8 p-[max(1rem,env(safe-area-inset-top))] landscape:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <div class="min-w-0">
-        {#if avecJury}
-          <p class="legende mb-1 flex gap-4 px-3 text-petit text-muted-foreground"><span><i class="pastille-jury"></i>Jury</span><span><i class="pastille-public"></i>Public</span></p>
+        {#if avecJury || !tele}
+          <!-- 1.42.1 : la légende et le temps qui reste sur une seule ligne (avant : l'un par-dessus l'autre) -->
+          <div class="legende mb-1 flex h-4 items-center gap-4 overflow-hidden px-3 text-petit whitespace-nowrap text-muted-foreground" data-ligne-haut>
+            {#if avecJury}<span><i class="pastille-jury"></i>Jury</span><span><i class="pastille-public"></i>Public</span>{/if}
+            {#if !tele}{@render reperes()}{/if}
+          </div>
         {/if}
         <ol class="classement grid content-start overflow-hidden" aria-label="Classement du groupe" style="--h: {hauteurLigne}px">
           {#each tableau as l, i (l.chanson)}
             <li animate:flip={{ duration: 900, easing: cubicInOut }}
                 class="rangee {recu.has(l.chanson) ? 'recu recu-' + teinte : i === 0 && pas > 0 ? 'en-tete' : ''}">
               <span class="rang shrink-0 text-right opacity-60">{l.rang ?? i + 1}</span>
-              <span class="drapeau shrink-0">{drapeau(l.c.pays, l.c.code_pays)}</span>
+              <span class="drapeau shrink-0"><Drapeau pays={l.c.pays} code={l.c.code_pays} seul /></span>
               <span class="min-w-0 flex-1 truncate">{l.c.pays}</span>
               <span class="total chiffre shrink-0 text-right" class:fait={faits.has(l.chanson)}><span class="nombre"><Compteur valeur={l.total} retard={recu.has(l.chanson) ? 250 : 0} /></span></span>
               {#if avecJury}
@@ -422,7 +436,7 @@
             {#each [1, 0, 2] as place}
               {#if podium[place]}
                 <li class="marche m{place + 1}" style="order: {[1, 0, 2].indexOf(place)}">
-                  <span class="drap">{drapeau(podium[place].c.pays, podium[place].c.code_pays)}</span>
+                  <span class="drap"><Drapeau pays={podium[place].c.pays} code={podium[place].c.code_pays} seul /></span>
                   <span class="pays">{podium[place].c.pays}</span>
                   <span class="chiffre points">{podium[place].total}</span>
                   <span class="socle"><span class="chiffre">{place + 1}</span></span>
@@ -447,7 +461,7 @@
                     <!-- du cinquième au premier, l'un après l'autre -->
                     <li class:premier={i === 0} style="animation-delay: {(courant.top.length - 1 - i) * 0.45}s">
                       <span class="chiffre rang">{i + 1}</span>
-                      <span class="shrink-0">{drapeau(c.pays, c.code_pays)}</span>
+                      <span class="shrink-0"><Drapeau pays={c.pays} code={c.code_pays} seul /></span>
                       <span class="min-w-0 flex-1 truncate text-left">{c.pays}</span>
                       <span class="chiffre points">{t.points}</span>
                     </li>
@@ -459,7 +473,7 @@
               {@const c = chansons[courant.chanson]}
               <div class="w-full min-w-0" in:fade={{ duration: 200 }}>
                 <p class="text-intertitre font-light" style="color: var(--{courant.phase})">{courant.phase === 'jury' ? 'Les points du jury' : 'Les points du public'}</p>
-                <p class="mt-1 truncate font-light tracking-tight" style="font-size: clamp(1.3rem, 7vh, 2.6rem); line-height: 1.15">{drapeau(c.pays, c.code_pays)} {c.pays}</p>
+                <p class="mt-1 truncate font-light tracking-tight" style="font-size: clamp(1.3rem, 7vh, 2.6rem); line-height: 1.15"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</p>
                 {#if c.artiste || c.titre}<p class="truncate text-secondaire text-muted-foreground">{c.artiste}{c.titre ? ' – ' + c.titre : ''}</p>{/if}
                 {#if courant.phase === 'jury'}
                   <p class="chiffre mt-1" style="font-size: 18vh; line-height: 1.05; color: var(--jury)" in:scale={{ start: 0.7, duration: 350 }}>{courant.total}</p>
@@ -493,7 +507,7 @@
                 {@const c = chansons[courant.annonce.chanson]}
                 <p class="chiffre mt-1 text-primary" style="font-size: 18vh; line-height: 1.05" in:scale={{ start: 0.7, duration: 350 }}>{courant.annonce.points}</p>
                 <p class="text-intertitre text-muted-foreground">{courant.annonce.points === 12 ? 'Douze points' : 'points'}</p>
-                <p class="mt-1 max-w-full truncate font-light tracking-tight" style="font-size: clamp(1.3rem, 7vh, 2.6rem); line-height: 1.15">{drapeau(c.pays, c.code_pays)} {c.pays}</p>
+                <p class="mt-1 max-w-full truncate font-light tracking-tight" style="font-size: clamp(1.3rem, 7vh, 2.6rem); line-height: 1.15"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</p>
                 <p class="text-courant text-muted-foreground">noté {note(courant.annonce.note)} sur 20</p>
                 {#if courant.annonce.commentaire}<p class="mx-auto mt-1 line-clamp-2 max-w-md text-intertitre">« {courant.annonce.commentaire} »</p>{/if}
               {:else}
@@ -521,13 +535,9 @@
     {/if}
 
     {#if !tele}
-    <div class="absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex items-start justify-end gap-2 px-4 text-petit">
-      <p class="mr-auto self-center text-muted-foreground landscape:hidden">Tourne le téléphone en paysage.</p>
-      <p class="geste mr-auto hidden self-center text-muted-foreground portrait:hidden">Glisse vers la droite pour sortir</p>
-      {#if auto?.actif && courant?.phase !== 'public'}
-        <!-- 1.9 : les autres étapes passent seules aussi : le temps qui reste, discret -->
-        <p class="mr-auto self-center text-muted-foreground" role="timer">{enPause ? 'En pause' : `Suite dans ${Math.max(1, Math.ceil((resteMs ?? 0) / 1000))} s`}</p>
-      {/if}
+    <div class="commandes absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex items-start justify-end gap-2 px-4 text-petit">
+      <!-- sur « Stop voting » et la révélation, pas de tableau : les repères sont ici, à gauche des boutons -->
+      {#if (pas === 0 && enDirect) || dernierPas}<div class="mr-auto flex items-center gap-4 self-center text-muted-foreground">{@render reperes()}</div>{/if}
       {#if pas > 0}<Button variant="outline" class="nu-devoilement-commande" onclick={() => agir('revenir')}>Revenir</Button>{/if}
       {#if auto?.actif}<Button variant="outline" class="nu-devoilement-commande" onclick={() => agir(enPause ? 'reprendre' : 'pause')}>{enPause ? 'Reprendre' : 'Pause'}</Button>{/if}
       {#if !fini}<Button variant="outline" class="nu-devoilement-commande" onclick={() => agir('aller', { pas: fin })}>Tout afficher</Button>{/if}
@@ -577,6 +587,8 @@
   @keyframes entrer-top { from { opacity: 0; transform: translateX(3rem); } to { opacity: 1; transform: none; } }
 
   :global(.nu-devoilement-commande) { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
+  /* 1.42.1 : sur un téléphone en paysage, commandes plus étroites : elles tiennent au-dessus de la colonne de droite */
+  @media (max-height: 500px) and (orientation: landscape) { :global(.nu-devoilement-commande.nu-devoilement-commande) { padding: 0 0.55rem; } .commandes { gap: 0.3rem; } }
   :global(.nu-devoilement-commande.plein) { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
   :global(.nu-devoilement-bouton-jumeaux) { min-height: 3.2rem; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); padding: 0 1.8rem;
     font-size: clamp(1rem, 3.4vh, 1.3rem); font-weight: 600; }

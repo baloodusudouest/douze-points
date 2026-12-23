@@ -3,7 +3,8 @@
   // Toute la liste d'un coup : une case pour la note, une pour son mot ; enregistré à la sortie de la case (PUT note,
   // comme sur un téléphone). Puis « Passer au classement » : l'étape existante, où l'on range à la main comme sur la
   // grille papier. Le passage attend la fin des enregistrements en cours ; une note refusée le bloque (conseil 1.8.0).
-  import { drapeau, note, pointsDuClassement } from '$lib/pays.js'
+  import Drapeau from '$lib/Drapeau.svelte'
+  import { note, pointsDuClassement } from '$lib/pays.js'
   let { chansons, notes, cran = 0.5, ecrire, onclassement } = $props()
 
   // ce qui est écrit dans les cases (texte), chanson par chanson
@@ -85,7 +86,7 @@
       <li class="ligne" class:erreur={erreurs[c.id]}>
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="w-6 shrink-0 text-right text-secondaire text-muted-foreground">{c.ordre}</span>
-          <span class="shrink-0 text-grand leading-none">{drapeau(c.pays, c.code_pays)}</span>
+          <span class="shrink-0 text-grand leading-none"><Drapeau pays={c.pays} code={c.code_pays} seul /></span>
           <span class="min-w-0">
             <span class="block truncate font-medium">{c.pays}</span>
             <span class="block text-petit {points[c.id] ? 'text-primary' : 'text-muted-foreground'}">{erreurs[c.id] || (lire(cases[c.id].note) === null ? 'Pas encore notée' : points[c.id] ? (points[c.id] === 12 ? 'Douze points' : `${points[c.id]} points`) : c.hors_points ? 'Notre pays : pas de points' : 'Pas de points')}</span>

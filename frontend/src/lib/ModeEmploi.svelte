@@ -5,9 +5,10 @@
   // (point, demi-point ou quart de point) ; les pays sont ceux de la soirée.
   // 1.29 (demande du propriétaire du 19/12/2026) : les commentaires : on peut en écrire un par chanson ; il se voit sous les
   // chansons voisines (au-dessus et en dessous de la note) et sous la chanson dans le classement.
+  import Drapeau from '$lib/Drapeau.svelte'
   import { onMount, onDestroy } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
-  import { drapeau, note, BAREME } from '$lib/pays.js'
+  import { note, BAREME } from '$lib/pays.js'
   import { notesExemple } from '$lib/dernier.js'
   let { chansons, cran = 0.5, presents = 0, attendus = 0 } = $props()
 
@@ -54,12 +55,12 @@
     </div>
     <div class="tel" aria-label="Exemple d'écran de notation">
       <p class="petit">Chanson {exemple.ordre ?? 6} sur {chansons.length || 15}</p>
-      <p class="pays">{drapeau(exemple.pays, exemple.code_pays)} {exemple.pays}</p>
+      <p class="pays"><Drapeau pays={exemple.pays} code={exemple.code_pays} />{exemple.pays}</p>
       <div class="pile">
         <p class="reste">{dessus ? 'Juste au-dessus' : 'Ta meilleure note pour l\'instant'}</p>
-        {#if dessus}<div class="voisine"><span>{drapeau(dessus.c.pays, dessus.c.code_pays)}</span><span class="nom">{dessus.c.pays}<small class="com">« {dessus.com} »</small></span><span class="n">{note(dessus.note)}</span></div>{/if}
-        <div class="carte"><span>{drapeau(exemple.pays, exemple.code_pays)}</span><span class="nom">{exemple.pays}<small>{rang === 1 ? '1re' : rang + 'e'} de tes {notees.length + 1} chansons</small></span><span class="grand">{note(v)}</span></div>
-        {#if dessous}<div class="voisine"><span>{drapeau(dessous.c.pays, dessous.c.code_pays)}</span><span class="nom">{dessous.c.pays}<small class="com">« {dessous.com} »</small></span><span class="n">{note(dessous.note)}</span></div>{/if}
+        {#if dessus}<div class="voisine"><span><Drapeau pays={dessus.c.pays} code={dessus.c.code_pays} seul /></span><span class="nom">{dessus.c.pays}<small class="com">« {dessus.com} »</small></span><span class="n">{note(dessus.note)}</span></div>{/if}
+        <div class="carte"><span><Drapeau pays={exemple.pays} code={exemple.code_pays} seul /></span><span class="nom">{exemple.pays}<small>{rang === 1 ? '1re' : rang + 'e'} de tes {notees.length + 1} chansons</small></span><span class="grand">{note(v)}</span></div>
+        {#if dessous}<div class="voisine"><span><Drapeau pays={dessous.c.pays} code={dessous.c.code_pays} seul /></span><span class="nom">{dessous.c.pays}<small class="com">« {dessous.com} »</small></span><span class="n">{note(dessous.note)}</span></div>{/if}
         <p class="reste">{dessous ? 'Juste en dessous' : 'Ta plus petite note pour l\'instant'}</p>
       </div>
       <div class="curseur"><i style="width: {v * 5}%"></i><b style="left: {v * 5}%"></b></div>
@@ -69,7 +70,7 @@
       <p class="petit">Rangé d'après tes notes. Glisse une ligne par sa poignée.</p>
       <ol class="rangs" style="height: {classement.length * 1.9}em">
         {#each classement as l (l.c.pays + l.i)}
-          <li class:tenue={l.tenue} style="top: {l.i * 1.9}em"><span class="pts">{l.i < 10 ? BAREME[l.i] : '·'}</span><span class="nom">{drapeau(l.c.pays, l.c.code_pays)} {l.c.pays}{#if comDe(l.c) && l.i < 6}<small class="com-ligne">« {comDe(l.c)} »</small>{/if}</span></li>
+          <li class:tenue={l.tenue} style="top: {l.i * 1.9}em"><span class="pts">{l.i < 10 ? BAREME[l.i] : '·'}</span><span class="nom"><Drapeau pays={l.c.pays} code={l.c.code_pays} />{l.c.pays}{#if comDe(l.c) && l.i < 6}<small class="com-ligne">« {comDe(l.c)} »</small>{/if}</span></li>
         {/each}
       </ol>
       <span class="bouton">Envoyer mon classement</span>

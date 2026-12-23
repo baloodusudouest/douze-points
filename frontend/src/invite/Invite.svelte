@@ -1,4 +1,5 @@
 <script>
+  import Drapeau from '$lib/Drapeau.svelte'
   import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   // Le téléphone d'un invité : choisir son prénom, noter chaque chanson sur 20, ranger son classement, l'envoyer.
   // Tout passe par /invite/<jeton>/api/… ; le serveur ne rend jamais rien des autres avant la fin du dévoilement.
@@ -7,7 +8,7 @@
   import ChevronUp from '@lucide/svelte/icons/chevron-up'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import Grip from '@lucide/svelte/icons/grip-vertical'
-  import { drapeau, EMISSIONS, BAREME, note, normaliser, pointsDuClassement } from '$lib/pays.js'
+  import { EMISSIONS, BAREME, note, normaliser, pointsDuClassement } from '$lib/pays.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Embleme from '$lib/Embleme.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
@@ -332,7 +333,7 @@
           {#each resultats.classement as l (l.chanson)}
             {@const c = parId[l.chanson]}
             <li class="flex min-h-11 items-center gap-3 rounded-lg px-3 {l.rang === 1 ? 'bg-primary text-primary-foreground' : 'bg-card'}">
-              <span class="w-6 text-right text-secondaire opacity-70">{l.rang}</span><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+              <span class="w-6 text-right text-secondaire opacity-70">{l.rang}</span><span><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
               <span class="chiffre ml-auto text-intertitre">{l.total}</span>
             </li>
           {/each}
@@ -348,7 +349,7 @@
             {#each [...inv.points].reverse() as p}
               {@const c = parId[p.chanson]}
               <li class="flex gap-2"><span class="chiffre w-7 text-right text-courant text-primary">{p.points}</span>
-                <span class="min-w-0"><span>{drapeau(c.pays, c.code_pays)} {c.pays}</span> <span class="text-muted-foreground">{note(p.note)}/20</span>
+                <span class="min-w-0"><span><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span> <span class="text-muted-foreground">{note(p.note)}/20</span>
                   {#if p.commentaire}<br /><span class="text-muted-foreground">« {p.commentaire} »</span>{/if}</span></li>
             {/each}
           </ul>
@@ -388,7 +389,7 @@
           {#each chansons as c (c.id)}
             <li><BoutonNu class={['nu-invite-chanson', e.chanson_en_cours === c.id && 'en-cours']} onclick={() => ouvrir(c)}>
               <span class="w-6 shrink-0 text-right text-secondaire text-muted-foreground">{c.ordre}</span>
-              <span class="shrink-0 text-grand">{drapeau(c.pays, c.code_pays)}</span>
+              <span class="shrink-0 text-grand"><Drapeau pays={c.pays} code={c.code_pays} seul /></span>
               <span class="min-w-0 flex-1 text-left"><span class="block truncate font-medium">{c.pays}</span>
                 <span class="block truncate text-secondaire text-muted-foreground">{c.artiste}{c.titre ? ', ' + c.titre : ''}</span></span>
               {#if notes[c.id]}<span class="chiffre text-grand">{note(notes[c.id].valeur)}</span>{:else}<span class="text-secondaire text-primary">Noter</span>{/if}
@@ -409,12 +410,12 @@
                 {#if notes[id]?.commentaire}
                   <!-- 1.11 : le début de son commentaire ; un toucher montre tout -->
                   <BoutonNu class="nu-invite-ligne-avis min-w-0 flex-1 text-left" aria-label="Voir le commentaire sur {c.pays}" aria-haspopup="dialog" onclick={() => (feuille = id)}>
-                    <span class="block truncate">{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+                    <span class="block truncate"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
                     <span class="block truncate text-petit text-muted-foreground">{i + 1}{i ? 'e' : 'er'} · noté {note(notes[id]?.valeur)}{#if hors.has(id)} · <span class="notre-marque">Notre pays · 0 pt</span>{/if}</span>
                     <span class="avis block truncate text-petit">« {notes[id].commentaire} »</span>
                   </BoutonNu>
                 {:else}
-                  <span class="min-w-0 flex-1"><span class="block truncate">{drapeau(c.pays, c.code_pays)} {c.pays}</span>
+                  <span class="min-w-0 flex-1"><span class="block truncate"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
                     <span class="block truncate text-petit text-muted-foreground">{i + 1}{i ? 'e' : 'er'} · noté {note(notes[id]?.valeur)}{#if hors.has(id)} · <span class="notre-marque">Notre pays · 0 pt</span>{/if}</span></span>
                 {/if}
                 {#if ouverte}
@@ -488,7 +489,7 @@
 
 {#snippet voisine(x)}
   <div class="voisine">
-    <span class="text-grand leading-none">{drapeau(x.c.pays, x.c.code_pays)}</span>
+    <span class="text-grand leading-none"><Drapeau pays={x.c.pays} code={x.c.code_pays} seul /></span>
     <span class="min-w-0 flex-1"><span class="block truncate font-medium">{x.c.pays}</span>
       {#if x.c.titre}<span class="block truncate text-petit text-muted-foreground">{x.c.titre}</span>{/if}</span>
     <span class="chiffre text-intertitre">{note(x.note)}</span>
@@ -514,7 +515,7 @@
 {#if fiche}
   <div class="fixed inset-0 z-20 flex flex-col bg-background px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
     <p class="text-secondaire text-muted-foreground">Chanson {fiche.ordre} sur {chansons.length}</p>
-    <h2 class="text-titre font-light tracking-tight">{drapeau(fiche.pays, fiche.code_pays)} {fiche.pays}</h2>
+    <h2 class="text-titre font-light tracking-tight"><Drapeau pays={fiche.pays} code={fiche.code_pays} />{fiche.pays}</h2>
     <p class="text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
 
     <!-- 1.9 (choix du propriétaire, visuel 6b) : la chanson en grande carte, entre ses voisines déjà notées -->
@@ -522,12 +523,12 @@
       <p class="mb-1 text-center text-petit text-muted-foreground">{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
       {#if voisins.dessus}{@render voisine(voisins.dessus)}{/if}
       <div class="carte-note" aria-live="polite">
-        <span class="text-titre leading-none">{drapeau(fiche.pays, fiche.code_pays)}</span>
+        <span class="text-titre leading-none"><Drapeau pays={fiche.pays} code={fiche.code_pays} seul /></span>
         <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{fiche.pays}</span>
           <span class="block text-petit opacity-80">{voisins.rang === 1 ? '1re' : voisins.rang + 'e'} de tes {voisins.notees + 1} chansons</span></span>
         <span class="chiffre" style="font-size: 4.5rem; line-height: 1">{note(valeur)}</span>
       </div>
-      {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que {drapeau(voisins.egale.c.pays, voisins.egale.c.code_pays)} {voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}</p>{/if}
+      {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que <Drapeau pays={voisins.egale.c.pays} code={voisins.egale.c.code_pays} />{voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}</p>{/if}
       {#if voisins.dessous}{@render voisine(voisins.dessous)}{/if}
       <p class="mt-1 text-center text-petit text-muted-foreground">{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
       <div class="mt-4 flex items-center gap-3">
@@ -560,7 +561,7 @@
   <div class="feuille fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg rounded-t-2xl border bg-card px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
        role="dialog" aria-modal="true" aria-label="Commentaire sur {c.pays}">
     <div class="flex items-start gap-3">
-      <span class="text-titre leading-none">{drapeau(c.pays, c.code_pays)}</span>
+      <span class="text-titre leading-none"><Drapeau pays={c.pays} code={c.code_pays} seul /></span>
       <div class="min-w-0 flex-1">
         <p class="truncate text-intertitre font-medium">{c.pays}</p>
         <p class="truncate text-secondaire text-muted-foreground">{c.artiste}{c.titre ? ', ' + c.titre : ''}</p>

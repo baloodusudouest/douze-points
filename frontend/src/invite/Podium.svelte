@@ -1,6 +1,6 @@
 <script>
   // Un podium de trois marches (2, 1, 3) : celui de la soirée, ou en plus petit celui d'un invité.
-  import { drapeau } from '$lib/pays.js'
+  import Drapeau from '$lib/Drapeau.svelte'
   let { places, petit = false } = $props()      // places : [{ c, points }] dans l'ordre 1, 2, 3
 </script>
 
@@ -8,7 +8,7 @@
   {#each [1, 0, 2] as place}
     {#if places[place]}
       <li class="marche m{place + 1}">
-        <span class="drap">{drapeau(places[place].c.pays, places[place].c.code_pays)}</span>
+        <span class="drap"><Drapeau pays={places[place].c.pays} code={places[place].c.code_pays} seul /></span>
         <span class="pays">{places[place].c.pays}</span>
         <span class="chiffre points">{places[place].points}</span>
         <span class="socle chiffre">{place + 1}</span>

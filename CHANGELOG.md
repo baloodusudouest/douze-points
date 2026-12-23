@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.42.1 — 23 décembre 2026 (textes superposés, vrais drapeaux, bruit de feutre)
+- **Remarque du propriétaire** (capture) : sur le téléphone ou le PC de l'hôte, « Suite dans … s » s'écrivait par-dessus la légende « Jury / Public ». Ils sont maintenant l'un à côté de l'autre, avec « Glisse vers la droite pour sortir » sur iPhone. L'écran télé n'a pas changé.
+- iPhone en paysage : « Revenir » recouvrait le total du premier pays ; les commandes sont plus étroites.
+- **Vrais drapeaux partout** : sur un PC Windows (donc sur la télé recopiée), les drapeaux du dévoilement, de la révélation, du podium, du mode d'emploi et de la régie s'écrivaient en lettres (« AL », « HR »). Ce sont maintenant des images, sur les téléphones aussi. Seules les listes déroulantes de pays gardent les anciens (un navigateur n'y met pas d'image).
+- **Demande du propriétaire** : un **bruit de feutre indélébile** quand « EUROPE, » est barré et quand « euh… LE SALON, » s'écrit, par-dessus la musique. Fabriqué par l'appli.
+- Test : `test_ecrans_141.py` (aucun chevauchement en haut de l'écran, PC et iPhone).
+- Jamais essayé sur la vraie installation.
+
 ## 1.42.0 — 23 décembre 2026 (essayer le dévoilement)
 - **Demande du propriétaire** : Réglages › Dévoilement › **« Essayer le dévoilement »** rejoue une soirée déjà finie **comme en direct** : « Stop voting », la musique, les temps enregistrés dans Calage, les vrais votes, le podium, les jumeaux. Pause, Revenir, Suivant et Tout afficher marchent.
 - **Rien n'est enregistré** : la soirée ne change pas ; ni la télé, ni les téléphones, ni les lumières ne bougent. L'essai se voit sur l'appareil où on le lance.

@@ -12,9 +12,9 @@
   // Égalité au sommet : « Égalité », le vainqueur est celui du classement de la soirée (`gagnant`). Trop de pays pour la
   // hauteur : l'échelle est coupée en deux (moitié haute à gauche, moitié basse à droite).
   // Les calculs sont dans lib/dernier.js (testés seuls).
+  import Drapeau from '$lib/Drapeau.svelte'
   import { onDestroy } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
-  import { drapeau } from '$lib/pays.js'
   import Compteur from '$lib/Compteur.svelte'
   import { avance, caseDe, colonnes, dureeEntree, caler, place, placesAutres, plan, pourGagner, premier, RYTHME } from '$lib/dernier.js'
 
@@ -123,14 +123,14 @@
     <div class="cote gauche">
       {#each drapeaux.filter((f) => caseP(f.place).col === 0) as f (f.id)}
         <span class="drapeau-seul" class:entre={anime} style="top: {haut(f.place)}; animation-delay: {f.retard}ms"
-              title="{f.c.pays}, {f.place}e" aria-hidden="true">{drapeau(f.c.pays, f.c.code_pays)}</span>
+              title="{f.c.pays}, {f.place}e" aria-hidden="true"><Drapeau pays={f.c.pays} code={f.c.code_pays} seul /></span>
       {/each}
       {#if tete !== null}
         {@const c = parId[tete]}
         <div class="carte tete" style="top: {haut(placeDe[tete])}">
           {#if vainqueur === tete}<span class="etiquette vainqueur">Vainqueur</span>
           {:else if placeDe[tete] === 1 && !termine}<span class="etiquette tete">En tête</span>{/if}
-          <span class="nom">{c.pays}</span><span class="drap">{drapeau(c.pays, c.code_pays)}</span><span class="points chiffre">{totaux[tete]}</span>
+          <span class="nom">{c.pays}</span><span class="drap"><Drapeau pays={c.pays} code={c.code_pays} seul /></span><span class="points chiffre">{totaux[tete]}</span>
         </div>
       {/if}
     </div>
@@ -148,7 +148,7 @@
             <span class="etiquettes"><span class="etiquette vainqueur">Vainqueur</span>{#if ecart > 0}<span class="etiquette manque">+ {ecart} {ecart > 1 ? 'points' : 'point'}</span>{/if}</span>
           {:else if termine && egalite}<span class="etiquettes"><span class="etiquette manque">Égalité</span></span>
           {:else if !termine && manque > 0}<span class="etiquettes"><span class="etiquette manque">+ {manque} {compact ? 'pts' : manque > 1 ? 'points' : 'point'} pour gagner</span></span>{/if}
-          <span class="points chiffre"><Compteur valeur={affiche} depart={depart} {duree} /></span><span class="drap">{drapeau(c.pays, c.code_pays)}</span><span class="nom">{c.pays}</span>
+          <span class="points chiffre"><Compteur valeur={affiche} depart={depart} {duree} /></span><span class="drap"><Drapeau pays={c.pays} code={c.code_pays} seul /></span><span class="nom">{c.pays}</span>
         </div>
       {/if}
     </div>
@@ -160,7 +160,7 @@
       <div class="cote droite-b">
         {#each drapeaux.filter((f) => caseP(f.place).col === 1) as f (f.id)}
           <span class="drapeau-seul" class:entre={anime} style="top: {haut(f.place)}; animation-delay: {f.retard}ms"
-                title="{f.c.pays}, {f.place}e" aria-hidden="true">{drapeau(f.c.pays, f.c.code_pays)}</span>
+                title="{f.c.pays}, {f.place}e" aria-hidden="true"><Drapeau pays={f.c.pays} code={f.c.code_pays} seul /></span>
         {/each}
       </div>
     {/if}
