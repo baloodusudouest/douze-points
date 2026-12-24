@@ -11,6 +11,7 @@
   import { api } from '$lib/api.js'
   import * as sons from '$lib/sons.js'
   import Logo from '$lib/Logo.svelte'
+  import TrameAttente from '$lib/TrameAttente.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
   import Lancement from './Lancement.svelte'
   import Accueil from './Accueil.svelte'
@@ -110,9 +111,10 @@
   {:else if ecran === 'devoilement' && soiree}
     {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}
   {:else}
-    <!-- veille (ou rien de lu encore) : le « 12 », rien de la soirée -->
+    <!-- veille (ou rien de lu encore) : le « 12 » parmi les cœurs (1.44), rien de la soirée -->
     <div class="fixed inset-0 grid place-items-center bg-[#0b0a09]" data-veille>
-      <p style="font-size: clamp(6rem, 34vh, 16rem); line-height: 1"><Logo eteint /></p>
+      <TrameAttente leger={apercu} />
+      <p class="relative" style="font-size: clamp(6rem, 34vh, 16rem); line-height: 1"><Logo eteint /></p>
     </div>
   {/if}
 

@@ -87,6 +87,18 @@ export function etatFond(t, plan, { calme = false } = {}) {
   return sortie(plan.dernier, plan.gagnant, (t - rep.victoire) / 0.35, 0.92 + 0.08 * e, BLANC, 0.75 * e0(t, rep.victoire, 0.35))
 }
 
+/** 1.44 : la part de l'écran prise par la trame de cœurs (coeurs.js), de 0 à 1 : { part, scene: 'stop' | 'rebours' | 'podium' }.
+ * Elle s'efface en fondu dans le drapeau qui ondule, et inversement. */
+export function partCoeurs(t, plan) {
+  const { rep } = plan, fin = rep.revelation + 6
+  if (t < rep.jury + 0.5) return { scene: 'stop', part: 1 - doux((t - rep.jury) / 0.5) }
+  if (t >= rep.revelation && t < fin + 0.4) return { scene: 'rebours', part: t < fin ? doux((t - rep.revelation) / 0.12) : 1 - doux((t - fin) / 0.4) }
+  if (t >= rep.podium) return { scene: 'podium', part: doux((t - rep.podium) / 0.6) }
+  return { scene: null, part: 0 }
+}
+/** Les départs des ondes de cœurs (s) : les mots de « Stop voting », puis l'arrivée du podium. */
+export const departsOndes = (scene, plan) => (scene === 'stop' ? MOTS.map(([a]) => a) : scene === 'podium' ? [0, 0.7, 1.4].map((x) => plan.rep.podium + x) : [])
+
 /** Un peintre pour une image de L × H points : peindre(état, tissuDe, h) → RVBA. `tissuDe(nom)` rend un tissu ; `h` (s) fait
  * onduler (constante : immobile). Le vent est calculé tous les 8 points, puis étiré : assez léger pour un téléphone. */
 export function peintreFond(L, H) {

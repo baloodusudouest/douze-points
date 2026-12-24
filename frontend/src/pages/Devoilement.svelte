@@ -386,7 +386,7 @@
     {#if dernierPas}
       {#key pas}
         {#if compte}
-          <CompteRebours fond={surFond} debut={compteDebut} duree={COMPTE_MS} onfin={finCompte} />
+          <CompteRebours fond={surFond} coeurs={surFond && auto?.musique_ms != null && !auto.pause} debut={compteDebut} duree={COMPTE_MS} onfin={finCompte} />
         {:else}
         <div class="remontee pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total}

@@ -140,10 +140,10 @@ def test_142_essayer_le_devoilement(serveur, navigateur, api, taille, nom):
             p.set_viewport_size({"width": taille["height"], "height": taille["width"]})      # l'iPhone tourné en paysage
         p.locator("[data-stop-vote]").wait_for(timeout=8000)
         p.wait_for_timeout(1500)
-        # 1.43 : le fond animé que la Sync Box recopie : rose pendant « Stop voting »
-        point = """([x, y]) => { const c = document.querySelector('[data-fond]'); return [...c.getContext('2d').getImageData(x, y, 1, 1).data] }"""
+        # 1.43, 1.44 : le fond que la Sync Box recopie (les cœurs) : rose pendant « Stop voting »
+        point = """([x, y]) => { const c = document.querySelector('canvas[data-coeurs]'); return [...c.getContext('2d').getImageData(x, y, 1, 1).data] }"""
         bord = p.evaluate(point, [120, 4])
-        assert bord[0] > 150 and bord[1] < 100 and bord[2] > 80, bord
+        assert bord[0] > 120 and bord[1] < bord[0] - 40 and bord[2] > 60, bord        # une onde le blanchit un peu
         assert not p.locator("[data-essai-lumieres] input").is_checked()
         e.verifier(f"{nom}-142-essai-stop")
         assert sons_demandes(p).count("devoilement") == 1

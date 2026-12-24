@@ -9,7 +9,8 @@
   import { onMount, onDestroy } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
 
-  let { debut, fond = false, duree = 6000, onfin = () => {} } = $props()
+  // 1.44 : `coeurs` : le chiffre est dessiné en cœurs par le fond (lib/Fond.svelte, sur la même horloge) ; ici ne reste que l'annonce
+  let { debut, fond = false, coeurs = false, duree = 6000, onfin = () => {} } = $props()
 
   const chiffreA = (ecoule) => Math.max(0, 5 - Math.floor(ecoule / 1000))
   const ecoule = () => Date.now() - debut
@@ -33,7 +34,7 @@
   onDestroy(() => cancelAnimationFrame(image))
 </script>
 
-<div class="compte" class:fond class:reduit={prefersReducedMotion.current} role="timer" aria-label="La révélation dans {chiffre} secondes">
+<div class="compte" class:fond class:coeurs class:reduit={prefersReducedMotion.current} role="timer" aria-label="La révélation dans {chiffre} secondes">
   <p class="annonce">La révélation dans…</p>
   {#key chiffre}
     {#if !prefersReducedMotion.current}<div class="cadre" aria-hidden="true" style="animation-delay: -{decalage}ms"></div>{/if}
@@ -47,6 +48,9 @@
   .compte.fond { background: none; }
   .compte.fond::before { content: ''; position: absolute; inset: 15vh 16.5vw; border-radius: 6vh; background: rgba(10, 8, 12, 0.92); filter: blur(0.5vh); }
   @media (orientation: portrait) { .compte.fond::before { inset: 15vh 8vw; } }
+  .compte.coeurs::before, .compte.coeurs .cadre, .compte.coeurs .grand { display: none; }
+  .compte.coeurs .annonce { top: max(2.5vh, env(safe-area-inset-top)); color: #fff; font-weight: 500; text-shadow: 0 0 1vh #000, 0 0 0.5vh #000, 0 0 2vh #000; }
+  @media (max-height: 500px) { .compte.coeurs .annonce { right: auto; left: max(1rem, env(safe-area-inset-left)); top: 0.9rem; } }      /* iPhone : à gauche des boutons */
   /* au-dessus du cadre resserré (qui s'arrête à 25 % de la hauteur), sous les commandes de la télé */
   .annonce { position: absolute; top: max(3.6rem, calc(25% - 2.3em)); left: 0; right: 0; text-align: center; font-size: clamp(1rem, 4.2vh, 1.8rem);
     font-weight: 300; letter-spacing: 0.02em; color: var(--muted-foreground); }

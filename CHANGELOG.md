@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.44.0 — 24 décembre 2026 (la trame de cœurs)
+- **Demande du propriétaire**, choisie sur des propositions filmées : une trame de petits cœurs qui grossissent et changent de couleur, sans bouger de place, sur quatre écrans de la télé.
+- **Attente** : des vagues rouges, roses et turquoise autour du « 12 » (avant : fond noir). **« Stop voting »** : une onde de cœurs part du centre à chaque mot. **Podium** : le drapeau du vainqueur en cœurs, avec trois ondes à l'arrivée.
+- **Compte à rebours au rythme d'un cœur** : le chiffre est fait de cœurs blancs ; à chaque seconde, un double battement et une onde partie du centre, qui change chaque cœur à son passage : le 5 devient le 4 sous les yeux. Le cadre blanc et le panneau noir ne restent que sans musique (ou en pause) et dans une archive.
+- Le jury, les pays et la remontée gardent le drapeau qui ondule. « Réduire les animations » : cœurs immobiles, chiffre changé d'un coup.
+- Cœurs dessinés par l'appli : aucun logo ni image de l'Eurovision.
+- Tests : `coeurs.test.mjs`, `test_ecrans_144.py`.
+- Jamais essayé sur la vraie installation : les cœurs sur la télé, et ce que les lampes en font.
+
 ## 1.43.2 — 24 décembre 2026 (« points pour gagner » suit le total)
 - **Demande du propriétaire** (vidéo) : pendant la remontée du dernier pays, chaque point ajouté au centre en retire un de « points pour gagner ». Avant, ce nombre sautait d'un coup à la valeur de l'étape suivante. Sur la télé et sur les téléphones.
 - Test : `test_ecrans_143.py` (les deux nombres relevés à chaque image).
