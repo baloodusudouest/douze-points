@@ -115,6 +115,15 @@
     clearTimeout(minutePose)
     minutePose = setTimeout(() => (pose = []), 1200)
   }
+  // 1.44.1 (demande du propriétaire du 24/12/2026) : la musique d'attente se tait en fondu quand un sachet arrive, et reprend en
+  // douceur, là où elle en était, quand on revient sur cet écran (plusieurs sachets de suite : elle attend le dernier)
+  let reprise = null                // où en était la musique (s) ; null : rien à reprendre
+  function musiqueAttente(tous = false) {
+    if (tous) { sons.arreter('attente'); reprise = null; return }
+    if (courant || lancement || file.length || ouverture) { reprise = sons.arreter('attente', { fondu: 0.5 }) ?? reprise; return }
+    sons.boucle('attente', reprise === null ? {} : { depuis: reprise, montee: 1.5 })
+    reprise = null
+  }
   let lancement = false
   async function suivant() {
     const cartes = file[0]
@@ -122,12 +131,14 @@
     if (cartes) {
       album = true
       lancement = true
+      musiqueAttente()
       await tick()                                     // les cases existent : on sait où faire voler les cartes
       cibles = mesurer(cartes)
       courant = { n: ++numero, cartes }
       lancement = false
     } else {
       courant = null
+      musiqueAttente(attendus > 0 && presents === attendus)
       essayerOuverture()                               // 1.21.2 : le dernier sachet fini, le générique tout de suite
     }
   }
@@ -155,8 +166,7 @@
       for (const g of arrives) salues.add(g.id)
       if (arrives.length) annoncer(arrives)
     }
-    if (tous) sons.arreter('attente')
-    else sons.boucle('attente')
+    musiqueAttente(tous)
   }
   async function surveiller() {
     try {

@@ -2,6 +2,8 @@
 
 À lire en premier. Mis à jour le 23/12/2026, version 1.43.0.
 
+> **État (24/12/2026) — 1.44.1** : `Accueil.svelte` : `musiqueAttente(tous)` seul à lancer ou couper « attente » (sachet, file, ouverture : silence) ; `sons.arreter` rend la position du fichier, reprise par `boucle(nom, { depuis, montee })`.
+>
 > **État (24/12/2026) — 1.44.0** : trame de cœurs. `lib/coeurs.js` (pur : `champAttente`, `champCouleurs`, `champRebours(ch, t, h)`, `front(k)`, masques des chiffres en hexadécimal ; `peintreCoeurs(toile)` dessine), `lib/fond.js` (`partCoeurs(t, plan)` : stop, rebours, podium et leurs fondus ; `departsOndes`), second canvas `data-coeurs` de `Fond.svelte` par-dessus le drapeau, `TrameAttente.svelte` (veille de `Tele.svelte`). `CompteRebours` : `coeurs` masque son chiffre quand le fond le dessine (musique en marche).
 >
 > **État (24/12/2026) — 1.43.2** : `DernierVote.svelte` : un seul `Tween` (`compteur`) donne `points` et `manque` ; `affiche` reste la cible de l'étape (place, sons).

@@ -514,9 +514,12 @@ export function boucle(nom, { depuis = 0, montee = 0 } = {}) {
   if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom, depuis, montee)
 }
 
+/** Rend où en était le fichier (s), pour le reprendre là plus tard (`depuis`) ; null si la boucle ne jouait pas. */
 export function arreter(nom, { fondu = 0.25 } = {}) {
   voulues.delete(nom)
+  const ou = boucles.get(nom)?.position() ?? null
   arreterBoucle(nom, fondu)
+  return ou
 }
 
 export function arreterTout() {
@@ -641,7 +644,9 @@ function construireBoucle(nom, t, force, depuis = 0, montee = 0) {
   else fin = nom === 'tambour' ? tambour(dest, t) : attente(dest, t)
   const v = { fin: Infinity, boucle: true, arret: () => {} }
   voix.push(v)
+  const pris = tampon ? Math.max(0, Number(depuis) || 0) : 0
   return {
+    position: () => (tampon ? (pris + Math.max(0, ctx.currentTime - t)) % tampon.duration : 0),
     arreter(fondu = 0.25) {
       const maintenant = ctx.currentTime
       dest.gain.cancelScheduledValues(maintenant)

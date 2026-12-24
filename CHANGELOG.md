@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.44.1 — 24 décembre 2026 (la musique d'attente se tait pour l'arrivée d'un invité)
+- **Demande du propriétaire** : quand un invité arrive, la musique d'attente s'arrête en fondu et laisse la place au son du sachet ; elle revient en douceur, là où elle en était, quand on retrouve l'écran. Plusieurs sachets de suite : elle attend la fin du dernier. Avant, elle continuait par-dessous tant que tout le monde n'était pas là.
+- Elle ne repart plus non plus pendant l'ouverture rejouée alors qu'il manque quelqu'un.
+- Test : `test_ecrans_1441.py`.
+- Jamais essayé sur la vraie installation.
+
 ## 1.44.0 — 24 décembre 2026 (la trame de cœurs)
 - **Demande du propriétaire**, choisie sur des propositions filmées : une trame de petits cœurs qui grossissent et changent de couleur, sans bouger de place, sur quatre écrans de la télé.
 - **Attente** : des vagues rouges, roses et turquoise autour du « 12 » (avant : fond noir). **« Stop voting »** : une onde de cœurs part du centre à chaque mot. **Podium** : le drapeau du vainqueur en cœurs, avec trois ondes à l'arrivée.
