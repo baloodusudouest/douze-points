@@ -30,6 +30,13 @@ def test_les_drapeaux_en_face_de_leur_numero(serveur, navigateur, api):
         assert api.post("/api/tele", json={"action": "devoiler", "soiree_id": s.id, "forcer": True}).status_code == 200
         p.locator('[data-fond][data-drapeaux="3"]').wait_for(timeout=9000)          # les vrais drapeaux, d'après le nom du pays
         p.locator(".carte.dernier-pays").wait_for(timeout=45000)
+        # 1.43.2 : un point de plus au centre, un point de moins « pour gagner » : relevé à chaque image pendant la remontée
+        lus = p.evaluate("""() => new Promise((ok) => { const lus = new Set(), fin = performance.now() + 1500
+          const n = (q) => { const e = document.querySelector(q); return e ? parseInt(e.textContent.replace(/[^0-9]/g, '')) : null }
+          const tour = () => { const m = n('.dernier-pays .etiquette.manque'); if (m !== null) lus.add([n('.dernier-pays .points'), m, n('.carte.tete .points')].join())
+            performance.now() < fin ? requestAnimationFrame(tour) : ok([...lus].map((x) => x.split(',').map(Number))) }
+          tour() })""")
+        assert len(lus) >= 3 and all(points + manque == tete + 1 for points, manque, tete in lus), lus
         for nom, taille in (("tele", None), ("tel", TELEPHONE)):
             if taille:
                 p.set_viewport_size(taille)

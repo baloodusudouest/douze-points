@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.43.2 — 24 décembre 2026 (« points pour gagner » suit le total)
+- **Demande du propriétaire** (vidéo) : pendant la remontée du dernier pays, chaque point ajouté au centre en retire un de « points pour gagner ». Avant, ce nombre sautait d'un coup à la valeur de l'étape suivante. Sur la télé et sur les téléphones.
+- Test : `test_ecrans_143.py` (les deux nombres relevés à chaque image).
+- Jamais essayé sur la vraie installation.
+
 ## 1.43.1 — 24 décembre 2026 (les lampes derrière la télé pendant les pays)
 - **Essai filmé par le propriétaire** : « Essayer le dévoilement » sur le PC recopié sur la télé ; pendant les pays, le bandeau et la Hue Play derrière la télé s'éteignaient. La régie d'un PC reprenait la mise en page serrée du téléphone : les panneaux allaient presque jusqu'au bord, et la Sync Box ne lisait que du noir. Elle a maintenant les marges de la télé ; la mise en page serrée reste pour les petits écrans.
 - Le classement n'occupe que la hauteur de ses lignes, et la carte de droite s'écarte du bord : plus de couleur pour les lampes, sur la télé aussi.

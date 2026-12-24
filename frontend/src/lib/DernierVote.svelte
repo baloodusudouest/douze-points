@@ -14,8 +14,8 @@
   // Les calculs sont dans lib/dernier.js (testés seuls).
   import Drapeau from '$lib/Drapeau.svelte'
   import { onDestroy } from 'svelte'
-  import { prefersReducedMotion } from 'svelte/motion'
-  import Compteur from '$lib/Compteur.svelte'
+  import { Tween, prefersReducedMotion } from 'svelte/motion'
+  import { cubicOut } from 'svelte/easing'
   import { avance, caseDe, colonnes, dureeEntree, caler, place, placesAutres, plan, pourGagner, premier, RYTHME } from '$lib/dernier.js'
 
   // chansons : [{ id, pays, code_pays, ordre }] ; totaux : { id: total après ce pas } ; dernier : l'id du dernier pays ;
@@ -91,7 +91,12 @@
   const placeDernier = $derived(entree ? nb + 1 : termine ? (vainqueurFinal === dernier ? 1 : place(arrivee, autres))
     : (le_plan.deja ? 1 : place(affiche, autres)))
   const placeDe = $derived(placesAutres(rangs, placeDernier))
-  const manque = $derived(pourGagner(affiche, tete === null ? -Infinity : totaux[tete]))
+  // 1.43.2 (demande du propriétaire du 24/12/2026) : le nombre au centre et « points pour gagner » suivent le même compteur : un
+  // point de plus d'un côté, un de moins de l'autre (avant : le second sautait à la valeur de l'étape suivante)
+  const compteur = new Tween(0, { easing: cubicOut })
+  $effect(() => { compteur.set(affiche, { duration: duree }) })
+  const points = $derived(Math.round(compteur.current))
+  const manque = $derived(pourGagner(points, tete === null ? -Infinity : totaux[tete]))
   const vainqueur = $derived(termine ? vainqueurFinal : null)
   const ecart = $derived(tete === null ? 0 : avance(arrivee, totaux[tete]))
 
@@ -149,7 +154,7 @@
             <span class="etiquettes"><span class="etiquette vainqueur">Vainqueur</span>{#if ecart > 0}<span class="etiquette manque">+ {ecart} {ecart > 1 ? 'points' : 'point'}</span>{/if}</span>
           {:else if termine && egalite}<span class="etiquettes"><span class="etiquette manque">Égalité</span></span>
           {:else if !termine && manque > 0}<span class="etiquettes"><span class="etiquette manque">+ {manque} {compact ? 'pts' : manque > 1 ? 'points' : 'point'} pour gagner</span></span>{/if}
-          <span class="points chiffre"><Compteur valeur={affiche} depart={depart} {duree} /></span><span class="drap"><Drapeau pays={c.pays} code={c.code_pays} seul /></span><span class="nom">{c.pays}</span>
+          <span class="points chiffre">{points}</span><span class="drap"><Drapeau pays={c.pays} code={c.code_pays} seul /></span><span class="nom">{c.pays}</span>
         </div>
       {/if}
     </div>
