@@ -4590,7 +4590,8 @@ def tele_commande(corps: dict = Body(...)):
             t.update(maitre=onglet, vu=horloge_tele())
         # Ultron (phase 4, constat 1) : la recopie Miracast commence juste après ce clic (Windows + K), avant
         # « Démarrer » : la garde HDMI 4 est mise en pause dès maintenant, pour la soirée qu'il va montrer
-        _signaler_soiree(t["soiree_id"] or 0)
+        # (1.45 : pas les lampes : l'écran n'est pas encore sur la télé)
+        _signaler_soiree(t["soiree_id"] or 0, lumieres_salon=False)
         return _tele_etat(onglet)
     try:
         soiree_id = int(corps.get("soiree_id") or 0)
@@ -4652,13 +4653,15 @@ def _en_fond(fonction) -> None:                # remplacé dans les tests (appel
     threading.Thread(target=fonction, name="ha-soiree", daemon=True).start()
 
 
-def _signaler_soiree(soiree_id: int) -> None:
+def _signaler_soiree(soiree_id: int, lumieres_salon: bool = True) -> None:
     """1.20 : « une soirée démarre » au webhook de Home Assistant (contrat 1, phase « soiree »), hors de la route et
-    sans jamais la casser. Envoyé même si « Lumières du salon » est non : il ne touche pas aux lumières."""
+    sans jamais la casser. Envoyé même si « Lumières du salon » est non (pause de la garde HDMI 4) ; 1.45 : `lumieres` dit si
+    le salon peut passer en synchro avec l'écran (espace Hue « TV »)."""
     url = str(_reglage_auto("ha_webhook") or "")
     if not url:
         return
-    charge = {"type": "douze_points", "contrat": lumieres.CONTRAT, "phase": "soiree", "soiree": soiree_id}
+    charge = {"type": "douze_points", "contrat": lumieres.CONTRAT, "phase": "soiree", "soiree": soiree_id,
+              "lumieres": lumieres_salon and bool(_reglage_auto("lumieres_salon"))}
 
     def envoyer():
         try:
@@ -4968,7 +4971,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 7,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 8,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),

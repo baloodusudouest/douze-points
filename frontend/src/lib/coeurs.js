@@ -1,5 +1,5 @@
 // 1.44 (demande du propriétaire du 24/12/2026, propositions filmées et choisies par lui) : la trame de cœurs. Une grille de
-// 48 × 27 cœurs qui ne bougent jamais : seules leur taille et leur couleur changent. Quatre écrans : l'attente, « Stop voting »,
+// 48 × 27 cœurs qui ne bougent jamais : seules leur taille et leur couleur changent. Les écrans : l'attente, la fin de l'ouverture, « Stop voting »,
 // le compte à rebours et le podium ; ailleurs, le drapeau ondule (fond.js). Calcul pur (`champ…`), puis `dessiner` sur un canvas.
 export const GL = 48, GH = 27, CASES = GL * GH
 export const BLANC = [255, 250, 242]
@@ -34,6 +34,26 @@ export function champAttente(ch, h) {
     ch.taille[i] = (0.15 + doux(bruit(i, h * 0.8), 0.2, 0.9)) * doux(R[i], 0.24, 0.62)
   }
   ch.fond = 0.1
+  return ch
+}
+
+const FETE = [[255, 40, 150], [255, 30, 50], [60, 220, 215], [90, 95, 255], [255, 196, 60]]
+/** 1.45 : « 12 points, la soirée », la fin de l'ouverture : des vagues de cœurs de toutes les couleurs autour du 12 et du nom de la
+ * soirée. `s` : secondes depuis l'accord ; `ondes` : le temps écoulé depuis chaque coup ; une onde fait naître la trame. */
+export function champFete(ch, s, ondes = []) {
+  const vives = ondes.filter((k) => k > 0 && k < 3)
+  for (let i = 0; i < CASES; i++) {
+    // la couleur glisse d'une teinte à l'autre, en rubans qui tournent autour du centre
+    const c = (((bruit(i, s * 0.9, 0.7, 1) * 3 + 0.35 * s + U[i] * 1.2) % 5) + 5) % 5, n = Math.floor(c), f = doux(c - n, 0.3, 0.7)
+    const centre = Math.hypot((U[i] - 0.5) * (16 / 9) / 0.64, (V[i] - 0.52) / 0.42)       // le texte : une ellipse vide
+    const bord = doux(centre, 0.8, 1.15)
+    let z = (0.42 + 0.78 * doux(bruit(i, s * 1.6, 1.1), 0.1, 0.9)) * bord * doux(s * 1.9 - R[i], 0, 0.25), or = 0
+    for (const k of vives) { const o = onde(R[i], k) * doux(centre, 0.75, 1.05); z += 0.85 * o; or += 0.9 * o }
+    ch.taille[i] = z
+    // le fond prend la couleur des cases : sombre derrière le texte
+    for (let x = 0; x < 3; x++) ch.couleur[i * 3 + x] = (0.12 + 0.88 * bord) * melange(melange(FETE[n][x], FETE[(n + 1) % 5][x], f), [255, 236, 180][x], borne(or))
+  }
+  ch.fond = 0.34
   return ch
 }
 

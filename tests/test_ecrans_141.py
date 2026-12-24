@@ -190,6 +190,7 @@ def test_143_les_lumieres_se_preparent_puis_le_depart(serveur, navigateur, api):
         p.locator("[data-preparation]").wait_for(timeout=8000)
         p.wait_for_timeout(1500)
         assert "devoilement" not in sons_demandes(p) and p.locator("[data-stop-vote]").count() == 0
+        assert p.locator('[data-preparation] canvas[data-coeurs="attente"]').count() == 1    # 1.45 : les vagues de cœurs
         e.verifier("pc-143-preparation")
         p.locator("[data-stop-vote]").wait_for(timeout=12000)
         p.wait_for_timeout(800)

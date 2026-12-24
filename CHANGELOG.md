@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.45.0 — 24 décembre 2026 (des cœurs avant le dévoilement et à la fin de l'ouverture, les lampes dès le démarrage)
+- **Demandes du propriétaire.** Pendant que « Les lumières se préparent », l'écran montre les vagues de cœurs de l'attente (avant : fond noir).
+- **« 12 points, la soirée »**, juste avant le mode d'emploi : des vagues de cœurs de toutes les couleurs autour du 12 et du nom de la soirée, avec une onde dorée à chaque coup de la musique. Elles remplacent les confettis et les bords scintillants. **Le film de l'ouverture est à refaire** (« Vidéo à refaire » s'affiche).
+- **Lumières du salon** : au démarrage de la soirée, le message à Home Assistant dit aussi si les lampes doivent suivre l'écran (`lumieres`, d'après le réglage « Lumières du salon »). « Allumer l'écran télé » ne le demande pas : l'écran n'est pas encore sur la télé. Demande le paquet Home Assistant 2.1 ; l'ancien continue de marcher, sans les lampes.
+- Tests : `coeurs.test.mjs`, `test_ecrans_141.py`, `test_tele_120.py`.
+- Jamais essayé sur la vraie installation.
+
 ## 1.44.1 — 24 décembre 2026 (la musique d'attente se tait pour l'arrivée d'un invité)
 - **Demande du propriétaire** : quand un invité arrive, la musique d'attente s'arrête en fondu et laisse la place au son du sachet ; elle revient en douceur, là où elle en était, quand on retrouve l'écran. Plusieurs sachets de suite : elle attend la fin du dernier. Avant, elle continuait par-dessous tant que tout le monde n'était pas là.
 - Elle ne repart plus non plus pendant l'ouverture rejouée alors qu'il manque quelqu'un.

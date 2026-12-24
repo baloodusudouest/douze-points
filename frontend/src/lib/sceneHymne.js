@@ -1,6 +1,6 @@
 // 1.28 (demandes du propriétaire du 19/12/2026) : l'hymne d'ouverture, dessiné au temps voulu sur un canvas : utilisé en direct
 // (CarteHymne) et par le tournage du film (image par image). Tout ne dépend que du temps : deux passages au même
-// instant donnent la même image (confettis compris).
+// instant donnent la même image (cœurs compris).
 // 1.28.3 (film du propriétaire du 19/12/2026 : « le son est en avance sur l'image ») : le film était bien calé, mais les
 // fondus (0,5 à 0,9 s) faisaient arriver l'image après le coup qu'on entend. Chaque changement est désormais complet sur
 // le temps fort : entrées de 120 ms au plus, glissement du défilé fini sur la mesure, invités sur les temps.
@@ -10,9 +10,10 @@
 //     seul écran (1.40) ;
 //   - invités : le prénom entouré de ses photos « carte postale » (Immich, tag des réglages), puis la photo de
 //     l'apéro « tous ensemble » avec tous les visages ;
-//   - le 12 doré sur l'accord final, avec les confettis.
+//   - le 12 doré sur l'accord final, parmi les vagues de cœurs (1.45).
 import { cartonA, MESURE, debutsInvites } from './hymne.js'
 import { dessinerDouze } from './douze12.js'
+import { champFete, nouveauChamp, peintreCoeurs } from './coeurs.js'
 
 // 1.28 : la police des textes (Arsenica déposée par l'hôte, sinon Gloock) et la couleur de Douze points pour les titres,
 // remplacée par la crème quand le fond ne la laisse pas lire (contraste sous 3:1)
@@ -218,11 +219,6 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   const total = r
   // 1.28.4 : le pays hôte (statut « hote ») pour le drapeau qui flotte de l'ouverture ; aucun : le nom reste
   const hote = (donnees.pays ?? []).find((p) => p.statut === 'hote' && drapeaux.get(p.code)) ?? null
-
-  // les confettis du 12 : positions tirées une fois, puis calculées d'après le temps
-  const h = hasard(12)
-  const confettis = Array.from({ length: 260 }, (_, i) => ({ dx: (h() - 0.5) * 0.3, vx: (h() - 0.5) * 0.9, vy: -0.55 - h() * 0.75,
-    rot: h() * 6, vr: (h() - 0.5) * 8, s: 0.004 + h() * 0.005, c: ['#f3c35a', '#e5559f', '#ffffff', '#5bb6ff', '#7a3cff'][i % 5] }))
 
   function fond(g, L, H, haut, bas) {
     const gr = g.createRadialGradient(L / 2, H * 0.45, 0, L / 2, H / 2, L * 0.75)
@@ -434,64 +430,32 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     })
   }
 
-  // 1.31 (demande du propriétaire du 19/12/2026) : pendant le 12, les bords de l'écran scintillent des couleurs des drapeaux
-  // de la soirée (la Hue Sync Box les reprend autour de la télé). Chaque case change de couleur à chaque temps.
-  const PALETTE = (() => {
-    const vues = new Set(), sortie = []
-    for (const c of d.cartons) for (const p of c.pays) for (const col of p.couleurs ?? []) {
-      const [r, v, b] = col
-      if (Math.max(r, v, b) < 40) continue                     // le noir ne se voit pas sur les lumières
-      const cle = col.join(',')
-      if (!vues.has(cle)) { vues.add(cle); sortie.push(cle) }
-    }
-    return sortie.length ? sortie : ['229,85,159', '233,185,73', '122,60,255']
-  })()
-  const CASES = Array.from({ length: 40 }, (_, i) => ({ phase: (i * 0.618) % 1, decal: (i * 7) % PALETTE.length }))
-  function bordsScintillants(g, t, L, H, fin) {
-    const e = Math.min(L, H) * 0.09, tps = MESURE / 4
-    const n = Math.floor((t - d.accord) / tps), dans = ((t - d.accord) % tps) / tps
-    const tour = 2 * (L + H), pas = tour / CASES.length
-    g.save()
-    g.globalAlpha = fin * lin(t, d.accord, d.accord + 200)
-    CASES.forEach((c, i) => {
-      const couleur = PALETTE[(c.decal + n + i) % PALETTE.length]
-      const eclat = 0.45 + 0.55 * Math.abs(Math.sin(Math.PI * (dans + c.phase))) * (0.6 + 0.4 * Math.exp(-dans * 4))
-      let pos = i * pas, x, y, w, h, gx, gy
-      if (pos < L) { x = pos; y = 0; w = pas; h = e; gx = 0; gy = 1 }
-      else if ((pos -= L) < H) { x = L - e; y = pos; w = e; h = pas; gx = -1; gy = 0 }
-      else if ((pos -= H) < L) { x = L - pos - pas; y = H - e; w = pas; h = e; gx = 0; gy = -1 }
-      else { pos -= L; x = 0; y = H - pos - pas; w = e; h = pas; gx = 1; gy = 0 }
-      const ax = gx > 0 ? x : gx < 0 ? x + w : x, ay = gy > 0 ? y : gy < 0 ? y + h : y
-      const gr = g.createLinearGradient(ax, ay, ax + gx * e, ay + gy * e)
-      gr.addColorStop(0, `rgba(${couleur}, ${eclat})`); gr.addColorStop(1, `rgba(${couleur}, 0)`)
-      g.fillStyle = gr; g.fillRect(x, y, w + 1, h + 1)
-    })
-    g.restore()
-  }
-
   // ---------------------------------------------------------------- 4. le 12
+  let trame = null
+  function vagues(g, t, L, H) {
+    if (!trame) {
+      const toile = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 })
+      trame = { toile, peindre: peintreCoeurs(toile), champ: nouveauChamp() }
+    }
+    trame.peindre(champFete(trame.champ, (t - d.accord) / 1000, [d.accord, d.accord + 380, d.accord + 800, d.sting].map((c) => (t - c) / 1000)))
+    g.drawImage(trame.toile, 0, 0, L, H)
+  }
   function final(g, t, L, H, k) {
     g.fillStyle = '#000'; g.fillRect(0, 0, L, H)
     if (t < d.accord) return
-    fond(g, L, H, '#2a1d06', '#050403')
     const fin = 1 - lin(t, d.fin - 700, d.fin)
     g.save(); g.globalAlpha = fin
+    // 1.45 (demande du propriétaire du 24/12/2026) : des vagues de cœurs autour du 12, une onde à chaque coup : l'accord,
+    // « points, la soirée », le nom, le dernier coup (avant : confettis et bords scintillants)
+    vagues(g, t, L, H)
     dessinerDouze(g, L / 2, H * 0.4, 260 * k * (1 + 0.15 * Math.exp(-(t - d.accord) / 220)), lin(t, d.accord - 30, d.accord + 40))
     // 1.29 (choix du propriétaire du 19/12/2026) : « 12 points, la soirée » et le nom de la soirée sous le 12
     const at = lin(t, d.accord + 380, d.accord + 470)          // sur le temps suivant l'accord
     texte(g, 'points, la soirée', L / 2, H * 0.66, 80 * k, { poids: 400, couleur: '#f3c35a', alpha: at })
     const ls = lignes(g, donnees.nom || '', L * 0.8, 48 * k, 400)
     ls.forEach((l, i) => texte(g, l, L / 2, H * 0.76 + i * 56 * k, 48 * k, { poids: 400, couleur: ROSE, alpha: lin(t, d.accord + 800, d.accord + 900) }))
-    const s = (t - d.accord) / 1000
-    for (const c of confettis) {
-      const x = L * (0.5 + c.dx + c.vx * s), y = H * (0.5 + c.vy * s + 0.5 * s * s)
-      if (y > H + 20) continue
-      g.save(); g.translate(x, y); g.rotate(c.rot + c.vr * s)
-      g.fillStyle = c.c; g.fillRect(-L * c.s / 2, -L * c.s / 4, L * c.s, L * c.s / 2); g.restore()
-    }
     g.restore()
     flash(g, L, H, t, d.accord, 500, 0.9)
-    bordsScintillants(g, t, L, H, fin)
     // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
     if (FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', L - 30 * k, H - 30 * k, 18 * k,
       { poids: 400, couleur: 'rgba(242, 236, 226, 0.6)', align: 'right', alpha: fin * lin(t, d.accord + 600, d.accord + 1200) })

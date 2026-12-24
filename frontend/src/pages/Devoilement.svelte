@@ -17,6 +17,7 @@
   import CompteRebours from '$lib/CompteRebours.svelte'
   import StopVote from '$lib/StopVote.svelte'
   import Fond from '$lib/Fond.svelte'
+  import TrameAttente from '$lib/TrameAttente.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
   import { prefersReducedMotion } from 'svelte/motion'
@@ -539,8 +540,9 @@
 
     {#if pas === 0 && enDirect && preparation}
       <div class="pointer-events-none absolute inset-0 z-40 grid place-content-center justify-items-center gap-3 bg-background text-center" role="status" data-preparation out:fade={{ duration: 250 }}>
-        <p class="font-light tracking-tight" style="font-size: clamp(1.4rem, 6vh, 3rem)">Les lumières se préparent…</p>
-        <p class="text-muted-foreground" style="font-size: clamp(0.9rem, 2.8vh, 1.3rem)">Le dévoilement part dès qu'elles sont prêtes.</p>
+        <TrameAttente leger={tele === 'apercu' || serre} />
+        <p class="relative font-light tracking-tight" style="text-shadow: 0 0 1rem #000, 0 0 0.4rem #000; font-size: clamp(1.4rem, 6vh, 3rem)">Les lumières se préparent…</p>
+        <p class="relative text-muted-foreground" style="text-shadow: 0 0 1rem #000, 0 0 0.4rem #000; font-size: clamp(0.9rem, 2.8vh, 1.3rem)">Le dévoilement part dès qu'elles sont prêtes.</p>
       </div>
     {:else if pas === 0 && enDirect}
       <StopVote fond={surFond} duree={auto?.duree ?? 10000} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} pause={enPause} />

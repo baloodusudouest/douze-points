@@ -2,6 +2,8 @@
 
 À lire en premier. Mis à jour le 23/12/2026, version 1.43.0.
 
+> **État (24/12/2026) — 1.45.0** : `coeurs.js` `champFete(ch, s, ondes)` dessiné par `sceneHymne.final` (« 12 points, la soirée ») ; `format` 8 dans `empreinte_film` (film à refaire) ; `TrameAttente` dans `data-preparation` ; message « soiree » avec `lumieres` (`_signaler_soiree(id, lumieres_salon)`). Refonte de la soirée en cinq étapes à venir : dossier dans le coffre.
+
 > **État (24/12/2026) — 1.44.1** : `Accueil.svelte` : `musiqueAttente(tous)` seul à lancer ou couper « attente » (sachet, file, ouverture : silence) ; `sons.arreter` rend la position du fichier, reprise par `boucle(nom, { depuis, montee })`.
 >
 > **État (24/12/2026) — 1.44.0** : trame de cœurs. `lib/coeurs.js` (pur : `champAttente`, `champCouleurs`, `champRebours(ch, t, h)`, `front(k)`, masques des chiffres en hexadécimal ; `peintreCoeurs(toile)` dessine), `lib/fond.js` (`partCoeurs(t, plan)` : stop, rebours, podium et leurs fondus ; `departsOndes`), second canvas `data-coeurs` de `Fond.svelte` par-dessus le drapeau, `TrameAttente.svelte` (veille de `Tele.svelte`). `CompteRebours` : `coeurs` masque son chiffre quand le fond le dessine (musique en marche).

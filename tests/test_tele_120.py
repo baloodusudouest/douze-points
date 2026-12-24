@@ -107,7 +107,7 @@ def test_demarrer_ouvre_la_soiree_et_previent_home_assistant(client, horloge, ha
     assert r.status_code == 200, r.text
     assert r.json()["ecran"] == "projecteurs"
     assert client.get(f"/api/soirees/{s.id}").json()["etat"] == "ouverte"
-    assert ha.recues == [{"type": "douze_points", "contrat": 1, "phase": "soiree", "soiree": s.id}]
+    assert ha.recues == [{"type": "douze_points", "contrat": 1, "phase": "soiree", "soiree": s.id, "lumieres": True}]
     horloge.t += main.PROJECTEURS_S
     e = lire(client)
     assert e["ecran"] == "accueil"
@@ -121,7 +121,7 @@ def test_demarrer_ouvre_la_soiree_et_previent_home_assistant(client, horloge, ha
 
 def test_ouvrir_depuis_la_regie_previent_aussi_home_assistant(client, ha):
     s = Soiree(client)
-    assert ha.recues == [{"type": "douze_points", "contrat": 1, "phase": "soiree", "soiree": s.id}]
+    assert ha.recues == [{"type": "douze_points", "contrat": 1, "phase": "soiree", "soiree": s.id, "lumieres": True}]
 
 
 def test_sans_webhook_rien_ne_part(client, monkeypatch):
@@ -212,7 +212,7 @@ def test_veille(client, horloge):
 def test_allumer_met_aussi_la_garde_en_pause(client, horloge, ha):
     """Ultron (phase 4, constat 1) : Windows + K vient juste après « Allumer », avant « Démarrer »."""
     commande(client, action="allumer", onglet="pc")
-    assert ha.recues == [{"type": "douze_points", "contrat": 1, "phase": "soiree", "soiree": 0}]
+    assert ha.recues == [{"type": "douze_points", "contrat": 1, "phase": "soiree", "soiree": 0, "lumieres": False}]
 
 
 def test_devoile_par_la_regie_la_tele_suit(client, horloge):

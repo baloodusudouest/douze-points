@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CASES, champAttente, champCouleurs, champRebours, chiffreA, front, GH, GL, masque, nouveauChamp } from './coeurs.js'
+import { CASES, champAttente, champCouleurs, champFete, champRebours, chiffreA, front, GH, GL, masque, nouveauChamp } from './coeurs.js'
 import { departsOndes, etatFond, partCoeurs } from './fond.js'
 
 const blancs = (ch) => Uint8Array.from({ length: CASES }, (_, i) => (ch.couleur[i * 3 + 1] > 130 ? 1 : 0))
@@ -15,6 +15,21 @@ test('six chiffres différents, lisibles, loin des bords', () => {
     for (let d = 0; d < c; d++) assert.ok(!egaux(m, masque(d)))
   }
   assert.deepEqual([0, 0.99, 1, 4.2, 5, 5.999].map(chiffreA), [5, 5, 4, 1, 0, 0])
+})
+
+test("« 12 points, la soirée » : vide et sombre derrière le texte, des couleurs vives au bord, une onde dorée au coup", () => {
+  const ch = nouveauChamp(), somme = (i) => ch.couleur[i * 3] + ch.couleur[i * 3 + 1] + ch.couleur[i * 3 + 2]
+  for (const s of [1, 2, 3.5]) {
+    champFete(ch, s, [s])
+    for (let i = 0; i < CASES; i++) {
+      const u = Math.abs(((i % GL) + 0.5) / GL - 0.5), v = (Math.floor(i / GL) + 0.5) / GH
+      if (u < 0.2 && v > 0.3 && v < 0.75) assert.ok(ch.taille[i] < 0.1 && somme(i) < 130, `${i} à ${s} s`)
+      if (u > 0.47) assert.ok(ch.taille[i] > 0.3 && somme(i) > 200, `bord ${i} à ${s} s`)
+    }
+  }
+  const bord = GL * 13 + 1
+  champFete(ch, 2, []); const calme = ch.taille[bord]
+  champFete(ch, 2, [rayon(bord) / 1.5]); assert.ok(ch.taille[bord] > calme + 0.2)
 })
 
 test("l'onde change le 5 en 4 : le 4 à l'intérieur, le 5 à l'extérieur, aucun cœur ne bouge", () => {
