@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.48.2 — 25 décembre 2026 (la photo apéro en entier, des allées entre les drapeaux)
+- **Demande du propriétaire** : dans l'hymne, « tous ensemble » montre la photo apéro en entier, dans un cadre doré, avec les cœurs autour. En forme de cœur, les personnes du bord étaient coupées. Portrait ou paysage, rien n'est rogné. La fiche ne la coupe plus non plus.
+- **Demande du propriétaire** : sur l'écran des Big 5 et du pays hôte, une allée de petits cœurs sépare les drapeaux. Des voisins de même couleur (France, Italie, Autriche) se confondaient.
+- **La vidéo de l'ouverture est à refaire** (« Vidéo à refaire » s'affiche).
+- Jamais essayé sur la vraie installation : avec la vraie photo, et ces écrans sur la télé.
+
 ## 1.48.1 — 25 décembre 2026 (Plex pour l'émission)
 - **Demande du propriétaire** : Plex s'ajoute à france•tv et CANAL+ dans « Émission » (étape Programmation). Avec Plex, les textes disent « choisis la vidéo » au lieu du direct.
 - Le paquet Home Assistant ne change pas : il ouvre l'appli par son nom.

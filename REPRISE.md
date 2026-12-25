@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 25/12/2026, version 1.48.1.
+À lire en premier. Mis à jour le 25/12/2026, version 1.48.2.
+
+> **1.48.2** : photo apéro entière dans l'hymne (`photoEncadree`, `tailleEntiere`) ; allées de petits cœurs entre les drapeaux des Big 5 (`allee`) ; film au format 10.
 
 > **1.48.1** : Plex dans `APPLIS_EMISSION` (noms exacts de l'Apple TV) ; rien à changer dans Home Assistant.
 

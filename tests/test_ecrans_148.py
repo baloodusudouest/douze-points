@@ -1,7 +1,11 @@
 """1.48 à l'écran : une soirée entière à la télé, tout en cœurs ; et « Tout est prêt ? » sur le téléphone."""
 from __future__ import annotations
 
+import io
 import re
+
+import pytest
+from PIL import Image, ImageDraw
 
 from app import main, pc
 from tests.conftest import PRENOMS, Soiree, connecter
@@ -142,7 +146,53 @@ def test_l_hymne_en_coeurs(serveur, navigateur, api, lieux):
             p.wait_for_timeout(200)
             assert p.evaluate(copie) == vues[nom], nom                     # même temps, même image : le film est celui du direct
             e.verifier(f"148-h{k:02}-{nom}")
+            if nom == "big5":                                               # 1.48.2 : une allée de petits cœurs entre les drapeaux
+                im = Image.open(io.BytesIO(p.locator("[data-hymne]").screenshot())).convert("L")
+                assert all(im.getpixel((x, y)) < 90 for x in (640, 1280) for y in range(5, 1000, 20)), "deux drapeaux se touchent"
+                assert all(im.getpixel((x, 522)) < 90 and im.getpixel((x, 558)) < 90 for x in range(20, 1900, 40))
         assert len(set(vues.values())) == len(vues)
+    finally:
+        e.contexte.close()
+        api.put("/api/reglages", json={"ouverture_style": "terre"})
+        api.delete("/api/sons/hymne")
+
+
+def groupe(l, m):
+    """Une photo dont chaque bord a sa couleur : rognée, une couleur manque."""
+    im = Image.new("RGB", (l, m), (120, 120, 120))
+    d, b = ImageDraw.Draw(im), 40
+    d.rectangle((0, 0, l, b), fill=(0, 255, 0))
+    d.rectangle((0, m - b, l, m), fill=(0, 0, 255))
+    d.rectangle((0, b, b, m - b), fill=(0, 255, 255))
+    d.rectangle((l - b, b, l, m - b), fill=(255, 0, 255))
+    tampon = io.BytesIO()
+    im.save(tampon, "JPEG", quality=95)
+    return tampon.getvalue()
+
+
+@pytest.mark.parametrize("taille", [(1600, 1200), (1200, 1600), (2400, 1000)], ids=["paysage", "portrait", "large"])
+def test_la_photo_apero_en_entier(serveur, navigateur, api, lieux, taille):
+    sid = soiree_finale(api)
+    assert api.put(f"/api/soirees/{sid}/apero", content=groupe(*taille)).status_code == 200
+    assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
+    assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
+    e = Ecran(navigateur, {"width": 1920, "height": 1080})
+    e.contexte.add_init_script(FAUX_AUDIO + "\nwindow.__DOUZE_POINTS_HYMNE_FIGE = (d) => d.noir - 300")       # la photo au plus grand
+    p = e.page
+    try:
+        ouvrir_accueil(e, serveur, sid)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=12000)
+        p.wait_for_timeout(800)
+        e.verifier(f"148-apero-{taille[0]}")
+        im = Image.open(io.BytesIO(p.locator("[data-hymne]").screenshot())).convert("RGB")
+        px = im.load()
+        lg = lambda c: [(x, y) for x in range(0, im.width, 3) for y in range(0, im.height, 3) if all(abs(px[x, y][k] - c[k]) < 45 for k in range(3))]  # noqa: E731
+        haut, bas, gauche, droite = (lg(c) for c in ((0, 255, 0), (0, 0, 255), (0, 255, 255), (255, 0, 255)))
+        assert min(map(len, (haut, bas, gauche, droite))) > 100, [len(x) for x in (haut, bas, gauche, droite)]
+        l = max(x for x, _ in droite) - min(x for x, _ in gauche)
+        m = max(y for _, y in bas) - min(y for _, y in haut)
+        assert abs(l / m - taille[0] / taille[1]) < 0.03                                  # ses vraies proportions
+        assert max(y for _, y in bas) < im.height * 0.75                                   # au-dessus des portraits
     finally:
         e.contexte.close()
         api.put("/api/reglages", json={"ouverture_style": "terre"})

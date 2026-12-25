@@ -263,7 +263,7 @@
 <style>
   .bloc { margin-bottom: 1.75rem; }
   .ecart { color: var(--muted-foreground); font-size: 0.85em; white-space: nowrap; }
-  .logo.apero { object-fit: cover; border-radius: 0.75rem; }
+  .logo.apero { width: auto; max-width: 40%; border-radius: 0.75rem; }
   .logo.plaque { padding: 0.3rem; }
   .bloc h2 { margin-bottom: 0.6rem; font-size: 1.125rem; font-weight: 600; }
   .bloc h3 { margin-bottom: 0.25rem; font-weight: 500; }

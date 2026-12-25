@@ -5648,7 +5648,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 9,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 10,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs ; 1.48.2 : photo apéro entière, allées entre les drapeaux
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),

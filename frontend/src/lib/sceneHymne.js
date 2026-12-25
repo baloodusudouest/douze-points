@@ -52,6 +52,17 @@ function postale(g, img, x, y, w, h, angle, alpha) {
   couvrir(g, img, -w / 2, -h / 2, w, h)
   g.restore()
 }
+/** 1.48.2 : une photo de groupe, entière (jamais rognée), dans un cadre doré aux coins arrondis. */
+function photoEncadree(g, img, x, y, l, m, alpha) {
+  if (alpha <= 0) return
+  const b = 9
+  g.save()
+  g.globalAlpha *= alpha
+  g.fillStyle = OR; g.beginPath(); g.roundRect(x - l / 2 - b, y - m / 2 - b, l + 2 * b, m + 2 * b, 30); g.fill()
+  g.beginPath(); g.roundRect(x - l / 2, y - m / 2, l, m, 22); g.clip()
+  g.drawImage(img, x - l / 2, y - m / 2, l, m)
+  g.restore()
+}
 let trace = null
 /** Un cœur centré en (x, y), de `l` × `m` : le bord (crème, ou or pour le jury), puis la photo, ou l'initiale sur sa teinte. */
 export function coeurPhoto(g, img, prenom, jury, x, y, l, m = l, alpha = 1) {
@@ -191,9 +202,15 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     })
     const caseDe = (i) => { const r = Math.min(rangees - 1, Math.floor(vCase(i) * rangees)), dans = Math.min(parRangee, nb - r * parRangee); return r * parRangee + Math.min(dans - 1, Math.floor(uCase(i) * dans)) }
     const petits = c.pays.map((p) => petitDrapeau(p))
+    // 1.48.2 (demande du propriétaire) : une allée de petits cœurs sépare les drapeaux ; sans elle, deux pays voisins de même couleur se confondent
+    const allee = (i) => {
+      const y = vCase(i) * rangees, r = Math.min(rangees - 1, Math.floor(y)), dans = Math.min(parRangee, nb - r * parRangee), x = uCase(i) * dans
+      const bord = (z, n, px) => { const k = Math.round(z); return k > 0 && k < n && Math.abs(z - k) * (px / n) < 24 }
+      return bord(x, dans, 1920) || bord(y, rangees, 1080)
+    }
     moment(a, (t) => ({
-      couleur: (i, h) => { const k = caseDe(i), q = cases[k]; return t < q.a ? ATTENTE(i, h) : petits[k](uCase(i) * q.dans - (k % parRangee), vCase(i) * rangees - q.r) },
-      taille: (i, h) => { const q = cases[caseDe(i)]; return PLEIN(i, h) + 0.35 * Math.exp(-(((t - q.a) / 140) ** 2)) },
+      couleur: (i, h) => { if (allee(i)) return [226, 178, 198]; const k = caseDe(i), q = cases[k]; return t < q.a ? ATTENTE(i, h) : petits[k](uCase(i) * q.dans - (k % parRangee), vCase(i) * rangees - q.r) },
+      taille: (i, h) => { if (allee(i)) return 0.24; const q = cases[caseDe(i)]; return PLEIN(i, h) + 0.35 * Math.exp(-(((t - q.a) / 140) ** 2)) },
       trous: cases.filter((q) => t >= q.a - 40).map((q) => ({ ...boite(Math.min(q.l * 0.72, Math.max(largeur(q.nom, q.taille), 200) + 50), (100 + 44 * q.sous.length) * q.e, q.x, q.y), droit: true })),
     }), (g, t) => {
       for (const q of cases) {
@@ -251,14 +268,14 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
   })
   if (v.ensemble > v.finCartes)
     moment(v.finCartes, { trous: [boite(largeur('Tous ensemble', 150) + 130, 240)] }, (g, t) => texte(g, 'Tous ensemble', 960, 540, 150, { alpha: lin(t, v.finCartes - 40, v.finCartes + 120) }))
-  // « tous ensemble » : la photo de l'apéro dans un grand cœur, puis un visage par demi-temps. Ce passage est redessiné seul quand
+  // « tous ensemble » : la photo de l'apéro, entière (demande du propriétaire : dans un cœur, les gens du bord étaient coupés), puis un visage par demi-temps. Ce passage est redessiné seul quand
   // la photo change (filmHymne.js) : rien ici ne dépend des photos « carte postale ».
   const nbv = invites.length, cote = Math.min(150, 1680 / Math.max(1, nbv) / 1.12)
-  const grand = apero ? [900, 700] : [0, 0]
+  const grand = apero ? tailleEntiere(apero, 1500, 690) : [0, 0]
   moment(v.ensemble, (t) => ({ couleur: DORE, taille: PLEIN, or: true, ondes: ondes(t, [v.ensemble, v.ensemble + 4 * temps]),
-    trous: [boite(apero ? grand[0] + 30 : largeur('Tous ensemble', 170) + 120, apero ? grand[1] - 20 : 260, 960, apero ? 400 : 420), { ...boite(Math.min(1800, nbv * cote * 1.12 + 40), cote * 1.36, 960, 912), droit: true }] }), (g, t) => {
+    trous: [apero ? { ...boite(grand[0] * 1.07 + 40, grand[1] * 1.07 + 40, 960, 405), droit: true } : boite(largeur('Tous ensemble', 170) + 120, 260, 960, 420), { ...boite(Math.min(1800, nbv * cote * 1.12 + 40), cote * 1.36, 960, 912), droit: true }] }), (g, t) => {
     const a = lin(t, v.ensemble - 40, v.ensemble + 120), b = battement(t, [v.ensemble], 0.04) * (1 + 0.03 * lin(t, v.ensemble, v.fin))
-    if (apero) coeurPhoto(g, apero, '', true, 960, 400, grand[0] * b, grand[1] * b, a)
+    if (apero) photoEncadree(g, apero, 960, 405, grand[0] * b, grand[1] * b, a)
     else texte(g, 'Tous ensemble', 960, 420, 170 * b, { alpha: a })
     invites.forEach((inv, i) => {
       const x = v.ensemble + (i + 1) * tempsInvite * 0.5, u = lin(t, x - 60, x + 60), cx = 960 + (i - (nbv - 1) / 2) * cote * 1.12
