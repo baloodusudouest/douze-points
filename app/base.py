@@ -152,6 +152,12 @@ def preparer(data: Path) -> None:
             cx.execute("ALTER TABLE chanson ADD COLUMN statut TEXT NOT NULL DEFAULT ''")
         cx.execute("CREATE TABLE IF NOT EXISTS journal_soiree(soiree_id INTEGER NOT NULL REFERENCES soiree(id) ON DELETE CASCADE, "
                    "version INTEGER NOT NULL, le TEXT NOT NULL, contenu TEXT NOT NULL, PRIMARY KEY(soiree_id, version))")
+        # 1.46 : le déroulé de la soirée et l'écran télé, gardés en base (un redémarrage ne perd plus la soirée en cours)
+        cx.execute("CREATE TABLE IF NOT EXISTS deroule(soiree_id INTEGER PRIMARY KEY REFERENCES soiree(id) ON DELETE CASCADE, "
+                   "phase TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, depuis REAL NOT NULL, "
+                   "attendre INTEGER NOT NULL DEFAULT 0, sans INTEGER NOT NULL DEFAULT 0)")
+        cx.execute("CREATE TABLE IF NOT EXISTS tele(id INTEGER PRIMARY KEY CHECK(id=1), soiree_id INTEGER, ecran TEXT NOT NULL, "
+                   "version INTEGER NOT NULL, maitre TEXT)")
         # 0.5 : jury ou public. `invite.jury` se règle dans l'appli ; `participation.jury` est figé au dévoilement.
         for table in ("invite", "participation"):
             if "jury" not in {r["name"] for r in cx.execute(f"PRAGMA table_info({table})")}:

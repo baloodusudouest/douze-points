@@ -311,7 +311,7 @@
     { cle: 'duree_selfie', nom: 'Selfie d\'un duo en grand', aide: 'avant qu\'il se range dans sa carte', min: 2, max: 60 },
     { cle: 'duree_mode_emploi', nom: 'Mode d\'emploi sur la télé', aide: 'quand tout le monde est là', min: 5, max: 600 },
   ]
-  let temps = $state({ duree_selfie: 6, duree_mode_emploi: 30 })
+  let temps = $state({ duree_selfie: 6, duree_mode_emploi: 60 })
   // 1.2 : restaurer les réglages depuis une sauvegarde gardée par l'Anneau (réglages seulement)
   const NOMS = { pas_note: 'Pas de la note', devoilement_auto: 'Dévoilement automatique',
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',

@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from tests.conftest import Soiree
-from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, TELEPHONE, Ecran, navigateur, serveur, jouer_ici  # noqa: F401
 
 TELE = {"width": 1920, "height": 1080}
 
@@ -61,8 +61,12 @@ def test_ecran_tele_et_telecommande(serveur, navigateur, api):
     apercu.locator('[data-tele="apercu"]').wait_for(state="attached")
     tel.verifier("telecommande-0-veille")
 
-    # « Démarrer la soirée » : la soirée s'ouvre, les projecteurs à la télé, puis l'accueil
-    tel.page.locator("[data-demarrer]").click()
+    # 1.46 : « Lancer la soirée » : les cœurs à la télé, puis « C'est sur la télé » : l'accueil
+    tel.page.locator('[data-geste="lancer"]').click()
+    pc.page.locator("[data-preparation-tele]").wait_for(timeout=6000)
+    pc.verifier("tele-1b-preparation")
+    tel.verifier("telecommande-0b-preparation")
+    tel.page.locator('[data-geste="continuer"]').click()
     pc.page.locator('[data-ecran="accueil"]').wait_for(state="attached", timeout=6000)
     assert api.get(f"/api/soirees/{soiree.id}").json()["etat"] == "ouverte"
     pc.page.get_by_alt_text("QR code du lien des invités").wait_for()
@@ -76,8 +80,15 @@ def test_ecran_tele_et_telecommande(serveur, navigateur, api):
     assert "attente" in pc.page.evaluate("window.__DOUZE_POINTS_SONS")
 
     # ---------------- tout le monde envoie, puis « Lancer le dévoilement » depuis la télécommande
+    assert api.post(f"/api/soirees/{soiree.id}/deroule", json={"action": "aller", "cible": "emission"}).status_code == 200
+    pc.page.locator("[data-emission]").wait_for(timeout=6000)
+    pc.verifier("tele-2b-emission")
+    tel.verifier("telecommande-1b-emission-sans-classement")
     soiree.tout_le_monde()
-    tel.page.locator("[data-lancer]").click()
+    tel.page.locator('[data-geste="devoiler"]:not([disabled])').click()
+    pc.page.locator("[data-preparation-tele]").wait_for(timeout=6000)
+    assert api.get(f"/api/soirees/{soiree.id}").json()["etat"] == "ouverte"       # rien n'est figé pendant la préparation
+    tel.page.locator('[data-geste="partir"]').click()
     pc.page.locator('[data-ecran="devoilement"]').wait_for(state="attached", timeout=6000)
     assert api.get(f"/api/soirees/{soiree.id}").json()["etat"] == "devoilement"
     pc.page.wait_for_timeout(800)
@@ -124,7 +135,7 @@ def test_sans_ecran_tele_le_telephone_garde_l_ancien_mode(serveur, navigateur, a
     tel.contexte.add_init_script(FAUX_AUDIO)
     tel.page.goto(serveur + f"/#/soiree/{sid}")
     se_connecter(tel.page)
-    tel.page.get_by_role("button", name="Écran d'accueil").click()
+    jouer_ici(tel.page, "accueil")
     tel.page.get_by_role("button", name="Copier le lien").wait_for()
     assert tel.page.locator("[data-telecommande]").count() == 0
     tel.verifier("ancien-mode-accueil")

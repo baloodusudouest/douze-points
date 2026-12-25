@@ -33,6 +33,7 @@
   import AlerteDrapeaux from './AlerteDrapeaux.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
   import Telecommande from './Telecommande.svelte'
+  import Pilote from '$lib/Pilote.svelte'
   import Inviter from './Inviter.svelte'
   import Tv from '@lucide/svelte/icons/tv'
   let { ondeconnecte } = $props()
@@ -170,20 +171,22 @@
       await lire()
     })
   }
-  // 1.20 : quand un écran télé est allumé (PC recopié sur la télé), c'est lui qui joue l'écran : « Démarrer »,
-  // « Écran d'accueil », « Dévoiler » et « Reprendre le dévoilement » l'envoient à la télé et ouvrent la télécommande
-  // (choix du propriétaire, 06/12/2026 : pas de son en double entre le téléphone et le PC). Sans écran télé : comme avant.
-  async function teleAllumee() {
-    try { return (await api.get('/api/tele')).connecte } catch { return false }
+  // 1.46 : « Dépannage › Le PC est en panne » : l'écran se joue sur cet appareil (l'ancienne régie, gardée jusqu'à une vraie soirée réussie)
+  async function jouerIci(quoi) {
+    telecommande = false
+    await lire()
+    if (quoi === 'accueil') { if (s.etat === 'brouillon') lancement = 'eteint'; else accueil = true }
+    else if (s.etat === 'devoilement') rejouer = s.id
+    else if (s.tous_envoye) await devoilerIci(false)
+    else { await voirForcer(); ici = true }
   }
-  const versLaTele = async (corps, sinon) => {
-    if (!(await teleAllumee())) { sinon(); return }
-    await essayer(async () => { await api.post('/api/tele', { soiree_id: s.id, ...corps }); telecommande = true })
-  }
-  const ouvrirLancement = () => versLaTele({ action: 'rejouer' }, () => (lancement = 'eteint'))
-  const ouvrirAccueil = () => versLaTele({ action: 'afficher', ecran: 'accueil' }, () => (accueil = true))
-  const reprendreDevoilement = () => versLaTele({ action: 'afficher', ecran: 'devoilement' }, () => (rejouer = s.id))
-
+  let ici = $state(false)
+  const devoilerIci = (force) => essayer(async () => {
+    await api.post(`/api/soirees/${s.id}/devoiler`, { forcer: force, mode })
+    forcer = null; ici = false
+    rejouer = s.id
+    await lire()
+  })
   // Démarrer la soirée : elle s'ouvre aux invités, les projecteurs s'allument, puis vient l'écran d'accueil.
   const demarrer = () => essayer(async () => {
     // rejoué depuis l'écran d'accueil d'une soirée déjà démarrée : seulement l'animation
@@ -219,18 +222,6 @@
     await lire()
   }) }
   const voirForcer = () => essayer(async () => { forcer = await api.get(`/api/soirees/${s.id}/forcer`) })
-  const devoiler = (force) => essayer(async () => {
-    if (await teleAllumee()) {                     // 1.20 : la télé prend le relais, le téléphone devient télécommande
-      await api.post('/api/tele', { action: 'devoiler', soiree_id: s.id, forcer: force, mode })
-      forcer = null
-      telecommande = true
-    } else {
-      await api.post(`/api/soirees/${s.id}/devoiler`, { forcer: force, mode })
-      forcer = null
-      rejouer = s.id
-    }
-    await lire()
-  })
   // 1.33 : la suppression passe par BoutonMaintenu (appui maintenu, ou « Supprimer » puis « Valider » au toucher) : plus de
   // boîte de confirmation à part. Les chansons, notes, commentaires, classements et images disparaissent ; les invités restent.
   const supprimer = (x) => essayer(async () => {
@@ -283,8 +274,16 @@
   {/if}
 {/snippet}
 
+<!-- 1.46 : la frise des cinq étapes et le bouton de l'étape, les mêmes que sur la télécommande -->
+{#snippet frise()}
+  <div class="mb-4 grid gap-2">
+    {#key s.id}<Pilote soiree={s.id} avant={() => fileAttendus} onchange={lire} />{/key}
+    <p class="flex justify-end"><Button variant="outline" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande et dépannage</Button></p>
+  </div>
+{/snippet}
+
 {#if telecommande && s}
-  <Telecommande soiree={s} {mode} onferme={() => { telecommande = false; lire() }} />
+  <Telecommande soiree={s} onlocal={jouerIci} onferme={() => { telecommande = false; lire() }} />
 {:else if rejouer}
   <Devoilement soiree={rejouer} onferme={() => { rejouer = null; lire() }} />
 {:else if vraisVotes}
@@ -379,6 +378,7 @@
     {/if}
 
   {:else if s.etat === 'brouillon'}
+    {@render frise()}
     <div class="grid gap-4 lg:grid-cols-2">
       <section class="rounded-2xl border bg-card p-5">
         <h2 class="text-intertitre font-semibold">Chansons <span class="font-normal text-muted-foreground">{s.chansons.length || ''}</span></h2>
@@ -435,16 +435,16 @@
 
     <section class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5">
       <div class="mr-auto">
-        <h2 class="text-intertitre font-semibold">Prêt ?</h2>
-        <p class="text-secondaire text-muted-foreground">Le lien des invités existe déjà : tu peux l'envoyer avant de démarrer. Tu pourras encore ajouter quelqu'un jusqu'au dévoilement.</p>
+        <h2 class="text-intertitre font-semibold">Avant la soirée</h2>
+        <p class="text-secondaire text-muted-foreground">Le lien des invités existe déjà : tu peux l'envoyer avant de lancer. Tu pourras encore ajouter quelqu'un jusqu'au dévoilement.</p>
       </div>
       <Button variant="outline" onclick={() => (grille = true)} disabled={!s.chansons.length}>Grille papier</Button>
-      <Button variant="outline" onclick={ouvrirAccueil}>Écran d'accueil</Button>
-      <Button variant="outline" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande</Button>
-      <Button size="lg" onclick={ouvrirLancement} disabled={!s.chansons.length || !s.participants.length}>Démarrer la soirée</Button>
+      <!-- l'affiche à partager et le lien des invités, sur cet appareil (la télé n'est pas touchée) -->
+      <Button variant="outline" onclick={() => (accueil = true)}>Écran d'accueil</Button>
     </section>
 
   {:else if s.etat === 'ouverte'}
+    {@render frise()}
     <section class="rounded-2xl border bg-card p-5">
       <div class="flex flex-wrap items-end gap-4">
         <p class="chiffre text-[clamp(3rem,8vw,4.5rem)]" aria-label="{envoyes} classements envoyés sur {s.participants.length}">
@@ -453,8 +453,6 @@
         <p class="mr-auto pb-1 text-secondaire text-muted-foreground">classements envoyés</p>
         <Button variant="outline" onclick={() => (inviter = true)} data-inviter>Inviter</Button>
         <Button variant="outline" onclick={() => (grille = true)}>Grille papier</Button>
-        <Button variant="outline" onclick={ouvrirAccueil}>Écran d'accueil</Button>
-        <Button variant="outline" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande</Button>
       </div>
       {#if papiersARecopier.length}
         <p class="mt-4 rounded-xl border border-primary/50 px-3 py-2 text-secondaire" role="status" data-rappel-papier>
@@ -509,22 +507,14 @@
         </div>
       {/if}
 
-      <div class="mt-5 flex flex-wrap items-center gap-3 border-t pt-4">
-        <p class="mr-auto max-w-md text-secondaire text-muted-foreground">Le dévoilement se joue sur le téléphone de chacun{avecJury ? ' : le jury d\'un coup, puis le public chanson par chanson' : ', chanson par chanson'}. Tu le mènes depuis ton téléphone ; cet écran suit, si tu veux aussi l'afficher.</p>
-        {#if s.tous_envoye}
-          <Button size="lg" onclick={() => devoiler(false)}>Dévoiler</Button>
-        {:else}
-          <Button variant="outline" onclick={voirForcer}>Forcer le dévoilement</Button>
-        {/if}
-      </div>
-      {#if forcer}
+      {#if forcer && ici}
         <div class="mt-4 rounded-xl border border-primary/50 p-4 text-secondaire" role="alertdialog" aria-label="Forcer le dévoilement">
           <p class="font-medium">Tout le monde n'a pas envoyé.</p>
           {#each forcer.pris as f}<p class="mt-1">{f.prenom} : son classement du moment sera pris ({f.notees} chansons sur {s.chansons.length}).</p>{/each}
           {#if forcer.ecartes.length}<p class="mt-1">{forcer.ecartes.join(', ')} : rien de noté, ne comptera pas.</p>{/if}
           {#if forcer.papier?.length}<p class="mt-1 font-medium" data-forcer-papier>Grille papier pas recopiée : {forcer.papier.join(', ')}.</p>{/if}
           <p class="mt-1 text-muted-foreground">Ensuite, plus personne ne peut modifier ses notes.</p>
-          <div class="mt-3 flex gap-2"><Button onclick={() => devoiler(true)}>Dévoiler quand même</Button><Button variant="outline" onclick={() => (forcer = null)}>Attendre</Button></div>
+          <div class="mt-3 flex gap-2"><Button onclick={() => devoilerIci(true)}>Dévoiler quand même</Button><Button variant="outline" onclick={() => { forcer = null; ici = false }}>Attendre</Button></div>
         </div>
       {/if}
     </section>
@@ -560,16 +550,10 @@
     </section>
 
   {:else if s.etat === 'devoilement'}
-    <section class="rounded-2xl border bg-card p-5">
-      <h2 class="text-intertitre font-semibold">Le dévoilement est en cours</h2>
-      <p class="mt-1 text-secondaire text-muted-foreground">Les points sont figés. Tourne le téléphone en paysage et recopie l'écran sur la télé, ou pilote l'écran télé du PC avec la télécommande.</p>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <Button size="lg" onclick={reprendreDevoilement}>Reprendre le dévoilement</Button>
-        <Button variant="outline" size="lg" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande</Button>
-      </div>
-    </section>
+    {@render frise()}
 
   {:else}
+    {@render frise()}
     <section class="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5">
       <div class="mr-auto">
         <h2 class="text-intertitre font-semibold">Soirée dévoilée</h2>

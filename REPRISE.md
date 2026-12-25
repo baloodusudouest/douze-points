@@ -2,6 +2,8 @@
 
 À lire en premier. Mis à jour le 23/12/2026, version 1.43.0.
 
+> **État (25/12/2026) — 1.46.0** : partie 1 de « la soirée en cinq étapes ». `app/deroule.py` (phases, sans lecture ni écriture) ; dans `main.py`, `_deroule_ligne/_poser/_avancer/_public`, `GET|POST /api/soirees/{id}/deroule` (`vu` = version vue, 409 si elle a changé) ; `DEPART_S` = 30. L'écran télé reçoit `deroule` dans `/api/tele` et ne décide plus de rien ; `Accueil.svelte` sans `deroule` (« Jouer sur cet appareil ») garde l'ancienne logique. Écrans : `Frise.svelte`, `Pilote.svelte`. Suite : 2) paquet Home Assistant ; 3) programme du PC (AirParrot 3 : l'ouvrir puis Ctrl+L, essayé chez le propriétaire) et contrôle « Tout est prêt ? » ; 4) bascule vers l'émission (ouvrir l'appli pendant la recopie, puis fermer AirParrot ; on arrive sur l'accueil de l'appli) ; 5) retraits.
+
 > **État (24/12/2026) — 1.45.0** : `coeurs.js` `champFete(ch, s, ondes)` dessiné par `sceneHymne.final` (« 12 points, la soirée ») ; `format` 8 dans `empreinte_film` (film à refaire) ; `TrameAttente` dans `data-preparation` ; message « soiree » avec `lumieres` (`_signaler_soiree(id, lumieres_salon)`). Refonte de la soirée en cinq étapes à venir : dossier dans le coffre.
 
 > **État (24/12/2026) — 1.44.1** : `Accueil.svelte` : `musiqueAttente(tous)` seul à lancer ou couper « attente » (sachet, file, ouverture : silence) ; `sons.arreter` rend la position du fichier, reprise par `boucle(nom, { depuis, montee })`.

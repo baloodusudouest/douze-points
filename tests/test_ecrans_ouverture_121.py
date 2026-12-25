@@ -13,7 +13,7 @@ import pytest
 
 from app import carnet, main
 from tests.conftest import connecter
-from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, SATELLITE_ESSAI, TELEPHONE, Ecran, navigateur, serveur, supprimer_maintenu  # noqa: F401
+from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, SATELLITE_ESSAI, TELEPHONE, Ecran, navigateur, serveur, supprimer_maintenu, jouer_ici  # noqa: F401
 
 TELE = {"width": 1920, "height": 1080}
 PERSONNES = [
@@ -88,7 +88,7 @@ def ouvrir_accueil(ecran, serveur, sid):
     p.goto(serveur + f"/#/soiree/{sid}")
     p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
     p.get_by_role("button", name="Se connecter").click()
-    p.get_by_role("button", name="Écran d'accueil").click()
+    jouer_ici(p, "accueil")
 
 
 def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
@@ -152,7 +152,7 @@ def test_ouverture_avec_fond_de_carte(serveur, navigateur, api, lieux):
     tele.verifier("ouverture-4-mode-d-emploi")
     # rechargée : pas relancée (une fois par soirée)
     p.reload()
-    p.get_by_role("button", name="Écran d'accueil").click()
+    jouer_ici(p, "accueil")
     p.get_by_alt_text("QR code du lien des invités").wait_for()
     p.wait_for_timeout(3500)
     assert p.locator("[data-ouverture]").count() == 0

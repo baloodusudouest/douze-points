@@ -100,6 +100,13 @@ def navigateur():
         nav.close()
 
 
+def jouer_ici(p, quoi):
+    """1.46 : l'ancienne régie (la soirée jouée sur cet appareil) est dans la télécommande, « Dépannage › Le PC est en panne »."""
+    p.locator("[data-ouvrir-telecommande]").click()
+    p.locator("summary", has_text="Dépannage").click()
+    p.locator(f'[data-local="{quoi}"]').click()
+
+
 # 1.11.0 : un faux AudioContext (aucun son réel dans les tests) ; il compte les contextes créés et les sources
 # lancées, et lib/sons.js note chaque son demandé dans window.__DOUZE_POINTS_SONS.
 FAUX_AUDIO = """
@@ -362,7 +369,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     invite.verifier("tel-1-bientot")
 
     # démarrer : le 12 éteint et son bouton, les projecteurs, puis l'écran d'accueil sous la scène
-    p.get_by_role("button", name="Démarrer la soirée").click()
+    jouer_ici(p, "accueil")
     p.get_by_role("button", name="Pas encore").wait_for()
     regie.verifier("pc-4-eteint")
     assert httpx.get(lien.replace("/invite/", "/invite/") + "/api/etat").json()["etat"] == "brouillon"     # rien n'est ouvert avant le bouton
@@ -388,7 +395,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.get_by_role("link", name="Retour à la régie").click()
     p.get_by_text("classements envoyés").wait_for()                # de retour sur la même soirée
     # rejouer le démarrage depuis l'écran d'accueil : le noir, le bouton, les projecteurs, puis le QR code
-    p.get_by_role("button", name="Écran d'accueil").click()
+    jouer_ici(p, "accueil")
     p.get_by_role("button", name="Rejouer le démarrage").click()
     p.get_by_role("button", name="Pas encore").wait_for()
     p.get_by_role("button", name="Démarrer la soirée").click()
@@ -538,7 +545,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     t.get_by_text("elles ne recevront aucun point de toi").wait_for()
     invite.verifier("tel-6-confirmer")
     t.get_by_role("alertdialog").get_by_role("button", name="Envoyer mon classement").click()
-    t.get_by_text("Classement envoyé.").wait_for()
+    t.get_by_text("Classement envoyé, tu n'as plus rien à faire.").wait_for()
     t.get_by_role("button", name="Les invités").click()
     t.get_by_text("A envoyé").wait_for()
     invite.verifier("tel-7-invites")
@@ -561,7 +568,7 @@ def test_une_soiree_entiere(serveur, navigateur):
             httpx.post(f"{serveur}/invite/{jeton}/api/envoyer", headers=tel)
 
     # ---------------- régie : il en manque un, forcer, puis dévoiler en paysage
-    p.get_by_role("button", name="Forcer le dévoilement").click()
+    jouer_ici(p, "devoilement")
     p.get_by_text("son classement du moment sera pris").first.wait_for()
     regie.verifier("pc-5-forcer")
     p.set_viewport_size(PAYSAGE)
@@ -747,7 +754,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
         httpx.post(f"{serveur}/invite/{jeton}/api/envoyer", headers=tel)
 
     p.get_by_role("link", name="Soirée").click()
-    p.get_by_text("le jury d'un coup, puis le public chanson par chanson").wait_for()
+    p.locator("[data-envoyes].plein").wait_for()
     regie.verifier("pc-11-tous-envoye")
     # l'hôte dévoile depuis son téléphone (connecté à la régie, sur la page des invités) ; la télé suit
     hote = regie.autre_page(TELEPHONE)
@@ -759,7 +766,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     h.get_by_label("Commandes de l'hôte").wait_for(timeout=10000)
     hote.verifier("tel-11-hote-depart")
     p.set_viewport_size(PAYSAGE)
-    p.get_by_role("button", name="Reprendre le dévoilement").click()
+    jouer_ici(p, "devoilement")
     p.locator("[data-stop-vote]").wait_for()
     h.get_by_role("button", name="Suivant", exact=True).click()          # le jury d'un coup, mené du téléphone
     h.get_by_text("Les points du jury").first.wait_for()
@@ -780,7 +787,7 @@ def test_jury_puis_public_fiche_et_suppression(serveur, navigateur):
     assert p.locator("[data-stop-vote]").count() == 1
     glisser(250)
     p.locator("[data-stop-vote]").wait_for(state="detached")
-    p.get_by_role("button", name="Reprendre le dévoilement").click()
+    jouer_ici(p, "devoilement")
     p.locator("[data-stop-vote]").wait_for()
     suivant, vus = p.get_by_role("button", name="Pas suivant"), set()
     for _ in range(40):
@@ -1181,7 +1188,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         p.reload()                                            # « #/soiree/<id> » est lu au chargement
         if p.get_by_role("button", name="Passer l'ouverture").count():
             p.get_by_role("button", name="Passer l'ouverture").click()
-        p.get_by_role("button", name="Écran d'accueil").click()
+        jouer_ici(p, "accueil")
         p.get_by_alt_text("QR code du lien des invités").wait_for()
         p.wait_for_timeout(3500)
         assert p.locator("[data-sachet]").count() == 0
@@ -1285,7 +1292,7 @@ def test_papier_et_retardataire_117(serveur, navigateur):
     assert len(r.get(f"{serveur}/api/soirees/{sid}").json()["participants"]) == 3
     # écran du QR code : démarquer puis remarquer Séraphin le fait arriver (sachet)
     r.post(f"{serveur}/api/soirees/{sid}/papier", data={"participation_id": part["Séraphin"], "papier": False})
-    p.get_by_role("button", name="Écran d'accueil").click()
+    jouer_ici(p, "accueil")
     p.get_by_alt_text("QR code du lien des invités").wait_for()
     p.wait_for_timeout(3500)
     assert r.post(f"{serveur}/api/soirees/{sid}/papier", data={"participation_id": part["Séraphin"], "papier": True}).ok

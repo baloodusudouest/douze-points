@@ -4,7 +4,7 @@ import io
 import pytest
 from PIL import Image, ImageDraw
 
-from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, PAYSAGE, PC, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, PAYSAGE, PC, Ecran, navigateur, serveur, jouer_ici  # noqa: F401
 from tests.test_ecrans_136 import FIGER
 
 
@@ -50,7 +50,7 @@ def test_logo_de_l_evenement_sur_le_sachet(serveur, navigateur, taille, nom):  #
         p.reload()
         if p.get_by_role("button", name="Passer l'ouverture").count():
             p.get_by_role("button", name="Passer l'ouverture").click()
-        p.get_by_role("button", name="Écran d'accueil").click()
+        jouer_ici(p, "accueil")
         p.get_by_alt_text("QR code du lien des invités").wait_for()
         p.wait_for_timeout(1500)
         tel = r.post(f"{serveur}/invite/{jeton}/api/prenom", data={"participation_id": gens[0]["id"]}).json()["jeton_telephone"]

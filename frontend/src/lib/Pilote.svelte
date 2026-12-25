@@ -1,0 +1,157 @@
+<script>
+  // 1.46 : le gros bouton de l'étape (frise en cinq étapes, app/deroule.py). Le même sur le téléphone et sur le PC : la soirée est
+  // tenue par le serveur, ici on lit et on envoie un geste avec la version vue (un double appui est refusé, pas rejoué).
+  import { onMount, onDestroy } from 'svelte'
+  import { api } from '$lib/api.js'
+  import { Button } from '$lib/components/ui/button/index.js'
+  import Frise from '$lib/Frise.svelte'
+  import Users from '@lucide/svelte/icons/users'
+  import ListChecks from '@lucide/svelte/icons/list-checks'
+  import Tv from '@lucide/svelte/icons/tv'
+
+  // `avant` : à attendre avant un geste (les invités touchés juste avant) ; `onchange` : la phase a changé
+  let { soiree, avant = () => {}, onchange = () => {} } = $props()
+  let d = $state(null)
+  let erreur = $state('')
+  let occupe = $state(false)
+  let confirmer = $state('')            // geste qui demande un second appui (« Commencer sans… », « Dévoiler sans… »)
+  let phase = $derived(d?.phase)
+
+  let enLecture = false
+  async function lire() {
+    if (enLecture || document.hidden) return
+    enLecture = true
+    try {
+      const n = await api.get(`/api/soirees/${soiree}/deroule`)
+      recevoir(n)
+    } catch { /* plus tard */ } finally { enLecture = false }
+  }
+  function recevoir(n) {
+    const change = d && n.phase !== d.phase
+    d = n
+    if (change) { confirmer = ''; onchange(n) }
+  }
+  async function geste(action, plus = {}) {
+    if (occupe) return
+    erreur = ''
+    occupe = true
+    try {
+      await avant()
+      recevoir(await api.post(`/api/soirees/${soiree}/deroule`, { action, vu: d.version, ...plus }))
+      confirmer = ''
+    } catch (e) { erreur = e.message; occupe = false; await lire() }
+    occupe = false
+  }
+  let minuterie
+  onMount(() => { lire(); minuterie = setInterval(lire, 1000) })
+  onDestroy(() => clearInterval(minuterie))
+
+  const liste = (noms) => (noms.length < 2 ? noms.join('') : noms.slice(0, -1).join(', ') + ' et ' + noms.at(-1))
+  let secondes = $derived(Math.ceil((d?.reste_ms ?? 0) / 1000))
+  let prenoms = $derived((d?.manquants ?? []).map((m) => m.prenom))
+  let prets = $derived(d ? [['Chansons', d.chansons ? String(d.chansons) : 'à coller', !!d.chansons], ['Invités', d.attendus ? String(d.attendus) : 'à choisir', !!d.attendus],
+    ['Logo', d.logo ? 'oui' : 'facultatif', d.logo], ['Écran de la télé', d.ecran ? 'allumé' : 'à ouvrir sur le PC', d.ecran]] : [])
+</script>
+
+{#if d}
+<section class="rounded-2xl border bg-card p-5" aria-label="Déroulé de la soirée" data-pilote={phase}>
+  <Frise etape={d.etape} />
+
+  {#if d.etape !== 'programmation' && d.etape !== 'conclusion'}
+    <ul class="compteurs" aria-label="Où on en est">
+      <li class:plein={d.attendus && d.arrives === d.attendus} data-connectes><Users class="size-5" aria-hidden="true" /><span><strong>{d.arrives}</strong> sur {d.attendus}<br /><small>connectés</small></span></li>
+      <li class:plein={d.attendus && d.envoyes === d.attendus} data-envoyes><ListChecks class="size-5" aria-hidden="true" /><span><strong>{d.envoyes}</strong> sur {d.attendus}<br /><small>classements</small></span></li>
+      <li class:plein={d.ecran} data-ecran-present={d.ecran ? 'oui' : 'non'}><Tv class="size-5" aria-hidden="true" /><span><strong>{d.ecran ? 'Allumé' : 'Éteint'}</strong><br /><small>écran de la télé</small></span></li>
+    </ul>
+  {/if}
+
+  <div class="mt-4 grid gap-3" aria-live="polite">
+    {#if phase === 'programmation'}
+      <ul class="prets">{#each prets as [nom, valeur, ok] (nom)}<li><span class="point" class:ok aria-hidden="true"></span>{nom} <span class="ml-auto text-muted-foreground">{valeur}</span></li>{/each}</ul>
+      <Button size="lg" class="w-full" disabled={occupe || !d.chansons || !d.attendus} onclick={() => geste('lancer')} data-geste="lancer">Lancer la soirée</Button>
+    {:else if phase === 'preparation'}
+      <p class="phrase">Recopie l'écran du PC sur la télé avec AirParrot. Elle montre les cœurs en attendant.</p>
+      <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('continuer')} data-geste="continuer">C'est sur la télé</Button>
+    {:else if phase === 'accueil' || phase === 'depart'}
+      {#if phase === 'depart'}
+        <p class="phrase">Tout le monde est là. Le générique part dans <strong class="tabular-nums">{secondes} s</strong>.</p>
+        <div class="deux">
+          <Button size="lg" disabled={occupe} onclick={() => geste('maintenant')} data-geste="maintenant">Maintenant</Button>
+          <Button size="lg" variant="outline" disabled={occupe} onclick={() => geste('attendre')} data-geste="attendre">Attendre</Button>
+        </div>
+      {:else if d.absents.length}
+        <p class="phrase">On attend {liste(d.absents)}. Le générique part seul quand tout le monde est là.</p>
+        {#if confirmer === 'maintenant'}
+          <p class="phrase">Ils pourront encore rejoindre la soirée après.</p>
+          <div class="deux">
+            <Button size="lg" disabled={occupe} onclick={() => geste('maintenant', { sans: true })} data-geste="maintenant-sans">Oui, commencer</Button>
+            <Button size="lg" variant="outline" onclick={() => (confirmer = '')}>Attendre encore</Button>
+          </div>
+        {:else}
+          <Button size="lg" variant="outline" class="h-auto w-full whitespace-normal" disabled={occupe || !d.ecran} onclick={() => (confirmer = 'maintenant')} data-geste="commencer-sans">Commencer sans {liste(d.absents)}</Button>
+        {/if}
+      {:else}
+        <p class="phrase">Tout le monde est là{d.attendre ? '. Le générique attend ton signal.' : ' : le générique part dès que l\'écran de la télé est allumé.'}</p>
+        <Button size="lg" class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('maintenant')} data-geste="maintenant">Lancer le générique</Button>
+      {/if}
+    {:else if phase === 'ouverture'}
+      <p class="phrase">Le générique et la présentation des invités passent à la télé.</p>
+      <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer au mode d'emploi</Button>
+    {:else if phase === 'mode_emploi'}
+      <p class="phrase">Mode d'emploi à la télé, encore <strong class="tabular-nums">{secondes} s</strong>.</p>
+      <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer à l'émission</Button>
+    {:else if phase === 'emission'}
+      {#if prenoms.length}
+        <p class="phrase">Remets la télé et choisis le direct. Il manque {prenoms.length > 1 ? 'les classements' : 'le classement'} de {liste(prenoms)}.</p>
+        <Button size="lg" class="w-full" disabled data-geste="devoiler">Lancer le dévoilement</Button>
+        {#if confirmer === 'devoiler'}
+          <div class="rounded-xl border border-primary/50 p-4 text-secondaire" role="alertdialog" aria-label="Dévoiler sans attendre">
+            {#each d.manquants as m (m.prenom)}
+              <p>{m.prenom} : {m.notees ? `son classement du moment comptera (${m.notees} chanson${m.notees > 1 ? 's' : ''} sur ${d.chansons})` : 'rien de noté, ne comptera pas'}{m.papier ? ' ; grille papier pas recopiée' : ''}.</p>
+            {/each}
+            <div class="deux mt-3">
+              <Button disabled={occupe} onclick={() => geste('devoiler', { sans: true })} data-geste="devoiler-sans">Oui, dévoiler</Button>
+              <Button variant="outline" onclick={() => (confirmer = '')}>Attendre encore</Button>
+            </div>
+          </div>
+        {:else}
+          <Button variant="outline" class="h-auto w-full whitespace-normal" disabled={occupe} onclick={() => (confirmer = 'devoiler')} data-geste="devoiler-sans-demande">Dévoiler sans {liste(prenoms)}</Button>
+        {/if}
+      {:else}
+        <p class="phrase">Tous les classements sont là. À lancer pendant le vote du public : la télé va quitter l'émission quelques minutes.</p>
+        <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('devoiler')} data-geste="devoiler">Lancer le dévoilement</Button>
+      {/if}
+    {:else if phase === 'preparation_devoilement'}
+      <p class="phrase">Relance la recopie avec AirParrot. Rien ne part tant que tu n'as pas touché le bouton.</p>
+      <Button size="lg" class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('partir')} data-geste="partir">C'est sur la télé, on dévoile</Button>
+      <Button variant="outline" class="w-full" disabled={occupe} onclick={() => geste('annuler')} data-geste="annuler">Revenir à l'émission</Button>
+    {:else if phase === 'devoilement'}
+      <p class="phrase">Le dévoilement passe à la télé, tout seul jusqu'au vainqueur.</p>
+    {:else if phase === 'jumeaux'}
+      <p class="phrase">La télé montre les jumeaux de vote.</p>
+      <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('fin')} data-geste="fin">Fin de soirée</Button>
+    {:else if phase === 'conclusion'}
+      <p class="phrase">La soirée est finie. Dans quelques jours, quand les vrais résultats sont complets, saisis-les dans « À traiter » pour la clôturer.</p>
+    {/if}
+    {#if !d.ecran && ['accueil', 'preparation_devoilement'].includes(phase)}
+      <p class="phrase" data-sans-ecran>L'écran de la télé n'est pas ouvert sur le PC : voir « Dépannage ».</p>
+    {/if}
+    {#if erreur}<p class="rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="alert">{erreur}</p>{/if}
+  </div>
+</section>
+{/if}
+
+<style>
+  .compteurs { margin-top: 1rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .compteurs li { display: flex; align-items: center; gap: 0.6rem; color: var(--muted-foreground); line-height: 1.2; font-size: 0.9rem; }
+  .compteurs strong { color: var(--foreground); font-weight: 600; }
+  .compteurs small { font-size: 0.75rem; }
+  .compteurs .plein :global(svg) { color: var(--primary); }
+  .prets { display: grid; gap: 0.1rem; font-size: 0.95rem; }
+  .prets li { display: flex; align-items: center; gap: 0.7rem; min-height: 2rem; }
+  .point { width: 0.6rem; height: 0.6rem; border-radius: 999px; border: 1.5px solid var(--muted-foreground); }
+  .point.ok { border-color: var(--primary); background: var(--primary); }
+  .phrase { max-width: 60ch; font-size: 0.95rem; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  @media (max-width: 26rem) { .compteurs li { flex-direction: column; align-items: flex-start; gap: 0.25rem; } }
+</style>

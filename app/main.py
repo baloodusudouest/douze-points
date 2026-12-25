@@ -43,7 +43,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from . import __version__, carnet, ecran, ia_adresses, ia_panne, immich, invitation, lumieres, maison, resultat
+from . import __version__, carnet, deroule, ecran, ia_adresses, ia_panne, immich, invitation, lumieres, maison, resultat
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -118,7 +118,7 @@ def adresse() -> str:
 REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # 1.41 (choix du propriétaire, 23/12/2026) : le dévoilement est toujours automatique et suit les repères de sa
                     # musique (REPERES_DEVOILEMENT) ; restent deux temps réglables, hors musique
-                    "duree_selfie": 6, "duree_mode_emploi": 30,
+                    "duree_selfie": 6, "duree_mode_emploi": 60,      # 1.46 : une minute (avant : 30 s)
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
                     "sons": True, "volume_sons": 70,
                     # 1.12 : notre pays (code à deux lettres) : noté, commenté, classé, mais sans points (choix du propriétaire,
@@ -579,6 +579,9 @@ PHRASES = {
     "soiree_ouverte": (lambda s, c, d: f"Soirée {s} ouverte aux invités.", None, None),
     "ouverture": (lambda s, c, d: f"Ouverture de {s} rejouée." if (d or {}).get("rejouee") else f"Ouverture de {s} jouée.", None, None),
     "film_ouverture": (lambda s, c, d: f"Film de l'ouverture de {s} tourné.", None, None),
+    "soiree_lancee": (lambda s, c, d: f"Lancement de {s}.", None, None),
+    "commencee_sans": (lambda s, c, d: f"{s} commencée sans attendre {(d or {}).get('absents', 0)} invité(s).", None, None),
+    "fin_de_soiree": (lambda s, c, d: f"Fin de soirée de {s}.", None, None),
     "devoilement_lance": (lambda s, c, d: f"Dévoilement de {s} lancé.", None, None),
     "defilement_en_pause": (lambda s, c, d: f"Défilement du dévoilement de {s} mis en pause : plus personne ne regardait.", None, "automatique"),
     "devoilement_termine_seul": (lambda s, c, d: f"Dévoilement de {s} terminé seul.", None, "automatique"),
@@ -4514,10 +4517,11 @@ def photos_envoyer():
 # Une soirée démarrée (ouverture, ou démarrage rejoué) est annoncée à Home Assistant (message « soiree » du contrat 1,
 # sur le webhook des lumières) : douze_points_lumieres.yaml v1.5 met en pause la garde HDMI 4 du salon jusqu'à 6 h.
 
-ECRANS_TELE = ("veille", "eteint", "projecteurs", "accueil", "devoilement")
+ECRANS_TELE = ("veille", "eteint", "projecteurs", "accueil", "devoilement", "preparation", "emission")   # 1.46 : les deux derniers
 # l'état de la soirée que demande chaque écran (veille : aucune soirée)
 ETATS_DE_L_ECRAN = {"eteint": ("brouillon", "ouverte"), "projecteurs": ("ouverte",),
-                    "accueil": ("brouillon", "ouverte"), "devoilement": ("devoilement",)}
+                    "accueil": ("brouillon", "ouverte"), "devoilement": ("devoilement",),
+                    "preparation": ("ouverte",), "emission": ("ouverte",)}
 ACTIONS_TELE = ("allumer", "afficher", "demarrer", "rejouer", "devoiler", "jumeaux",
                 "ouverture")       # 1.21 : sauter une étape de l'ouverture « tout le monde est là », ou toute la séquence
 TELE_VU_S = 5.0            # sans lecture d'un écran allumé depuis ce temps : « Aucun écran télé »
@@ -4526,12 +4530,27 @@ PROJECTEURS_S = 3.0        # l'ouverture dure 2,6 s (lib/Ouverture.svelte) : ens
 
 
 def _tele() -> dict:
-    return ETAT.setdefault("tele", {"soiree_id": None, "ecran": "veille", "depuis": horloge_tele(), "version": 0,
-                                    "maitre": None, "vu": 0.0, "verrou": threading.Lock()})
+    """L'écran télé. 1.46 : gardé en base (Ultron, 24/12/2026) : le serveur redémarré en pleine soirée retrouve l'écran,
+    sa version (qui ne recule jamais) et l'onglet allumé."""
+    if "tele" not in ETAT:
+        with lecture(cfg().data) as cx:
+            r = cx.execute("SELECT * FROM tele WHERE id=1").fetchone()
+        ETAT.setdefault("tele", {"soiree_id": r["soiree_id"] if r else None, "ecran": r["ecran"] if r else "veille",
+                                 "depuis": horloge_tele(), "version": r["version"] if r else 0,
+                                 "maitre": r["maitre"] if r else None, "vu": float("-inf"), "verrou": threading.Lock()})
+    return ETAT["tele"]
+
+
+def _tele_garder(t: dict) -> None:
+    with base(cfg().data) as cx:
+        cx.execute("INSERT INTO tele(id, soiree_id, ecran, version, maitre) VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
+                   "soiree_id=excluded.soiree_id, ecran=excluded.ecran, version=excluded.version, maitre=excluded.maitre",
+                   (t["soiree_id"], t["ecran"], t["version"], t["maitre"]))
 
 
 def _tele_changer(t: dict, ecran: str, soiree_id: int | None) -> None:
     t.update(ecran=ecran, soiree_id=soiree_id, depuis=horloge_tele(), version=t["version"] + 1)
+    _tele_garder(t)
 
 
 def _tele_etat(onglet: str = "") -> dict:
@@ -4541,6 +4560,11 @@ def _tele_etat(onglet: str = "") -> dict:
     tout autre désaccord (soirée supprimée, archivée…) le renvoie en veille. `onglet` (l'écran télé allumé) note sa
     lecture : une écriture dans un GET, voulue. La base est lue avant de prendre le verrou (constat 5)."""
     t = _tele()
+    if onglet and onglet == t["maitre"]:       # 1.46 : vu avant de faire avancer le déroulé (il attend un écran)
+        with t["verrou"]:
+            t["vu"] = horloge_tele()
+    if t["soiree_id"] is not None:
+        _deroule_avancer(t["soiree_id"])
     soiree_id = t["soiree_id"]
     etat_soiree = None
     if soiree_id is not None:
@@ -4553,12 +4577,10 @@ def _tele_etat(onglet: str = "") -> dict:
             if t["ecran"] == "projecteurs" and maintenant_s - t["depuis"] >= PROJECTEURS_S:
                 t.update(ecran="accueil", depuis=t["depuis"] + PROJECTEURS_S)   # même version : pas d'animation rejouée
             if etat_soiree not in ETATS_DE_L_ECRAN.get(t["ecran"], ()):
-                if etat_soiree == "devoilement" and t["ecran"] in ("eteint", "projecteurs", "accueil"):
+                if etat_soiree == "devoilement" and t["ecran"] in ("eteint", "projecteurs", "accueil", "preparation", "emission"):
                     _tele_changer(t, "devoilement", soiree_id)
                 elif not (t["ecran"] == "devoilement" and etat_soiree == "devoilee"):   # le podium, puis les jumeaux
                     _tele_changer(t, "veille", None)
-        if onglet and onglet == t["maitre"]:
-            t["vu"] = maintenant_s
         etat = {"soiree_id": t["soiree_id"], "ecran": t["ecran"], "version": t["version"],
                 "ecoule_ms": int((maintenant_s - t["depuis"]) * 1000),
                 "connecte": t["maitre"] is not None and maintenant_s - t["vu"] < TELE_VU_S}
@@ -4566,6 +4588,7 @@ def _tele_etat(onglet: str = "") -> dict:
             etat["maitre"] = onglet == t["maitre"]
     # 1.21 : l'ouverture de la soirée affichée (étape annoncée par l'écran qui la joue, sauts de la télécommande)
     etat["ouverture"] = _etat_ouverture(etat["soiree_id"]) if etat["soiree_id"] is not None else None
+    etat["deroule"] = _deroule_public(etat["soiree_id"]) if etat["soiree_id"] is not None and etat_soiree else None    # 1.46
     return etat
 
 
@@ -4588,6 +4611,7 @@ def tele_commande(corps: dict = Body(...)):
             raise HTTPException(422, "Onglet manquant.")
         with t["verrou"]:
             t.update(maitre=onglet, vu=horloge_tele())
+            _tele_garder(t)
         # Ultron (phase 4, constat 1) : la recopie Miracast commence juste après ce clic (Windows + K), avant
         # « Démarrer » : la garde HDMI 4 est mise en pause dès maintenant, pour la soirée qu'il va montrer
         # (1.45 : pas les lampes : l'écran n'est pas encore sur la télé)
@@ -4632,6 +4656,8 @@ def tele_commande(corps: dict = Body(...)):
         if geste == "rejouer":                 # l'écran télé voit une nouvelle version à l'étape « generique » et la joue
             if not ouverture_lancer(soiree_id, {"rejouer": True})["lancer"]:
                 raise HTTPException(409, "La soirée n'est plus avant son dévoilement.")
+            if etat_soiree == "ouverte":       # 1.46 : rejouée depuis « Dépannage », même pendant l'émission
+                _deroule_poser(soiree_id, "ouverture")
             return _tele_etat()
         o = _ouverture(soiree_id)
         with o["verrou"]:
@@ -4671,6 +4697,189 @@ def _signaler_soiree(soiree_id: int, lumieres_salon: bool = True) -> None:
         except Exception:                       # Home Assistant éteint : la soirée continue
             logging.getLogger("douze_points").warning("Home Assistant : « soirée démarrée » non reçue")
     _en_fond(envoyer)
+
+
+# ================================================================ 1.46 : le déroulé de la soirée (la frise en cinq étapes)
+#
+# Dossier douze-points-2.0.0-soiree-dossier.md (24/12/2026, Conseil et Ultron). Partie 1 : tout se fait à la main, sans
+# programme sur le PC ni réponse de Home Assistant. La phase est en base (app/deroule.py) ; elle avance seule quand un écran
+# télé la lit (décompte, mode d'emploi), sinon par les boutons. Chaque geste porte la version qu'il a vue (`vu`) : un double
+# appui ou une deuxième télécommande en retard est refusé (409), jamais joué deux fois.
+
+DEPART_S = 30.0            # tout le monde est là : le temps de s'asseoir avant le générique (choix du propriétaire)
+DEROULE_VERROU = threading.RLock()
+ACTIONS_DEROULE = ("lancer", "continuer", "attendre", "maintenant", "passer", "devoiler", "annuler", "partir", "fin", "aller")
+
+
+def _deroule_ligne(soiree_id: int) -> dict:
+    """La phase gardée, recalée sur l'état de la soirée (rien n'est écrit ici)."""
+    with lecture(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        r = cx.execute("SELECT * FROM deroule WHERE soiree_id=?", (soiree_id,)).fetchone()
+        gens = [g for g in _participants(cx, soiree_id) if g["etat"] != "ecarte"]
+        chansons = cx.execute("SELECT COUNT(*) FROM chanson WHERE soiree_id=?", (soiree_id,)).fetchone()[0]
+    finie = bool(s["cloturee_le"])
+    if r:
+        d = {"phase": r["phase"], "version": r["version"], "depuis": r["depuis"], "attendre": bool(r["attendre"]),
+             "sans": bool(r["sans"])}
+    else:
+        d = {"phase": deroule.depart(s["etat"], bool(s["ouverture_le"]), finie), "version": 0, "depuis": horloge(),
+             "attendre": False, "sans": False}
+    phase = deroule.recaler(d["phase"], s["etat"], finie)
+    if phase != d["phase"]:
+        d.update(phase=phase, depuis=horloge())
+    return {**d, "etat": s["etat"], "gens": gens, "chansons": chansons, "logo": bool(s["logo"])}
+
+
+def _deroule_poser(soiree_id: int, phase: str, attendre: bool = False, sans: bool = False, prendre: bool = False) -> None:
+    """Écrit la phase et met l'écran télé en accord. `prendre` : l'écran passe à cette soirée même s'il en montrait une autre."""
+    with DEROULE_VERROU:
+        with base(cfg().data) as cx:
+            cx.execute("INSERT INTO deroule(soiree_id, phase, version, depuis, attendre, sans) VALUES(?,?,1,?,?,?) "
+                       "ON CONFLICT(soiree_id) DO UPDATE SET phase=excluded.phase, version=version+1, depuis=excluded.depuis, "
+                       "attendre=excluded.attendre, sans=excluded.sans",
+                       (soiree_id, phase, horloge(), int(attendre), int(sans)))
+        voulu, t = deroule.PHASES[phase][1], _tele()
+        with t["verrou"]:
+            if voulu and (prendre or t["soiree_id"] in (None, soiree_id)):
+                cible = None if voulu == "veille" else soiree_id
+                if (t["ecran"], t["soiree_id"]) != (voulu, cible):
+                    _tele_changer(t, voulu, cible)
+
+
+def _ecran_present(soiree_id: int) -> bool:
+    """Un écran télé allumé lit l'état et montre cette soirée."""
+    t = _tele()
+    return t["maitre"] is not None and horloge_tele() - t["vu"] < TELE_VU_S and t["soiree_id"] == soiree_id
+
+
+def _manquants(gens: list[dict]) -> list[dict]:
+    """Ceux dont le classement manque (même règle que `_retenus` : envoyé, avec au moins une note)."""
+    return [g for g in gens if g["etat"] != "envoye" or not g["notees"]]
+
+
+def _entrer_ouverture(soiree_id: int, sans: bool) -> None:
+    """Le serveur lance l'ouverture, l'écran la joue. Sans fichier d'hymne : tout de suite le mode d'emploi."""
+    _deroule_poser(soiree_id, "ouverture", sans=sans)
+    if not ouverture_lancer(soiree_id, {"rejouer": True})["lancer"]:
+        _deroule_poser(soiree_id, "mode_emploi", sans=sans)
+
+
+def _deroule_avancer(soiree_id: int) -> None:
+    """Les passages qui se font seuls. Appelé à chaque lecture : n'écrit que si la phase change."""
+    with DEROULE_VERROU:
+        try:
+            d = _deroule_ligne(soiree_id)
+        except HTTPException:                  # soirée supprimée : l'écran revient en veille (_tele_etat)
+            return
+        suite = deroule.suivante(
+            d["phase"], horloge() - d["depuis"], tous_la=bool(d["gens"]) and all(g["arrive"] for g in d["gens"]),
+            attendre=d["attendre"], ecran=_ecran_present(soiree_id), ouverture_finie=_ouverture(soiree_id)["etape"] == "fini",
+            depart_s=DEPART_S, mode_s=float(_reglage_auto("duree_mode_emploi")))
+        if suite == "ouverture":
+            _entrer_ouverture(soiree_id, d["sans"])
+        elif suite:
+            _deroule_poser(soiree_id, suite, sans=d["sans"])
+
+
+def _deroule_public(soiree_id: int) -> dict:
+    """Ce que montrent la frise, le téléphone et la télé : des prénoms et des nombres, jamais une note."""
+    d = _deroule_ligne(soiree_id)
+    ecoule = max(0.0, horloge() - d["depuis"])
+    duree = {"depart": DEPART_S, "mode_emploi": float(_reglage_auto("duree_mode_emploi"))}.get(d["phase"])
+    manquants, t = _manquants(d["gens"]), _tele()
+    return {"phase": d["phase"], "etape": deroule.PHASES[d["phase"]][0], "version": d["version"], "attendre": d["attendre"],
+            "reste_ms": None if duree is None else int(max(0.0, duree - ecoule) * 1000),
+            "attendus": len(d["gens"]), "arrives": sum(1 for g in d["gens"] if g["arrive"]),
+            "absents": [g["prenom"] for g in d["gens"] if not g["arrive"]],
+            "envoyes": len(d["gens"]) - len(manquants),
+            "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
+            "chansons": d["chansons"], "logo": d["logo"],
+            "ecran": t["maitre"] is not None and horloge_tele() - t["vu"] < TELE_VU_S}
+
+
+@app.get("/api/soirees/{soiree_id}/deroule")
+def deroule_lire(soiree_id: int):
+    _deroule_avancer(soiree_id)
+    return _deroule_public(soiree_id)
+
+
+@app.post("/api/soirees/{soiree_id}/deroule")
+def deroule_commande(soiree_id: int, corps: dict = Body(...)):
+    """Un geste de la frise. `vu` : la version que montrait l'écran au moment du geste."""
+    action = str(corps.get("action") or "")
+    if action not in ACTIONS_DEROULE:
+        raise HTTPException(422, "Geste inconnu.")
+    with DEROULE_VERROU:
+        d = _deroule_ligne(soiree_id)
+        if corps.get("vu") is not None and corps["vu"] != d["version"]:
+            raise HTTPException(409, "La soirée a déjà avancé : regarde l'écran avant de recommencer.")
+        phase = d["phase"]
+
+        def exiger(*phases):
+            if phase not in phases:
+                raise HTTPException(409, "Ce geste ne va pas avec l'étape en cours.")
+
+        if action == "lancer":
+            exiger("programmation")
+            soiree_ouvrir(soiree_id)           # 409 s'il manque les chansons ou les invités ; prévient Home Assistant
+            _deroule_poser(soiree_id, "preparation", prendre=True)
+            with base(cfg().data) as cx:
+                journal(cx, "soiree_lancee", str(soiree_id))
+        elif action == "continuer":
+            exiger("preparation")
+            _deroule_poser(soiree_id, "accueil", prendre=True)
+        elif action == "attendre":
+            exiger("accueil", "depart")
+            _deroule_poser(soiree_id, "accueil", attendre=True)
+        elif action == "maintenant":
+            exiger("accueil", "depart")
+            absents = sum(1 for g in d["gens"] if not g["arrive"])
+            if absents and not corps.get("sans"):
+                raise HTTPException(409, "Il manque encore quelqu'un.")
+            if not _ecran_present(soiree_id):
+                raise HTTPException(409, "Aucun écran télé allumé sur cette soirée : personne ne verrait le générique.")
+            if absents:
+                with base(cfg().data) as cx:
+                    journal(cx, "commencee_sans", str(soiree_id), {"absents": absents})
+            _entrer_ouverture(soiree_id, bool(absents))
+        elif action == "passer":
+            exiger("ouverture", "mode_emploi")
+            if phase == "ouverture":
+                o = _ouverture(soiree_id)
+                with o["verrou"]:
+                    o.update(etape="fini")
+            _deroule_poser(soiree_id, "mode_emploi" if phase == "ouverture" else "emission", sans=d["sans"])
+        elif action == "aller":                # « Dépannage » : revenir à l'accueil, ou passer à l'émission
+            cible = str(corps.get("cible") or "")
+            if d["etat"] != "ouverte" or cible not in ("accueil", "emission"):
+                raise HTTPException(409, "Ce geste ne va pas avec l'étape en cours.")
+            _deroule_poser(soiree_id, cible, attendre=cible == "accueil", prendre=True)
+        elif action == "devoiler":             # prépare seulement : aucun point n'est figé avant « partir »
+            if d["etat"] != "ouverte" or phase == "preparation_devoilement":
+                raise HTTPException(409, "Ce geste ne va pas avec l'étape en cours.")
+            if not any(g["notees"] for g in d["gens"]):
+                raise HTTPException(409, "Personne n'a noté : rien à dévoiler.")
+            if _manquants(d["gens"]) and not corps.get("sans"):
+                raise HTTPException(409, "Il manque encore des classements.")
+            _deroule_poser(soiree_id, "preparation_devoilement", sans=bool(corps.get("sans")), prendre=True)
+        elif action == "annuler":
+            exiger("preparation_devoilement")
+            _deroule_poser(soiree_id, "emission", prendre=True)
+        elif action == "partir":
+            exiger("preparation_devoilement")
+            if not _ecran_present(soiree_id):  # sinon le défilement se mettrait en pause au bout de GARDE_REGIE
+                raise HTTPException(409, "Aucun écran télé allumé : le dévoilement ne se verrait pas.")
+            if _manquants(d["gens"]) and not d["sans"]:
+                raise HTTPException(409, "Un classement vient de se rouvrir : attends-le, ou reviens en arrière.")
+            devoiler(soiree_id, {"forcer": d["sans"]})
+            _deroule_poser(soiree_id, "devoilement", sans=d["sans"], prendre=True)
+        elif action == "fin":
+            exiger("jumeaux")
+            _deroule_poser(soiree_id, "conclusion")
+            with base(cfg().data) as cx:
+                journal(cx, "fin_de_soiree", str(soiree_id))
+    return _deroule_public(soiree_id)
 
 
 # ================================================================ 1.21 : l'ouverture « tout le monde est là »
@@ -4851,7 +5060,12 @@ def ouverture_lancer(soiree_id: int, corps: dict = Body(default={})):
     o = _ouverture(soiree_id)
     with o["verrou"]:
         o.update(version=o["version"] + 1, etape="generique", saut=0, geste="")
-        return {"lancer": True, "version": o["version"]}
+        version = o["version"]
+    if s["etat"] == "ouverte":                 # 1.46 : lancée aussi par un appareil (« Jouer sur cet appareil »)
+        with DEROULE_VERROU:
+            if _deroule_ligne(soiree_id)["phase"] in ("accueil", "depart"):
+                _deroule_poser(soiree_id, "ouverture")
+    return {"lancer": True, "version": version}
 
 
 @app.post("/api/soirees/{soiree_id}/ouverture/etape")

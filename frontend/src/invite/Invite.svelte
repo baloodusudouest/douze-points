@@ -191,11 +191,18 @@
     valeur = notes[c.id]?.valeur ?? 10
     commentaire = notes[c.id]?.commentaire ?? ''
     touche = false
+    aConfirmer = false
   }
   // « Retour à la liste » et « Suivante » enregistrent d'abord ce qui a été modifié ; une chanson ouverte sans
   // rien toucher n'est pas notée par mégarde. Sur la dernière chanson, « Suivante » devient « Terminer ».
-  async function enregistrer(pas = 0) {
+  let aConfirmer = $state(false)
+  async function enregistrer(pas = 0, sansNoter = false) {
     const c = fiche
+    // 1.46 (choix du propriétaire, 24/12/2026) : « Suivante » sans avoir bougé la note : le bouton demande de confirmer
+    if (pas && !touche && !notes[c.id] && !sansNoter) {
+      if (!aConfirmer) { aConfirmer = true; return }
+      touche = true
+    }
     if (touche) {
       await ecrire('PUT', 'note', { chanson_id: c.id, valeur, commentaire })
       if (erreur) return
@@ -223,7 +230,7 @@
   }
   // Le pas de la note : au quart de point (1.41 : plus de réglage)
   let cran = $derived(e?.pas_note || 0.25)
-  const pas = (d) => { valeur = Math.max(0, Math.min(20, Math.round((valeur + d * cran) / cran) * cran)); touche = true }
+  const pas = (d) => { valeur = Math.max(0, Math.min(20, Math.round((valeur + d * cran) / cran) * cran)); touche = true; aConfirmer = false }
 
   // ---- classement : flèches, ou glisser par la poignée
   // 1.11 : 72 px (avant 56) pour la ligne du commentaire sous « 3e · noté 15 » ; la hauteur reste fixe (le glisser
@@ -385,6 +392,17 @@
         <!-- 1.8 : grille papier recopiée par l'hôte, toute la liste d'un coup (note et mot), puis le classement -->
         <SaisieGrille bind:this={grille} {chansons} {notes} {cran} {ecrire} onclassement={() => { fiche = null; onglet = 'classement'; scrollTo(0, 0) }} />
       {:else if onglet === 'chansons'}
+        {#if ouverte && nbNotees > 0}
+          <!-- 1.46 (Conseil) : les consignes restent accessibles après le mode d'emploi de la télé -->
+          <details class="mb-3 rounded-xl border bg-card px-4 py-3 text-secondaire" data-consignes>
+            <summary class="cursor-pointer font-medium">Comment ça marche ?</summary>
+            <ol class="mt-2 grid list-decimal gap-1 pl-5 text-muted-foreground">
+              <li>Note chaque chanson sur 20 pendant l'émission.</li>
+              <li>Range tes chansons dans « Mon classement » : tes dix premières reçoivent 12, 10, 8, 7… 1 point.</li>
+              <li>Après la dernière chanson, touche « Envoyer mon classement ». Tu peux encore le modifier jusqu'au dévoilement.</li>
+            </ol>
+          </details>
+        {/if}
         <ol class="grid gap-1.5">
           {#each chansons as c (c.id)}
             <li><BoutonNu class={['nu-invite-chanson', e.chanson_en_cours === c.id && 'en-cours']} onclick={() => ouvrir(c)}>
@@ -464,8 +482,8 @@
       <div class="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur">
         <div class="mx-auto max-w-lg">
           {#if envoye}
-            <p class="flex items-center justify-between gap-3 text-secondaire"><span class="text-primary">Classement envoyé.</span>
-              <BoutonNu class="underline text-muted-foreground" onclick={modifier}>Modifier mon classement</BoutonNu></p>
+            <p class="flex items-center justify-between gap-3 text-secondaire"><span class="text-primary">Classement envoyé, tu n'as plus rien à faire.</span>
+              <BoutonNu class="underline text-muted-foreground" onclick={modifier}>Modifier</BoutonNu></p>
           {:else if saisie && ouverte && onglet === 'chansons'}
             <!-- 1.8 : en saisie, le bouton attend la fin des enregistrements (SaisieGrille.passer) -->
             <Button class="w-full" size="lg" disabled={!nbNotees} onclick={() => grille?.passer()}>Passer au classement</Button>
@@ -533,7 +551,7 @@
       <p class="mt-1 text-center text-petit text-muted-foreground">{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
       <div class="mt-4 flex items-center gap-3">
         <BoutonNu class="nu-invite-demi" aria-label="Un cran de moins" onclick={() => pas(-1)}>−</BoutonNu>
-        <input type="range" min="0" max="20" step={cran} bind:value={valeur} style="--rempli: {valeur * 5}%" oninput={() => (touche = true)} aria-label="Note sur 20" class="curseur flex-1" />
+        <input type="range" min="0" max="20" step={cran} bind:value={valeur} style="--rempli: {valeur * 5}%" oninput={() => { touche = true; aConfirmer = false }} aria-label="Note sur 20" class="curseur flex-1" />
         <BoutonNu class="nu-invite-demi" aria-label="Un cran de plus" onclick={() => pas(1)}>+</BoutonNu>
       </div>
     </div>
@@ -544,11 +562,12 @@
     {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
     <p class="mt-2 flex min-h-5 items-center text-petit text-muted-foreground">
       {#if notes[fiche.id]}<BoutonNu class="underline" onclick={retirer}>Retirer ma note</BoutonNu>
-      {:else if !touche}Pas encore notée : bouge le curseur, ou passe à une autre chanson.{/if}
+      {:else if aConfirmer}Tu n'as pas bougé la note.&nbsp;<BoutonNu class="underline" onclick={() => enregistrer(1, true)}>Passer sans noter</BoutonNu>
+      {:else if !touche}Pas encore notée : bouge le curseur.{/if}
     </p>
     <div class="mt-2 grid grid-cols-2 gap-2">
       <Button variant="outline" size="lg" onclick={() => enregistrer(0)}>Retour à la liste</Button>
-      <BoutonNu class="nu-invite-suivante" onclick={() => enregistrer(1)}>{rangFiche >= chansons.length - 1 ? 'Terminer' : 'Suivante'}</BoutonNu>
+      <BoutonNu class="nu-invite-suivante" onclick={() => enregistrer(1)} data-suite>{aConfirmer ? `Laisser ${note(valeur)} ? Confirmer` : rangFiche >= chansons.length - 1 ? 'Terminer' : 'Suivante'}</BoutonNu>
     </div>
   </div>
 {/if}

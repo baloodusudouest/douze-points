@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.46.0 — 25 décembre 2026 (la soirée en cinq étapes, partie 1 : la frise)
+- **Demande du propriétaire.** Une frise en haut de la soirée, sur le téléphone et sur le PC : Programmation, Lancement, Émission, Dévoilement, Conclusion, avec **un seul gros bouton par étape**. Icônes : invités connectés, classements envoyés, écran de la télé.
+- **Lancement** : « Lancer la soirée », les cœurs à la télé pendant la préparation, « C'est sur la télé », puis l'accueil et la musique d'attente. Tout le monde est là : 30 s pour s'asseoir (« Maintenant », « Attendre »), le générique, le mode d'emploi, puis « Place à l'émission ». Il manque quelqu'un : « Commencer sans… ». L'animation du « 12 » éteint et des projecteurs ne fait plus partie du lancement.
+- **Dévoilement** : bouton gris tant qu'il manque un classement ; « Dévoiler sans… » avec les prénoms et un second geste. L'écran se prépare d'abord : aucun point n'est figé et rien ne se met en pause avant « C'est sur la télé, on dévoile ».
+- **Fin de soirée** après les jumeaux de vote ; la conclusion rappelle de saisir les vrais résultats dans quelques jours.
+- **Le serveur garde l'étape en base** (`app/deroule.py`, tables `deroule` et `tele`) : redémarré en pleine soirée, ou l'écran de la télé rechargé, rien n'est rejoué. Avant, l'écran restait figé après un redémarrage du serveur. Un double appui, ou une deuxième télécommande en retard, ne compte qu'une fois.
+- **Télécommande** : la frise, l'aperçu, et « Dépannage » par symptôme (rien à la télé, mauvais écran, générique raté, retardataire sans QR code, PC en panne : la soirée se joue sur cet appareil, comme avant).
+- **Téléphones des invités** : laisser la note à 10 demande de confirmer (« Laisser 10 ? Confirmer », ou « Passer sans noter ») ; « Comment ça marche ? » reste accessible ; « Classement envoyé, tu n'as plus rien à faire ».
+- Le mode d'emploi dure 60 s par défaut (avant : 30). Une durée déjà réglée dans Réglages ne change pas.
+- Pas encore : la recopie lancée toute seule, la bascule vers l'émission, les lampes pendant la préparation, le contrôle « Tout est prêt ? » (parties 2 à 4).
+- Tests : `test_deroule_146.py`, `test_ecrans_146.py`, `test_ecrans_146_note.py`, `test_ecrans_146_generique.py`.
+- Jamais essayé sur la vraie installation.
+
 ## 1.45.0 — 24 décembre 2026 (des cœurs avant le dévoilement et à la fin de l'ouverture, les lampes dès le démarrage)
 - **Demandes du propriétaire.** Pendant que « Les lumières se préparent », l'écran montre les vagues de cœurs de l'attente (avant : fond noir).
 - **« 12 points, la soirée »**, juste avant le mode d'emploi : des vagues de cœurs de toutes les couleurs autour du 12 et du nom de la soirée, avec une onde dorée à chaque coup de la musique. Elles remplacent les confettis et les bords scintillants. **Le film de l'ouverture est à refaire** (« Vidéo à refaire » s'affiche).

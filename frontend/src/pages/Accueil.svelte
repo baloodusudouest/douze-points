@@ -21,7 +21,10 @@
   // 1.20 : `tele` ('ecran' ou 'apercu') : sur l'écran télé et son aperçu, aucun bouton : tout se pilote depuis la
   // télécommande. 1.21 : `ouvertureTele` : l'état de l'ouverture lu par l'écran télé dans /api/tele (sauts et
   // « Rejouer l'ouverture » de la télécommande)
-  let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null } = $props()
+  let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null, deroule = null } = $props()
+  // 1.46 : sur l'écran télé, le serveur mène la soirée (app/deroule.py) : `deroule.phase` dit quand partent le générique et le
+  // mode d'emploi ; cet écran ne décide plus de rien. Sans `deroule` (« Jouer sur cet appareil ») : comme avant.
+  let phase = $derived(tele && deroule ? deroule.phase : null)
 
   // 1.21 : l'ouverture « tout le monde est là » (générique, carte, zooms, le 12), jouée avant le mode d'emploi. Le
   // serveur décide qu'elle part (une fois par soirée : POST …/ouverture/lancer) ; l'aperçu de la télécommande ne la
@@ -47,16 +50,22 @@
   }
   function finOuverture() {
     ouverture = null
-    montrerMode()
+    if (!phase) montrerMode()
   }
   // écran télé : « Rejouer l'ouverture » de la télécommande (nouvelle version, étape « generique », pas encore jouée ici)
   $effect(() => {
     const o = ouvertureTele
-    if (tele !== 'ecran' || !o || o.etape !== 'generique' || o.version <= versionJouee || ouverture || demandeOuverture) return
+    // (1.46 : aussi après un rechargement de l'écran en plein milieu : l'ouverture repart de son début)
+    if (tele !== 'ecran' || !o || o.etape === 'fini' || o.version <= versionJouee || ouverture || demandeOuverture
+        || courant || file.length) return
     demandeOuverture = true
     versionJouee = o.version
     jouerOuverture(o.version).catch(() => {}).finally(() => { demandeOuverture = false })
   })
+  // 1.46 : « Passer » sur le téléphone : l'ouverture se ferme, la suite est donnée par la phase
+  $effect(() => { if (phase && phase !== 'ouverture' && ouverture && ouvertureTele?.etape === 'fini') ouverture = null })
+  $effect(() => { if (phase) modeEmploi = phase === 'mode_emploi' && !courant })
+  $effect(() => { if (phase && !['accueil', 'depart'].includes(phase)) sons.arreter('attente') })
   const NOMS_ETAPES = { generique: 'générique', carte: 'carte et faisceaux', zooms: 'les invités', convergence: 'chez nous', douze: 'le 12' }
 
   // 1.9 : quand tous les invités attendus ont choisi leur prénom, le mode d'emploi s'affiche (30 s par défaut,
@@ -65,7 +74,7 @@
   let modeEmploi = $state(false)
   let presents = $state(0), attendus = $state(0)
   let chansons = $state([])
-  let reglages = { duree_mode_emploi: 30 }
+  let reglages = { duree_mode_emploi: 60 }
   const cran = 0.25          // 1.41 : toujours au quart de point
   let minuterieEtat, minuteMode
   const CLE_VU = `douze-points:mode-emploi:${soiree.id}`
@@ -119,7 +128,8 @@
   // douceur, là où elle en était, quand on revient sur cet écran (plusieurs sachets de suite : elle attend le dernier)
   let reprise = null                // où en était la musique (s) ; null : rien à reprendre
   function musiqueAttente(tous = false) {
-    if (tous) { sons.arreter('attente'); reprise = null; return }
+    // 1.46 : sur la télé, la musique tient jusqu'au générique (décompte compris)
+    if (phase ? !['accueil', 'depart'].includes(phase) : tous) { sons.arreter('attente'); reprise = null; return }
     if (courant || lancement || file.length || ouverture) { reprise = sons.arreter('attente', { fondu: 0.5 }) ?? reprise; return }
     sons.boucle('attente', reprise === null ? {} : { depuis: reprise, montee: 1.5 })
     reprise = null
@@ -153,7 +163,8 @@
     }
     const attendait = !courant && !lancement && !file.length
     file = groupes
-    if (attendait) suivant()
+    // 1.46 : un retardataire pendant le générique ou le mode d'emploi ne coupe rien (Ultron)
+    if (attendait && !(phase && !['accueil', 'depart'].includes(phase))) suivant()
   }
   function sonsDesArrivees(gens) {
     const la = gens.filter((g) => g.arrive)      // 1.19 : arrivé = photo choisie, une note, la grille papier ou envoyé (serveur)
@@ -185,6 +196,7 @@
   // fini, sans attendre la lecture suivante de l'état (jusqu'à 3 s de temps mort avant)
   let soireeOuverte = false
   function essayerOuverture() {
+    if (phase) return
     let vu = false
     try { vu = !!sessionStorage.getItem(CLE_VU) } catch { /* rien */ }
     if (soireeOuverte && attendus && presents === attendus && !vu && !modeEmploi && !courant && !lancement && !file.length
@@ -358,8 +370,21 @@
     <p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
   </div>
 {/if}
+{#if phase === 'depart' && !courant}
+  <!-- 1.46 : tout le monde est là : le temps de s'asseoir -->
+  <div class="depart" role="status" data-depart><p>Tout le monde est là. Installez-vous !</p><p class="secondes">{Math.ceil((deroule.reste_ms ?? 0) / 1000)}</p></div>
+{/if}
 {#if modeEmploi}
   <BoutonNu class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></BoutonNu>
   <ModeEmploi {chansons} {cran} {presents} {attendus} />
 {/if}
 </div>
+
+<style>
+  .depart {
+    position: fixed; left: 50%; bottom: 5vh; z-index: 45; transform: translateX(-50%); display: flex; align-items: center; gap: 2rem;
+    border-radius: 999px; background: rgb(11 10 9 / 0.92); border: 1px solid var(--border); padding: 1.6vh 3vw; white-space: nowrap;
+    font-size: clamp(1rem, 3.6vh, 2.4rem);
+  }
+  .secondes { min-width: 2ch; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--primary); font-size: 1.5em; line-height: 1; }
+</style>

@@ -37,8 +37,8 @@
     enLecture = true
     try {
       const e = await api.get('/api/tele' + (allume && !apercu ? `?onglet=${encodeURIComponent(onglet)}` : ''))
-      if (e.version < versionLue) return
       perdu = false
+      if (e.version < versionLue) return
       if (allume && !apercu && e.maitre === false && !repris) { repris = true; sons.arreterTout() }
       // la soirée est relue à chaque commande (nom, images, lien) et quand elle change
       if (e.soiree_id && (e.version !== versionLue || soiree?.id !== e.soiree_id)) soiree = await api.get(`/api/soirees/${e.soiree_id}`)
@@ -107,7 +107,19 @@
     <div class="fixed inset-0 bg-[#0b0a09]"></div>
     {#key etat.version}<Ouverture toujours />{/key}
   {:else if ecran === 'accueil' && soiree}
-    {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} />{/key}
+    {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} deroule={etat.deroule} />{/key}
+  {:else if ecran === 'preparation'}
+    <!-- 1.46 : pendant que le salon se prépare (lancement, puis dévoilement) -->
+    <div class="message" data-preparation-tele>
+      <TrameAttente leger={apercu} />
+      <p class="grand">{etat.deroule?.phase === 'preparation_devoilement' ? 'Le dévoilement se prépare…' : 'La soirée se prépare…'}</p>
+    </div>
+  {:else if ecran === 'emission'}
+    <div class="message" data-emission>
+      <TrameAttente leger={apercu} />
+      <p class="grand">Place à l'émission</p>
+      <p class="petit">Remets la télé et choisis le direct. Bonne soirée !</p>
+    </div>
   {:else if ecran === 'devoilement' && soiree}
     {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}
   {:else}
@@ -130,6 +142,10 @@
     padding: 1rem 2.25rem; font-size: 1.35rem; font-weight: 600;
   }
   :global(.nu-tele-allumer):focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
+  .message { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5vh; background: #0b0a09; text-align: center; }
+  .message p { position: relative; text-shadow: 0 0 1.2rem #000, 0 0 0.5rem #000; }
+  .message .grand { font-size: clamp(2.2rem, 9vh, 6.5rem); font-weight: 300; letter-spacing: -0.02em; }
+  .message .petit { font-size: clamp(1rem, 3.4vh, 2.3rem); color: var(--muted-foreground); }
   .perdu {
     position: fixed; right: 1rem; bottom: 1rem; z-index: 90; border-radius: 999px; background: rgb(0 0 0 / 0.7);
     padding: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--muted-foreground);
