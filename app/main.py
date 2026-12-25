@@ -133,8 +133,9 @@ def adresse() -> str:
 # Réglages fait foi.
 REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # 1.41 (choix du propriétaire, 23/12/2026) : le dévoilement est toujours automatique et suit les repères de sa
-                    # musique (REPERES_DEVOILEMENT) ; restent deux temps réglables, hors musique
-                    "duree_selfie": 6, "duree_mode_emploi": 60,      # 1.46 : une minute (avant : 30 s)
+                    # musique (REPERES_DEVOILEMENT). 1.50 : plus aucun temps réglable (MODE_EMPLOI_S)
+                    # 1.50 : la carte d'un invité qui arrive (choix du propriétaire, 25/12/2026 : la photo, cœur découpé dedans)
+                    "carte_arrivee": "photo",
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
                     "sons": True, "volume_sons": 70,
                     # 1.12 : notre pays (code à deux lettres) : noté, commenté, classé, mais sans points (choix du propriétaire,
@@ -168,7 +169,8 @@ def _hymne_manquant() -> bool:
     """1.30 : l'hymne est la seule ouverture et son fichier n'est pas déposé : pas d'ouverture, un avertissement."""
     return _style_ouverture() == "hymne" and not cfg().terre_en_choix and not _fichier_son("hymne")
 FONDS_CARTE = ("satellite", "dessin")
-DUREES = {"duree_selfie": (2, 60), "duree_mode_emploi": (5, 600)}
+CARTES_ARRIVEE = ("photo", "collection", "coeur", "metal")
+MODE_EMPLOI_S = 30.0         # 1.50 : le mode d'emploi sur la télé, figé à la valeur du propriétaire (réglable de la 1.9 à la 1.49)
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
 # 1.33 (charte § 3.9) : l'adresse du webhook de Home Assistant (son identifiant vaut secret) n'est JAMAIS renvoyée au
 # navigateur : l'API rend {"regle": bool, "fin": "…"} (maison.Reglages(secrets=…)).
@@ -186,7 +188,7 @@ REGLAGES_NOMS = {
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "hymne_reperes": "Repères de l'hymne",
-    "devoilement_reperes": "Repères du dévoilement"}
+    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée"}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1246,6 +1248,10 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         if corps["fond_carte"] not in FONDS_CARTE:
             raise HTTPException(400, "Le fond de carte est « satellite » ou « dessin ».")
         propres["fond_carte"] = corps["fond_carte"]
+    if "carte_arrivee" in corps:                          # 1.50
+        if corps["carte_arrivee"] not in CARTES_ARRIVEE:
+            raise HTTPException(400, "La carte d'arrivée est « photo », « collection », « coeur » ou « metal ».")
+        propres["carte_arrivee"] = corps["carte_arrivee"]
     if "ouverture_style" in corps:                        # 1.28 : La Terre la nuit ou l'hymne
         if corps["ouverture_style"] not in STYLES_OUVERTURE:
             raise HTTPException(400, "L'ouverture est « terre » ou « hymne ».")
@@ -1273,12 +1279,6 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         if not isinstance(v, str) or not re.fullmatch(r"[A-Za-z]{2}|", v.strip()):
             raise HTTPException(400, "Notre pays est un code à deux lettres (FR), ou vide.")
         propres["notre_pays"] = v.strip().upper()
-    for cle, (bas, haut) in DUREES.items():
-        if cle in corps:
-            v = corps[cle]
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v) or not bas <= v <= haut:
-                raise HTTPException(400, f"Un temps d'étape va de {bas} à {haut} secondes.")
-            propres[cle] = int(v)
     avant_publics = tous_reglages(cx)
     secret_change = ""
     if propres:
@@ -4643,7 +4643,7 @@ def jumeaux_regie(soiree_id: int):
             "JOIN invite i ON i.id=p.invite_id WHERE pt.soiree_id=?", (soiree_id,))
             if r["prenom"] not in {x["prenom"] for d in j["duos"] for x in d["invites"]}]
         return {"duos": j["duos"], "sans_jumeau": sans,
-                "photos": {"actives": immich.regle(cfg()) and not s["test"], "total": n[0] or 0, "dans_immich": int(n[1] or 0),
+                "photos": {"actives": immich.regle(cfg()) and not s["test"], "possibles": immich.regle(cfg()), "total": n[0] or 0, "dans_immich": int(n[1] or 0),
                            "erreur": n[2] or ""},
                 "album": {"nom": _nom_album(s), "id": s["immich_album"] or "", "lien": _lien_album(s["immich_album"])}}
 
@@ -5278,7 +5278,7 @@ def _deroule_avancer(soiree_id: int) -> None:
         suite = deroule.suivante(
             d["phase"], horloge() - d["depuis"], tous_la=bool(d["gens"]) and all(g["arrive"] for g in d["gens"]),
             attendre=d["attendre"], ecran=_ecran_present(soiree_id), ouverture_finie=_ouverture(soiree_id)["etape"] == "fini",
-            depart_s=DEPART_S, mode_s=float(_reglage_auto("duree_mode_emploi")),
+            depart_s=DEPART_S, mode_s=MODE_EMPLOI_S,
             pret=(_salon_etat(soiree_id) or {}).get("etat") == "pret",
             bascule_s=BASCULE_S if _reglage_auto("ha_webhook") else None)
         if suite == "ouverture":
@@ -5352,7 +5352,7 @@ def _deroule_public(soiree_id: int) -> dict:
     """Ce que montrent la frise, le téléphone et la télé : des prénoms et des nombres, jamais une note."""
     d = _deroule_ligne(soiree_id)
     ecoule = max(0.0, horloge() - d["depuis"])
-    duree = {"depart": DEPART_S, "bascule": BASCULE_S, "mode_emploi": float(_reglage_auto("duree_mode_emploi"))}.get(d["phase"])
+    duree = {"depart": DEPART_S, "bascule": BASCULE_S, "mode_emploi": MODE_EMPLOI_S}.get(d["phase"])
     manquants, t = _manquants(d["gens"]), _tele()
     return {"phase": d["phase"], "etape": deroule.PHASES[d["phase"]][0], "version": d["version"], "attendre": d["attendre"],
             "reste_ms": None if duree is None else int(max(0.0, duree - ecoule) * 1000),

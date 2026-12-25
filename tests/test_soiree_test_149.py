@@ -70,6 +70,8 @@ def test_rien_ne_part_ailleurs(client, temps, commun, faux, monkeypatch):  # noq
     geste(t, "devoiler")
     geste(t, "partir")
     client.post(f"/api/soirees/{t.id}/terminer")
+    photos = client.get(f"/api/soirees/{t.id}/jumeaux").json()["photos"]
+    assert photos["possibles"] is True and photos["actives"] is False            # 1.50 : la télé invite au selfie, Immich ne reçoit rien
     geste(t, "fin")
     assert client.get("/api/a-traiter").json()["nombre"] == 0
     assert client.post(f"/api/soirees/{t.id}/cloturer").status_code == 409

@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 1.50.0 — 26 décembre 2026 (la remontée plus claire, le mode d'emploi animé, les jumeaux immortalisés)
+- **Demande du propriétaire** : pendant la remontée, le drapeau du dernier pays est entier dès le début, tout en bas, sur 3 rangées de cœurs, puis 4, 5, 6… jusqu'à 14. Le nom et les points sont au-dessus : rien ne le cache.
+- **Demande du propriétaire** : les petits drapeaux des côtés, que l'on ne comprenait pas, sont remplacés par deux repères : le premier (ligne d'or) et le prochain pays à dépasser, avec leurs points.
+- Les noms ne sont plus coupés : la place s'élargit, un nom long rétrécit.
+- **Demande du propriétaire** : le mode d'emploi retrouve ses deux téléphones animés (la note qui glisse, le classement qui bouge), sur les cœurs et en plus gros.
+- **Demande du propriétaire** : « Tout le monde debout ! », dix secondes, entre le podium et les jumeaux de vote. Pas quand on y revient.
+- **Demande du propriétaire** : « Immortalisez vos jumeaux de vote ! » ; le selfie, entier dans un cadre doré, prend la place des deux cœurs.
+- **Demande du propriétaire** : la musique du générique revient pendant « Comment ça marche » et « Place à l'émission » ; elle s'efface en 6 s quand l'émission s'ouvre.
+- **Demande du propriétaire** : sur le téléphone, les chansons au-dessus et en dessous de la note montrent le mot que l'on avait écrit ; le rang (« 3e de tes 5 chansons ») laisse la place.
+- **Demande du propriétaire** : la carte d'un invité qui arrive a un cœur prédécoupé, qui s'en détache et vole jusqu'à sa place. Quatre cartes au choix (Réglages › Arrivée des invités, réglage `carte_arrivee`) : découpée dans la photo (au départ), carte de collection, le cœur seul (1.48), argent et or (avant la 1.48). « Essayer l'arrivée » montre la carte choisie.
+- **Demande du propriétaire** : les Réglages suivent l'ordre de la soirée (Sons, Arrivée, Ouverture, Dévoilement, Calage). « Selfie d'un duo » (5 s) et « Mode d'emploi » (30 s) ne se règlent plus.
+- **Demande du propriétaire** : sur le podium, une allée sombre sépare les trois drapeaux ; des voisins de même couleur se confondaient.
+- Sur le podium et les cartes d'arrivée, un nom trop long rétrécit au lieu d'être coupé (`lib/tenir.js`).
+- Corrigé : dans une soirée test, la phrase qui invite au selfie était cachée.
+- Jamais essayé sur la vraie installation : ces écrans sur la télé, l'effet de la remontée sur les lampes, un vrai selfie de duo.
+
 ## 1.49.0 — 25 décembre 2026 (la soirée test, et la frise que l'on touche)
 - **Demande du propriétaire** : « Soirée test », sous « Nouvelle soirée ». Elle copie une vraie soirée (pays, images, invités, vidéo de l'ouverture si elle est à jour), sans aucun vote. La télé, le PC, les lumières et les téléphones marchent en vrai. Rien ne part vers carnet, Immich, Gazette ni la tuile de l'Anneau ; pas de rappel, pas de clôture.
 - Dans une soirée test, deux boutons : « faire arriver les absents » (pendant l'accueil) et « faire voter les autres » (pendant l'émission). Un invité entré sur son téléphone n'est jamais touché.

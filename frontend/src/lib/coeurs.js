@@ -180,7 +180,20 @@ export const copier = (ch) => ({ taille: ch.taille.slice(), couleur: ch.couleur.
 
 /** Une hauteur qui monte depuis le bas : de 0 (rien) à 1 (tout l'écran) ; le bord ondule. Positif : la case est couverte. */
 export const monte = (i, h, n) => n - (1 - V[i]) + 0.012 * S(T * (U[i] * 2.5 - h * 0.8))
-export const rangee = (i, n, marge = 0.02) => Math.abs(n - (1 - V[i])) < marge
+/** 1.50 (demande du propriétaire du 25/12/2026) : la remontée du dernier pays. Son drapeau est entier dès le premier point, tout en
+ * bas, sur 3 rangées de cœurs, puis 4, 5, 6… jusqu'à 14 : toujours sous le texte, donc jamais caché. */
+export const RANGEES = [3, 14]
+export const rangeesDe = (points, maxi) => Math.round(RANGEES[0] + (RANGEES[1] - RANGEES[0]) * borne(points / maxi))
+/** La rangée d'une case, 0 tout en bas. */
+export const rangeeDe = (i) => GH - 1 - Math.floor(i / GL)
+/** Où lire l'image pour une case d'un drapeau de `n` rangées posé en bas : sa hauteur (0 en haut, 1 en bas), ou -1 au-dessus de
+ * lui. Peu de rangées et en nombre pair : les deux du milieu se rapprochent du centre, sinon la croix d'un drapeau disparaît. */
+export function hautDrapeau(i, n) {
+  const y = rangeeDe(i)
+  if (y >= n) return -1
+  const v = 1 - (y + 0.5) / n, e = v - 0.5
+  return n % 2 === 0 && Math.abs(e) < 0.75 / n ? 0.5 + Math.sign(e) * Math.min(0.06, Math.abs(e)) : v
+}
 export const uCase = (i) => U[i]
 export const vCase = (i) => V[i]
 export const rCase = (i) => R[i]
@@ -189,16 +202,17 @@ export { doux as adoucir }
 
 /** Le podium : trois marches de cœurs (centre, sommet, retard en s : la troisième d'abord, le vainqueur en dernier). Les noms sont
  * posés par la page aux mêmes places (parts de l'écran). */
-export const MARCHES = [{ x: 0.5, haut: 0.26, dans: 2 }, { x: 0.25, haut: 0.43, dans: 1.2 }, { x: 0.75, haut: 0.56, dans: 0.4 }]
-export const MARCHE_L = 0.23
-/** La marche qui couvre une case, `s` secondes après l'arrivée du podium : [rang, u, v] dans la marche, 'vide' (pas encore montée), ou null. */
+export const MARCHES = [{ x: 0.5, haut: 0.26, dans: 2 }, { x: 10 / 48, haut: 0.43, dans: 1.2 }, { x: 38 / 48, haut: 0.56, dans: 0.4 }]
+export const MARCHE_L = 0.25        // 12 colonnes ; 1.50 (demande du propriétaire du 26/12/2026) : deux colonnes sombres entre deux marches
+/** La marche qui couvre une case, `s` secondes après l'arrivée du podium : [rang, u, v] dans la marche, 'vide' (pas encore montée), 'allee' (entre deux marches : les
+ * drapeaux voisins ne se mélangent pas), ou null. */
 export function marcheDe(i, s) {
   for (let k = 0; k < MARCHES.length; k++) {
     const { x, haut, dans } = MARCHES[k]
     if (Math.abs(U[i] - x) > MARCHE_L / 2) continue
     return V[i] > 1 - (1 - haut) * doux(s, dans, dans + 0.6) ? [k, (U[i] - x) / MARCHE_L + 0.5, (V[i] - haut) / (1 - haut)] : 'vide'
   }
-  return null
+  return V[i] > MARCHES[0].haut && Math.abs(U[i] - 0.5) < 0.3 ? 'allee' : null
 }
 
 /** Le « 12 » dessiné en cœurs (les traits du logo, sur 48 × 27 cases). `document` seulement ici. */

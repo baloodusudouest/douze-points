@@ -2,12 +2,12 @@
   // Le fond du dévoilement, que la Hue Sync Box recopie sur les lampes. 1.48 : tout en cœurs, du premier mot au podium (la
   // mise en scène : lib/fond.js ; le décor : lib/coeurs.js), avec plus de lumière entre les cœurs qu'ailleurs : ce sont les
   // lampes qui en vivent. `d` : le dévoilement lu ; `ms` : rend où en est la musique (ms), ou null (pause : l'histoire attend).
-  // `jauge` : rend { points, ligne, maxi } pendant la remontée ; `marches` : les chansons du podium, null pour le cacher.
+  // `jauge` : rend { rangees, ligne } (en rangées de cœurs) pendant la remontée ; `marches` : les chansons du podium, null pour le cacher.
   // Sans `d` : l'attente (les jumeaux). `leger` : téléphone, miniature de la télécommande.
   import { untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { bandes, departsOndes, etatFond, planFond, sceneCoeurs, tissu } from './fond.js'
-  import { adoucir, ATTENTE, champRebours, champTrame, DORE, DRAPEAU, marcheDe, monte, PLEIN, rangee, rCase, ROSES, VAGUES, vague } from './coeurs.js'
+  import { adoucir, ATTENTE, AU_FOND, champRebours, champTrame, DORE, DRAPEAU, hautDrapeau, marcheDe, PLEIN, rangeeDe, rCase, ROSES, uCase, VAGUES, vague } from './coeurs.js'
   import { chargerDrapeaux } from './drapeaux.js'
   import { codePays } from './pays.js'
   import Trame from './Trame.svelte'
@@ -47,9 +47,10 @@
     if (scene === 'rebours') return { scene, peint: (ch) => champRebours(ch, Math.min(5.999, s - plan.rep.revelation), h, { calme }) }
     if (scene === 'podium' && marches) {
       const k = calme ? 9 : s - plan.rep.podium, m = (i) => marcheDe(i, k)
-      return { scene, ondes, or: true, fond: 0.5, taille: (i, x) => { const q = m(i); return q === 'vide' ? 0.03 : q ? 1.02 + 0.1 * vague(i, x) : 0.12 + 0.35 * VAGUES(i, x) },
+      return { scene, ondes, or: true, fond: 0.5, taille: (i, x) => { const q = m(i); return q === 'vide' || q === 'allee' ? 0.03 : q ? 1.02 + 0.1 * vague(i, x) : 0.12 + 0.35 * VAGUES(i, x) },
         couleur: (i, x) => {
           const q = m(i)
+          if (q === 'allee') return AU_FOND
           if (!q || q === 'vide' || !marches[q[0]]) return DORE(i, x).map((c) => c * 0.8)
           const f = tissuDe(marches[q[0]]), o = (Math.min(f.H - 1, Math.max(0, Math.floor(q[2] * f.H))) * f.L + Math.min(f.L - 1, Math.max(0, Math.floor(q[1] * f.L)))) * 3
           return [f.p[o], f.p[o + 1], f.p[o + 2]]
@@ -63,11 +64,19 @@
     if (scene === 'remontee') {
       const j = jauge()
       if (j) {
-        // le drapeau du dernier pays monte dans l'écran, jusqu'à la ligne d'or du premier
-        niveau += ((j.points / j.maxi) - niveau) * (calme ? 1 : 0.18)
-        const ligne = j.ligne === null ? -1 : j.ligne / j.maxi, p = (i, x) => monte(i, x, niveau)
-        return { scene, ondes, fond: 0.5, taille: (i, x) => (rangee(i, ligne) ? 1.05 : p(i, x) > 0 ? 0.95 + 0.25 * vague(i, x) + 0.3 * Math.exp(-((p(i, x) / 0.05) ** 2)) : 0.16 + 0.1 * vague(i, x)),
-          couleur: (i, x) => (rangee(i, ligne) ? [255, 201, 60] : p(i, x) > 0 ? plein(i, x) : [120, 48, 80]) }
+        // le drapeau du dernier pays, entier, tout en bas : il grandit d'une rangée à la fois vers la ligne d'or du premier
+        niveau += (j.rangees - niveau) * (calme ? 1 : 0.2)
+        const n = Math.ceil(niveau - 0.04), pousse = Math.min(1, niveau - n + 1.04), f = tissuDe(e.vers)
+        const or = (i) => rangeeDe(i) === j.ligne
+        return { scene, ondes, fond: 0.5,
+          taille: (i, x) => (or(i) ? 1.05 : rangeeDe(i) < n ? (1 + 0.12 * vague(i, x)) * (rangeeDe(i) === n - 1 ? pousse : 1) : 0.16 + 0.1 * vague(i, x)),
+          couleur: (i, x) => {
+            if (or(i)) return [255, 201, 60]
+            const v = hautDrapeau(i, n)
+            if (v < 0) return [120, 48, 80]
+            const o = (Math.min(f.H - 1, Math.floor(v * f.H)) * f.L + Math.min(f.L - 1, Math.floor(uCase(i) * f.L))) * 3, clair = (0.94 + 0.06 * vague(i, x)) * Math.max(0.94, e.force)
+            return mele([Math.max(34, f.p[o]), Math.max(30, f.p[o + 1]), Math.max(38, f.p[o + 2])], e.teinte, e.dose).map((y) => y * clair)
+          } }
       }
     } else niveau = 0
     const gagne = scene === 'victoire' || scene === 'podium'

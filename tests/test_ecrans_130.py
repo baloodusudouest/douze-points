@@ -70,7 +70,7 @@ def test_130_exporter_puis_importer(serveur, navigateur, tmp_path):
         assert fichier.name.startswith("douze-points-configuration-") and fichier.stat().st_size > 100
         # un réglage change ici, puis l'import le remet
         p.get_by_label("Volume des sons").fill("25")
-        enregistrer_bloc(p, "devoilement")
+        enregistrer_bloc(p, "sons")
         p.locator("[data-importer-config]").set_input_files(str(fichier))
         p.locator("[data-import-vu]").wait_for()
         assert "Volume des sons" in p.locator("[data-import-vu]").inner_text()

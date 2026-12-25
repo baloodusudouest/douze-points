@@ -41,15 +41,15 @@
   // 1.33 : chaque bloc de réglages a son « Enregistrer » ; ce qu'on change reste un brouillon jusque-là. `prendre`
   // relit les réglages du serveur ; avec `bloc`, seules les cases de ce bloc sont remises (les brouillons des autres restent).
   const BLOCS = { pays: ['notre_pays'],
-    devoilement: ['sons', 'volume_sons', 'duree_selfie', 'duree_mode_emploi'],
+    sons: ['sons', 'volume_sons'], arrivee: ['carte_arrivee'],
     ouverture: ['ouverture_style', 'hymne_decalage_ms', 'hymne_tag', 'fond_carte', 'zooms_maisons'] }
   let messageBloc = $state({})        // « Enregistré. » ou l'erreur, par bloc
   let enregistrement = $state('')     // le bloc dont l'envoi est en cours
   function prendre(reponse, bloc = null) {
     const r = reponse.reglages ?? reponse      // PUT/GET /api/reglages : { reglages: {…} } ; restaurer : le dictionnaire seul
     const de = (b) => !bloc || bloc === b
-    if (de('devoilement')) {
-      for (const e of ETAPES) temps[e.cle] = r[e.cle] ?? temps[e.cle]
+    if (de('arrivee')) carteArrivee = r.carte_arrivee ?? 'photo'
+    if (de('sons')) {
       sonsActifs = r.sons ?? true
       volumeSons = r.volume_sons ?? 70
       sons.regler(r)
@@ -66,11 +66,8 @@
   }
   function brouillon(bloc) {
     if (bloc === 'pays') return { notre_pays: notrePays }
-    if (bloc === 'devoilement') {
-      const o = { sons: sonsActifs, volume_sons: Number(volumeSons) }
-      for (const e of ETAPES) o[e.cle] = Number(temps[e.cle])
-      return o
-    }
+    if (bloc === 'sons') return { sons: sonsActifs, volume_sons: Number(volumeSons) }
+    if (bloc === 'arrivee') return { carte_arrivee: carteArrivee }
     return { ouverture_style: styleOuverture, hymne_decalage_ms: Math.round(+decalageHymne || 0), hymne_tag: tagHymne, fond_carte: fondCarte, zooms_maisons: zoomsMaisons }
   }
   async function enregistrer(bloc) {
@@ -297,7 +294,7 @@
   }
   async function essayerOuverture() {
     essaiMessage = ''
-    if (!terreEnChoix && !hymnePresent) { essaiMessage = "Pas d'ouverture sans l'hymne : dépose le son « Hymne d'ouverture » (Dévoilement › Sons)."; return }
+    if (!terreEnChoix && !hymnePresent) { essaiMessage = "Pas d'ouverture sans l'hymne : dépose le son « Hymne d'ouverture » (Sons sur la télé)."; return }
     generique.amorcer()
     try { essaiOuverture = await api.get(`/api/ouverture/essai${soireeEssai ? `?soiree_id=${soireeEssai}` : ''}`) } catch (x) { essaiMessage = x.message }
   }
@@ -306,20 +303,21 @@
     return `${d.pays.length} pays, ${d.invites.length} invité(s) : ${places} placé(s) sur ${d.groupes.length} lieu(x), ${d.sans_lieu.length} posé(s) chez nous` +
       (d.chez_moi ? '.' : ' ; « Ma fiche » de carnet sans point : arrivée au centre de notre pays.')
   }
-  // 1.41 (choix du propriétaire du 23/12/2026) : le dévoilement est toujours automatique, au rythme de sa musique (section
-  // Calage) ; ne restent que deux temps hors musique
-  const ETAPES = [
-    { cle: 'duree_selfie', nom: 'Selfie d\'un duo en grand', aide: 'avant qu\'il se range dans sa carte', min: 2, max: 60 },
-    { cle: 'duree_mode_emploi', nom: 'Mode d\'emploi sur la télé', aide: 'quand tout le monde est là', min: 5, max: 600 },
+  // 1.50 (demande du propriétaire du 25/12/2026) : la carte d'un invité qui arrive, au choix
+  const CARTES = [
+    { cle: 'photo', nom: 'Découpée dans la photo', aide: 'La photo remplit la carte ; une lumière y découpe un cœur, qui rejoint les autres.' },
+    { cle: 'collection', nom: 'Carte de collection', aide: "La photo est dans un cœur prédécoupé, sur une carte aux couleurs de l'invité ; il bat, puis saute." },
+    { cle: 'coeur', nom: 'Le cœur seul', aide: 'Un grand cœur sort du sachet, le prénom dessous.' },
+    { cle: 'metal', nom: 'Argent et or', aide: "L'ancienne carte : or pour le jury, argent pour le public. Elle vole en entier." },
   ]
-  let temps = $state({ duree_selfie: 6, duree_mode_emploi: 60 })
+  let carteArrivee = $state('photo')
   // 1.2 : restaurer les réglages depuis une sauvegarde gardée par l'Anneau (réglages seulement)
   const NOMS = { pas_note: 'Pas de la note', devoilement_auto: 'Dévoilement automatique',
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
-    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement' }
+    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -458,27 +456,13 @@
   {/if}
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
-  <h2 class="text-intertitre font-semibold">Dévoilement</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, plus bas.</p>
-  {#if charges && listeSons.length && !listeSons.some((x) => x.nom === 'devoilement' && x.fichier)}
-    <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Musique du dévoilement » (Afficher les sons, plus bas). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
-  {/if}
-  <div class="mt-4 grid gap-2 sm:grid-cols-2">
-    {#each ETAPES as e (e.cle)}
-      <label class="flex items-center gap-3 rounded-xl border px-3 py-2">
-        <span class="min-w-0 flex-1"><span class="block text-secondaire font-medium">{e.nom}</span><span class="block text-petit text-muted-foreground">{e.aide}</span></span>
-        <input type="number" inputmode="numeric" min={e.min} max={e.max} step="1" class="w-20 rounded-lg border bg-background px-2 py-2 text-right"
-               bind:value={temps[e.cle]} disabled={!charges} aria-label="{e.nom}, en secondes" />
-        <span class="text-secondaire text-muted-foreground">s</span>
-      </label>
-    {/each}
-  </div>
+<ProgrammePC />
 
+<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Sons sur la télé">
   <!-- 1.11.0 : les sons, joués par la télé seulement (les téléphones des invités restent muets) -->
-  <div class="mt-5 border-t pt-4" role="group" aria-label="Sons">
+  <div role="group" aria-label="Sons">
     <div class="flex flex-wrap items-center gap-3">
-      <h3 class="mr-auto font-semibold">Sons sur la télé</h3>
+      <h2 class="mr-auto text-intertitre font-semibold">Sons sur la télé</h2>
       <Interrupteur coche={sonsActifs} label="Sons sur la télé" disabled={!charges} onchange={(v) => (sonsActifs = v)} />
     </div>
     <p class="mt-1 text-secondaire text-muted-foreground">La musique d'attente et le sachet ont un son de l'appli ; l'hymne et le dévoilement attendent ton fichier (mp3, m4a, ogg ou wav, 5 Mo au plus). La télé a aussi son bouton haut-parleur pour couper d'un geste.</p>
@@ -525,42 +509,37 @@
       {/each}
     </ul>
     {/if}
-    <div class="mt-3 flex flex-wrap items-center gap-3">
-      <Button variant="outline" size="sm" onclick={() => { essaiJury = !essaiJury; essai += 1 }}>Essayer l'arrivée</Button>
-      <span class="text-petit text-muted-foreground">L'ouverture du sachet de l'écran du QR code, avec un invité inventé, tour à tour public (argent) et jury (or), et le logo de la dernière soirée à venir.</span>
-    </div>
     {#if sonsMessage && !(voirSons && listeSons.some((s) => s.nom === sonsMessageDe))}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
   </div>
-  {@render enregistrerBloc('devoilement')}
-  <!-- 1.42 : essayer le dévoilement sur une soirée finie -->
-  <div class="mt-4 border-t pt-4" role="group" aria-label="Essayer le dévoilement">
-    {#if soireesFinies.length}
-      <div class="flex flex-wrap items-center gap-2">
-        <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeFinie} aria-label="Soirée finie à rejouer" onfocus={lireSoireesEssai}>
-          {#each soireesFinies as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}
-        </select>
-        <Button variant="outline" size="sm" disabled={essaiAttente} onclick={essayerDevoilement} data-essayer-devoilement>{essaiAttente ? 'Préparation…' : 'Essayer le dévoilement'}</Button>
-      </div>
-      <p class="mt-1 text-petit text-muted-foreground">Comme en direct, sur cet appareil : la musique, les temps enregistrés, les vrais votes de la soirée. Rien n'est enregistré ; ni la télé, ni les téléphones ne bougent.</p>
-      <label class="mt-2 flex items-center gap-2 text-secondaire" data-essai-lumieres>
-        <input type="checkbox" bind:checked={essaiLumieres} disabled={essaiAttente} />
-        Avec les lumières du salon
-      </label>
-      <p class="mt-1 text-petit text-muted-foreground">Les lampes se mettent en place avant le départ et le salon revient comme avant à la fin. Pour que la Sync Box suive l'écran, le PC doit être recopié sur l'Apple TV (AirParrot).</p>
-    {:else}
-      <p class="text-secondaire text-muted-foreground">Essayer le dévoilement : possible dès qu'une soirée a été dévoilée.</p>
-    {/if}
-    {#if essaiDevMessage}<p class="mt-2 text-secondaire text-destructive" role="alert">{essaiDevMessage}</p>{/if}
-  </div>
+  {@render enregistrerBloc('sons')}
 </section>
+
+<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Arrivée des invités">
+  <h2 class="text-intertitre font-semibold">Arrivée des invités</h2>
+  <p class="mt-1 text-secondaire text-muted-foreground">Quand un invité entre, un sachet s'ouvre à la télé et sa carte en sort. Choisis la carte.</p>
+  <div class="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Carte d'arrivée">
+    {#each CARTES as x (x.cle)}
+      <label class="flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 has-checked:border-primary has-checked:bg-primary/10" data-carte-arrivee={x.cle}>
+        <input type="radio" class="mt-1" name="carte-arrivee" value={x.cle} bind:group={carteArrivee} disabled={!charges} />
+        <span class="min-w-0"><span class="block text-secondaire font-medium">{x.nom}</span><span class="block text-petit text-muted-foreground">{x.aide}</span></span>
+      </label>
+    {/each}
+  </div>
+  <div class="mt-3 flex flex-wrap items-center gap-3">
+    <Button variant="outline" size="sm" onclick={() => { essaiJury = !essaiJury; essai += 1 }}>Essayer l'arrivée</Button>
+    <span class="text-petit text-muted-foreground">La carte choisie, avant même d'enregistrer, avec un invité inventé (tour à tour public et jury).</span>
+  </div>
+  {@render enregistrerBloc('arrivee')}
+</section>
+
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
   <h2 class="text-intertitre font-semibold">Ouverture « tout le monde est là »</h2>
   {#if terreEnChoix}
     <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'ouverture choisie ci-dessous, avant le mode d'emploi.</p>
   {:else}
-    <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'hymne : le son « Hymne d'ouverture » (Dévoilement › Sons) ; « Ce soir », le nom de la soirée, le drapeau du pays hôte, le logo, « En compétition ce soir », le défilé des pays (un par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Ensuite, le mode d'emploi.</p>
+    <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'hymne : le son « Hymne d'ouverture » (Sons sur la télé) ; « Ce soir », le nom de la soirée, le drapeau du pays hôte, le logo, « En compétition ce soir », le défilé des pays (un par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Ensuite, le mode d'emploi.</p>
     {#if !hymnePresent}
-      <p class="mt-2 rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert" data-hymne-manquant>Hymne manquant : sans le son « Hymne d'ouverture », la télé passe directement au mode d'emploi (pas d'ouverture). Dépose-le dans Dévoilement › Sons.</p>
+      <p class="mt-2 rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert" data-hymne-manquant>Hymne manquant : sans le son « Hymne d'ouverture », la télé passe directement au mode d'emploi (pas d'ouverture). Dépose-le dans Sons sur la télé.</p>
     {/if}
   {/if}
   <div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
@@ -583,7 +562,7 @@
       <label class="flex items-center gap-2 text-secondaire"><input type="radio" name="style-ouverture" value="hymne" checked={styleOuverture === 'hymne'}
         onchange={() => (styleOuverture = 'hymne')} /> L'hymne</label>
     </div>
-    <p class="mt-1 text-petit text-muted-foreground">L'hymne : le son « Hymne d'ouverture » (Réglages › Sons) ; « Ce soir », le nom et le logo de la soirée, le défilé des drapeaux (un pays par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Sans fichier déposé : la Terre la nuit.</p>
+    <p class="mt-1 text-petit text-muted-foreground">L'hymne : le son « Hymne d'ouverture » (Sons sur la télé) ; « Ce soir », le nom et le logo de la soirée, le défilé des drapeaux (un pays par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Sans fichier déposé : la Terre la nuit.</p>
     {/if}
     {#if hymneJoue}
       <div class="mt-2 grid gap-2 sm:grid-cols-2">
@@ -635,6 +614,34 @@
   <p class="mt-1 text-petit text-muted-foreground">{terreEnChoix ? 'Avec une soirée : ses vrais invités et leurs lieux, pour vérifier les zooms avant le jour J.' : 'Avec une soirée : ses vrais pays, invités et photos, pour vérifier l\'hymne avant le jour J.'} Rien n'est enregistré.</p>
   {#if essaiMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{essaiMessage}</p>{/if}
 </section>
+
+<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
+  <h2 class="text-intertitre font-semibold">Dévoilement</h2>
+  <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, plus bas.</p>
+  {#if charges && listeSons.length && !listeSons.some((x) => x.nom === 'devoilement' && x.fichier)}
+    <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Musique du dévoilement » (Sons sur la télé, plus haut). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
+  {/if}
+  <!-- 1.42 : essayer le dévoilement sur une soirée finie -->
+  <div class="mt-4 border-t pt-4" role="group" aria-label="Essayer le dévoilement">
+    {#if soireesFinies.length}
+      <div class="flex flex-wrap items-center gap-2">
+        <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeFinie} aria-label="Soirée finie à rejouer" onfocus={lireSoireesEssai}>
+          {#each soireesFinies as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}
+        </select>
+        <Button variant="outline" size="sm" disabled={essaiAttente} onclick={essayerDevoilement} data-essayer-devoilement>{essaiAttente ? 'Préparation…' : 'Essayer le dévoilement'}</Button>
+      </div>
+      <p class="mt-1 text-petit text-muted-foreground">Comme en direct, sur cet appareil : la musique, les temps enregistrés, les vrais votes de la soirée. Rien n'est enregistré ; ni la télé, ni les téléphones ne bougent.</p>
+      <label class="mt-2 flex items-center gap-2 text-secondaire" data-essai-lumieres>
+        <input type="checkbox" bind:checked={essaiLumieres} disabled={essaiAttente} />
+        Avec les lumières du salon
+      </label>
+      <p class="mt-1 text-petit text-muted-foreground">Les lampes se mettent en place avant le départ et le salon revient comme avant à la fin. Pour que la Sync Box suive l'écran, le PC doit être recopié sur l'Apple TV (AirParrot).</p>
+    {:else}
+      <p class="text-secondaire text-muted-foreground">Essayer le dévoilement : possible dès qu'une soirée a été dévoilée.</p>
+    {/if}
+    {#if essaiDevMessage}<p class="mt-2 text-secondaire text-destructive" role="alert">{essaiDevMessage}</p>{/if}
+  </div>
+</section>
 {#if essaiDevoilement}
   <Devoilement soiree={essaiDevoilement} essai onferme={() => (essaiDevoilement = 0)} />
 {/if}
@@ -642,11 +649,9 @@
   <OuvertureSoiree donnees={essaiOuverture} essai onfini={() => { essaiMessage = bilanEssai(essaiOuverture); essaiOuverture = null }} />
 {/if}
 {#if essai}
-  {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
+  {#key essai}<Sachet modele={carteArrivee} cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
     logo={soireeAuLogo ? `/api/soirees/${soireeAuLogo.id}/image/logo?v=${soireeAuLogo.images.logo}` : null} plaque={soireeAuLogo?.images.logo_plaque || ''} onfini={() => (essai = 0)} />{/key}
 {/if}
-
-<ProgrammePC />
 
 <!-- 1.41 (demande du propriétaire du 23/12/2026) : une section pour les deux pages de calage -->
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Calage">

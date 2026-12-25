@@ -73,7 +73,7 @@ def test_une_soiree_entiere(client, temps):
     assert e["deroule"]["phase"] == "ouverture" and e["ouverture"]["etape"] == "generique" and e["ecran"] == "accueil"
     client.post(f"/api/soirees/{s.id}/ouverture/etape", json={"etape": "fini", "version": e["ouverture"]["version"]})
     assert lire(client, "pc")["deroule"]["phase"] == "mode_emploi"
-    attendre(s, temps, 59)
+    attendre(s, temps, 29)
     assert etat(s)["phase"] == "mode_emploi"
     attendre(s, temps, 1)
     e = lire(client, "pc")

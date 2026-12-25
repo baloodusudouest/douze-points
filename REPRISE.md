@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 25/12/2026, version 1.49.0.
+À lire en premier. Mis à jour le 26/12/2026, version 1.50.0.
+
+> **État (26/12/2026) — 1.50.0** : remontée de `DernierVote` : `jauge` = { rangees, ligne } en rangées de cœurs (`rangeesDe`, `hautDrapeau`, `RANGEES` dans `coeurs.js`), dessinée par `Fond.svelte` ; `.repere.tete` et `.repere.prochain`. `ModeEmploi` : les deux téléphones animés, sur `Trame`. `EcranJumeaux` : `debout` (secondes, seulement quand le podium vient de finir : `vientDeFinir`) ; `photos.possibles` (Immich réglé) à côté de `photos.actives` (envoi permis, faux en soirée test). `Sachet.svelte` (sachet, décor, temps) et ses cartes `CarteDecoupee` (photo, collection), `CarteCoeur`, `CarteMetal` : réglage `carte_arrivee`. `sons.generique(phase)` : l'hymne en boucle pendant `mode_emploi` et `bascule`. `MODE_EMPLOI_S` remplace les deux durées des Réglages. `lib/tenir.js` : un nom trop long rétrécit. Podium : `marcheDe` rend 'allee' entre deux marches. L'import d'une empreinte graphique est mis de côté (26/12/2026) : prompt, essais et code gardés dans le coffre.
 
 > **État (25/12/2026) — 1.49.0** : soirée test (`soiree.test`, `POST /api/soirees/{id}/test` la copie, `/test/arriver` et `/test/voter`, `effacer_tests` chaque heure). **Tout nouvel envoi vers un autre service doit exclure `test=1`** (photos : `PAS_UN_TEST`). Frise touchée : geste `etape` (`cible`), `deroule.allers` dit ce qui est possible et la phrase à confirmer, `deroule.RETOUR` la phase de reprise. Suite : conclusion (coller les vrais résultats) et retraits ; le Bac à sable est remplacé ici par la soirée test.
 

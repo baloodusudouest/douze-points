@@ -22,7 +22,7 @@ def test_la_soiree_en_cinq_etapes(serveur, navigateur, api, monkeypatch):
     monkeypatch.setattr(main, "DEPART_S", 20.0)        # plus long que le sachet du dernier invité
     monkeypatch.setattr(main, "_hymne_manquant", lambda: True)            # pas de générique ici : du décompte au mode d'emploi
     s = Soiree(api, n=6, ouvrir=False)
-    assert api.put("/api/reglages", json={"duree_mode_emploi": 5}).status_code == 200
+    monkeypatch.setattr(main, "MODE_EMPLOI_S", 5.0)
     pc, tel = Ecran(navigateur, TELE), Ecran(navigateur, TELEPHONE, tactile=True)
     try:
         for e in (pc, tel):

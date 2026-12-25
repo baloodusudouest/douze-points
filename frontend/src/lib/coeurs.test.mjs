@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CASES, champRebours, champTrame, chiffreA, COEUR_CSS, copier, DORE, DRAPEAU, FETES, front, GH, GL, marcheDe, masque, monte, nouveauChamp, passer, PLEIN, ROSES, teintes } from './coeurs.js'
+import { CASES, champRebours, champTrame, chiffreA, COEUR_CSS, copier, DORE, DRAPEAU, FETES, front, GH, GL, hautDrapeau, marcheDe, masque, monte, nouveauChamp, passer, PLEIN, rangeesDe, ROSES, teintes } from './coeurs.js'
 import { departsOndes, etatFond, sceneCoeurs } from './fond.js'
 
 const blancs = (ch) => Uint8Array.from({ length: CASES }, (_, i) => (ch.couleur[i * 3 + 1] > 130 ? 1 : 0))
@@ -76,6 +76,14 @@ test('le drapeau dans son sens ; la jauge monte depuis le bas ; trois marches, l
   const [g, m, d] = [12, 24, 36].map(haut)
   assert.deepEqual([g[0], m[0], d[0]], [1, 0, 2]); assert.ok(m[1] < g[1] && g[1] < d[1])
   assert.equal(marcheDe(20 * GL + 24, 0.5), 'vide'); assert.equal(marcheDe(20 * GL, 9), null)
+  assert.deepEqual([15, 16, 17, 18, 29, 30, 31, 32].map((x) => (marcheDe(20 * GL + x, 9) === 'allee' ? 1 : 0)), [0, 1, 1, 0, 0, 1, 1, 0])
+})
+
+test('la remontée : le drapeau entier dès 3 rangées, puis une de plus à la fois', () => {
+  assert.deepEqual([0, 5, 10, 55, 110, 200].map((p) => rangeesDe(p, 110)), [3, 4, 4, 9, 14, 14])
+  const lus = (n) => Array.from({ length: n + 1 }, (_, y) => +hautDrapeau((GH - 1 - y) * GL + 7, n).toFixed(2)).reverse()
+  assert.deepEqual(lus(3), [-1, 0.17, 0.5, 0.83])
+  assert.deepEqual(lus(4), [-1, 0.13, 0.44, 0.56, 0.88])              // les bandes gardent leur ordre, la croix reste visible
 })
 
 test('des nombres partout : aucune case folle, quelle que soit l\'heure', () => {

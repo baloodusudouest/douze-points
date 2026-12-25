@@ -13,7 +13,7 @@ from tests.test_ecrans import FAUX_AUDIO, TELEPHONE, Ecran, navigateur, serveur 
 from tests.test_ecrans_141 import COURTS, api, entrer, wav_long  # noqa: F401
 from tests.test_ecrans_hymne_128 import lieux, ouvrir_accueil, soiree_finale, wav_de_demo  # noqa: F401
 
-PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Autriche", "Islande", "Malte"]
+PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte"]
 # les textes de la télé restent lisibles : jamais un cœur dessous. Part des points clairs du décor dans la place d'un texte
 SOUS_LE_TEXTE = """() => { const c = document.querySelector('canvas[data-coeurs]'), r0 = c.getBoundingClientRect(), g = c.getContext('2d')
   return [...document.querySelectorAll('[data-trou]')].map((e) => { const r = e.getBoundingClientRect(), k = c.width / r0.width
@@ -83,6 +83,7 @@ def test_la_soiree_en_coeurs(serveur, navigateur, api):
         p.wait_for_timeout(2600)
         lisible(p)
         e.verifier("148-09-mode-d-emploi")
+        assert p.evaluate("window.__DOUZE_POINTS_SONS.at(-1)") == "hymne"          # 1.50 : le générique, de nouveau
         assert geste("passer").status_code == 200
         p.locator("[data-emission]").wait_for(timeout=6000)
         lisible(p)
@@ -114,7 +115,15 @@ def test_la_soiree_en_coeurs(serveur, navigateur, api):
         p.locator(".fin-soiree .m1").wait_for(timeout=10000)
         p.wait_for_timeout(1700)
         e.verifier("148-17-podium")
-        p.get_by_role("heading", name="Les jumeaux de vote").wait_for(timeout=25000)
+        coupes = p.locator(".fin-soiree .marche .pays").evaluate_all("(n) => n.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)")
+        assert coupes == []                                                # 1.50 : un nom rétrécit, jamais de « Autric… »
+        p.get_by_role("heading", name="Tout le monde debout !").wait_for(timeout=25000)      # 1.50 : dix secondes avant les duos
+        p.wait_for_timeout(2500)
+        lisible(p)
+        e.verifier("150-debout")
+        assert p.get_by_role("heading", name="Les jumeaux de vote").count() == 0
+        p.get_by_role("heading", name="Les jumeaux de vote").wait_for(timeout=15000)
+        assert p.get_by_text("Immortalisez vos jumeaux de vote").is_visible()
         p.wait_for_timeout(2500)
         lisible(p)
         e.verifier("148-18-jumeaux")

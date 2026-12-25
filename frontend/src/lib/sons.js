@@ -509,9 +509,16 @@ export function ecouterSon(nom) {
 export function boucle(nom, { depuis = 0, montee = 0 } = {}) {
   if (silence) return
   trace(nom)
-  if (!BOUCLES.has(nom)) return
+  if (!BOUCLES.has(nom) && nom !== 'hymne') return      // 1.50 : l'hymne tourne aussi pendant le mode d'emploi (`generique`)
   voulues.add(nom)
   if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom, depuis, montee)
+}
+
+/** 1.50 (demande du propriétaire du 25/12/2026) : la musique du générique, reprise du début pendant « Comment ça marche » et
+ * « Place à l'émission », en boucle. L'émission s'ouvre : elle s'efface en 6 s (le son du PC ne doit pas couvrir la télé). */
+export function generique(phase) {
+  if (phase === 'mode_emploi' || phase === 'bascule') { if (!voulues.has('hymne')) boucle('hymne', { montee: 0.6 }) }
+  else if (voulues.has('hymne')) arreter('hymne', { fondu: phase === 'emission' ? 6 : 0.6 })
 }
 
 /** Rend où en était le fichier (s), pour le reprendre là plus tard (`depuis`) ; null si la boucle ne jouait pas. */

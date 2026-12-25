@@ -509,7 +509,9 @@
   <div class="voisine">
     <span class="text-grand leading-none"><Drapeau pays={x.c.pays} code={x.c.code_pays} seul /></span>
     <span class="min-w-0 flex-1"><span class="block truncate font-medium">{x.c.pays}</span>
-      {#if x.c.titre}<span class="block truncate text-petit text-muted-foreground">{x.c.titre}</span>{/if}</span>
+      {#if x.c.titre}<span class="block truncate text-petit text-muted-foreground">{x.c.titre}</span>{/if}
+      <!-- 1.50 (demande du propriétaire du 25/12/2026) : ce que tu en avais dit, pour comparer -->
+      {#if notes[x.c.id]?.commentaire}<span class="mot text-petit" data-mot>« {notes[x.c.id].commentaire} »</span>{/if}</span>
     <span class="chiffre text-intertitre">{note(x.note)}</span>
   </div>
 {/snippet}
@@ -531,7 +533,7 @@
 {/snippet}
 
 {#if fiche}
-  <div class="fixed inset-0 z-20 flex flex-col bg-background px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
+  <div class="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-background px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
     <p class="text-secondaire text-muted-foreground">Chanson {fiche.ordre} sur {chansons.length}</p>
     <h2 class="text-titre font-light tracking-tight"><Drapeau pays={fiche.pays} code={fiche.code_pays} />{fiche.pays}</h2>
     <p class="text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
@@ -542,9 +544,8 @@
       {#if voisins.dessus}{@render voisine(voisins.dessus)}{/if}
       <div class="carte-note" aria-live="polite">
         <span class="text-titre leading-none"><Drapeau pays={fiche.pays} code={fiche.code_pays} seul /></span>
-        <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{fiche.pays}</span>
-          <span class="block text-petit opacity-80">{voisins.rang === 1 ? '1re' : voisins.rang + 'e'} de tes {voisins.notees + 1} chansons</span></span>
-        <span class="chiffre" style="font-size: 4.5rem; line-height: 1">{note(valeur)}</span>
+        <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{fiche.pays}</span></span>
+        <span class="chiffre" style="font-size: 3.6rem; line-height: 1">{note(valeur)}</span>
       </div>
       {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que <Drapeau pays={voisins.egale.c.pays} code={voisins.egale.c.code_pays} />{voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}</p>{/if}
       {#if voisins.dessous}{@render voisine(voisins.dessous)}{/if}
@@ -556,7 +557,7 @@
       </div>
     </div>
 
-    <label class="champ">Un mot sur cette chanson (facultatif, signé de ton prénom au dévoilement et dans le magazine de la soirée)
+    <label class="champ">Un mot sur cette chanson (facultatif, signé, lu au dévoilement et dans le magazine)
       <textarea bind:value={commentaire} oninput={() => (touche = true)} rows="2" maxlength="280"></textarea>
     </label>
     {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
@@ -611,7 +612,9 @@
   .carte-note { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0; border-radius: 1.1rem; padding: 0.8rem 1rem;
     background: color-mix(in oklab, var(--primary) 22%, var(--background)); border: 2px solid var(--primary);
     box-shadow: 0 0 1.8rem color-mix(in oklab, var(--primary) 25%, transparent); }
-  .voisine { display: flex; align-items: center; gap: 0.7rem; min-height: 3.4rem; margin: 0.3rem 0; border-radius: 0.9rem; padding: 0 0.9rem;
+  .mot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 0.1rem; line-height: 1.3; font-style: italic; color: #e4d8d1; overflow-wrap: anywhere; }
+  @media (max-height: 700px) { .mot { -webkit-line-clamp: 1; line-clamp: 1; } .carte-note { padding-block: 0.3rem; } }      /* petit téléphone : les boutons restent à l'écran */
+  .voisine { display: flex; align-items: center; gap: 0.7rem; min-height: 3.4rem; margin: 0.3rem 0; border-radius: 0.9rem; padding: 0.4rem 0.9rem;
     background: var(--card); border: 1px solid var(--border); }
   :global(.nu-invite-prenom) { width: 100%; min-height: 4rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); font-size: 1.15rem; font-weight: 500; }
   :global(.nu-invite-prenom):disabled { opacity: 0.4; cursor: default; }

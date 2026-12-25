@@ -65,6 +65,7 @@
   })
   // 1.46 : « Passer » sur le téléphone : l'ouverture se ferme, la suite est donnée par la phase
   $effect(() => { if (phase && phase !== 'ouverture' && ouverture && ouvertureTele?.etape === 'fini') ouverture = null })
+  $effect(() => { if (!tele && !phase) { sons.generique(modeEmploi ? 'mode_emploi' : null); return () => sons.generique(null) } })      // « Jouer sur cet appareil »
   $effect(() => { if (phase) modeEmploi = phase === 'mode_emploi' && !courant })
   $effect(() => { if (phase && !['accueil', 'depart'].includes(phase)) sons.arreter('attente') })
   const NOMS_ETAPES = { generique: 'générique', carte: 'carte et faisceaux', zooms: 'les invités', convergence: 'chez nous', douze: 'le 12' }
@@ -74,13 +75,14 @@
   // ne le bloque pas).
   let modeEmploi = $state(false)
   let presents = $state(0), attendus = $state(0)
-  let reglages = { duree_mode_emploi: 60 }
+  let chansons = $state([])          // pour les exemples du mode d'emploi
+  let reglages = $state({ carte_arrivee: 'photo' })
   let minuterieEtat, minuteMode
   const CLE_VU = `douze-points:mode-emploi:${soiree.id}`
   function montrerMode() {
     modeEmploi = true
     clearTimeout(minuteMode)
-    minuteMode = setTimeout(() => (modeEmploi = false), reglages.duree_mode_emploi * 1000)
+    minuteMode = setTimeout(() => (modeEmploi = false), 30000)
     // 1.20 (Ultron, phase 4) : l'aperçu partage le sessionStorage du téléphone : il n'y écrit rien
     if (tele !== 'apercu') try { sessionStorage.setItem(CLE_VU, '1') } catch { /* rien */ }
   }
@@ -189,6 +191,7 @@
   async function surveiller() {
     try {
       const d = await api.get(`/api/soirees/${soiree.id}`)
+      if (chansons.length !== d.chansons.length) chansons = d.chansons
       const gens = d.participants.filter((g) => g.etat !== 'ecarte')
       attendus = gens.length
       presents = gens.filter((g) => g.arrive).length
@@ -366,7 +369,7 @@
   </div>
   {/if}
 {#if courant}
-  {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/key}
+  {#key courant.n}<Sachet modele={reglages.carte_arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/key}
 {/if}
 {#if ouverture}
   {#key ouverture.version}<OuvertureSoiree donnees={ouverture.donnees} version={ouverture.version} {tele} commande={ouvertureTele} onfini={finOuverture} />{/key}
@@ -378,7 +381,7 @@
 {/if}
 {#if modeEmploi}
   <BoutonNu class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></BoutonNu>
-  <ModeEmploi {presents} {attendus} leger={tele !== 'ecran'} />
+  <ModeEmploi {chansons} cran={0.25} {presents} {attendus} leger={tele !== 'ecran'} />
 {/if}
 </div>
 

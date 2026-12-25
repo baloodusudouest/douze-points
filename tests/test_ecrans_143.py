@@ -31,7 +31,9 @@ def test_la_jauge_a_25_pays(serveur, navigateur, api):
           tour() })""")
         assert len(lus) >= 3 and all(points + manque == tete + 1 for points, manque, tete in lus), lus
         e.verifier("148-jauge-25-pays")
-        assert p.locator(".grande .petit").count() == 23
+        assert p.locator(".grande .petit").count() == 0 and p.locator(".repere.tete").count() == 1      # 1.50 : deux repères, plus les 23 drapeaux
+        nom, bas = p.evaluate("() => [document.querySelector('.grande .pays'), document.querySelector('.grande .milieu')].map((n) => [n.scrollWidth - n.clientWidth, n.getBoundingClientRect().bottom / innerHeight])")
+        assert nom[0] <= 0 and bas[1] < 1 - 14 / 27, (nom, bas)                 # nom jamais coupé, texte au-dessus du drapeau le plus haut
     finally:
         e.contexte.close()
 

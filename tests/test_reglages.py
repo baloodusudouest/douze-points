@@ -93,7 +93,7 @@ def test_changer_les_reglages(client, tmp_path):
     assert client.put("/api/reglages", json={"ha_webhook": None}).json()["reglages"]["ha_webhook"] == vide()
 
 
-@pytest.mark.parametrize("corps", [{"volume_sons": "beaucoup"}, {"volume_sons": 0.3}, {"sons": 1}, {"duree_selfie": None},
+@pytest.mark.parametrize("corps", [{"volume_sons": "beaucoup"}, {"volume_sons": 0.3}, {"sons": 1}, {"carte_arrivee": "autre"}, {"carte_arrivee": None},
                                    {"ha_webhook": 12}, {"ha_webhook": ["http://x"]}, {"ha_webhook": "pas une adresse"},
                                    {"ha_webhook": WEBHOOK, "volume_sons": 0.3}])
 def test_mauvais_type_400_et_rien_ne_change(client, corps):

@@ -250,7 +250,10 @@ def test_une_soiree_entiere(serveur, navigateur):
     # 1.41 : le dévoilement suit sa musique : ni manuel ou automatique, ni temps des étapes, ni pas de la note
     p.locator("[data-musique-manquante]").wait_for()
     assert p.get_by_role("group", name="Manuel ou automatique").count() == 0 and p.get_by_text("Pas de la note").count() == 0
-    assert p.get_by_label("Public, en secondes").count() == 0 and p.get_by_label("Selfie d'un duo en grand, en secondes").input_value() == "6"
+    assert p.locator("section input[type=number][aria-label$='en secondes']").count() == 0                  # 1.50 : plus aucun temps
+    noms = p.locator("section[aria-label]").evaluate_all("(n) => n.map((x) => x.getAttribute('aria-label'))")
+    attendu = ["Sons sur la télé", "Arrivée des invités", "Ouverture de la soirée", "Dévoilement", "Calage"]
+    assert [x for x in noms if x in attendu] == attendu, noms                                        # dans l'ordre de la soirée
     assert p.get_by_role("list", name="Pages de calage").locator("a").count() == 2
     poser_reperes_ecran(p, serveur)
     regie.verifier("pc-0-reglages")
@@ -475,7 +478,8 @@ def test_une_soiree_entiere(serveur, navigateur):
         t.get_by_label("Un mot sur cette chanson").fill(f"Avis {valeur}")
         if valeur == 9.5:
             # 1.9 (6b) : la France (14) est juste au-dessus, sa place parmi les chansons déjà notées
-            t.get_by_role("dialog").get_by_text("2e de tes 2 chansons").wait_for()
+            t.get_by_role("dialog").locator("[data-mot]", has_text="« Avis 14 »").wait_for()      # 1.50 : le mot de la voisine, à la place du rang
+            assert t.get_by_role("dialog").get_by_text("de tes 2 chansons").count() == 0
             assert t.get_by_role("dialog").get_by_text("Juste au-dessus").count() == 0      # pas de libellé : la carte
             invite.verifier("tel-4-notation")
         t.get_by_role("button", name="Suivante").click()
@@ -652,7 +656,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     # le téléphone d'Aglaé : son jumeau, et « Immortaliser » (selfie) ; la photo du duo allume le duo sur la télé
     t.get_by_text("Ton jumeau de vote : Hélène").wait_for(timeout=10000)
     invite.verifier("tel-8-jumeau")
-    t.locator('input[capture="user"]').set_input_files(image_de_demo("40x30", "selfie"))
+    t.locator('input[capture="user"]').set_input_files(image_de_demo("1200x900", "selfie"))
     t.get_by_text("📸 Immortalisés").wait_for(timeout=10000)
     # 1.8 : le selfie passe en grand (polaroïd), puis se range dans la carte du duo
     p.locator("figure.polaroid").get_by_role("img", name="Selfie de Aglaé et Hélène").wait_for(timeout=10000)
@@ -900,7 +904,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("switch", name="Sons sur la télé", checked=False).wait_for()
         interrupteur.click()
         p.get_by_role("switch", name="Sons sur la télé", checked=True).wait_for()
-        enregistrer_bloc(p, "devoilement")
+        enregistrer_bloc(p, "sons")
         p.get_by_role("button", name="Écouter : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
         assert "ouverture" in sons_demandes(p)
         fichier = p.get_by_label("Remplacer par un fichier : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)")
@@ -985,7 +989,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
 
         # retour à l'état de départ
         p.get_by_label("Volume des sons").fill("70")
-        enregistrer_bloc(p, "devoilement")
+        enregistrer_bloc(p, "sons")
         p.get_by_role("link", name="Connexion").click()
         p.locator("#tuile-home-assistant").click()
         supprimer_maintenu(p, p.get_by_role("button", name="Effacer l'adresse"))
@@ -1203,11 +1207,11 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         assert "ouverture" in sons_demandes(p)
         p.wait_for_timeout(7600)                              # 1.16.1 : la face est montrée de 7 à 10 s
         assert qr.bounding_box() == boite                     # 1.17 : n'a pas bougé
-        for c in p.locator("[data-carte]").all():             # aucune carte ne le recouvre
+        for c in p.locator("[data-carte], [data-coeur-carte]").all():             # aucune carte ne le recouvre
             b = c.bounding_box()
             assert b["x"] + b["width"] <= boite["x"] or b["y"] + b["height"] <= boite["y"]
         assert p.locator("[data-carte^='Prosper'] img").evaluate("i => i.complete && i.naturalWidth > 0")
-        assert p.locator("[data-carte^='Quentine'] .initiale").inner_text() == "Q"
+        assert p.locator("[data-coeur-carte^='Quentine'] .initiale").inner_text() == "Q"
         ecran.verifier(f"{nom}-116-sachet")
         p.wait_for_timeout(3800)
         assert qr.bounding_box() == boite                     # toujours là pendant le vol et le « Bienvenue »

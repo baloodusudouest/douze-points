@@ -68,6 +68,8 @@
 
   function visibilite() { if (!document.hidden && allume) { garderEcran(); lire() } }
 
+  $effect(() => { if (!apercu && allume) sons.generique(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase) })
+
   // 1.48 : l'essai du salon : un son toutes les trois secondes, jusqu'à la réponse sur le téléphone
   $effect(() => {
     if (apercu || !allume || repris || etat?.ecran !== 'controle' || etat.controle?.etape !== 'son') return

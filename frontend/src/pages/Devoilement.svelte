@@ -9,6 +9,7 @@
   import { cubicInOut } from 'svelte/easing'
   import { fade, scale } from 'svelte/transition'
   import { api } from '$lib/api.js'
+  import { tenir } from '$lib/tenir.js'
   import { note, normaliser } from '$lib/pays.js'
   import Embleme from '$lib/Embleme.svelte'
   import Compteur from '$lib/Compteur.svelte'
@@ -206,7 +207,7 @@
       const lu = await api.get(`${racine}/devoilement`)
       if (g === gestes && lu.etat === 'devoilement') appliquer(lu)
       // 1.9 : le podium a eu son temps, le serveur a terminé le dévoilement : place aux jumeaux
-      else if (lu.etat === 'devoilee' && d.etat === 'devoilement') { revenirAttente(true); d.etat = 'devoilee'; jumeaux = true }
+      else if (lu.etat === 'devoilee' && d.etat === 'devoilement') { revenirAttente(true); d.etat = 'devoilee'; vientDeFinir = true; jumeaux = true }
     } catch { /* coupure passagère */ }
   }
   async function agir(action, extra = {}) {
@@ -237,7 +238,7 @@
   // un cœur pour `parCoeur` points, 24 au plus sur une ligne
   let parCoeur = $derived(Math.max(1, plus / 24))
   const enCoeurs = (l) => { const tout = Math.min(24, Math.ceil(l.total / parCoeur)), jury = Math.min(tout, Math.ceil(l.jury / parCoeur)); return [jury, tout - jury] }
-  let reglages = $state({ duree_selfie: 6 })
+  let reglages = $state({})
   function finRevelation() {
     // 1.11.0 : le gagnant : le tambour s'arrête, la fanfare puis les applaudissements (sur l'horloge audio). 1.41 : avec la
     // musique du dévoilement, rien : elle est déjà sur sa victoire. Le podium suit à son repère, au serveur.
@@ -319,10 +320,12 @@
   // 1.6 : « Terminer » ouvre les résultats sur les téléphones (avec les jumeaux de chacun) et passe la télé à
   // l'écran des jumeaux de vote ; « Fermer » y revient à la régie.
   let jumeaux = $state(false)
+  let vientDeFinir = $state(false)              // 1.50 : le podium vient de finir (« Tout le monde debout ! » avant les duos)
   async function terminer() {
     if (apercu) return                             // 1.20 : l'aperçu attend que la télé passe aux jumeaux
     try { await api.post(`${racine}/terminer`) } catch { /* déjà terminée : on rejoue une archive */ }
     revenirAttente(true)
+    vientDeFinir = d?.etat === 'devoilement'
     jumeaux = true
   }
   // 1.11.0 : les sons des points. Public : un son par pays, plus haut avec plus de points ; « douze » s'il a reçu un
@@ -417,7 +420,7 @@
           <ol aria-label="Podium">
             {#each tableau.slice(0, 3) as l, k (l.chanson)}
               <li class="marche m{k + 1}" style="left: {MARCHES[k].x * 100}%; bottom: {(1 - MARCHES[k].haut) * 100 + 1.5}%; animation-delay: {MARCHES[k].dans + 0.3}s" data-trou="droit">
-                <span class="titre-tele pays">{l.c.pays}</span><span class="points" class:or-tele={k === 0}>{l.total} points</span>
+                <span class="titre-tele pays" use:tenir>{l.c.pays}</span><span class="points" class:or-tele={k === 0}>{l.total} points</span>
               </li>
             {/each}
           </ol>
@@ -610,7 +613,7 @@
     {/if}
   {/if}
 </div>
-{#if jumeaux}<EcranJumeaux {soiree} {onferme} {tele} dureeSelfie={reglages.duree_selfie} />{/if}
+{#if jumeaux}<EcranJumeaux {soiree} {onferme} {tele} debout={vientDeFinir ? 10 : 0} />{/if}
 
 <style>
   /* 1.43 : sur le fond animé, des panneaux sombres ; 10 % libres à gauche, 5 % en haut et en bas, davantage autour de la carte */
@@ -670,7 +673,7 @@
   .fin-soiree { position: absolute; inset: 0; }
   .fin-soiree .notre { position: absolute; left: 50%; top: 50%; width: 60vw; transform: translate(-50%, -50%); text-align: center; }
   .fin-soiree .marche { position: absolute; display: grid; width: 23vw; min-width: 0; margin-left: -11.5vw; justify-items: center; text-align: center; animation-duration: 0.5s; }
-  .fin-soiree .marche .pays { margin: 0; max-width: 100%; font-size: min(7.4vh, 4vw); line-height: 1.15; }
+  .fin-soiree .marche .pays { display: block; width: 100%; margin: 0; font-size: min(7.4vh, 4vw); line-height: 1.15; }
   .fin-soiree .marche.m1 .pays { font-size: min(9.4vh, 5vw); }
   .fin-soiree .marche .points { color: #fffaf2; font-size: clamp(0.9rem, 4vh, 2.6rem); }
   .fin-soiree .marche .points.or-tele { color: #ffc93c; }

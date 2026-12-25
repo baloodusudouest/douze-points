@@ -292,7 +292,7 @@
     <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
   </div>
   {#if sansHymne}
-    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : 'Aucune musique déposée : dépose le son « Musique du dévoilement »'} dans Réglages › Dévoilement › Sons, puis reviens ici.</p>
+    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : 'Aucune musique déposée : dépose le son « Musique du dévoilement »'} dans Réglages › Sons sur la télé, puis reviens ici.</p>
   {/if}
   <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. {deHymne ? 'La musique se coupe toujours aux mêmes mesures : seuls les écrans bougent.' : 'Les écrans se suivent dans cet ordre ; la remontée commence au moins 6,5 s après la révélation.'}</p>
 

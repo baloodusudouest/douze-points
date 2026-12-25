@@ -14,9 +14,8 @@
   import Trame from '$lib/Trame.svelte'
   import PhotoCoeur from '$lib/PhotoCoeur.svelte'
   // 1.9 : le temps du selfie en grand se règle (Réglages › Dévoilement, « Selfie d'un duo en grand »)
-  let { soiree, onferme = () => {}, dureeSelfie = 6, tele = '' } = $props()      // 1.20 : écran télé, sans bouton
+  let { soiree, onferme = () => {}, dureeSelfie = 5, tele = '', debout = 0 } = $props()      // 1.20 : écran télé, sans bouton
 
-  import { COEUR_CSS } from '$lib/coeurs.js'
   const EN_GRAND = $derived(dureeSelfie * 1000)
   let j = $state(null)
   let erreur = $state('')
@@ -26,6 +25,17 @@
   let rangees = $state(new Set())  // duos dont la photo est dans la carte
   let illisibles = $state(new Set())
   let minuteGrand
+
+  // 1.50 (demande du propriétaire du 25/12/2026) : « Tout le monde debout ! » dix secondes avant les duos, quand cet écran suit le
+  // podium (`debout`, en secondes) ; jamais quand on y revient.
+  let reste = $state(0)
+  let minuteDebout
+  onMount(() => {
+    if (!debout) return
+    reste = debout
+    minuteDebout = setInterval(() => { if (--reste <= 0) clearInterval(minuteDebout) }, 1000)
+  })
+  onDestroy(() => clearInterval(minuteDebout))
 
   const portrait = (i) => `/api/soirees/${soiree}/invites/${i.id}/portrait`
   const adresse = (d) => `/api/soirees/${soiree}/photos/${d.photo}`
@@ -68,7 +78,14 @@
 
 <!-- 1.48 : la trame de cœurs, et un duo en deux cœurs qui se rejoignent ; leur selfie prend la place, en cœur lui aussi -->
 <div class="fixed inset-0 z-30 bg-[#0b0a09]">
-<Trame leger={tele !== 'ecran'} nom="jumeaux" cle="jumeaux" />
+<Trame leger={tele !== 'ecran'} nom="jumeaux" cle={reste > 0 ? 'debout' : 'jumeaux'} />
+{#if reste > 0}
+<div class="cadre" data-trou data-debout>
+  <h1 class="titre-tele debout">Tout le monde<br />debout !</h1>
+  <p class="consigne">Les jumeaux de vote arrivent.</p>
+  {#key reste}<p class="titre-tele or-tele compte" role="timer">{reste}</p>{/key}
+</div>
+{:else}
 <div class="cadre" data-trou>
   <h1 class="titre-tele">Les jumeaux de vote</h1>
 
@@ -82,14 +99,14 @@
         <li class="duo" class:allume={d.photos > 0} style="animation-delay: {0.3 + i * 0.5}s">
           <div class="coeurs">
             {#if montree}
-              <span class="selfie" style="clip-path: {COEUR_CSS}"><img class="photo-duo" src={adresse(d)} alt="Selfie de {noms(d)}" onerror={() => illisible(d.cle)} /></span>
+              <span class="selfie"><img class="photo-duo" src={adresse(d)} alt="Selfie de {noms(d)}" onerror={() => illisible(d.cle)} /></span>
             {:else}
               <span class="un"><PhotoCoeur src={portrait(d.invites[0])} prenom={d.invites[0].prenom} jury={d.invites[0].jury} /></span>
               <span class="autre"><PhotoCoeur src={portrait(d.invites[1])} prenom={d.invites[1].prenom} jury={d.invites[1].jury} /></span>
             {/if}
           </div>
           <span class="noms titre-tele" aria-label="{d.invites[0].prenom} {d.reciproques ? 'et' : 'a pour jumeau'} {d.invites[1].prenom}">
-            <span class="nom">{d.invites[0].prenom}</span> <span class="lien" aria-hidden="true">{d.reciproques ? 'et' : '→'}</span> <span class="nom">{d.invites[1].prenom}</span>
+            {#if d.reciproques}<span class="nom">{d.invites[0].prenom}</span> <span class="ensemble">et <span class="nom">{d.invites[1].prenom}</span></span>{:else}<span class="ensemble"><span class="nom">{d.invites[0].prenom}</span> <span class="lien" aria-hidden="true">→</span></span> <span class="nom">{d.invites[1].prenom}</span>{/if}
           </span>
           <span class="tranche or-tele">{d.tranche}{d.reciproques ? ', réciproques' : ''}</span>
           {#if d.photos > 0 && !montree}<span class="photo">Immortalisés</span>{/if}
@@ -97,8 +114,8 @@
       {/each}
     </ul>
     <p class="invite">
-      {#if j.photos.actives}
-        Prenez vos téléphones pour vous immortaliser{immortalises ? ` · ${immortalises} duo${immortalises > 1 ? 's' : ''} sur ${j.duos.length}` : ''}.
+      {#if j.photos.possibles}
+        <strong>Immortalisez vos jumeaux de vote !</strong><br />Un selfie à deux avec votre téléphone, et il remplace vos cœurs{immortalises ? ` · ${immortalises} duo${immortalises > 1 ? 's' : ''} sur ${j.duos.length}` : ''}.
       {:else}Bravo aux jumeaux de la soirée !{/if}
     </p>
   {/if}
@@ -120,6 +137,7 @@
     {/key}
   {/if}
 </div>
+{/if}
 {#if !tele}<div class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))]"><Button variant="outline" class="nu-ecranjumeaux-commande" onclick={onferme}>Fermer</Button></div>{/if}
 </div>
 
@@ -132,18 +150,24 @@
   .coeurs { position: relative; width: calc(var(--c) * 1.78); height: var(--c); }
   .coeurs .un, .coeurs .autre { position: absolute; top: 0; width: var(--c); height: var(--c); animation: joindre 0.8s 0.5s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
   .coeurs .un { --de: calc(var(--c) * -0.5); left: 0; } .coeurs .autre { --de: calc(var(--c) * 0.5); right: 0; }
-  .selfie { position: absolute; left: 50%; top: 0; width: calc(var(--c) * 1.16); height: var(--c); margin-left: calc(var(--c) * -0.58); animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .photo-duo { width: 100%; height: 100%; object-fit: cover; }
+  /* 1.50 : le selfie en entier (jamais rogné : dans un cœur, les visages du bord étaient coupés), à la place des deux cœurs */
+  .selfie { position: absolute; inset: 0; display: grid; place-items: center; animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .photo-duo { box-sizing: border-box; max-width: 100%; height: var(--c); object-fit: contain; border: 0.45vh solid #ffc93c; border-radius: 1.6vh; }
+  .debout { font-size: clamp(2rem, 17vh, 12rem); }
+  .consigne { font-size: clamp(1rem, 4.4vh, 3rem); }
+  .compte { font-size: 20vh; animation: poser 0.35s ease-out both; }
   .noms { margin-top: 1.4vh; font-size: clamp(0.95rem, calc(6.2vh / var(--r) + 0.6vh), 4rem); line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
   .tranche, .photo, .invite { font-size: clamp(0.8rem, 3vh, 2rem); }
+  .ensemble { white-space: nowrap; }
   .tranche { margin-top: 0.6vh; }
   .photo, .invite { color: #e4d8d1; }
+  .invite strong { color: #ffc93c; font-size: 1.45em; font-weight: 600; }
   @media (orientation: portrait) { .mosaique { grid-template-columns: 1fr; } .cadre { overflow-y: auto; } .duo { --c: 13vh; } h1 { white-space: normal; } }
   .voile { position: fixed; left: -50vw; right: -50vw; top: -60vh; bottom: -60vh; z-index: 5; display: grid; place-content: center; justify-items: center; background: rgba(12, 10, 9, 0.85); }
   .polaroid { margin: 0; padding: 1.4vh 1.4vh 2vh; border-radius: 0.4rem; background: #f6f0ff; box-shadow: 0 3vh 8vh rgba(0, 0, 0, 0.6);
     animation: grand 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .polaroid img, .sans-image { display: block; width: min(70vw, 100vh); height: min(52vw, 70vh); object-fit: cover; border-radius: 2px; }
-  .sans-image { display: grid; place-items: center; background: #2a2530; color: #c9bfb2; }
+  .polaroid img { display: block; max-width: 74vw; height: 70vh; object-fit: contain; border-radius: 2px; }
+  .sans-image { display: grid; width: 70vh; height: 60vh; place-items: center; background: #2a2530; color: #c9bfb2; }
   .polaroid figcaption { margin-top: 1.2vh; text-align: center; color: #1b1035; font-size: clamp(1.1rem, 4vh, 1.9rem); font-weight: 600; }
   .legende { margin-top: 2.4vh; color: var(--primary); font-size: clamp(1rem, 3.2vh, 1.5rem); }
   .eclair { pointer-events: none; position: absolute; inset: 0; background: #fff; animation: eclair 0.7s ease-out both; }
