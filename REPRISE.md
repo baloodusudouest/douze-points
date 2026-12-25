@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 25/12/2026, version 1.48.0.
+À lire en premier. Mis à jour le 25/12/2026, version 1.48.1.
+
+> **1.48.1** : Plex dans `APPLIS_EMISSION` (noms exacts de l'Apple TV) ; rien à changer dans Home Assistant.
 
 > **État (25/12/2026) — 1.48.0** : tous les écrans de la télé en cœurs. `lib/coeurs.js` (pur : `champTrame(ch, h, { couleur, taille, trous, ondes, or, fond })`, palettes, `passer`), `lib/Trame.svelte` (le seul décor : `dessin(h, age)`, `cle` ; mesure les éléments `data-trou` du parent ; `data-scene`), `lib/titres.css`. Un nouvel écran de télé : `Trame` puis ses textes dans un `data-trou`. Dévoilement : `sceneCoeurs(t, plan)` et `departsOndes` (`fond.js`), `grand` (`Devoilement.svelte`) = direct ou PC, pas `serre` ; `DernierVote` (`coeurs`, `bind:jauge`). Fond plus clair pendant le dévoilement (0,5 à 0,55) : la Sync Box allume les lampes avec le bord de l'image. `sceneHymne.js` réécrit : liste de `moments` ; `format` 9 (film à refaire) ; `__DOUZE_POINTS_HYMNE_FIGE` fige une image pour les tests. Portraits lus par l'écran télé : dans `ECRAN_PERMIS`. Serveur : `_maison_dire` (« reveil », « rappel » : contrat 3, sans réponse), `Poste.se_reveille/a_refaire`, `ETAT["controle"]` et `GET|POST /api/soirees/{id}/controle`, écran `controle`, `_rappeler` (`soiree.rappel_pour`). Suite : conclusion (coller les vrais résultats) et retraits.
 

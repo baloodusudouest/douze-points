@@ -216,7 +216,9 @@ def test_le_salon_suit_toute_la_soiree(client, temps, salon):
     s = Soiree(client, n=3, ouvrir=False)
     allumer(s)
     assert client.put(f"/api/soirees/{s.id}/emission", json={"appli": "CANAL+"}).json()["appli"] == "CANAL+"
-    assert client.put(f"/api/soirees/{s.id}/emission", json={"appli": "Plex"}).status_code == 422
+    assert client.put(f"/api/soirees/{s.id}/emission", json={"appli": "Netflix"}).status_code == 422
+    assert client.put(f"/api/soirees/{s.id}/emission", json={"appli": "Plex"}).json()["appli"] == "Plex"
+    client.put(f"/api/soirees/{s.id}/emission", json={"appli": "CANAL+"})
     assert geste(s, "lancer")["salon"] == {"quoi": "lancement", "etat": "attente"}
     o = salon.ordres()[0]
     assert (o["salon"], o["appli"], o["lumieres"]) == ("lancement", "CANAL+", True) and o["expire"] == temps.t + 60

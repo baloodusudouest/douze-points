@@ -130,7 +130,7 @@
           <p class="grand titre-tele">{etat.controle?.etape === 'son' ? 'Tu entends ?' : 'Essai du salon'}</p>
           <p class="petit">{etat.controle?.etape === 'son' ? 'Réponds sur le téléphone.' : "Tout revient comme avant à la fin de l'essai."}</p>
         {:else if etat.deroule?.phase === 'bascule'}
-          <p class="grand titre-tele">Place au direct</p>
+          <p class="grand titre-tele">{etat.deroule.appli === 'Plex' ? "Place à l'émission" : 'Place au direct'}</p>
           <p class="petit">{etat.deroule.appli} s'ouvre dans <strong class="or-tele">{Math.ceil((etat.deroule.reste_ms ?? 0) / 1000)} s</strong></p>
         {:else}
           <p class="grand titre-tele">Place à l'émission</p>

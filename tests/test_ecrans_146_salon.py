@@ -56,6 +56,9 @@ def test_le_salon_repond(serveur, navigateur, api, monkeypatch):
             cx.execute("UPDATE soiree SET etat='ouverte' WHERE id=?", (s.id,))
         main._deroule_poser(s.id, "bascule", prendre=True)
         t.get_by_text("Place au direct").wait_for(timeout=4000)
+        assert api.put(f"/api/soirees/{s.id}/emission", json={"appli": "Plex"}).status_code == 200      # 1.48.1
+        t.get_by_text("Plex s'ouvre dans").wait_for(timeout=4000)
+        p.get_by_text("Il te restera à choisir la vidéo.").wait_for(timeout=4000)
         geste("rester").wait_for(timeout=4000)
         pc.verifier("146-23-bascule-tele")
         tel.verifier("146-24-bascule")

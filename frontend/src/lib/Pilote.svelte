@@ -65,6 +65,7 @@
   let prets = $derived(d ? [['Chansons', d.chansons ? String(d.chansons) : 'à coller', !!d.chansons], ['Invités', d.attendus ? String(d.attendus) : 'à choisir', !!d.attendus],
     ['Logo', d.logo ? 'oui' : 'facultatif', d.logo],
     d.pc?.installe ? ['PC', pcPret ? 'prêt' : d.pc.present ? 'verrouillé' : 'ne répond pas', pcPret] : ['Écran de la télé', d.ecran ? 'allumé' : 'à ouvrir sur le PC', d.ecran]] : [])
+  const aChoisir = $derived(d?.appli === 'Plex' ? 'la vidéo' : 'le direct')      // Plex : un enregistrement, pas un direct
 </script>
 
 {#snippet reponse()}
@@ -128,7 +129,7 @@
       <p class="phrase">Mode d'emploi à la télé, encore <strong class="tabular-nums">{secondes} s</strong>.</p>
       <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer à l'émission</Button>
     {:else if phase === 'bascule'}
-      <p class="phrase">La télé passe sur {d.appli} dans <strong class="tabular-nums">{secondes} s</strong>. Il te restera à choisir le direct.</p>
+      <p class="phrase">La télé passe sur {d.appli} dans <strong class="tabular-nums">{secondes} s</strong>. Il te restera à choisir {aChoisir}.</p>
       <div class="deux">
         <Button size="lg" disabled={occupe} onclick={() => geste('tele')} data-geste="tele">Maintenant</Button>
         <Button size="lg" variant="outline" disabled={occupe} onclick={() => geste('rester')} data-geste="rester">Rester ici</Button>
@@ -136,7 +137,7 @@
     {:else if phase === 'emission'}
       {#if d.maison}
         <div class="flex flex-wrap items-center gap-3">
-          <p class="phrase mr-auto">{d.salon?.quoi !== 'emission' ? `La télé montre encore l'écran de la soirée.` : salon === 'pret' ? `${d.appli} est ouvert : choisis le direct.` : salon === 'attente' ? `Ouverture de ${d.appli}…` : `${d.appli} ne s'est pas ouvert : change à la télécommande, ou réessaie.`}</p>
+          <p class="phrase mr-auto">{d.salon?.quoi !== 'emission' ? `La télé montre encore l'écran de la soirée.` : salon === 'pret' ? `${d.appli} est ouvert : choisis ${aChoisir}.` : salon === 'attente' ? `Ouverture de ${d.appli}…` : `${d.appli} ne s'est pas ouvert : change à la télécommande, ou réessaie.`}</p>
           {#if d.salon?.quoi !== 'emission' || ['refus', 'muet'].includes(salon)}<Button variant="outline" disabled={occupe} onclick={() => geste('tele')} data-geste="tele">Passer à la télé</Button>{/if}
         </div>
       {/if}

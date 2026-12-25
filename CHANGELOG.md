@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.48.1 — 25 décembre 2026 (Plex pour l'émission)
+- **Demande du propriétaire** : Plex s'ajoute à france•tv et CANAL+ dans « Émission » (étape Programmation). Avec Plex, les textes disent « choisis la vidéo » au lieu du direct.
+- Le paquet Home Assistant ne change pas : il ouvre l'appli par son nom.
+- Jamais essayé sur la vraie installation : l'ouverture de Plex par-dessus la recopie du PC.
+
 ## 1.48.0 — 25 décembre 2026 (toute la soirée en cœurs, le PC réveillé, « Tout est prêt ? »)
 - **Demande du propriétaire, vidéo validée** : tous les écrans de la télé ont le même décor, les vagues de cœurs. Les cœurs s'écartent autour de ce qu'on lit, et une onde passe d'un écran au suivant. Les temps, les musiques et les moments ne changent pas.
 - **Accueil** : un cœur par invité, qui se remplit quand il arrive (à la place de l'album). Le sachet s'ouvre sur une carte en cœur. Tout le monde est là : l'or monte dans les cœurs jusqu'au générique.

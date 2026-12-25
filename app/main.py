@@ -4745,7 +4745,7 @@ ACTIONS_DEROULE = ("lancer", "continuer", "attendre", "maintenant", "passer", "d
                    "rester", "tele", "relancer", "reculer")
 BASCULE_S = 10.0           # « On passe à la télé » : le temps de lire (ou de toucher « Rester ici »)
 SALON_ATTENTE_S = 60.0     # Home Assistant attend la recopie 45 s : au-delà, il est muet
-APPLIS_EMISSION = ("france•tv", "CANAL+")        # noms exacts dans l'Apple TV (relevés le 24/12/2026)
+APPLIS_EMISSION = ("france•tv", "CANAL+", "Plex")        # noms exacts dans l'Apple TV (relevés le 24/12/2026 ; Plex : déjà ouvert ainsi par Home Assistant)
 
 
 # ---------------------------------------------------------------- partie 2 : le salon suit les étapes (contrat 3)
