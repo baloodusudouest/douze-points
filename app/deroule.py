@@ -24,6 +24,12 @@ PHASES = {
 AVANT_DEVOILEMENT = ("preparation", "accueil", "depart", "ouverture", "mode_emploi", "bascule", "emission",
                     "preparation_devoilement")
 
+# 1.47 : « Étape précédente » (Dépannage). Un dévoilement annulé rend la soirée ouverte : les points figés sont effacés.
+PRECEDENTE = {"preparation": "programmation", "accueil": "preparation", "depart": "preparation", "ouverture": "accueil",
+              "mode_emploi": "ouverture", "bascule": "mode_emploi", "emission": "mode_emploi",
+              "preparation_devoilement": "emission", "devoilement": "emission", "jumeaux": "preparation_devoilement",
+              "conclusion": "jumeaux"}
+
 
 def depart(etat: str, ouverture_jouee: bool, cloturee: bool) -> str:
     """La phase d'une soirée qui n'a pas encore de ligne (ouverte par un ancien bouton, ou avant la 1.46)."""

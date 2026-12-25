@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.47.0 — 25 décembre 2026 (le programme du PC : l'écran et AirParrot se lancent seuls)
+- **Demande du propriétaire** : au lancement de la soirée et avant le dévoilement, le PC ouvre l'écran de la télé en plein écran, son compris, et lance AirParrot 3, sans clic. Quand la télé passe à l'émission, et à la fin de soirée, il ferme les deux.
+- **Réglages › Programme du PC** : télécharger le programme (un seul fichier, sans droits d'administrateur, démarré avec la session Windows), son état, « Essayer », « Couper », « Oublier ce PC ». Il demande ses ordres à l'appli : aucun port n'est ouvert sur le PC, trois ordres connus seulement. Chaque téléchargement a sa propre clé, dont seule l'empreinte est gardée.
+- La frise dit où en est le PC (prêt, au travail, verrouillé, échec et pourquoi), avec **« Réessayer »**. Recopie pas vue par Home Assistant : le PC recommence une fois tout seul. Un ordre vieux de plus de 45 s ne part plus. Sans le programme, tout se fait à la main comme avant.
+- L'écran ouvert par le PC a une session à part, qui ne sert qu'à lui : ni la régie, ni les invités, ni les réglages. Le PC ne se met pas en veille pendant la soirée.
+- **Dépannage › Revenir en arrière** (demande du propriétaire) : « Étape précédente » ou « Préparation de la soirée », avec une confirmation. Notes, classements, arrivées et photos restent. Un dévoilement annulé efface ses points figés (base sauvée avant) et les recalcule au suivant ; « Dévoilement, du début » le rejoue. Impossible sur une soirée clôturée.
+- **Corrigé** : recharger l'écran de la télé (F5) ramenait à la régie ; l'adresse « #/tele » reste.
+- Va avec le paquet Home Assistant 3.1 : la fête du salon passe sur « Eurovision » au lancement, puis revient. L'ancien paquet continue de marcher.
+- Pas encore : réveiller le PC, le contrôle « Tout est prêt ? » une heure avant.
+- Tests : `test_pc_147.py` (le vrai script sous PowerShell, gestes de Windows remplacés), `test_reculer_147.py`, `test_ecrans_147_pc.py`.
+- Jamais essayé sur la vraie installation : le programme n'a jamais tourné sous Windows.
+
 ## 1.46.0 — 25 décembre 2026 (la soirée en cinq étapes, partie 1 : la frise)
 - **Demande du propriétaire.** Une frise en haut de la soirée, sur le téléphone et sur le PC : Programmation, Lancement, Émission, Dévoilement, Conclusion, avec **un seul gros bouton par étape**. Icônes : invités connectés, classements envoyés, écran de la télé.
 - **Lancement** : « Lancer la soirée », les cœurs à la télé pendant la préparation, « C'est sur la télé », puis l'accueil et la musique d'attente. Tout le monde est là : 30 s pour s'asseoir (« Maintenant », « Attendre »), le générique, le mode d'emploi, puis « Place à l'émission ». Il manque quelqu'un : « Commencer sans… ». L'animation du « 12 » éteint et des projecteurs ne fait plus partie du lancement.

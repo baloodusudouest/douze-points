@@ -41,9 +41,9 @@ import httpx
 
 import segno
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, carnet, deroule, ecran, ia_adresses, ia_panne, immich, invitation, lumieres, maison, resultat
+from . import __version__, auth, carnet, deroule, ecran, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -54,6 +54,21 @@ from .points import (ECHELLE, affinites, classement_groupe, classement_par_notes
 
 ETAT: dict = {}
 PUBLIQUES = ("/api/connexion", "/api/session")
+# 1.47 : ce que l'écran télé ouvert par le programme du PC peut lire et dire (session `auth.COOKIE_ECRAN`), rien de plus
+ECRAN_PERMIS = {
+    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/generique|ouverture/a-tourner"
+                      r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
+                      r"|invites/\d+/portrait))?)"),
+    "POST": re.compile(r"/api/(tele|soirees/\d+/(ouverture/(etape|film(/tournage)?)|(regard|terminer|pas)))"),
+}
+
+
+def _ecran_permis(request: Request) -> bool:
+    motif = ECRAN_PERMIS.get("GET" if request.method == "HEAD" else request.method)
+    return bool(motif and motif.fullmatch(request.url.path)
+                and ETAT["sessions"].ecran_valide(request.cookies.get(auth.COOKIE_ECRAN)))
+
+
 EMISSIONS = ("demi1", "demi2", "finale", "unique")
 LIBELLES = {"demi1": "première demi-finale", "demi2": "seconde demi-finale", "finale": "finale", "unique": ""}
 IMAGES = ("logo", "banniere", "poster", "apero")        # 1.9 : la photo apéro (déposée par /apero)
@@ -283,7 +298,7 @@ _ORIGINE: contextvars.ContextVar[str] = contextvars.ContextVar("douze_points_ori
 async def garde(request: Request, appel):
     chemin = request.url.path
     if chemin.startswith("/api/"):
-        if chemin not in PUBLIQUES and not ETAT["sessions"].connecte(request.cookies):
+        if chemin not in PUBLIQUES and not ETAT["sessions"].connecte(request.cookies) and not _ecran_permis(request):
             return JSONResponse({"detail": "Connexion nécessaire."}, status_code=401)
         # 1.33 : toute écriture venue d'un autre site est refusée, quelle que soit la route (session par cookie)
         if request.method not in ("GET", "HEAD", "OPTIONS") and chemin != "/api/connexion":
@@ -580,6 +595,7 @@ PHRASES = {
     "ouverture": (lambda s, c, d: f"Ouverture de {s} rejouée." if (d or {}).get("rejouee") else f"Ouverture de {s} jouée.", None, None),
     "film_ouverture": (lambda s, c, d: f"Film de l'ouverture de {s} tourné.", None, None),
     "soiree_lancee": (lambda s, c, d: f"Lancement de {s}.", None, None),
+    "etape_precedente": (lambda s, c, d: f"{s} : retour à une étape précédente (Dépannage).", None, None),
     "commencee_sans": (lambda s, c, d: f"{s} commencée sans attendre {(d or {}).get('absents', 0)} invité(s).", None, None),
     "fin_de_soiree": (lambda s, c, d: f"Fin de soirée de {s}.", None, None),
     "devoilement_lance": (lambda s, c, d: f"Dévoilement de {s} lancé.", None, None),
@@ -832,7 +848,10 @@ def changelog():
 
 @app.get("/api/session")
 def session(request: Request):
-    return {"connecte": ETAT["sessions"].connecte(request.cookies), "version": __version__,
+    s = ETAT["sessions"]
+    if not s.connecte(request.cookies) and s.ecran_valide(request.cookies.get(auth.COOKIE_ECRAN)):
+        return {"connecte": True, "ecran": True, "version": __version__}          # 1.47 : l'écran télé seul
+    return {"connecte": s.connecte(request.cookies), "version": __version__,
             "adresse": adresse(), "notification": bool(ETAT["reglages"].get("ha_webhook")),
             "carnet": carnet.regle(cfg()),
             "terre_en_choix": cfg().terre_en_choix}      # 1.30 : variable de la stack, pas un réglage (jamais sauvegardé)
@@ -4602,7 +4621,14 @@ def tele_lire(onglet: str = ""):
 
 
 @app.post("/api/tele")
-def tele_commande(corps: dict = Body(...)):
+def tele_route(request: Request, corps: dict = Body(...)):
+    # 1.47 : la session de l'écran ne pilote pas la soirée, elle s'inscrit seulement
+    if corps.get("action") != "allumer" and not ETAT["sessions"].connecte(request.cookies):
+        raise HTTPException(403, "Cet écran ne pilote pas la soirée.")
+    return tele_commande(corps)
+
+
+def tele_commande(corps: dict):
     """Une commande de la télécommande (ou de l'écran télé : `allumer`). Refuse un écran qui ne va pas avec l'état de
     la soirée (Ultron, constat 9) ; `demarrer` et `devoiler` passent par les fonctions des boutons de la régie."""
     action = str(corps.get("action") or "")
@@ -4713,7 +4739,7 @@ def _signaler_soiree(soiree_id: int, lumieres_salon: bool = True) -> None:
 DEPART_S = 30.0            # tout le monde est là : le temps de s'asseoir avant le générique (choix du propriétaire)
 DEROULE_VERROU = threading.RLock()
 ACTIONS_DEROULE = ("lancer", "continuer", "attendre", "maintenant", "passer", "devoiler", "annuler", "partir", "fin", "aller",
-                   "rester", "tele")
+                   "rester", "tele", "relancer", "reculer")
 BASCULE_S = 10.0           # « On passe à la télé » : le temps de lire (ou de toucher « Rester ici »)
 SALON_ATTENTE_S = 60.0     # Home Assistant attend la recopie 45 s : au-delà, il est muet
 APPLIS_EMISSION = ("france•tv", "CANAL+")        # noms exacts dans l'Apple TV (relevés le 24/12/2026)
@@ -4724,14 +4750,14 @@ APPLIS_EMISSION = ("france•tv", "CANAL+")        # noms exacts dans l'Apple TV
 # réponse à usage unique. La réponse dit si la recopie est à la télé. Sans webhook, sans réponse ou sur un refus, rien ne
 # bloque : la frise garde son bouton pour continuer à la main.
 
-def _salon_demander(soiree_id: int, quoi: str) -> None:
+def _salon_demander(soiree_id: int, quoi: str, essai: int = 1) -> None:
     url = str(_reglage_auto("ha_webhook") or "")
     salons = ETAT.setdefault("salon", {})
     if not url:
         salons.pop(soiree_id, None)
         return
     jeton = secrets.token_urlsafe(24)
-    salons[soiree_id] = {"quoi": quoi, "etat": "attente", "depuis": horloge(), "jeton": jeton}
+    salons[soiree_id] = {"quoi": quoi, "etat": "attente", "depuis": horloge(), "jeton": jeton, "essai": essai}
     with lecture(cfg().data) as cx:
         appli = _soiree(cx, soiree_id)["appli_emission"] or APPLIS_EMISSION[0]
     try:
@@ -4768,10 +4794,100 @@ def salon_repond(jeton: str, corps: dict = Body(default={})):
     """La réponse de Home Assistant. Usage unique ; celle d'un ordre remplacé depuis est refusée."""
     for soiree_id, d in ETAT.get("salon", {}).items():
         if d["etat"] == "attente" and hmac.compare_digest(d["jeton"].encode(), jeton.encode()):
-            d.update(etat="pret" if corps.get("ok") is True else "refus")
+            ok = corps.get("ok") is True
+            if not ok and d["quoi"] in ("lancement", "preparation") and d["essai"] == 1 and _pc().present():
+                # la recopie n'est pas arrivée (Apple TV qui se réveillait) : le PC recommence une fois
+                _pc().ordonner("recopier")
+                _salon_demander(soiree_id, d["quoi"], essai=2)
+                return {"ok": True}
+            d.update(etat="pret" if ok else "refus")
+            if d["quoi"] == "fin" or (ok and d["quoi"] == "emission"):       # l'émission est à la télé : le PC se libère
+                _pc().ordonner("couper")
             _deroule_avancer(soiree_id)
             return {"ok": True}
     raise HTTPException(404, "Rien n'attend cette réponse.")
+
+
+# ---------------------------------------------------------------- partie 3 : le programme du PC (app/pc.py)
+
+def _pc() -> pc.Poste:
+    return ETAT.setdefault("pc", pc.Poste(lambda: horloge()))
+
+
+def _pc_empreinte() -> str:
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT empreinte FROM pc WHERE id=1").fetchone()
+    return r["empreinte"] if r else ""
+
+
+def _pc_public() -> dict:
+    return _pc().public(bool(_pc_empreinte()))
+
+
+@app.get("/api/pc")
+def pc_lire():
+    return _pc_public()
+
+
+@app.post("/api/pc/programme")
+def pc_programme():
+    """Fabrique le programme avec une clé neuve ; l'ancien PC, s'il y en avait un, ne vaut plus."""
+    try:
+        cle = secrets.token_urlsafe(32)
+        fichier = pc.programme(adresse(), cle)
+    except Exception:                       # noqa: BLE001 — Anneau injoignable, ou adresse inattendue
+        raise HTTPException(503, "L'adresse de Douze points n'est pas lisible dans l'Anneau : réessaie plus tard.")
+    with base(cfg().data) as cx:
+        cx.execute("INSERT INTO pc(id, empreinte, cree_le) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET "
+                   "empreinte=excluded.empreinte, cree_le=excluded.cree_le", (pc.empreinte(cle), horloge()))
+    ETAT.pop("pc", None)
+    return Response(fichier, media_type="application/octet-stream",
+                    headers={"Content-Disposition": 'attachment; filename="douze-points-pc.cmd"', "Cache-Control": "no-store"})
+
+
+@app.delete("/api/pc")
+def pc_oublier():
+    with base(cfg().data) as cx:
+        cx.execute("DELETE FROM pc")
+    ETAT.pop("pc", None)
+    return _pc_public()
+
+
+@app.post("/api/pc/essai")
+def pc_essai(corps: dict = Body(...)):
+    """« Essayer » (Réglages) et « Dépannage » : un ordre à la main."""
+    quoi = str(corps.get("ordre") or "")
+    if quoi not in pc.ORDRES:
+        raise HTTPException(422, "Ordre inconnu.")
+    if not _pc_public()["present"]:
+        raise HTTPException(409, "Le programme du PC ne répond pas.")
+    _pc().ordonner(quoi)
+    return _pc_public()
+
+
+@app.post("/ha/pc")
+def pc_tour(request: Request, corps: dict = Body(default={})):
+    attendu = _pc_empreinte()
+    if not attendu or not hmac.compare_digest(attendu, pc.empreinte(request.headers.get("x-jeton-pc") or "")):
+        raise HTTPException(404, "Introuvable.")
+    t = _tele()                             # le PC ne se met pas en veille tant que la soirée est à l'écran ou à la télé
+    veille = False
+    if t["soiree_id"] is not None:
+        try:
+            veille = _deroule_ligne(t["soiree_id"])["phase"] not in ("programmation", "conclusion")
+        except HTTPException:
+            pass
+    return _pc().tour(corps, veille)
+
+
+@app.get("/ha/pc/ecran/{billet}")
+def pc_ecran(request: Request, billet: str):
+    if not _pc().depenser(billet):
+        raise HTTPException(404, "Ce lien a déjà servi : relance l'écran depuis le téléphone.")
+    r = RedirectResponse("/?ecran=auto#/tele", status_code=303)
+    r.set_cookie(auth.COOKIE_ECRAN, ETAT["sessions"].creer_ecran(), max_age=auth.DUREE_ECRAN, httponly=True, samesite="lax",
+                 secure=auth.en_https(request))
+    return r
 
 
 @app.put("/api/soirees/{soiree_id}/emission")
@@ -4804,7 +4920,7 @@ def _deroule_ligne(soiree_id: int) -> dict:
     phase = deroule.recaler(d["phase"], s["etat"], finie)
     if phase != d["phase"]:
         d.update(phase=phase, depuis=horloge())
-    return {**d, "etat": s["etat"], "gens": gens, "chansons": chansons, "logo": bool(s["logo"]),
+    return {**d, "etat": s["etat"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "gens": gens, "chansons": chansons, "logo": bool(s["logo"]),
             "appli": s["appli_emission"] or APPLIS_EMISSION[0]}
 
 
@@ -4876,6 +4992,52 @@ def _partir(soiree_id: int, d: dict) -> None:
     _deroule_poser(soiree_id, "devoilement", sans=d["sans"], prendre=True)
 
 
+def _reculer(soiree_id: int, d: dict, cible: str | None) -> None:
+    """Revient en arrière. Les notes, les classements, les arrivées et les photos restent toujours ; seuls les points figés
+    d'un dévoilement sont effacés (la base est sauvée avant), ils seront recalculés."""
+    if d["fermee"]:
+        raise HTTPException(409, "Cette soirée est clôturée : elle ne revient plus en arrière.")
+    if cible is None or cible == d["phase"]:
+        raise HTTPException(409, "C'est déjà la première étape.")
+    if cible == "ouverture" and not _ecran_present(soiree_id):
+        cible = "accueil"                      # sans écran allumé, le générique ne finirait jamais
+    if d["etat"] in ("devoilement", "devoilee") and cible != "jumeaux":
+        sauvegarder(cfg().data, f"soiree-{soiree_id}-avant-retour.db")
+        with base(cfg().data) as cx:
+            cx.execute("DELETE FROM points WHERE soiree_id=?", (soiree_id,))
+            cx.execute("UPDATE chanson SET hors_points=0 WHERE soiree_id=?", (soiree_id,))
+            cx.execute("UPDATE participation SET etat=CASE WHEN arrive_le IS NULL THEN 'attendu' ELSE 'en_cours' END "
+                       "WHERE soiree_id=? AND etat='ecarte'", (soiree_id,))
+            cx.execute("UPDATE soiree SET etat='ouverte', forcee=0, pas_devoilement=0, pas_le=NULL, pause_auto=0, "
+                       "devoilee_le=NULL WHERE id=?", (soiree_id,))
+        if d["etat"] == "devoilement":
+            _finir_lumieres(soiree_id)
+    if cible == "programmation":
+        with base(cfg().data) as cx:
+            cx.execute("UPDATE soiree SET etat='brouillon', ouverte_le=NULL, ouverture_le=NULL WHERE id=?", (soiree_id,))
+        ETAT.get("salon", {}).pop(soiree_id, None)
+        _pc().annuler()
+    if cible == "ouverture":
+        _entrer_ouverture(soiree_id, d["sans"])
+    else:
+        _deroule_poser(soiree_id, cible, attendre=cible == "accueil",
+                       sans=cible not in ("programmation", "preparation", "accueil") and (d["sans"] or d["forcee"]), prendre=True)
+    t = _tele()
+    with t["verrou"]:
+        if cible == "programmation":
+            _tele_changer(t, "veille", None)
+        elif cible == "jumeaux":
+            _tele_changer(t, "devoilement", soiree_id)
+    if cible == "emission":
+        _pc().annuler()
+        _salon_demander(soiree_id, "emission")
+    elif cible in ("preparation", "preparation_devoilement") or d["phase"] in ("emission", "conclusion"):
+        _pc().ordonner("recopier")             # la télé était passée ailleurs : l'écran revient
+        _salon_demander(soiree_id, "preparation" if cible == "preparation_devoilement" else "lancement")
+    with base(cfg().data) as cx:
+        journal(cx, "etape_precedente", str(soiree_id), {"de": d["phase"], "vers": cible})
+
+
 def _deroule_public(soiree_id: int) -> dict:
     """Ce que montrent la frise, le téléphone et la télé : des prénoms et des nombres, jamais une note."""
     d = _deroule_ligne(soiree_id)
@@ -4889,7 +5051,8 @@ def _deroule_public(soiree_id: int) -> dict:
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
-            "salon": _salon_etat(soiree_id), "maison": bool(_reglage_auto("ha_webhook")),
+            "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
+            "pc": _pc_public(), "salon": _salon_etat(soiree_id), "maison": bool(_reglage_auto("ha_webhook")),
             "ecran": t["maitre"] is not None and horloge_tele() - t["vu"] < TELE_VU_S}
 
 
@@ -4919,12 +5082,17 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             exiger("programmation")
             _ouvrir(soiree_id, lumieres_salon=False)      # 409 s'il manque les chansons ou les invités ; les lampes : étape « lancement »
             _deroule_poser(soiree_id, "preparation", prendre=True)
+            _pc().ordonner("recopier")
             _salon_demander(soiree_id, "lancement")
             with base(cfg().data) as cx:
                 journal(cx, "soiree_lancee", str(soiree_id))
         elif action == "continuer":
             exiger("preparation")
             _deroule_poser(soiree_id, "accueil", prendre=True)
+        elif action == "relancer":             # 1.47 : « Réessayer » : le PC et le salon recommencent l'étape
+            exiger("preparation", "preparation_devoilement")
+            _pc().ordonner("recopier")
+            _salon_demander(soiree_id, "lancement" if phase == "preparation" else "preparation")
         elif action == "attendre":
             exiger("accueil", "depart")
             _deroule_poser(soiree_id, "accueil", attendre=True)
@@ -4968,20 +5136,26 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             if _manquants(d["gens"]) and not corps.get("sans"):
                 raise HTTPException(409, "Il manque encore des classements.")
             _deroule_poser(soiree_id, "preparation_devoilement", sans=bool(corps.get("sans")), prendre=True)
+            _pc().ordonner("recopier")
             _salon_demander(soiree_id, "preparation")
         elif action == "annuler":
             exiger("preparation_devoilement")
             _deroule_poser(soiree_id, "emission", prendre=True)
+            _pc().annuler()
             _salon_demander(soiree_id, "emission")
         elif action == "partir":
             exiger("preparation_devoilement")
             if not _ecran_present(soiree_id):  # sinon le défilement se mettrait en pause au bout de GARDE_REGIE
                 raise HTTPException(409, "Aucun écran télé allumé : le dévoilement ne se verrait pas.")
             _partir(soiree_id, d)
+        elif action == "reculer":              # 1.47 : « Dépannage » : l'étape d'avant, ou tout au début (`debut`)
+            _reculer(soiree_id, d, "programmation" if corps.get("debut") is True else deroule.PRECEDENTE.get(phase))
         elif action == "fin":
             exiger("jumeaux")
             _deroule_poser(soiree_id, "conclusion")
             _salon_demander(soiree_id, "fin")
+            if not _salon_etat(soiree_id):     # sans Home Assistant : le PC coupe tout de suite
+                _pc().ordonner("couper")
             with base(cfg().data) as cx:
                 journal(cx, "fin_de_soiree", str(soiree_id))
     return _deroule_public(soiree_id)

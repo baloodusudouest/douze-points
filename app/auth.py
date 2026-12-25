@@ -14,6 +14,8 @@ import time
 from . import maison
 
 DUREE = 30 * 86400
+DUREE_ECRAN = 18 * 3600     # 1.47 : la session de l'écran télé, le temps d'une soirée
+COOKIE_ECRAN = "douze_points_ecran"
 COMMUN = "maison_session"   # cookie commun aux applis de la maison, posé par l'Anneau
 
 
@@ -76,6 +78,20 @@ class Sessions:
             return False
         corps = f"{generation}.{expire}"
         return (_egal(signature, self._signature(corps)) and generation == str(self.generation)
+                and expire.isdigit() and int(expire) > time.time())
+
+    # ------------------------------------------------------------ 1.47 : l'écran de la télé ouvert par le programme du PC
+    # Une session courte qui ne vaut que pour l'écran télé (`main.ECRAN_PERMIS`) : pas la régie, ni les autres applis.
+    def creer_ecran(self) -> str:
+        corps = f"{self.generation}.{int(time.time()) + DUREE_ECRAN}"
+        return f"{corps}.{self._signature('ecran|' + corps)}"
+
+    def ecran_valide(self, jeton: str | None) -> bool:
+        try:
+            generation, expire, signature = (jeton or "").split(".")
+        except ValueError:
+            return False
+        return (_egal(signature, self._signature(f"ecran|{generation}.{expire}")) and generation == str(self.generation)
                 and expire.isdigit() and int(expire) > time.time())
 
     # ------------------------------------------------------------ connexion commune (posée par l'Anneau)

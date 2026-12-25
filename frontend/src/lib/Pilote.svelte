@@ -50,17 +50,29 @@
   let secondes = $derived(Math.ceil((d?.reste_ms ?? 0) / 1000))
   // partie 2 : la réponse de Home Assistant (null : pas relié, tout se fait à la main)
   let salon = $derived(d?.salon?.etat ?? null)
+  // 1.47 : le programme du PC ouvre l'écran et lance AirParrot ; sans lui (ou verrouillé), tout se fait à la main
+  let pcPret = $derived(!!d?.pc?.present && !d.pc.verrouille)
+  let pcDit = $derived(!d?.pc?.installe ? null : !d.pc.present ? 'Le programme du PC ne répond pas : allume le PC et ouvre ta session.'
+    : d.pc.verrouille ? 'Le PC est verrouillé : ouvre ta session Windows, puis « Réessayer ».'
+    : ['attente', 'en_cours'].includes(d.pc.etat) ? "Le PC ouvre l'écran et lance AirParrot. Ne touche ni au clavier ni à la souris."
+    : d.pc.etat === 'fait' ? 'Le PC a lancé AirParrot.'
+    : d.pc.etat === 'echec' ? `Le PC n'y est pas arrivé : ${d.pc.detail}` : d.pc.etat === 'perime' ? "Le PC n'a pas pris l'ordre à temps." : null)
   const choisirAppli = async (e) => {
     try { recevoir(await api.put(`/api/soirees/${soiree}/emission`, { appli: e.currentTarget.value })) } catch (x) { erreur = x.message }
   }
   let prenoms = $derived((d?.manquants ?? []).map((m) => m.prenom))
   let prets = $derived(d ? [['Chansons', d.chansons ? String(d.chansons) : 'à coller', !!d.chansons], ['Invités', d.attendus ? String(d.attendus) : 'à choisir', !!d.attendus],
-    ['Logo', d.logo ? 'oui' : 'facultatif', d.logo], ['Écran de la télé', d.ecran ? 'allumé' : 'à ouvrir sur le PC', d.ecran]] : [])
+    ['Logo', d.logo ? 'oui' : 'facultatif', d.logo],
+    d.pc?.installe ? ['PC', pcPret ? 'prêt' : d.pc.present ? 'verrouillé' : 'ne répond pas', pcPret] : ['Écran de la télé', d.ecran ? 'allumé' : 'à ouvrir sur le PC', d.ecran]] : [])
 </script>
 
 {#snippet reponse()}
-  {#if salon === 'refus'}<p class="phrase" data-salon="refus">La recopie n'est pas à la télé. Relance AirParrot, puis touche le bouton.</p>
+  {#if pcDit}<p class="phrase" data-pc={d.pc.etat}>{pcDit}</p>{/if}
+  {#if salon === 'refus'}<p class="phrase" data-salon="refus">La recopie n'est pas à la télé. {pcPret ? 'Touche « Réessayer ».' : 'Relance AirParrot, puis touche le bouton.'}</p>
   {:else if salon === 'muet'}<p class="phrase" data-salon="muet">Home Assistant ne répond pas : touche le bouton quand l'écran est à la télé.</p>{/if}
+  {#if d.pc?.installe && (['refus', 'muet'].includes(salon) || !d.pc.present || d.pc.verrouille || ['echec', 'perime'].includes(d.pc.etat))}
+    <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('relancer')} data-geste="relancer">Réessayer</Button>
+  {/if}
 {/snippet}
 
 {#if d}
@@ -82,7 +94,7 @@
           <select id="appli-emission" class="saisie ml-auto" value={d.appli} onchange={choisirAppli}>{#each d.applis as a (a)}<option value={a}>{a}</option>{/each}</select></li>{/if}</ul>
       <Button size="lg" class="w-full" disabled={occupe || !d.chansons || !d.attendus} onclick={() => geste('lancer')} data-geste="lancer">Lancer la soirée</Button>
     {:else if phase === 'preparation'}
-      <p class="phrase">Recopie l'écran du PC sur la télé avec AirParrot. {salon === 'attente' ? 'L\'accueil arrive seul dès qu\'elle est à l\'écran.' : 'Elle montre les cœurs en attendant.'}</p>
+      <p class="phrase">{pcPret ? '' : "Recopie l'écran du PC sur la télé avec AirParrot. "}{salon === 'attente' ? 'L\'accueil arrive seul dès qu\'elle est à l\'écran.' : 'La télé montre les cœurs en attendant.'}</p>
       {@render reponse()}
       <Button size="lg" variant={salon === 'attente' ? 'outline' : 'default'} class="w-full" disabled={occupe} onclick={() => geste('continuer')} data-geste="continuer">C'est sur la télé</Button>
     {:else if phase === 'accueil' || phase === 'depart'}
@@ -147,7 +159,7 @@
         <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('devoiler')} data-geste="devoiler">Lancer le dévoilement</Button>
       {/if}
     {:else if phase === 'preparation_devoilement'}
-      <p class="phrase">Relance la recopie avec AirParrot. {salon === 'attente' ? 'Le dévoilement part seul dès que l\'écran et les lampes sont prêts.' : 'Rien ne part tant que tu n\'as pas touché le bouton.'}</p>
+      <p class="phrase">{pcPret ? '' : 'Relance la recopie avec AirParrot. '}{salon === 'attente' ? 'Le dévoilement part seul dès que l\'écran et les lampes sont prêts.' : 'Rien ne part tant que tu n\'as pas touché le bouton.'}</p>
       {@render reponse()}
       <Button size="lg" variant={salon === 'attente' ? 'outline' : 'default'} class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('partir')} data-geste="partir">C'est sur la télé, on dévoile</Button>
       <Button variant="outline" class="w-full" disabled={occupe} onclick={() => geste('annuler')} data-geste="annuler">Revenir à l'émission</Button>

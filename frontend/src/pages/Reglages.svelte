@@ -16,6 +16,7 @@
   import Devoilement from './Devoilement.svelte'
   import { PAYS, drapeau } from '$lib/pays.js'
   import Sachet from '$lib/Sachet.svelte'
+  import ProgrammePC from '$lib/ProgrammePC.svelte'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
   import * as generique from '$lib/generique.js'
   let { session, deconnecter, onversion = () => {} } = $props()
@@ -644,6 +645,8 @@
   {#key essai}<Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
     logo={soireeAuLogo ? `/api/soirees/${soireeAuLogo.id}/image/logo?v=${soireeAuLogo.images.logo}` : null} plaque={soireeAuLogo?.images.logo_plaque || ''} onfini={() => (essai = 0)} />{/key}
 {/if}
+
+<ProgrammePC />
 
 <!-- 1.41 (demande du propriétaire du 23/12/2026) : une section pour les deux pages de calage -->
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Calage">

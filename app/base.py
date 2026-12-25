@@ -158,6 +158,8 @@ def preparer(data: Path) -> None:
                    "attendre INTEGER NOT NULL DEFAULT 0, sans INTEGER NOT NULL DEFAULT 0)")
         cx.execute("CREATE TABLE IF NOT EXISTS tele(id INTEGER PRIMARY KEY CHECK(id=1), soiree_id INTEGER, ecran TEXT NOT NULL, "
                    "version INTEGER NOT NULL, maitre TEXT)")
+        # 1.47 : le programme du PC : l'empreinte de son jeton, jamais le jeton
+        cx.execute("CREATE TABLE IF NOT EXISTS pc(id INTEGER PRIMARY KEY CHECK(id=1), empreinte TEXT NOT NULL, cree_le REAL NOT NULL)")
         # 2.0 : l'appli de l'Apple TV où passe l'émission (NULL : la première de APPLIS_EMISSION)
         if "appli_emission" not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
             cx.execute("ALTER TABLE soiree ADD COLUMN appli_emission TEXT")

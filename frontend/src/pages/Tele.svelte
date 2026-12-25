@@ -71,6 +71,8 @@
   let minuterie
   onMount(() => {
     if (apercu) lire()
+    // 1.47 : ouvert par le programme du PC (« /?ecran=auto#/tele »), dans un navigateur qui permet le son sans clic
+    else if (new URLSearchParams(location.search).get('ecran') === 'auto') allumer()
     minuterie = setInterval(() => { if (apercu || allume) lire() }, 1000)
   })
   onDestroy(() => { clearInterval(minuterie); try { verrou?.release() } catch { /* rien */ } })

@@ -26,11 +26,14 @@
       s = await api.get(`/api/soirees/${pilotee}`)
       if (s.etat === 'devoilement' || s.etat === 'devoilee') dv = await api.get(`/api/soirees/${pilotee}/devoilement`)
       else dv = null
+      deroule = await api.get(`/api/soirees/${pilotee}/deroule`)
     } catch { /* plus tard */ }
   }
   async function lireSoirees() {
     try { soirees = (await api.get('/api/soirees')).filter((x) => ['brouillon', 'ouverte', 'devoilement'].includes(x.etat)) } catch { /* plus tard */ }
   }
+
+  const ordrePC = (ordre) => faire(() => api.post('/api/pc/essai', { ordre }))
 
   async function faire(fonction) {
     erreur = ''
@@ -41,6 +44,12 @@
   }
   const commande = (corps) => faire(async () => { tele = await api.post('/api/tele', { soiree_id: pilotee, ...corps }) })
   const geste = (corps) => faire(() => api.post(`/api/soirees/${pilotee}/deroule`, corps))
+  // 1.47 : revenir en arrière, avec un second geste (la version vue au moment du choix : jamais deux pas d'un coup)
+  let deroule = $state(null)
+  let reculer = $state('')
+  const NOMS_PHASES = { programmation: 'Programmation', preparation: 'Lancement', accueil: 'Accueil', ouverture: 'Générique', mode_emploi: "Mode d'emploi", emission: 'Émission', preparation_devoilement: 'Dévoilement, du début', jumeaux: 'Jumeaux de vote' }
+  let efface = $derived(['devoilement', 'jumeaux'].includes(deroule?.phase))
+  const confirmerRecul = async () => { await geste({ action: 'reculer', debut: reculer === 'debut', vu: deroule.version }); reculer = '' }
   const pas = (action) => faire(async () => { await api.post(`/api/soirees/${pilotee}/pas`, { action }) })
 
   function choisir(e) { pilotee = Number(e.currentTarget.value); lireTout() }
@@ -110,7 +119,30 @@
         <section>
           <h3 class="font-medium">Rien à la télé, ou « Aucun écran télé »</h3>
           <p class="aide">Sur le PC, ouvre <span class="font-mono text-foreground break-all">{adresseTele}</span>, clique « Allumer l'écran télé », puis relance la recopie avec AirParrot.</p>
+          <p class="aide">Avec le programme du PC (Réglages), ces deux gestes se font seuls au lancement et au dévoilement ; ici, à la demande :</p>
+          <div class="grille mt-2">
+            <Button variant="outline" disabled={occupe} onclick={() => ordrePC('recopier')} data-pc-recopier>Écran et AirParrot</Button>
+            <Button variant="outline" disabled={occupe} onclick={() => ordrePC('couper')} data-pc-couper>Couper la recopie</Button>
+          </div>
         </section>
+        {#if deroule?.precedente}
+        <section data-reculer>
+          <h3 class="font-medium">Revenir en arrière</h3>
+          <p class="aide">Les notes, les classements et les arrivées restent.{efface ? ' Le dévoilement est annulé : les points seront recalculés au prochain.' : ''}</p>
+          {#if reculer}
+            <p class="mt-2">{reculer === 'debut' ? 'Repasser en préparation de la soirée (Programmation) ?' : `Revenir à « ${NOMS_PHASES[deroule.precedente]} » ?`}</p>
+            <div class="grille mt-2">
+              <Button disabled={occupe} onclick={confirmerRecul} data-reculer-oui>Oui, revenir</Button>
+              <Button variant="outline" onclick={() => (reculer = '')}>Non</Button>
+            </div>
+          {:else}
+            <div class="grille mt-2">
+              <Button variant="outline" class="h-auto whitespace-normal" disabled={occupe} onclick={() => (reculer = 'pas')} data-reculer-pas>Étape précédente&nbsp;: {NOMS_PHASES[deroule.precedente]}</Button>
+              {#if deroule.precedente !== 'programmation'}<Button variant="outline" class="h-auto whitespace-normal" disabled={occupe} onclick={() => (reculer = 'debut')} data-reculer-debut>Préparation de la soirée</Button>{/if}
+            </div>
+          {/if}
+        </section>
+        {/if}
         {#if s.etat === 'brouillon' || s.etat === 'ouverte' || s.etat === 'devoilement'}
         <section>
           <h3 class="font-medium">La télé montre le mauvais écran</h3>

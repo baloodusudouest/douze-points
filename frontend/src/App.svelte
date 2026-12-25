@@ -54,6 +54,7 @@
   function lirePage() {
     const p = location.hash.replace('#/', '').split('?')[0].split('/')[0]
     if (p === 'soiree') return 'soirees'
+    if (p === 'tele') return ECRAN_PRINCIPAL          // 1.47 : l'adresse de l'écran télé reste (F5 ramenait à la régie)
     if (!p) return ECRAN_PRINCIPAL
     if (onglets.some((o) => o.page === p)) return p
     history.replaceState(null, '', '#/' + ECRAN_PRINCIPAL)
