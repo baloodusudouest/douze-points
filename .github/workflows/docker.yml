@@ -1,9 +1,8 @@
-# Lance les tests, puis construit l'image et la publie sur ghcr.io, à chaque push sur main.
-# La branche « soiree-cinq-etapes » publie seulement l'étiquette « essai » : « latest » et les versions ne viennent que de main.
+# Lance les tests, puis construit l'image et la publie sur ghcr.io, à chaque push sur main
 name: Image Docker
 on:
   push:
-    branches: [main, soiree-cinq-etapes]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -31,11 +30,7 @@ jobs:
         run: |
           version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' app/__init__.py)
           depot=ghcr.io/${{ github.repository_owner }}/douze-points
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            echo "tags=$depot:latest,$depot:$version,$depot:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tags=$depot:essai" >> "$GITHUB_OUTPUT"
-          fi
+          echo "tags=$depot:latest,$depot:$version,$depot:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       # R11 (audit du 17/11/2026) : l'image est construite et démarrée ici avant d'être publiée
       - name: Image d'essai
         uses: docker/build-push-action@v6
