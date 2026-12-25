@@ -14,13 +14,15 @@ PHASES = {
     "depart": ("lancement", "accueil"),              # tout le monde est là : le décompte avant le générique
     "ouverture": ("lancement", "accueil"),
     "mode_emploi": ("lancement", "accueil"),
+    "bascule": ("lancement", "emission"),            # partie 2 : « On passe à la télé dans 10 s »
     "emission": ("emission", "emission"),
     "preparation_devoilement": ("devoilement", "preparation"),
     "devoilement": ("devoilement", "devoilement"),
     "jumeaux": ("devoilement", None),                # l'écran du dévoilement montre lui-même les jumeaux
     "conclusion": ("conclusion", "veille"),
 }
-AVANT_DEVOILEMENT = ("preparation", "accueil", "depart", "ouverture", "mode_emploi", "emission", "preparation_devoilement")
+AVANT_DEVOILEMENT = ("preparation", "accueil", "depart", "ouverture", "mode_emploi", "bascule", "emission",
+                    "preparation_devoilement")
 
 
 def depart(etat: str, ouverture_jouee: bool, cloturee: bool) -> str:
@@ -44,8 +46,13 @@ def recaler(phase: str, etat: str, cloturee: bool) -> str:
 
 
 def suivante(phase: str, ecoule: float, *, tous_la: bool, attendre: bool, ecran: bool, ouverture_finie: bool,
-             depart_s: float, mode_s: float) -> str | None:
-    """La phase où passer toute seule, ou None. Sans écran télé allumé, rien ne part seul : personne ne le verrait."""
+             depart_s: float, mode_s: float, pret: bool = False, bascule_s: float | None = None) -> str | None:
+    """La phase où passer toute seule, ou None. Sans écran télé allumé, rien ne part seul : personne ne le verrait.
+    `pret` : Home Assistant voit la recopie à la télé ; `bascule_s` : None quand personne ne peut ouvrir l'émission."""
+    if phase == "preparation" and pret and ecran:
+        return "accueil"
+    if phase == "preparation_devoilement" and pret and ecran:
+        return "devoilement"
     if phase == "accueil" and tous_la and ecran and not attendre:
         return "depart"
     if phase == "depart":
@@ -56,5 +63,7 @@ def suivante(phase: str, ecoule: float, *, tous_la: bool, attendre: bool, ecran:
     if phase == "ouverture" and ouverture_finie:
         return "mode_emploi"
     if phase == "mode_emploi" and ecoule >= mode_s:
+        return "emission" if bascule_s is None else "bascule"
+    if phase == "bascule" and (bascule_s is None or ecoule >= bascule_s):
         return "emission"
     return None

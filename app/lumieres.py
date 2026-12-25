@@ -37,6 +37,7 @@ import httpx
 
 CONTRAT = 1                 # messages « soirée démarrée » et « essai »
 CONTRAT_SCENE = 2           # 1.43 : les scènes du dévoilement
+CONTRAT_SALON = 3           # 2.0 : les étapes de la soirée (lancement, emission, preparation, fin)
 DELAI_ENVOI = 2.0
 # Repli d'un pays absent de la table : les couleurs de l'ambiance Eurovision du salon (rose, bleu, violet)
 REPLI = {"c": [[255, 40, 160], [40, 80, 255], [150, 40, 220]], "s": "vertical"}

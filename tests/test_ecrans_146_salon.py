@@ -1,0 +1,56 @@
+"""Partie 2 à l'écran : un faux Home Assistant répond ; l'accueil, la bascule et le dévoilement s'enchaînent sans toucher."""
+from __future__ import annotations
+
+from app import lumieres, main
+from tests.conftest import PRENOMS, Soiree
+from tests.test_ecrans import FAUX_AUDIO, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans_141 import api, entrer  # noqa: F401
+
+
+def test_le_salon_repond(serveur, navigateur, api, monkeypatch):
+    ordres = []
+    monkeypatch.setattr(main, "LUMIERES", lumieres.Lumieres(poster=lambda u, m: ordres.append(m) or 200))
+    s = Soiree(api, n=6, ouvrir=False)
+    assert api.put("/api/reglages", json={"ha_webhook": "http://ha.exemple/api/webhook/essai"}).status_code == 200
+    salon = lambda: [m for m in ordres if m["contrat"] == 3]                                     # noqa: E731
+    repondre = lambda ok: api.post("/ha/salon/" + salon()[-1]["retour"].rsplit("/", 1)[1], json={"ok": ok}).status_code     # noqa: E731
+    pc, tel = Ecran(navigateur, {"width": 1920, "height": 1080}), Ecran(navigateur, TELEPHONE, tactile=True)
+    try:
+        for e in (pc, tel):
+            e.contexte.add_init_script(FAUX_AUDIO)
+        entrer(pc.page, serveur + "/#/tele")
+        pc.page.locator("[data-allumer]").click()
+        entrer(tel.page, serveur + f"/#/soiree/{s.id}")
+        p, t = tel.page, pc.page
+        geste = lambda nom: p.locator(f'[data-geste="{nom}"]')                                    # noqa: E731
+        p.get_by_label("Émission").select_option("CANAL+")
+        tel.verifier("146-20-programmation")
+        geste("lancer").click()
+        geste("continuer").wait_for()
+        assert salon()[-1]["appli"] == "CANAL+" and repondre(False) == 200
+        p.locator('[data-salon="refus"]').wait_for(timeout=4000)
+        tel.verifier("146-21-recopie-absente")
+        geste("continuer").click()
+        for x in PRENOMS:
+            s.noter(x, {i: 8 + i for i in range(1, 7)})
+            s.envoyer(x)
+        assert api.post(f"/api/soirees/{s.id}/deroule", json={"action": "aller", "cible": "emission"}).status_code == 200
+        geste("tele").click()
+        assert repondre(True) == 200
+        p.get_by_text("CANAL+ est ouvert : choisis le direct.").wait_for(timeout=4000)
+        tel.verifier("146-22-emission")
+        p.locator('[data-geste="devoiler"]:not([disabled])').click()
+        t.locator("[data-preparation-tele]").wait_for(timeout=6000)
+        assert repondre(True) == 200
+        t.locator('[data-ecran="devoilement"]').wait_for(state="attached", timeout=6000)         # parti seul
+        # la bascule : le décompte à la télé et au téléphone
+        with main.DEROULE_VERROU, main.base(main.cfg().data) as cx:
+            cx.execute("UPDATE soiree SET etat='ouverte' WHERE id=?", (s.id,))
+        main._deroule_poser(s.id, "bascule", prendre=True)
+        t.get_by_text("On passe à la télé").wait_for(timeout=4000)
+        geste("rester").wait_for(timeout=4000)
+        pc.verifier("146-23-bascule-tele")
+        tel.verifier("146-24-bascule")
+    finally:
+        pc.contexte.close()
+        tel.contexte.close()

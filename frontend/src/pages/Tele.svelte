@@ -117,8 +117,13 @@
   {:else if ecran === 'emission'}
     <div class="message" data-emission>
       <TrameAttente leger={apercu} />
-      <p class="grand">Place à l'émission</p>
-      <p class="petit">Remets la télé et choisis le direct. Bonne soirée !</p>
+      {#if etat.deroule?.phase === 'bascule'}
+        <p class="grand">On passe à la télé</p>
+        <p class="petit">{etat.deroule.appli} s'ouvre dans {Math.ceil((etat.deroule.reste_ms ?? 0) / 1000)} s. Bonne soirée !</p>
+      {:else}
+        <p class="grand">Place à l'émission</p>
+        <p class="petit">Remets la télé et choisis le direct. Bonne soirée !</p>
+      {/if}
     </div>
   {:else if ecran === 'devoilement' && soiree}
     {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}

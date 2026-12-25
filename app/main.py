@@ -2558,6 +2558,10 @@ def papier(soiree_id: int, corps: dict = Body(...)):
 
 @app.post("/api/soirees/{soiree_id}/ouvrir")
 def soiree_ouvrir(soiree_id: int):
+    return _ouvrir(soiree_id)
+
+
+def _ouvrir(soiree_id: int, lumieres_salon: bool = True) -> dict:
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
         if s["etat"] != "brouillon":
@@ -2566,7 +2570,7 @@ def soiree_ouvrir(soiree_id: int):
             raise HTTPException(409, "Il faut au moins une chanson et un invité attendu.")
         cx.execute("UPDATE soiree SET etat='ouverte', ouverte_le=? WHERE id=?", (maintenant(), soiree_id))
         journal(cx, "soiree_ouverte", str(soiree_id))
-    _signaler_soiree(soiree_id)               # 1.20 : Home Assistant met la garde HDMI 4 en pause jusqu'à 6 h
+    _signaler_soiree(soiree_id, lumieres_salon)               # 1.20 : Home Assistant met la garde HDMI 4 en pause jusqu'à 6 h
     return {"ok": True}
 
 
@@ -4708,7 +4712,79 @@ def _signaler_soiree(soiree_id: int, lumieres_salon: bool = True) -> None:
 
 DEPART_S = 30.0            # tout le monde est là : le temps de s'asseoir avant le générique (choix du propriétaire)
 DEROULE_VERROU = threading.RLock()
-ACTIONS_DEROULE = ("lancer", "continuer", "attendre", "maintenant", "passer", "devoiler", "annuler", "partir", "fin", "aller")
+ACTIONS_DEROULE = ("lancer", "continuer", "attendre", "maintenant", "passer", "devoiler", "annuler", "partir", "fin", "aller",
+                   "rester", "tele")
+BASCULE_S = 10.0           # « On passe à la télé » : le temps de lire (ou de toucher « Rester ici »)
+SALON_ATTENTE_S = 60.0     # Home Assistant attend la recopie 45 s : au-delà, il est muet
+APPLIS_EMISSION = ("france•tv", "CANAL+")        # noms exacts dans l'Apple TV (relevés le 24/12/2026)
+
+
+# ---------------------------------------------------------------- partie 2 : le salon suit les étapes (contrat 3)
+# Un ordre part au webhook de Home Assistant (douze_points_lumieres.yaml v3.0) avec une date de péremption et une adresse de
+# réponse à usage unique. La réponse dit si la recopie est à la télé. Sans webhook, sans réponse ou sur un refus, rien ne
+# bloque : la frise garde son bouton pour continuer à la main.
+
+def _salon_demander(soiree_id: int, quoi: str) -> None:
+    url = str(_reglage_auto("ha_webhook") or "")
+    salons = ETAT.setdefault("salon", {})
+    if not url:
+        salons.pop(soiree_id, None)
+        return
+    jeton = secrets.token_urlsafe(24)
+    salons[soiree_id] = {"quoi": quoi, "etat": "attente", "depuis": horloge(), "jeton": jeton}
+    with lecture(cfg().data) as cx:
+        appli = _soiree(cx, soiree_id)["appli_emission"] or APPLIS_EMISSION[0]
+    try:
+        base_url = adresse().rstrip("/")
+    except Exception:                       # noqa: BLE001 — Anneau injoignable : Home Assistant agit, sans pouvoir répondre
+        base_url = ""
+    charge = {"type": "douze_points", "contrat": lumieres.CONTRAT_SALON, "soiree": soiree_id, "salon": quoi, "appli": appli,
+              "lumieres": bool(_reglage_auto("lumieres_salon")), "expire": round(horloge() + SALON_ATTENTE_S, 1),
+              "retour": f"{base_url}/ha/salon/{jeton}" if base_url else ""}
+
+    def envoyer():
+        try:
+            recu = LUMIERES.poster(url, charge) < 300
+        except Exception:                   # noqa: BLE001 — éteint : jamais l'adresse dans le journal
+            recu = False
+        d = salons.get(soiree_id)
+        if not recu and d and d["jeton"] == jeton:
+            d.update(etat="muet")
+            logging.getLogger("douze_points").warning("Home Assistant : étape « %s » non reçue", quoi)
+    _en_fond(envoyer)
+
+
+def _salon_etat(soiree_id: int) -> dict | None:
+    """Où en est le dernier ordre : attente, pret, refus (la recopie n'est pas là) ou muet ; None : pas de Home Assistant."""
+    d = ETAT.get("salon", {}).get(soiree_id)
+    if not d:
+        return None
+    muet = d["etat"] == "attente" and horloge() - d["depuis"] > SALON_ATTENTE_S
+    return {"quoi": d["quoi"], "etat": "muet" if muet else d["etat"]}
+
+
+@app.post("/ha/salon/{jeton}")
+def salon_repond(jeton: str, corps: dict = Body(default={})):
+    """La réponse de Home Assistant. Usage unique ; celle d'un ordre remplacé depuis est refusée."""
+    for soiree_id, d in ETAT.get("salon", {}).items():
+        if d["etat"] == "attente" and hmac.compare_digest(d["jeton"].encode(), jeton.encode()):
+            d.update(etat="pret" if corps.get("ok") is True else "refus")
+            _deroule_avancer(soiree_id)
+            return {"ok": True}
+    raise HTTPException(404, "Rien n'attend cette réponse.")
+
+
+@app.put("/api/soirees/{soiree_id}/emission")
+def emission_choisir(soiree_id: int, corps: dict = Body(...)):
+    appli = str(corps.get("appli") or "")
+    if appli not in APPLIS_EMISSION:
+        raise HTTPException(422, "Appli inconnue.")
+    with base(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+        cx.execute("UPDATE soiree SET appli_emission=? WHERE id=?", (appli, soiree_id))
+    return _deroule_public(soiree_id)
+
+
 
 
 def _deroule_ligne(soiree_id: int) -> dict:
@@ -4728,7 +4804,8 @@ def _deroule_ligne(soiree_id: int) -> dict:
     phase = deroule.recaler(d["phase"], s["etat"], finie)
     if phase != d["phase"]:
         d.update(phase=phase, depuis=horloge())
-    return {**d, "etat": s["etat"], "gens": gens, "chansons": chansons, "logo": bool(s["logo"])}
+    return {**d, "etat": s["etat"], "gens": gens, "chansons": chansons, "logo": bool(s["logo"]),
+            "appli": s["appli_emission"] or APPLIS_EMISSION[0]}
 
 
 def _deroule_poser(soiree_id: int, phase: str, attendre: bool = False, sans: bool = False, prendre: bool = False) -> None:
@@ -4775,18 +4852,35 @@ def _deroule_avancer(soiree_id: int) -> None:
         suite = deroule.suivante(
             d["phase"], horloge() - d["depuis"], tous_la=bool(d["gens"]) and all(g["arrive"] for g in d["gens"]),
             attendre=d["attendre"], ecran=_ecran_present(soiree_id), ouverture_finie=_ouverture(soiree_id)["etape"] == "fini",
-            depart_s=DEPART_S, mode_s=float(_reglage_auto("duree_mode_emploi")))
+            depart_s=DEPART_S, mode_s=float(_reglage_auto("duree_mode_emploi")),
+            pret=(_salon_etat(soiree_id) or {}).get("etat") == "pret",
+            bascule_s=BASCULE_S if _reglage_auto("ha_webhook") else None)
         if suite == "ouverture":
             _entrer_ouverture(soiree_id, d["sans"])
+        elif suite == "devoilement":           # l'écran et les lampes sont prêts : le dévoilement part seul
+            try:
+                _partir(soiree_id, d)
+            except HTTPException:              # un classement s'est rouvert : le bouton le dira
+                ETAT.get("salon", {}).pop(soiree_id, None)
+        elif suite == "emission" and d["phase"] == "bascule":
+            _deroule_poser(soiree_id, suite, sans=d["sans"])
+            _salon_demander(soiree_id, "emission")
         elif suite:
             _deroule_poser(soiree_id, suite, sans=d["sans"])
+
+
+def _partir(soiree_id: int, d: dict) -> None:
+    if _manquants(d["gens"]) and not d["sans"]:
+        raise HTTPException(409, "Un classement vient de se rouvrir : attends-le, ou reviens en arrière.")
+    devoiler(soiree_id, {"forcer": d["sans"]})
+    _deroule_poser(soiree_id, "devoilement", sans=d["sans"], prendre=True)
 
 
 def _deroule_public(soiree_id: int) -> dict:
     """Ce que montrent la frise, le téléphone et la télé : des prénoms et des nombres, jamais une note."""
     d = _deroule_ligne(soiree_id)
     ecoule = max(0.0, horloge() - d["depuis"])
-    duree = {"depart": DEPART_S, "mode_emploi": float(_reglage_auto("duree_mode_emploi"))}.get(d["phase"])
+    duree = {"depart": DEPART_S, "bascule": BASCULE_S, "mode_emploi": float(_reglage_auto("duree_mode_emploi"))}.get(d["phase"])
     manquants, t = _manquants(d["gens"]), _tele()
     return {"phase": d["phase"], "etape": deroule.PHASES[d["phase"]][0], "version": d["version"], "attendre": d["attendre"],
             "reste_ms": None if duree is None else int(max(0.0, duree - ecoule) * 1000),
@@ -4794,7 +4888,8 @@ def _deroule_public(soiree_id: int) -> dict:
             "absents": [g["prenom"] for g in d["gens"] if not g["arrive"]],
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
-            "chansons": d["chansons"], "logo": d["logo"],
+            "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
+            "salon": _salon_etat(soiree_id), "maison": bool(_reglage_auto("ha_webhook")),
             "ecran": t["maitre"] is not None and horloge_tele() - t["vu"] < TELE_VU_S}
 
 
@@ -4822,8 +4917,9 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
 
         if action == "lancer":
             exiger("programmation")
-            soiree_ouvrir(soiree_id)           # 409 s'il manque les chansons ou les invités ; prévient Home Assistant
+            _ouvrir(soiree_id, lumieres_salon=False)      # 409 s'il manque les chansons ou les invités ; les lampes : étape « lancement »
             _deroule_poser(soiree_id, "preparation", prendre=True)
+            _salon_demander(soiree_id, "lancement")
             with base(cfg().data) as cx:
                 journal(cx, "soiree_lancee", str(soiree_id))
         elif action == "continuer":
@@ -4849,7 +4945,16 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
                 o = _ouverture(soiree_id)
                 with o["verrou"]:
                     o.update(etape="fini")
-            _deroule_poser(soiree_id, "mode_emploi" if phase == "ouverture" else "emission", sans=d["sans"])
+            suite = "mode_emploi" if phase == "ouverture" else "bascule" if _reglage_auto("ha_webhook") else "emission"
+            _deroule_poser(soiree_id, suite, sans=d["sans"])
+        elif action == "rester":               # « Rester ici » : la télé garde l'écran, le bouton « Passer à la télé » reste
+            exiger("bascule")
+            _deroule_poser(soiree_id, "emission", sans=d["sans"])
+        elif action == "tele":                 # tout de suite, ou de nouveau si l'appli ne s'est pas ouverte
+            exiger("bascule", "emission")
+            if phase == "bascule":
+                _deroule_poser(soiree_id, "emission", sans=d["sans"])
+            _salon_demander(soiree_id, "emission")
         elif action == "aller":                # « Dépannage » : revenir à l'accueil, ou passer à l'émission
             cible = str(corps.get("cible") or "")
             if d["etat"] != "ouverte" or cible not in ("accueil", "emission"):
@@ -4863,20 +4968,20 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             if _manquants(d["gens"]) and not corps.get("sans"):
                 raise HTTPException(409, "Il manque encore des classements.")
             _deroule_poser(soiree_id, "preparation_devoilement", sans=bool(corps.get("sans")), prendre=True)
+            _salon_demander(soiree_id, "preparation")
         elif action == "annuler":
             exiger("preparation_devoilement")
             _deroule_poser(soiree_id, "emission", prendre=True)
+            _salon_demander(soiree_id, "emission")
         elif action == "partir":
             exiger("preparation_devoilement")
             if not _ecran_present(soiree_id):  # sinon le défilement se mettrait en pause au bout de GARDE_REGIE
                 raise HTTPException(409, "Aucun écran télé allumé : le dévoilement ne se verrait pas.")
-            if _manquants(d["gens"]) and not d["sans"]:
-                raise HTTPException(409, "Un classement vient de se rouvrir : attends-le, ou reviens en arrière.")
-            devoiler(soiree_id, {"forcer": d["sans"]})
-            _deroule_poser(soiree_id, "devoilement", sans=d["sans"], prendre=True)
+            _partir(soiree_id, d)
         elif action == "fin":
             exiger("jumeaux")
             _deroule_poser(soiree_id, "conclusion")
+            _salon_demander(soiree_id, "fin")
             with base(cfg().data) as cx:
                 journal(cx, "fin_de_soiree", str(soiree_id))
     return _deroule_public(soiree_id)

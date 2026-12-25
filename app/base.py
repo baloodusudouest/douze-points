@@ -158,6 +158,9 @@ def preparer(data: Path) -> None:
                    "attendre INTEGER NOT NULL DEFAULT 0, sans INTEGER NOT NULL DEFAULT 0)")
         cx.execute("CREATE TABLE IF NOT EXISTS tele(id INTEGER PRIMARY KEY CHECK(id=1), soiree_id INTEGER, ecran TEXT NOT NULL, "
                    "version INTEGER NOT NULL, maitre TEXT)")
+        # 2.0 : l'appli de l'Apple TV où passe l'émission (NULL : la première de APPLIS_EMISSION)
+        if "appli_emission" not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
+            cx.execute("ALTER TABLE soiree ADD COLUMN appli_emission TEXT")
         # 0.5 : jury ou public. `invite.jury` se règle dans l'appli ; `participation.jury` est figé au dévoilement.
         for table in ("invite", "participation"):
             if "jury" not in {r["name"] for r in cx.execute(f"PRAGMA table_info({table})")}:

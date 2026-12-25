@@ -9,7 +9,8 @@
 - **Télécommande** : la frise, l'aperçu, et « Dépannage » par symptôme (rien à la télé, mauvais écran, générique raté, retardataire sans QR code, PC en panne : la soirée se joue sur cet appareil, comme avant).
 - **Téléphones des invités** : laisser la note à 10 demande de confirmer (« Laisser 10 ? Confirmer », ou « Passer sans noter ») ; « Comment ça marche ? » reste accessible ; « Classement envoyé, tu n'as plus rien à faire ».
 - Le mode d'emploi dure 60 s par défaut (avant : 30). Une durée déjà réglée dans Réglages ne change pas.
-- Pas encore : la recopie lancée toute seule, la bascule vers l'émission, les lampes pendant la préparation, le contrôle « Tout est prêt ? » (parties 2 à 4).
+- **Le salon suit** (partie 2, paquet Home Assistant 3.0) : au lancement, à l'émission, avant le dévoilement et à la fin, l'appli le demande à Home Assistant, qui répond si la recopie est à la télé. L'accueil et le dévoilement partent alors seuls. Après le mode d'emploi : « On passe à la télé », 10 s (« Maintenant », « Rester ici »), puis France.tv ou Canal+ s'ouvre (choix dans Programmation). Sans réponse, le bouton reste.
+- Pas encore : la recopie lancée toute seule et le contrôle « Tout est prêt ? » (partie 3).
 - Tests : `test_deroule_146.py`, `test_ecrans_146.py`, `test_ecrans_146_note.py`, `test_ecrans_146_generique.py`.
 - Jamais essayé sur la vraie installation.
 

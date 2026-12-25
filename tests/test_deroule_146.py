@@ -191,3 +191,96 @@ def test_l_etat_de_la_soiree_a_toujours_raison():
     assert deroule.recaler("emission", "brouillon", False) == "programmation"
     assert deroule.depart("ouverte", True, False) == "emission"
     assert deroule.depart("ouverte", False, False) == "accueil"
+
+
+# ---------------------------------------------------------------- partie 2 : le salon suit (contrat 3)
+
+@pytest.fixture()
+def salon(client, temps, monkeypatch):
+    """Home Assistant : garde les ordres reçus ; `repondre` joue la réponse du dernier (tests de test_tele_120.FauxHA)."""
+    from app import lumieres
+    from tests.test_tele_120 import URL, FauxHA
+    faux = FauxHA()
+    monkeypatch.setattr(main, "LUMIERES", lumieres.Lumieres(poster=faux, horloge=temps))
+    monkeypatch.setattr(main, "_en_fond", lambda f: f())
+    from tests.conftest import connecter
+    connecter(client)
+    client.put("/api/reglages", json={"ha_webhook": URL})
+    faux.ordres = lambda: [m for m in faux.recues if m["contrat"] == 3]
+    faux.repondre = lambda ok=True, n=-1: client.post(
+        "/ha/salon/" + faux.ordres()[n]["retour"].rsplit("/", 1)[1], json={"ok": ok, "recopie": ok, "lampes": True}).status_code
+    return faux
+
+
+def test_le_salon_suit_toute_la_soiree(client, temps, salon):
+    s = Soiree(client, n=3, ouvrir=False)
+    allumer(s)
+    assert client.put(f"/api/soirees/{s.id}/emission", json={"appli": "CANAL+"}).json()["appli"] == "CANAL+"
+    assert client.put(f"/api/soirees/{s.id}/emission", json={"appli": "Plex"}).status_code == 422
+    assert geste(s, "lancer")["salon"] == {"quoi": "lancement", "etat": "attente"}
+    o = salon.ordres()[0]
+    assert (o["salon"], o["appli"], o["lumieres"]) == ("lancement", "CANAL+", True) and o["expire"] == temps.t + 60
+    assert not any(m["lumieres"] for m in salon.recues if m["contrat"] == 1)           # les lampes ne sont demandées qu'une fois
+    lire(client, "pc")
+    assert etat(s)["phase"] == "preparation"
+    assert salon.repondre() == 200 and etat(s)["phase"] == "accueil"                   # la recopie est là : l'accueil arrive seul
+    assert salon.repondre() == 404                                                     # adresse à usage unique
+    arriver(s, *PRENOMS)
+    geste(s, "maintenant")
+    geste(s, "passer")
+    assert geste(s, "passer")["phase"] == "bascule"
+    attendre(s, temps, 9)
+    assert etat(s)["phase"] == "bascule" and len(salon.ordres()) == 1
+    attendre(s, temps, 1)
+    assert etat(s)["phase"] == "emission" and salon.ordres()[-1]["salon"] == "emission"
+    attendre(s, temps, 30)
+    assert len(salon.ordres()) == 2                                                    # un seul ordre par bascule
+    tout_envoyer(s)
+    geste(s, "devoiler")
+    attendre(s, temps, 20)
+    assert client.get(f"/api/soirees/{s.id}").json()["etat"] == "ouverte"
+    assert salon.repondre() == 200
+    assert etat(s)["phase"] == "devoilement" and lire(client, "pc")["ecran"] == "devoilement"
+    client.post(f"/api/soirees/{s.id}/terminer")
+    geste(s, "fin")
+    assert [m["salon"] for m in salon.ordres()] == ["lancement", "emission", "preparation", "fin"]
+
+
+def test_rester_ici_puis_passer_a_la_tele(client, temps, salon):
+    s = Soiree(client, n=3)
+    allumer(s)
+    geste(s, "aller", cible="accueil")
+    geste(s, "maintenant", sans=True)
+    geste(s, "passer")
+    geste(s, "passer")
+    assert geste(s, "rester")["phase"] == "emission"
+    attendre(s, temps, 60)
+    assert salon.ordres() == []
+    geste(s, "tele")
+    assert [m["salon"] for m in salon.ordres()] == ["emission"]
+
+
+def test_home_assistant_muet_ou_recopie_absente(client, temps, salon):
+    s = Soiree(client, n=3, ouvrir=False)
+    allumer(s)
+    geste(s, "lancer")
+    assert salon.repondre(ok=False) == 200
+    assert etat(s)["phase"] == "preparation" and etat(s)["salon"]["etat"] == "refus"
+    assert geste(s, "continuer")["phase"] == "accueil"                                 # à la main, toujours
+    geste(s, "aller", cible="emission")
+    s.noter(PRENOMS[0], {1: 12})
+    geste(s, "devoiler", sans=True)
+    temps.t += 61
+    lire(client, "pc")
+    assert etat(s)["salon"]["etat"] == "muet"
+    assert geste(s, "annuler")["phase"] == "emission"
+    assert salon.repondre(n=-2) == 404                                                 # la réponse d'un ordre remplacé
+
+
+def test_la_reponse_sans_ecran_tele_n_avance_rien(client, temps, salon):
+    s = Soiree(client, n=3, ouvrir=False)
+    geste(s, "lancer")
+    assert salon.repondre() == 200 and etat(s)["phase"] == "preparation"
+    allumer(s)
+    lire(client, "pc")
+    assert etat(s)["phase"] == "accueil"

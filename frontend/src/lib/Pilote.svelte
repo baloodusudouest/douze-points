@@ -48,10 +48,20 @@
 
   const liste = (noms) => (noms.length < 2 ? noms.join('') : noms.slice(0, -1).join(', ') + ' et ' + noms.at(-1))
   let secondes = $derived(Math.ceil((d?.reste_ms ?? 0) / 1000))
+  // partie 2 : la réponse de Home Assistant (null : pas relié, tout se fait à la main)
+  let salon = $derived(d?.salon?.etat ?? null)
+  const choisirAppli = async (e) => {
+    try { recevoir(await api.put(`/api/soirees/${soiree}/emission`, { appli: e.currentTarget.value })) } catch (x) { erreur = x.message }
+  }
   let prenoms = $derived((d?.manquants ?? []).map((m) => m.prenom))
   let prets = $derived(d ? [['Chansons', d.chansons ? String(d.chansons) : 'à coller', !!d.chansons], ['Invités', d.attendus ? String(d.attendus) : 'à choisir', !!d.attendus],
     ['Logo', d.logo ? 'oui' : 'facultatif', d.logo], ['Écran de la télé', d.ecran ? 'allumé' : 'à ouvrir sur le PC', d.ecran]] : [])
 </script>
+
+{#snippet reponse()}
+  {#if salon === 'refus'}<p class="phrase" data-salon="refus">La recopie n'est pas à la télé. Relance AirParrot, puis touche le bouton.</p>
+  {:else if salon === 'muet'}<p class="phrase" data-salon="muet">Home Assistant ne répond pas : touche le bouton quand l'écran est à la télé.</p>{/if}
+{/snippet}
 
 {#if d}
 <section class="rounded-2xl border bg-card p-5" aria-label="Déroulé de la soirée" data-pilote={phase}>
@@ -67,11 +77,14 @@
 
   <div class="mt-4 grid gap-3" aria-live="polite">
     {#if phase === 'programmation'}
-      <ul class="prets">{#each prets as [nom, valeur, ok] (nom)}<li><span class="point" class:ok aria-hidden="true"></span>{nom} <span class="ml-auto text-muted-foreground">{valeur}</span></li>{/each}</ul>
+      <ul class="prets">{#each prets as [nom, valeur, ok] (nom)}<li><span class="point" class:ok aria-hidden="true"></span>{nom} <span class="ml-auto text-muted-foreground">{valeur}</span></li>{/each}
+        {#if d.maison}<li><span class="point ok" aria-hidden="true"></span><label for="appli-emission">Émission</label>
+          <select id="appli-emission" class="saisie ml-auto" value={d.appli} onchange={choisirAppli}>{#each d.applis as a (a)}<option value={a}>{a}</option>{/each}</select></li>{/if}</ul>
       <Button size="lg" class="w-full" disabled={occupe || !d.chansons || !d.attendus} onclick={() => geste('lancer')} data-geste="lancer">Lancer la soirée</Button>
     {:else if phase === 'preparation'}
-      <p class="phrase">Recopie l'écran du PC sur la télé avec AirParrot. Elle montre les cœurs en attendant.</p>
-      <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('continuer')} data-geste="continuer">C'est sur la télé</Button>
+      <p class="phrase">Recopie l'écran du PC sur la télé avec AirParrot. {salon === 'attente' ? 'L\'accueil arrive seul dès qu\'elle est à l\'écran.' : 'Elle montre les cœurs en attendant.'}</p>
+      {@render reponse()}
+      <Button size="lg" variant={salon === 'attente' ? 'outline' : 'default'} class="w-full" disabled={occupe} onclick={() => geste('continuer')} data-geste="continuer">C'est sur la télé</Button>
     {:else if phase === 'accueil' || phase === 'depart'}
       {#if phase === 'depart'}
         <p class="phrase">Tout le monde est là. Le générique part dans <strong class="tabular-nums">{secondes} s</strong>.</p>
@@ -100,9 +113,21 @@
     {:else if phase === 'mode_emploi'}
       <p class="phrase">Mode d'emploi à la télé, encore <strong class="tabular-nums">{secondes} s</strong>.</p>
       <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer à l'émission</Button>
+    {:else if phase === 'bascule'}
+      <p class="phrase">La télé passe sur {d.appli} dans <strong class="tabular-nums">{secondes} s</strong>. Il te restera à choisir le direct.</p>
+      <div class="deux">
+        <Button size="lg" disabled={occupe} onclick={() => geste('tele')} data-geste="tele">Maintenant</Button>
+        <Button size="lg" variant="outline" disabled={occupe} onclick={() => geste('rester')} data-geste="rester">Rester ici</Button>
+      </div>
     {:else if phase === 'emission'}
+      {#if d.maison}
+        <div class="flex flex-wrap items-center gap-3">
+          <p class="phrase mr-auto">{d.salon?.quoi !== 'emission' ? `La télé montre encore l'écran de la soirée.` : salon === 'pret' ? `${d.appli} est ouvert : choisis le direct.` : salon === 'attente' ? `Ouverture de ${d.appli}…` : `${d.appli} ne s'est pas ouvert : change à la télécommande, ou réessaie.`}</p>
+          {#if d.salon?.quoi !== 'emission' || ['refus', 'muet'].includes(salon)}<Button variant="outline" disabled={occupe} onclick={() => geste('tele')} data-geste="tele">Passer à la télé</Button>{/if}
+        </div>
+      {/if}
       {#if prenoms.length}
-        <p class="phrase">Remets la télé et choisis le direct. Il manque {prenoms.length > 1 ? 'les classements' : 'le classement'} de {liste(prenoms)}.</p>
+        <p class="phrase">{d.maison ? '' : 'Remets la télé et choisis le direct. '}Il manque {prenoms.length > 1 ? 'les classements' : 'le classement'} de {liste(prenoms)}.</p>
         <Button size="lg" class="w-full" disabled data-geste="devoiler">Lancer le dévoilement</Button>
         {#if confirmer === 'devoiler'}
           <div class="rounded-xl border border-primary/50 p-4 text-secondaire" role="alertdialog" aria-label="Dévoiler sans attendre">
@@ -122,8 +147,9 @@
         <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('devoiler')} data-geste="devoiler">Lancer le dévoilement</Button>
       {/if}
     {:else if phase === 'preparation_devoilement'}
-      <p class="phrase">Relance la recopie avec AirParrot. Rien ne part tant que tu n'as pas touché le bouton.</p>
-      <Button size="lg" class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('partir')} data-geste="partir">C'est sur la télé, on dévoile</Button>
+      <p class="phrase">Relance la recopie avec AirParrot. {salon === 'attente' ? 'Le dévoilement part seul dès que l\'écran et les lampes sont prêts.' : 'Rien ne part tant que tu n\'as pas touché le bouton.'}</p>
+      {@render reponse()}
+      <Button size="lg" variant={salon === 'attente' ? 'outline' : 'default'} class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('partir')} data-geste="partir">C'est sur la télé, on dévoile</Button>
       <Button variant="outline" class="w-full" disabled={occupe} onclick={() => geste('annuler')} data-geste="annuler">Revenir à l'émission</Button>
     {:else if phase === 'devoilement'}
       <p class="phrase">Le dévoilement passe à la télé, tout seul jusqu'au vainqueur.</p>
