@@ -5,16 +5,17 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import BoutonNu from '$lib/components/ui/button/bouton-nu.svelte'
   import Embleme from '$lib/Embleme.svelte'
-  import Scene from '$lib/Scene.svelte'
+  import Trame from '$lib/Trame.svelte'
+  import PhotoCoeur from '$lib/PhotoCoeur.svelte'
+  import CoeursInvites from '$lib/CoeursInvites.svelte'
+  import { adoucir, ATTENTE, DORE, monte, VAGUES } from '$lib/coeurs.js'
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw'
   import { onMount, onDestroy } from 'svelte'
   import { api } from '$lib/api.js'
-  import { normaliser } from '$lib/pays.js'
   import ModeEmploi from '$lib/ModeEmploi.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import * as sons from '$lib/sons.js'
   import Sachet from '$lib/Sachet.svelte'
-  import AlbumPanini from '$lib/AlbumPanini.svelte'
   import { tick } from 'svelte'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
   import Clapperboard from '@lucide/svelte/icons/clapperboard'
@@ -73,9 +74,7 @@
   // ne le bloque pas).
   let modeEmploi = $state(false)
   let presents = $state(0), attendus = $state(0)
-  let chansons = $state([])
   let reglages = { duree_mode_emploi: 60 }
-  const cran = 0.25          // 1.41 : toujours au quart de point
   let minuterieEtat, minuteMode
   const CLE_VU = `douze-points:mode-emploi:${soiree.id}`
   function montrerMode() {
@@ -97,10 +96,19 @@
   let courant = $state(null)        // { n, cartes } en cours
   let numero = 0
   const portrait = (g) => `/api/soirees/${soiree.id}/invites/${g.id}/portrait`
-  // 1.19 : la page Panini (lib/AlbumPanini.svelte) remplace cet écran à la première arrivée (décision du propriétaire,
-  // 05/12/2026 : « mettre l'écran actuel, et quand quelqu'un se rajoute, passer à l'écran du Panini ») ; chaque carte
-  // du sachet vole se coller dans sa case. `colles` : cartes déjà collées ; `pose` : celles qui viennent de l'être.
-  let album = $state(false)
+  // 1.48 : un cœur par invité sur l'écran du QR code (lib/CoeursInvites.svelte ; avant : l'album Panini) ; chaque carte du sachet
+  // vole jusqu'au sien. `colles` : déjà arrivés ; `pose` : ceux qui viennent de l'être.
+  let hauteur = $state(typeof innerHeight === 'number' ? innerHeight : 900), largeurGauche = $state(800)
+  // l'or monte du bas de l'écran pendant le décompte (`debutDepart` : recalé sur le serveur à chaque lecture)
+  let finDepart = 0
+  $effect(() => { if (phase === 'depart') finDepart = Date.now() + (deroule.reste_ms ?? 0) })
+  function decor() {
+    if (phase !== 'depart' || courant) return {}
+    const n = 1 - Math.max(0, finDepart - Date.now()) / 30000
+    const or = (i, h) => adoucir(monte(i, h, n), -0.02, 0.02)
+    return { couleur: (i, h) => { const a = ATTENTE(i, h), b = DORE(i, h), k = or(i, h); return a.map((x, c) => x + (b[c] - x) * k) },
+             taille: (i, h) => VAGUES(i, h) * 0.8 + 0.4 * or(i, h) }
+  }
   let gensAlbum = $state([])
   let colles = $state(new Set())
   let pose = $state([])
@@ -114,7 +122,7 @@
       const el = cases[c.id]
       if (!el) continue
       const r = el.getBoundingClientRect()
-      sortie[c.id] = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - innerHeight / 2, l: el.offsetWidth, r: Number(el.dataset.r) || 0 }
+      sortie[c.id] = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - innerHeight / 2, l: el.offsetWidth, r: 0 }
     }
     return sortie
   }
@@ -139,7 +147,6 @@
     const cartes = file[0]
     file = file.slice(1)
     if (cartes) {
-      album = true
       lancement = true
       musiqueAttente()
       await tick()                                     // les cases existent : on sait où faire voler les cartes
@@ -182,7 +189,6 @@
   async function surveiller() {
     try {
       const d = await api.get(`/api/soirees/${soiree.id}`)
-      chansons = d.chansons.map(normaliser)
       const gens = d.participants.filter((g) => g.etat !== 'ecarte')
       attendus = gens.length
       presents = gens.filter((g) => g.arrive).length
@@ -303,31 +309,43 @@
   }
 </script>
 
-<div class="fixed inset-0 z-30 flex flex-col bg-background">
-  <!-- la scène : des projecteurs qui balaient doucement le « 12 », en continu -->
-  <div class="relative shrink-0" style="height: clamp(5rem, 27vh, 16rem)"><Scene />
-    <!-- 1.11.0 : le haut-parleur (et « Activer le son » si le navigateur le bloque), en haut à droite -->
-    {#if !tele}<div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>{/if}
+<svelte:window bind:innerHeight={hauteur} />
+
+<div class="fixed inset-0 z-30 flex flex-col bg-[#0b0a09]">
+  <Trame leger={tele !== 'ecran'} nom="accueil" cle={phase === 'depart' && !courant ? 'depart' : 'accueil'} dessin={decor} />
+  {#if !tele}<div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>{/if}
+{#if phase === 'depart' && !courant}
+  <!-- 1.46 : tout le monde est là : le temps de s'asseoir. 1.48 : l'or monte dans les cœurs jusqu'au générique -->
+  <div class="relative grid min-h-0 flex-1 place-items-center" role="status" data-depart>
+    <div class="depart" data-trou>
+      <p class="titre-tele">Tout le monde est là</p>
+      <p class="suite">Installez-vous, le générique part dans <strong class="or-tele tabular-nums">{Math.ceil((deroule.reste_ms ?? 0) / 1000)} s</strong></p>
+      <div class="tous">{#each gensAlbum as g (g.id)}<span><PhotoCoeur src={portrait(g)} prenom={g.prenom} jury={g.jury} /></span>{/each}</div>
+    </div>
   </div>
-<div class="grid min-h-0 flex-1 px-[max(1.25rem,env(safe-area-inset-left))] landscape:grid-rows-[minmax(0,1fr)] landscape:items-center landscape:gap-8 portrait:content-center portrait:justify-items-center portrait:gap-5 {poster ? 'landscape:grid-cols-[auto_1fr_auto]' : 'landscape:grid-cols-[1fr_auto]'}">
-  {#if poster}<img src={poster} alt="Poster de l'évènement" class="rounded-xl object-contain portrait:hidden" style="max-height: 50vh; max-width: 24vw" />{/if}
-  <div class="min-w-0 portrait:text-center">
-    {#if apero}<img src={apero} alt="Photo apéro de la soirée" class="rounded-2xl object-cover portrait:mx-auto" style="max-height: 26vh; max-width: 40vw" />
-    {:else if logo}<p style="font-size: clamp(2.5rem, 13vh, 8rem); line-height: 1" class="portrait:flex portrait:justify-center"><Embleme src={logo} plaque={soiree.images.logo_plaque} /></p>{/if}
-    <h1 class="mt-2 font-light tracking-tight" style="font-size: clamp(1.5rem, 6.5vh, 4rem); line-height: 1.08">{soiree.nom}</h1>
-    <p class="mt-3 text-muted-foreground" style="font-size: clamp(0.95rem, 3.2vh, 1.7rem)">
-      {soiree.concours} {soiree.annee}, {EMISSIONS[soiree.emission].toLowerCase()}<br />
-      Connecte-toi au Wi-Fi de la maison, puis scanne.
-    </p>
+{:else}
+<!-- 1.48 : à gauche la soirée et un cœur par invité, qui se remplit quand il arrive ; à droite le QR code -->
+<div class="accueil">
+  <div class="gauche" data-trou bind:clientWidth={largeurGauche}>
+    {#if poster || apero || logo}
+      <div class="images">
+        {#if poster}<img src={poster} alt="Poster de l'évènement" />{/if}
+        {#if apero}<img src={apero} alt="Photo apéro de la soirée" />
+        {:else if logo}<span class="logo"><Embleme src={logo} plaque={soiree.images.logo_plaque} /></span>{/if}
+      </div>
+    {/if}
+    <h1 class="titre-tele">{soiree.nom}</h1>
+    <p class="aide">Connecte-toi au Wi-Fi de la maison, puis scanne.</p>
+    <div class="mt-[3vh]"><CoeursInvites gens={gensAlbum} {colles} {pose} soireeId={soiree.id} l={largeurGauche} h={hauteur * (poster || apero || logo ? 0.34 : 0.44)} bind:cases /></div>
   </div>
   {#if soiree.lien}
-    <!-- 1.10.3 : le QR code ne déborde plus sur les boutons (petit écran en paysage) : il tient dans la place qui reste -->
-    <img src={qr} alt="QR code du lien des invités" class="rounded-2xl" style="height: min(50vh, 70vw); max-height: 100%; width: auto; aspect-ratio: 1" />
+    <!-- 1.10.3 : le QR code tient dans la place qui reste -->
+    <div class="qr" data-trou><img src={qr} alt="QR code du lien des invités" /></div>
   {:else}
-    <p class="max-w-xs rounded-2xl border p-5 text-secondaire">Aucune adresse pour les invités : l'Anneau ne répond pas, ou sa tuile « Douze points » n'a pas d'adresse locale. Pas de QR code ni de lien.</p>
+    <p class="max-w-xs rounded-2xl bg-[#0b0a09e6] p-5 text-secondaire" data-trou>Aucune adresse pour les invités : l'Anneau ne répond pas, ou sa tuile « Douze points » n'a pas d'adresse locale. Pas de QR code ni de lien.</p>
   {/if}
-
 </div>
+{/if}
   <!-- 1.10.3 : la barre des boutons a sa propre place sous la scène (elle flottait par-dessus le QR code) -->
   {#if !tele}
   <div class="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -347,18 +365,6 @@
     {#if message}<p class="basis-full text-center text-petit text-muted-foreground" role="status">{message}</p>{/if}
   </div>
   {/if}
-{#if album}
-  <AlbumPanini gens={gensAlbum} {colles} {pose} titre={soiree.nom} qr={soiree.lien ? qr : null} soireeId={soiree.id} bind:cases>
-    {#snippet droite()}
-      {#if !tele}
-      <BoutonSon />
-      <Button variant="outline" size="sm" onclick={montrerMode}>Mode d'emploi</Button>
-      <Button variant="outline" size="sm" onclick={() => (album = false)}>Écran du QR code</Button>
-      <Button variant="outline" size="sm" onclick={onferme}>Fermer</Button>
-      {/if}
-    {/snippet}
-  </AlbumPanini>
-{/if}
 {#if courant}
   {#key courant.n}<Sachet cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/key}
 {/if}
@@ -370,21 +376,26 @@
     <p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
   </div>
 {/if}
-{#if phase === 'depart' && !courant}
-  <!-- 1.46 : tout le monde est là : le temps de s'asseoir -->
-  <div class="depart" role="status" data-depart><p>Tout le monde est là. Installez-vous !</p><p class="secondes">{Math.ceil((deroule.reste_ms ?? 0) / 1000)}</p></div>
-{/if}
 {#if modeEmploi}
   <BoutonNu class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></BoutonNu>
-  <ModeEmploi {chansons} {cran} {presents} {attendus} />
+  <ModeEmploi {presents} {attendus} leger={tele !== 'ecran'} />
 {/if}
 </div>
 
 <style>
-  .depart {
-    position: fixed; left: 50%; bottom: 5vh; z-index: 45; transform: translateX(-50%); display: flex; align-items: center; gap: 2rem;
-    border-radius: 999px; background: rgb(11 10 9 / 0.92); border: 1px solid var(--border); padding: 1.6vh 3vw; white-space: nowrap;
-    font-size: clamp(1rem, 3.6vh, 2.4rem);
-  }
-  .secondes { min-width: 2ch; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--primary); font-size: 1.5em; line-height: 1; }
+  .accueil { position: relative; display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7vw; padding: 5vh max(7vw, env(safe-area-inset-right)) 5vh max(7vw, env(safe-area-inset-left)); }
+  .gauche { min-width: 0; }
+  .images { display: flex; align-items: center; gap: 1.6vw; margin-bottom: 2vh; }
+  .images img { max-width: 24vw; max-height: 18vh; border-radius: 1vh; object-fit: contain; }
+  .images .logo { font-size: clamp(2.5rem, 15vh, 9rem); line-height: 1; }
+  h1 { font-size: clamp(1.4rem, 9vh, 6.5rem); text-wrap: balance; }
+  .aide { margin-top: 1.6vh; font-size: clamp(0.85rem, 3.1vh, 2.1rem); color: #e4d8d1; }
+  .qr { display: grid; }
+  .qr img { width: auto; height: min(46vh, 34vw); aspect-ratio: 1; border-radius: 3vh; }
+  .depart { text-align: center; }
+  .depart .titre-tele { font-size: clamp(1.8rem, 10.4vh, 8rem); }
+  .suite { margin-top: 1.4vh; font-size: clamp(1rem, 3.8vh, 2.6rem); color: #f1e7e0; }
+  .tous { display: flex; max-width: 70vw; flex-wrap: wrap; justify-content: center; gap: 1.2vh; margin: 2.6vh auto 0; }
+  .tous span { display: block; width: 9vh; height: 9vh; }
+  @media (orientation: portrait) { .accueil { grid-template-columns: 1fr; align-content: center; justify-items: center; gap: 4vh; text-align: center; } .images { justify-content: center; } .gauche { width: 100%; } .gauche :global(.gens) { justify-content: center; } .qr img { height: min(34vh, 70vw); } }
 </style>

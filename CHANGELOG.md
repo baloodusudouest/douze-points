@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.48.0 — 25 décembre 2026 (toute la soirée en cœurs, le PC réveillé, « Tout est prêt ? »)
+- **Demande du propriétaire, vidéo validée** : tous les écrans de la télé ont le même décor, les vagues de cœurs. Les cœurs s'écartent autour de ce qu'on lit, et une onde passe d'un écran au suivant. Les temps, les musiques et les moments ne changent pas.
+- **Accueil** : un cœur par invité, qui se remplit quand il arrive (à la place de l'album). Le sachet s'ouvre sur une carte en cœur. Tout le monde est là : l'or monte dans les cœurs jusqu'au générique.
+- **Hymne** : le défilé en drapeaux de cœurs, un portrait en cœur par invité, le « 12 » en cœurs. Les cartes postales restent. **Le film de l'ouverture est à refaire** (« Vidéo à refaire » s'affiche).
+- **Mode d'emploi** : trois cœurs, « Note », « Range », « Envoie ».
+- **Dévoilement** : les points en lignes de cœurs, « Le jury a parlé », la remontée remplit tout l'écran avec le drapeau du pays, le podium est dessiné dans les cœurs. Les jumeaux de vote : deux cœurs qui se rejoignent, sans pourcentage. Sur un téléphone, la régie garde ses panneaux.
+- **PC endormi** : au lancement et avant le dévoilement, Home Assistant le réveille ; l'écran et AirParrot repartent dès que la session est ouverte (quatre minutes au plus). « Le PC se réveille… » s'affiche dans la frise.
+- **« Tout est prêt ? »** (Programmation) : l'essai du salon avant la soirée, sans la lancer : PC, écran de la télé, recopie et lampes, son (« Tu entends ? », réponse sur le téléphone), appli de l'émission, puis tout revient comme avant.
+- **Rappel** : une notification sur le téléphone une heure avant, si la date et l'heure sont remplies et la soirée pas encore lancée.
+- Le réveil et le rappel demandent le paquet Home Assistant 3.2 ; l'ancien les ignore, le reste marche.
+- Tests : `test_controle_148.py`, `test_ecrans_148.py`, `coeurs.test.mjs`, `fond.test.mjs`.
+- Jamais essayé sur la vraie installation : les nouveaux écrans sur la télé et avec les lampes, le réveil du PC, l'essai du salon, le rappel.
+
 ## 1.47.0 — 25 décembre 2026 (le programme du PC : l'écran et AirParrot se lancent seuls)
 - **Demande du propriétaire** : au lancement de la soirée et avant le dévoilement, le PC ouvre l'écran de la télé en plein écran, son compris, et lance AirParrot 3, sans clic. Quand la télé passe à l'émission, et à la fin de soirée, il ferme les deux.
 - **Réglages › Programme du PC** : télécharger le programme (un seul fichier, sans droits d'administrateur, démarré avec la session Windows), son état, « Essayer », « Couper », « Oublier ce PC ». Il demande ses ordres à l'appli : aucun port n'est ouvert sur le PC, trois ordres connus seulement. Chaque téléchargement a sa propre clé, dont seule l'empreinte est gardée.

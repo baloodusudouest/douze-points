@@ -1,3 +1,4 @@
+// 1.48 : le drapeau est dessiné en cœurs (coeurs.js, Fond.svelte) ; ici, la mise en scène et les couleurs. 
 // 1.43 (demandes du propriétaire du 23/12/2026, cinq essais filmés sur sa télé) : le fond animé du dévoilement. La Hue Sync
 // Box recopie le pourtour de l'image sur les lampes : le vrai drapeau du pays ondule donc sur tout l'écran, et les textes
 // sont posés sur des panneaux sombres qui laissent le tour libre (la box fait la moyenne d'une bande d'environ 15 %).
@@ -87,58 +88,19 @@ export function etatFond(t, plan, { calme = false } = {}) {
   return sortie(plan.dernier, plan.gagnant, (t - rep.victoire) / 0.35, 0.92 + 0.08 * e, BLANC, 0.75 * e0(t, rep.victoire, 0.35))
 }
 
-/** 1.44 : la part de l'écran prise par la trame de cœurs (coeurs.js), de 0 à 1 : { part, scene: 'stop' | 'rebours' | 'podium' }.
- * Elle s'efface en fondu dans le drapeau qui ondule, et inversement. */
-export function partCoeurs(t, plan) {
-  const { rep } = plan, fin = rep.revelation + 6
-  if (t < rep.jury + 0.5) return { scene: 'stop', part: 1 - doux((t - rep.jury) / 0.5) }
-  if (t >= rep.revelation && t < fin + 0.4) return { scene: 'rebours', part: t < fin ? doux((t - rep.revelation) / 0.12) : 1 - doux((t - fin) / 0.4) }
-  if (t >= rep.podium) return { scene: 'podium', part: doux((t - rep.podium) / 0.6) }
-  return { scene: null, part: 0 }
+/** 1.48 : la scène dessinée en cœurs (coeurs.js), d'un bout à l'autre du dévoilement (avant : seulement trois moments). */
+export function sceneCoeurs(t, { rep }) {
+  if (t < rep.jury) return 'stop'
+  if (t < rep.revelation) return 'pays'
+  if (t < rep.revelation + 6) return 'rebours'
+  if (t < rep.victoire) return 'remontee'
+  return t < rep.podium ? 'victoire' : 'podium'
 }
-/** Les départs des ondes de cœurs (s) : les mots de « Stop voting », puis l'arrivée du podium. */
-export const departsOndes = (scene, plan) => (scene === 'stop' ? MOTS.map(([a]) => a) : scene === 'podium' ? [0, 0.7, 1.4].map((x) => plan.rep.podium + x) : [])
-
-/** Un peintre pour une image de L × H points : peindre(état, tissuDe, h) → RVBA. `tissuDe(nom)` rend un tissu ; `h` (s) fait
- * onduler (constante : immobile). Le vent est calculé tous les 8 points, puis étiré : assez léger pour un téléphone. */
-export function peintreFond(L, H) {
-  const P = 8, GL = Math.ceil(L / P) + 2, GH = Math.ceil(H / P) + 2, image = new Uint8ClampedArray(L * H * 4).fill(255)
-  const champs = Array.from({ length: 5 }, () => new Float32Array(GL * GH)), rang = Array.from({ length: 5 }, () => new Float32Array(GL))
-  const T = 2 * Math.PI, S = Math.sin
-  const lu = new Float32Array(3)
-  const lit = (tx, uni, u, v) => {         // un point du drapeau dans `lu`, adouci entre ses quatre voisins
-    if (uni) { lu[0] = uni[0]; lu[1] = uni[1]; lu[2] = uni[2]; return }
-    const x = u * (tx.L - 1), y = v * (tx.H - 1), x0 = x | 0, y0 = y | 0, a = x - x0, b = y - y0, p = tx.p
-    const i = (y0 * tx.L + x0) * 3, dx = x0 + 1 < tx.L ? 3 : 0, dy = y0 + 1 < tx.H ? tx.L * 3 : 0
-    const p00 = (1 - a) * (1 - b), p10 = a * (1 - b), p01 = (1 - a) * b, p11 = a * b
-    for (let c = 0; c < 3; c++) lu[c] = p[i + c] * p00 + p[i + dx + c] * p10 + p[i + dy + c] * p01 + p[i + dx + dy + c] * p11
-  }
-  return ({ de, vers, passage, force, teinte, dose }, tissuDe, h = 0) => {
-    const uA = UNIS[de], uB = UNIS[vers], tA = uA ? null : tissuDe(de), tB = uB ? null : tissuDe(vers), k0 = passage * 1.35 - 0.25
-    const net = 1 - dose, [t0, t1, t2] = teinte.map((x) => x * dose)
-    for (let j = 0, i = 0; j < GH; j++) for (let g = 0; g < GL; g++, i++) {
-      const u = (g * P) / (L - 1), v = (j * P) / (H - 1), vent = 0.35 + 0.65 * u
-      champs[0][i] = u + 0.020 * S(T * (0.9 * v + 0.33 * h)) + 0.012 * S(T * (1.7 * v + 0.8 * u - 0.55 * h))
-      champs[1][i] = v + vent * (0.034 * S(T * (1.15 * u - 0.42 * h)) + 0.015 * S(T * (2.3 * u + 0.5 * v - 0.71 * h)))
-      const pli = 0.6 * S(T * (1.6 * u + 0.35 * v - 0.55 * h) + 1.2 * S(T * (0.5 * v + 0.13 * h))) + 0.4 * S(T * (2.7 * u - 0.6 * v - 0.83 * h))
-      champs[2][i] = (0.85 + 0.15 * pli) * force                                    // l'ombre des plis
-      champs[3][i] = 24 * Math.max(0, pli - 0.5) * force                            // leur reflet
-      champs[4][i] = passage >= 1 ? 1 : 1 - doux((u + 0.12 * (v - 0.5) + 0.02 * S(9 * v + 4 * h) - k0) / 0.2)     // le nouveau entre par la gauche
-    }
-    for (let y = 0, o = 0; y < H; y++) {
-      const j = (y / P) | 0, b = y / P - j
-      for (let c = 0; c < 5; c++) for (let g = 0; g < GL; g++) rang[c][g] = champs[c][j * GL + g] * (1 - b) + champs[c][(j + 1) * GL + g] * b
-      const [ru, rv, ro, rl, rm] = rang
-      for (let x = 0; x < L; x++, o += 4) {
-        const g = (x / P) | 0, a = x / P - g, a1 = 1 - a
-        const u = borne(ru[g] * a1 + ru[g + 1] * a), v = borne(rv[g] * a1 + rv[g + 1] * a)
-        const ombre = ro[g] * a1 + ro[g + 1] * a, reflet = rl[g] * a1 + rl[g + 1] * a, m = rm[g] * a1 + rm[g + 1] * a
-        lit(m > 0 ? tB : tA, m > 0 ? uB : uA, u, v)
-        let r = lu[0], n = lu[1], q = lu[2]
-        if (m > 0 && m < 1) { lit(tA, uA, u, v); r = r * m + lu[0] * (1 - m); n = n * m + lu[1] * (1 - m); q = q * m + lu[2] * (1 - m) }
-        image[o] = (r * net + t0) * ombre + reflet; image[o + 1] = (n * net + t1) * ombre + reflet; image[o + 2] = (q * net + t2) * ombre + reflet
-      }
-    }
-    return image
-  }
+/** Les départs des ondes (s) : les mots de « Stop voting », l'arrivée d'un pays puis son total, la victoire, les marches du podium. */
+export function departsOndes(scene, plan, t = 0) {
+  const { rep, pays } = plan
+  if (scene === 'stop') return MOTS.map(([a]) => a)
+  if (scene === 'pays') { const p = pays.filter((x) => x.debut <= t).at(-1); return p ? [p.debut, p.debut + TOTAL] : [rep.jury] }
+  if (scene === 'victoire') return [0, 0.85, 1.7, 2.55, 3.4].map((x) => rep.victoire + x)
+  return scene === 'podium' ? [0.4, 1.2, 2, 2.4].map((x) => rep.podium + x) : []
 }

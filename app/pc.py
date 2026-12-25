@@ -18,6 +18,7 @@ PEREMPTION_S = 45.0        # un ordre pas encore pris au bout de ce temps ne par
 VU_S = 12.0                # un geste dure plusieurs secondes sans nouvelle : au-delà, le PC est dit absent
 GESTE_S = 75.0             # … sauf pendant un geste (navigateur, puis AirParrot)
 BILLET_S = 90.0
+REVEIL_S = 240.0           # 1.48 : un PC réveillé démarre et ouvre la session en moins de quatre minutes, sinon on le dit
 
 
 def empreinte(jeton: str) -> str:
@@ -42,6 +43,7 @@ class Poste:
         self.dit: dict = {}
         self.ordre: dict | None = None
         self.billets: dict[str, float] = {}
+        self.reveil_le = float("-inf")     # 1.48 : l'heure du dernier réveil demandé
 
     def present(self) -> bool:
         delai = GESTE_S if self.dit.get("etat") == "en_cours" else VU_S
@@ -55,6 +57,15 @@ class Poste:
 
     def annuler(self) -> None:
         self.ordre = None
+        self.reveil_le = float("-inf")
+
+    def se_reveille(self) -> bool:
+        return not self.present() and self.horloge() - self.reveil_le < REVEIL_S
+
+    def a_refaire(self) -> bool:
+        """1.48 : le PC vient de répondre après un réveil, session ouverte, et l'ordre a eu le temps de périmer."""
+        o, t = self.ordre, self.horloge()
+        return bool(o and not o["pris"] and t >= o["expire"] and t - self.reveil_le < REVEIL_S and not self.dit.get("verrouille"))
 
     def tour(self, dit: dict, veille: bool) -> dict:
         """Le PC parle, l'appli répond."""
@@ -95,6 +106,6 @@ class Poste:
         etat = ""
         if o:
             etat = d.get("etat", "") if d.get("numero") == o["numero"] else "perime" if self.horloge() >= o["expire"] else "attente"
-        return {"installe": installe, "present": installe and self.present(), "verrouille": bool(d.get("verrouille")),
+        return {"installe": installe, "present": installe and self.present(), "reveil": installe and self.se_reveille(), "verrouille": bool(d.get("verrouille")),
                 "ancien": bool(d.get("version")) and d["version"] != VERSION, "ordre": o["quoi"] if o else "", "etat": etat,
                 "detail": d.get("detail", "") if etat == "echec" else ""}

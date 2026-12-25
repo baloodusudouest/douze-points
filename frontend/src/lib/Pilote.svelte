@@ -5,6 +5,7 @@
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Frise from '$lib/Frise.svelte'
+  import ToutEstPret from '$lib/ToutEstPret.svelte'
   import Users from '@lucide/svelte/icons/users'
   import ListChecks from '@lucide/svelte/icons/list-checks'
   import Tv from '@lucide/svelte/icons/tv'
@@ -52,7 +53,7 @@
   let salon = $derived(d?.salon?.etat ?? null)
   // 1.47 : le programme du PC ouvre l'écran et lance AirParrot ; sans lui (ou verrouillé), tout se fait à la main
   let pcPret = $derived(!!d?.pc?.present && !d.pc.verrouille)
-  let pcDit = $derived(!d?.pc?.installe ? null : !d.pc.present ? 'Le programme du PC ne répond pas : allume le PC et ouvre ta session.'
+  let pcDit = $derived(!d?.pc?.installe ? null : !d.pc.present ? (d.pc.reveil ? 'Le PC se réveille, deux ou trois minutes. L\'écran partira tout seul ; s\'il reste sur le mot de passe, ouvre ta session.' : 'Le programme du PC ne répond pas : allume le PC et ouvre ta session.')
     : d.pc.verrouille ? 'Le PC est verrouillé : ouvre ta session Windows, puis « Réessayer ».'
     : ['attente', 'en_cours'].includes(d.pc.etat) ? "Le PC ouvre l'écran et lance AirParrot. Ne touche ni au clavier ni à la souris."
     : d.pc.etat === 'fait' ? 'Le PC a lancé AirParrot.'
@@ -70,7 +71,7 @@
   {#if pcDit}<p class="phrase" data-pc={d.pc.etat}>{pcDit}</p>{/if}
   {#if salon === 'refus'}<p class="phrase" data-salon="refus">La recopie n'est pas à la télé. {pcPret ? 'Touche « Réessayer ».' : 'Relance AirParrot, puis touche le bouton.'}</p>
   {:else if salon === 'muet'}<p class="phrase" data-salon="muet">Home Assistant ne répond pas : touche le bouton quand l'écran est à la télé.</p>{/if}
-  {#if d.pc?.installe && (['refus', 'muet'].includes(salon) || !d.pc.present || d.pc.verrouille || ['echec', 'perime'].includes(d.pc.etat))}
+  {#if d.pc?.installe && (['refus', 'muet'].includes(salon) || (!d.pc.present && !d.pc.reveil) || d.pc.verrouille || ['echec', 'perime'].includes(d.pc.etat))}
     <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('relancer')} data-geste="relancer">Réessayer</Button>
   {/if}
 {/snippet}
@@ -93,6 +94,7 @@
         {#if d.maison}<li><span class="point ok" aria-hidden="true"></span><label for="appli-emission">Émission</label>
           <select id="appli-emission" class="saisie ml-auto" value={d.appli} onchange={choisirAppli}>{#each d.applis as a (a)}<option value={a}>{a}</option>{/each}</select></li>{/if}</ul>
       <Button size="lg" class="w-full" disabled={occupe || !d.chansons || !d.attendus} onclick={() => geste('lancer')} data-geste="lancer">Lancer la soirée</Button>
+      <ToutEstPret {soiree} maison={d.maison} />
     {:else if phase === 'preparation'}
       <p class="phrase">{pcPret ? '' : "Recopie l'écran du PC sur la télé avec AirParrot. "}{salon === 'attente' ? 'L\'accueil arrive seul dès qu\'elle est à l\'écran.' : 'La télé montre les cœurs en attendant.'}</p>
       {@render reponse()}

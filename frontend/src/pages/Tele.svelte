@@ -11,7 +11,7 @@
   import { api } from '$lib/api.js'
   import * as sons from '$lib/sons.js'
   import Logo from '$lib/Logo.svelte'
-  import TrameAttente from '$lib/TrameAttente.svelte'
+  import Trame from '$lib/Trame.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
   import Lancement from './Lancement.svelte'
   import Accueil from './Accueil.svelte'
@@ -68,6 +68,15 @@
 
   function visibilite() { if (!document.hidden && allume) { garderEcran(); lire() } }
 
+  // 1.48 : l'essai du salon : un son toutes les trois secondes, jusqu'à la réponse sur le téléphone
+  $effect(() => {
+    if (apercu || !allume || repris || etat?.ecran !== 'controle' || etat.controle?.etape !== 'son') return
+    const sonner = () => sons.jouer('douze', { force: true })
+    sonner()
+    const id = setInterval(sonner, 3000)
+    return () => clearInterval(id)
+  })
+
   let minuterie
   onMount(() => {
     if (apercu) lire()
@@ -110,30 +119,32 @@
     {#key etat.version}<Ouverture toujours />{/key}
   {:else if ecran === 'accueil' && soiree}
     {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} deroule={etat.deroule} />{/key}
-  {:else if ecran === 'preparation'}
-    <!-- 1.46 : pendant que le salon se prépare (lancement, puis dévoilement) -->
-    <div class="message" data-preparation-tele>
-      <TrameAttente leger={apercu} />
-      <p class="grand">{etat.deroule?.phase === 'preparation_devoilement' ? 'Le dévoilement se prépare…' : 'La soirée se prépare…'}</p>
-    </div>
-  {:else if ecran === 'emission'}
-    <div class="message" data-emission>
-      <TrameAttente leger={apercu} />
-      {#if etat.deroule?.phase === 'bascule'}
-        <p class="grand">On passe à la télé</p>
-        <p class="petit">{etat.deroule.appli} s'ouvre dans {Math.ceil((etat.deroule.reste_ms ?? 0) / 1000)} s. Bonne soirée !</p>
-      {:else}
-        <p class="grand">Place à l'émission</p>
-        <p class="petit">Remets la télé et choisis le direct. Bonne soirée !</p>
-      {/if}
+  {:else if ecran === 'preparation' || ecran === 'emission' || ecran === 'controle'}
+    <!-- 1.46 : pendant que le salon se prépare, puis le passage à la télé. 1.48 : et l'essai du salon avant la soirée -->
+    <div class="message" data-preparation-tele={ecran === 'preparation' ? '' : null} data-emission={ecran === 'emission' ? '' : null} data-controle={ecran === 'controle' ? etat.controle?.etape ?? '' : null}>
+      <Trame leger={apercu} nom="message" cle={ecran} />
+      <div class="texte" data-trou>
+        {#if ecran === 'preparation'}
+          <p class="grand titre-tele">{etat.deroule?.phase === 'preparation_devoilement' ? 'Le dévoilement se prépare' : 'La soirée se prépare'}</p>
+        {:else if ecran === 'controle'}
+          <p class="grand titre-tele">{etat.controle?.etape === 'son' ? 'Tu entends ?' : 'Essai du salon'}</p>
+          <p class="petit">{etat.controle?.etape === 'son' ? 'Réponds sur le téléphone.' : "Tout revient comme avant à la fin de l'essai."}</p>
+        {:else if etat.deroule?.phase === 'bascule'}
+          <p class="grand titre-tele">Place au direct</p>
+          <p class="petit">{etat.deroule.appli} s'ouvre dans <strong class="or-tele">{Math.ceil((etat.deroule.reste_ms ?? 0) / 1000)} s</strong></p>
+        {:else}
+          <p class="grand titre-tele">Place à l'émission</p>
+          <p class="petit">Remets la télé et choisis le direct.</p>
+        {/if}
+      </div>
     </div>
   {:else if ecran === 'devoilement' && soiree}
     {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}
   {:else}
     <!-- veille (ou rien de lu encore) : le « 12 » parmi les cœurs (1.44), rien de la soirée -->
     <div class="fixed inset-0 grid place-items-center bg-[#0b0a09]" data-veille>
-      <TrameAttente leger={apercu} />
-      <p class="relative" style="font-size: clamp(6rem, 34vh, 16rem); line-height: 1"><Logo eteint /></p>
+      <Trame leger={apercu} nom="attente" cle="veille" />
+      <p class="relative" data-trou style="font-size: clamp(6rem, 34vh, 16rem); line-height: 1"><Logo sobre /></p>
     </div>
   {/if}
 
@@ -150,9 +161,9 @@
   }
   :global(.nu-tele-allumer):focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
   .message { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5vh; background: #0b0a09; text-align: center; }
-  .message p { position: relative; text-shadow: 0 0 1.2rem #000, 0 0 0.5rem #000; }
-  .message .grand { font-size: clamp(2.2rem, 9vh, 6.5rem); font-weight: 300; letter-spacing: -0.02em; }
-  .message .petit { font-size: clamp(1rem, 3.4vh, 2.3rem); color: var(--muted-foreground); }
+  .message .texte { position: relative; max-width: 84vw; }
+  .message .grand { font-size: clamp(2.2rem, 11.5vh, 9rem); }
+  .message .petit { margin-top: 1.6vh; font-size: clamp(1rem, 3.8vh, 2.6rem); color: #e4d8d1; }
   .perdu {
     position: fixed; right: 1rem; bottom: 1rem; z-index: 90; border-radius: 999px; background: rgb(0 0 0 / 0.7);
     padding: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--muted-foreground);

@@ -1,70 +1,79 @@
 <script>
-  // 1.43 : le fond animé du dévoilement (lib/fond.js), que la Hue Sync Box recopie sur les lampes. `d` : le dévoilement lu ;
-  // `ms` : rend où en est la musique (ms), ou null (pause : le drapeau ondule encore, l'histoire attend). Sans `d` : tout en
-  // 1.44 : par-dessus, la trame de cœurs (lib/coeurs.js) pendant « Stop voting », le compte à rebours et le podium.
-  // rose (les jumeaux). `leger` : image plus petite (téléphone, miniature de la télécommande).
+  // Le fond du dévoilement, que la Hue Sync Box recopie sur les lampes. 1.48 : tout en cœurs, du premier mot au podium (la
+  // mise en scène : lib/fond.js ; le décor : lib/coeurs.js), avec plus de lumière entre les cœurs qu'ailleurs : ce sont les
+  // lampes qui en vivent. `d` : le dévoilement lu ; `ms` : rend où en est la musique (ms), ou null (pause : l'histoire attend).
+  // `jauge` : rend { points, ligne, maxi } pendant la remontée ; `marches` : les chansons du podium, null pour le cacher.
+  // Sans `d` : l'attente (les jumeaux). `leger` : téléphone, miniature de la télécommande.
   import { untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
-  import { bandes, departsOndes, etatFond, partCoeurs, peintreFond, planFond, tissu } from './fond.js'
-  import { champCouleurs, champRebours, GH, GL, nouveauChamp, peintreCoeurs } from './coeurs.js'
+  import { bandes, departsOndes, etatFond, planFond, sceneCoeurs, tissu } from './fond.js'
+  import { adoucir, ATTENTE, champRebours, champTrame, DORE, DRAPEAU, marcheDe, monte, PLEIN, rangee, rCase, ROSES, VAGUES, vague } from './coeurs.js'
   import { chargerDrapeaux } from './drapeaux.js'
   import { codePays } from './pays.js'
-  let { d = null, ms = () => null, leger = false } = $props()
-  const [L, H] = untrack(() => (leger ? [320, 180] : [640, 360]))
-  const ROSES = { de: 'rose', vers: 'rose', passage: 1, force: 0.95, teinte: [255, 255, 255], dose: 0 }
-  let toile = $state(null), trame = $state(null)
+  import Trame from './Trame.svelte'
+  let { d = null, ms = () => null, jauge = () => null, marches = null, leger = false } = $props()
+  const L = 96, H = 54
   const plan = $derived(d ? planFond(d) : null)
-  let prets = $state(0)
-  const tissus = new Map()                               // chanson → drapeau prêt à onduler
-
+  const tissus = new Map(), couleurs = new Map()          // chanson → drapeau { L, H, p } ; chanson → couleur d'une case
   const codes = untrack(() => new Map((d?.chansons ?? []).map((c) => [c.id, codePays(c.pays, c.code_pays)])))
   chargerDrapeaux([...new Set([...codes.values()].filter(Boolean))], { largeur: L, hauteur: H }).then((images) => {
     for (const [id, code] of codes) {
       const c = images.get(code)
-      if (c) tissus.set(id, tissu(c.getContext('2d').getImageData(0, 0, L, H).data, L, H))
+      if (c) { tissus.set(id, tissu(c.getContext('2d').getImageData(0, 0, L, H).data, L, H)); couleurs.delete(id) }
     }
-    prets = tissus.size
   }).catch(() => {})                                     // sans image : les bandes de couleur du serveur
-  const secours = new Map()
   function tissuDe(id) {
-    if (tissus.has(id)) return tissus.get(id)
-    if (!secours.has(id)) secours.set(id, bandes(d?.bords.drapeaux[id]))
-    return secours.get(id)
+    if (!tissus.has(id)) tissus.set(id, bandes(d?.bords.drapeaux[id]))
+    return tissus.get(id)
   }
+  const ROUGE = () => [204, 13, 23]
+  function couleurDe(nom) {
+    if (nom === 'rose') return ROSES
+    if (nom === 'bleu') return ATTENTE                   // les points du jury : les couleurs de tous les jours
+    if (nom === 'rouge') return ROUGE
+    if (!couleurs.has(nom)) { const x = tissuDe(nom); couleurs.set(nom, DRAPEAU(x.p, x.L, x.H, 3)) }
+    return couleurs.get(nom)
+  }
+  const mele = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : a.map((x, c) => x + (b[c] - x) * k))
 
-  $effect(() => {
-    if (!toile || !trame) return
-    const g = toile.getContext('2d'), peindre = peintreFond(L, H), image = g.createImageData(L, H)
-    const petit = peintreFond(GL, GH), coeurs = peintreCoeurs(trame), ch = nouveauChamp()
-    let boucle = 0, dernier = 0, t = null
-    const tour = (h) => {
-      boucle = requestAnimationFrame(tour)
-      if (h - dernier < (leger ? 60 : 30)) return        // 30 images par seconde : la Sync Box n'en lit pas plus
-      dernier = h
-      const calme = prefersReducedMotion.current
-      t = ms() ?? t
-      if (plan && t === null) return
-      const s = t / 1000, onde = calme ? 0 : h / 1000, etat = plan ? etatFond(s, plan, { calme }) : ROSES
-      const { part, scene } = plan ? partCoeurs(s, plan) : { part: 0, scene: null }
-      if (part < 1) { image.data.set(peindre(etat, tissuDe, onde)); g.putImageData(image, 0, 0) }
-      trame.style.opacity = part
-      trame.dataset.scene = scene ?? ''
-      if (!part) return
-      if (scene === 'rebours') coeurs(champRebours(ch, Math.min(5.999, s - plan.rep.revelation), onde, { calme }))
-      else {
-        const e = scene === 'stop' ? etatFond(Math.min(s, plan.rep.jury - 0.01), plan, { calme }) : etat
-        coeurs(champCouleurs(ch, petit({ ...e, force: Math.max(e.force, scene === 'stop' ? e.force : 0.95) }, tissuDe, onde), onde,
-                             calme ? [] : departsOndes(scene, plan).map((d0) => s - d0)))
-      }
+  let t = null, niveau = 0
+  function dessin(h) {
+    if (!plan) return {}
+    const calme = prefersReducedMotion.current
+    t = ms() ?? t
+    if (t === null) return { couleur: ROSES }
+    const s = t / 1000, scene = sceneCoeurs(s, plan), e = etatFond(s, plan, { calme })
+    const ondes = departsOndes(scene, plan, s).map((x) => s - x)
+    if (scene === 'rebours') return { scene, peint: (ch) => champRebours(ch, Math.min(5.999, s - plan.rep.revelation), h, { calme }) }
+    if (scene === 'podium' && marches) {
+      const k = calme ? 9 : s - plan.rep.podium, m = (i) => marcheDe(i, k)
+      return { scene, ondes, or: true, fond: 0.5, taille: (i, x) => { const q = m(i); return q === 'vide' ? 0.03 : q ? 1.02 + 0.1 * vague(i, x) : 0.12 + 0.35 * VAGUES(i, x) },
+        couleur: (i, x) => {
+          const q = m(i)
+          if (!q || q === 'vide' || !marches[q[0]]) return DORE(i, x).map((c) => c * 0.8)
+          const f = tissuDe(marches[q[0]]), o = (Math.min(f.H - 1, Math.max(0, Math.floor(q[2] * f.H))) * f.L + Math.min(f.L - 1, Math.max(0, Math.floor(q[1] * f.L)))) * 3
+          return [f.p[o], f.p[o + 1], f.p[o + 2]]
+        } }
     }
-    boucle = requestAnimationFrame(tour)
-    return () => cancelAnimationFrame(boucle)
-  })
+    const de = couleurDe(e.de), vers = couleurDe(e.vers), devant = e.passage * 1.25
+    const plein = (i, x) => {
+      const c = mele(de(i, x), vers(i, x), e.passage >= 1 ? 1 : adoucir(devant - rCase(i), -0.02, 0.05))
+      return mele(c, e.teinte, e.dose).map((y) => y * e.force)
+    }
+    if (scene === 'remontee') {
+      const j = jauge()
+      if (j) {
+        // le drapeau du dernier pays monte dans l'écran, jusqu'à la ligne d'or du premier
+        niveau += ((j.points / j.maxi) - niveau) * (calme ? 1 : 0.18)
+        const ligne = j.ligne === null ? -1 : j.ligne / j.maxi, p = (i, x) => monte(i, x, niveau)
+        return { scene, ondes, fond: 0.5, taille: (i, x) => (rangee(i, ligne) ? 1.05 : p(i, x) > 0 ? 0.95 + 0.25 * vague(i, x) + 0.3 * Math.exp(-((p(i, x) / 0.05) ** 2)) : 0.16 + 0.1 * vague(i, x)),
+          couleur: (i, x) => (rangee(i, ligne) ? [255, 201, 60] : p(i, x) > 0 ? plein(i, x) : [120, 48, 80]) }
+      }
+    } else niveau = 0
+    const gagne = scene === 'victoire' || scene === 'podium'
+    return { scene, ondes, or: gagne, fond: 0.55, taille: PLEIN,
+             couleur: gagne ? (i, x) => mele(plein(i, x), DORE(i, x), 0.55 * adoucir(vague(i, x * 1.6, 1.3, 4), 0.62, 0.8)) : plein }
+  }
 </script>
 
-<canvas bind:this={toile} width={L} height={H} aria-hidden="true" data-fond data-drapeaux={prets}></canvas>
-<canvas bind:this={trame} width={L * 2} height={H * 2} aria-hidden="true" data-coeurs style="opacity: 0"></canvas>
-
-<style>
-  canvas { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; }
-</style>
+<Trame {dessin} {leger} nom={d ? 'devoilement' : 'jumeaux'} cle={d ? 'devoilement' : 'jumeaux'} />

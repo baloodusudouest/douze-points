@@ -39,7 +39,7 @@
 
   function image() {
     if (fini) return
-    const t = temps()
+    const t = globalThis.__DOUZE_POINTS_HYMNE_FIGE?.(d) ?? temps()         // tests d'écran : une image voulue
     const { g, L, H } = regler(canvas)
     scene.dessiner(g, Math.min(t, d.fin), L, H, canvas.width / L)
     const e = t >= d.invites.ensemble ? 'convergence' : t >= d.invites.titre ? 'zooms' : ''

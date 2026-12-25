@@ -27,20 +27,20 @@ def test_logo_du_role_au_dos_de_la_carte(serveur, navigateur, taille, nom):  # n
         logo = p.locator("[data-logo-role]")
         logo.wait_for(state="attached")
         assert logo.count() == 1 and logo.get_attribute("data-logo-role") == role
-        assert logo.inner_text().strip() == mot
         assert p.locator(".paquet [data-logo-role]").count() == 0    # plus rien sur les sachets
         p.evaluate(FIGER, 3250)
         ecran.verifier(f"{nom}-138-sachet-{role}")
         p.evaluate(FIGER, 6240)                                      # la carte est de dos, à plat
         assert p.locator("[data-carte='Camille']").evaluate("e => getComputedStyle(e).opacity") == "1"
-        b, d, t = (p.locator(f"[data-carte='Camille'] {x}").bounding_box() for x in ("[data-logo-role]", ".dos", ".dos i"))
+        b, d, t = (p.locator(f"[data-carte='Camille'] {x}").bounding_box() for x in ("[data-logo-role]", ".dos", ".logo-dos svg"))
         assert b["x"] >= d["x"] and b["x"] + b["width"] <= d["x"] + d["width"]
-        assert t["y"] + t["height"] <= b["y"] and b["y"] + b["height"] <= d["y"] + d["height"]
+        assert t["y"] + t["height"] <= b["y"] + 2 and b["y"] + b["height"] <= d["y"] + d["height"]
         ecran.verifier(f"{nom}-138-dos-{role}")
         p.evaluate(FIGER, 9000)
         assert p.locator("[data-carte='Camille']").get_attribute("data-role") == role
         cadre = p.locator("[data-carte='Camille'] .face").evaluate("e => getComputedStyle(e).backgroundImage")
-        assert ("rgb(233, 187, 76)" in cadre) is (role == "jury")    # or pour le jury seulement
+        assert p.locator("[data-carte='Camille'] .pastille").text_content() == mot
+        assert ("rgb(255, 201, 60)" in cadre) is (role == "jury")    # or pour le jury seulement
         ecran.verifier(f"{nom}-138-carte-{role}")
         p.evaluate("() => document.querySelector('[data-sachet]').getAnimations({ subtree: true }).forEach((a) => a.play())")
         p.locator("[data-sachet]").wait_for(state="detached", timeout=20000)

@@ -17,7 +17,8 @@
   import CompteRebours from '$lib/CompteRebours.svelte'
   import StopVote from '$lib/StopVote.svelte'
   import Fond from '$lib/Fond.svelte'
-  import TrameAttente from '$lib/TrameAttente.svelte'
+  import Trame from '$lib/Trame.svelte'
+  import { COEUR_SVG, MARCHES } from '$lib/coeurs.js'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
   import { prefersReducedMotion } from 'svelte/motion'
@@ -129,7 +130,7 @@
   const serre = $derived(!tele && (hauteurEcran <= 500 || largeurEcran < 1100))      // la régie sur un téléphone
   // Toutes les chansons tiennent dans la hauteur de l'écran : sur la télé les lignes gardent leur taille,
   // sur un iPhone elles rapetissent (quitte à devenir minuscules) plutôt que d'être coupées.
-  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran * (surFond && !serre ? 0.885 : 1) - (surFond && !serre ? 14 : 44) - (avecJury || !tele ? 20 : 0)) / d.chansons.length - 2)) : 36)
+  let hauteurLigne = $derived(d ? Math.min(46, Math.max(6, (hauteurEcran * (grand ? 0.9 : 1) - (grand ? 0 : 44 + (avecJury || !tele ? 20 : 0))) / d.chansons.length - 2)) : 36)
 
   // Sur l'iPhone, un glissement du doigt de gauche à droite referme l'écran (les boutons deviennent petits).
   let depart = null
@@ -229,6 +230,13 @@
   // 1.43 : en direct, le drapeau du pays ondule sur tout l'écran (lib/Fond.svelte) et le contenu tient sur des panneaux
   // sombres, à l'écart du pourtour que la Hue Sync Box recopie sur les lampes. Une archive garde le fond noir.
   let surFond = $derived(enDirect && !preparation)
+  // 1.48 : la télé (et la régie sur un PC, recopiée comme elle) : tout en cœurs, sans panneau. Le téléphone garde les siens.
+  let grand = $derived(surFond && !serre)
+  let jauge = $state(null)                // où en est la remontée (DernierVote), pour le fond
+  const COEURS = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='${COEUR_SVG}'/></svg>`)}")`
+  // un cœur pour `parCoeur` points, 24 au plus sur une ligne
+  let parCoeur = $derived(Math.max(1, plus / 24))
+  const enCoeurs = (l) => { const tout = Math.min(24, Math.ceil(l.total / parCoeur)), jury = Math.min(tout, Math.ceil(l.jury / parCoeur)); return [jury, tout - jury] }
   let reglages = $state({ duree_selfie: 6 })
   function finRevelation() {
     // 1.11.0 : le gagnant : le tambour s'arrête, la fanfare puis les applaudissements (sur l'horloge audio). 1.41 : avec la
@@ -373,14 +381,14 @@
 <svelte:window onresize={mesurer} onkeydown={touche} />
 <svelte:document onvisibilitychange={visibilite} />
 
-<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:serre data-tele-devoilement={tele || 'regie'} style="--jury: #7aa2e3; --public: var(--primary)"
+<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:grand class:serre data-tele-devoilement={tele || 'regie'} style={grand ? `--jury: #ff9cc9; --public: #ffc93c; --coeur: ${COEURS}` : '--jury: #7aa2e3; --public: var(--primary)'}
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
       <div><p role="alert">{erreur}</p>{#if !tele}<Button variant="outline" class="pastille mt-4" onclick={onferme}>Fermer</Button>{/if}</div>
     </div>
   {:else if d}
-    {#if surFond && !jumeaux}<Fond {d} ms={msMusique} leger={tele === 'apercu' || serre} />{/if}
+    {#if surFond && !jumeaux}<Fond {d} ms={msMusique} jauge={() => (dernierPas && !compte ? jauge : null)} marches={fini && !vueNotre ? tableau.slice(0, 3).map((l) => l.chanson) : null} leger={tele === 'apercu' || serre} />{/if}
     <!-- Toute la surface avance d'un pas ; les trois commandes discrètes sont posées par-dessus -->
     <BoutonNu class="absolute inset-0 cursor-default" aria-label="Pas suivant" onclick={() => (fini ? null : agir('suivant'))}></BoutonNu>
 
@@ -389,8 +397,8 @@
         {#if compte}
           <CompteRebours fond={surFond} coeurs={surFond && auto?.musique_ms != null && !auto.pause} debut={compteDebut} duree={COMPTE_MS} onfin={finCompte} />
         {:else}
-        <div class="remontee pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total}
+        <div class:remontee={!grand} class:pleine={grand} class="pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total} coeurs={grand} bind:jauge
                        ordre={d.classement.map((l) => l.chanson)} gagnant={d.classement[0]?.chanson} anime={animerDernier}
                        entreeMs={d.revelation.entree_ms} remonteeMs={d.revelation.remontee_ms} onfini={finRevelation}
                        ondepasse={() => { if (!enMusique()) sons.jouer('depasse') }} />
@@ -398,10 +406,30 @@
         {/if}
       {/key}
       {#if voile}<div class="voile" aria-hidden="true"></div>{/if}
+    {:else if grand && fini}
+      <!-- 1.48 : le podium est dessiné dans les cœurs (lib/Fond.svelte) ; ici, les noms posés sur les marches -->
+      <div class="fin-soiree pointer-events-none">
+        {#if vueNotre}
+          <div class="notre" data-trou in:fade={{ duration: 400 }}>
+            {#each d.notre_pays as b (b.chanson)}<NotrePays bilan={b} chanson={d.notres.find((c) => c.id === b.chanson)} grand />{/each}
+          </div>
+        {:else}
+          <ol aria-label="Podium">
+            {#each tableau.slice(0, 3) as l, k (l.chanson)}
+              <li class="marche m{k + 1}" style="left: {MARCHES[k].x * 100}%; bottom: {(1 - MARCHES[k].haut) * 100 + 1.5}%; animation-delay: {MARCHES[k].dans + 0.3}s" data-trou="droit">
+                <span class="titre-tele pays">{l.c.pays}</span><span class="points" class:or-tele={k === 0}>{l.total} points</span>
+              </li>
+            {/each}
+          </ol>
+        {/if}
+        {#if !tele}
+          <div class="apres"><Button variant="outline" class="nu-devoilement-bouton-jumeaux pointer-events-auto" onclick={terminer}>Voir les jumeaux de vote</Button></div>
+        {/if}
+      </div>
     {:else}
     <div data-attente={surFond && pas === 0} class="tableau pointer-events-none relative grid h-full gap-x-8 p-[max(1rem,env(safe-area-inset-top))] landscape:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <div class="panneau min-w-0">
-        {#if avecJury || !tele}
+      <div class="panneau min-w-0" data-trou={grand && pas > 0 ? 'droit' : null}>
+        {#if (avecJury || !tele) && !grand}
           <!-- 1.42.1 : la légende et le temps qui reste sur une seule ligne (avant : l'un par-dessus l'autre) -->
           <div class="legende mb-1 flex h-4 items-center gap-4 overflow-hidden px-3 text-petit whitespace-nowrap text-muted-foreground" data-ligne-haut>
             {#if avecJury}<span><i class="pastille-jury"></i>Jury</span><span><i class="pastille-public"></i>Public</span>{/if}
@@ -415,8 +443,9 @@
               <span class="rang shrink-0 text-right opacity-60">{l.rang ?? i + 1}</span>
               <span class="drapeau shrink-0"><Drapeau pays={l.c.pays} code={l.c.code_pays} seul /></span>
               <span class="min-w-0 flex-1 truncate">{l.c.pays}</span>
+              {#if grand}{@const [nj, np] = enCoeurs(l)}<span class="ligne-coeurs" aria-hidden="true"><i style="--n: {nj}; background: var(--jury)"></i><i style="--n: {np}; background: var(--public)"></i></span>{/if}
               <span class="total chiffre shrink-0 text-right" class:fait={faits.has(l.chanson)}><span class="nombre"><Compteur valeur={l.total} retard={recu.has(l.chanson) ? 250 : 0} /></span></span>
-              {#if avecJury}
+              {#if avecJury && !grand}
                 <span class="barre" aria-hidden="true">
                   <i style="width: {(l.jury / plus) * 100}%; background: var(--jury)"></i><i style="width: {(l.pub / plus) * 100}%; background: var(--public)"></i>
                 </span>
@@ -426,7 +455,7 @@
         </ol>
       </div>
 
-      <div class="panneau cote-carte grid min-w-0 content-center justify-items-center overflow-hidden pt-14 text-center portrait:hidden">
+      <div data-trou={grand && pas > 0 ? '' : null} class="panneau cote-carte grid min-w-0 content-center justify-items-center overflow-hidden pt-14 text-center portrait:hidden">
         {#if pas === 0}
           {#if !enDirect}      <!-- en direct : « Stop voting » couvre tout l'écran (plus bas) -->
           <p style="font-size: 30vh; line-height: 1"><Embleme src={d.images.logo ? `/api/soirees/${soiree}/image/logo?v=${d.images.logo}` : null} plaque={d.images.logo_plaque} /></p>
@@ -470,7 +499,7 @@
           {#key pas}
             {#if courant.phase === 'top'}
               <div class="w-full min-w-0" in:fade={{ duration: 250 }}>
-                <p class="text-intertitre font-light" style="color: var(--jury)">Les points du jury : le top 5</p>
+                <p class={grand ? 'titre-tele annonce' : 'text-intertitre font-light'} style={grand ? '' : 'color: var(--jury)'}>{grand ? 'Le jury a parlé' : 'Les points du jury : le top 5'}</p>
                 <ol class="top mx-auto mt-3" aria-label="Top 5 du jury">
                   {#each courant.top as t, i (t.chanson)}
                     {@const c = chansons[t.chanson]}
@@ -483,7 +512,17 @@
                     </li>
                   {/each}
                 </ol>
-                <p class="mt-3 text-secondaire text-muted-foreground">Puis le public, chanson par chanson.</p>
+                {#if !grand}<p class="mt-3 text-secondaire text-muted-foreground">Puis le public, chanson par chanson.</p>{/if}
+              </div>
+            {:else if grand && courant.phase === 'public'}
+              {@const c = chansons[courant.chanson]}
+              <!-- 1.48 : le pays, son total, et d'où il vient -->
+              <div class="w-full min-w-0 pays-public" in:fade={{ duration: 200 }}>
+                <p class="titre-tele nom-pays" style="--l: {Math.max(8, c.pays.length)}">{c.pays}</p>
+                {#if c.artiste || c.titre}<p class="truncate artiste">{c.artiste}{c.titre ? ' – ' + c.titre : ''}</p>{/if}
+                <p class="titre-tele nombre"><Compteur valeur={courant.avant + courant.total} depart={courant.avant} retard={450} duree={1000} /></p>
+                <p class="addition-tele" aria-label="{courant.avant} points du jury, plus {courant.total} du public">{#if avecJury}<span style="color: var(--jury)">{courant.avant} du jury</span> +{' '}{/if}<span class="or-tele">{courant.total} du public</span></p>
+                {#if auto?.actif && !tele}<p class="artiste" role="timer">{enPause ? 'En pause' : `${avantDernier ? 'Le dernier vote du public' : 'Pays suivant'} dans ${Math.max(1, Math.ceil((resteMs ?? 0) / 1000))} s`}</p>{/if}
               </div>
             {:else if courant.phase}
               {@const c = chansons[courant.chanson]}
@@ -540,15 +579,17 @@
 
     {#if pas === 0 && enDirect && preparation}
       <div class="pointer-events-none absolute inset-0 z-40 grid place-content-center justify-items-center gap-3 bg-background text-center" role="status" data-preparation out:fade={{ duration: 250 }}>
-        <TrameAttente leger={tele === 'apercu' || serre} />
-        <p class="relative font-light tracking-tight" style="text-shadow: 0 0 1rem #000, 0 0 0.4rem #000; font-size: clamp(1.4rem, 6vh, 3rem)">Les lumières se préparent…</p>
-        <p class="relative text-muted-foreground" style="text-shadow: 0 0 1rem #000, 0 0 0.4rem #000; font-size: clamp(0.9rem, 2.8vh, 1.3rem)">Le dévoilement part dès qu'elles sont prêtes.</p>
+        <Trame leger={tele === 'apercu' || serre} nom="attente" cle="preparation" />
+        <div class="relative" data-trou>
+          <p class="titre-tele" style="font-size: clamp(1.6rem, 11vh, 8.5rem)">Le dévoilement se prépare</p>
+          <p class="mt-3 text-[#e4d8d1]" style="font-size: clamp(0.9rem, 3.6vh, 2.4rem)">Les lumières se mettent en place.</p>
+        </div>
       </div>
     {:else if pas === 0 && enDirect}
-      <StopVote fond={surFond} duree={auto?.duree ?? 10000} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} pause={enPause} />
+      <StopVote fond={surFond} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} />
     {/if}
 
-    {#if fini}
+    {#if fini && !grand}
       <div class="cotillons" aria-hidden="true">
         {#each cotillons as k}
           <i style="left: {k.gauche}%; width: {k.largeur}px; height: {k.rond ? k.largeur : k.largeur * 1.8}px; background: {k.couleur}; border-radius: {k.rond ? '50%' : '1px'}; animation-duration: {k.duree}s; animation-delay: {k.retard}s; --tourne: {k.tourne}deg"></i>
@@ -580,7 +621,7 @@
     .sur-fond .tableau { padding: 4.6vh 6.5vw 4.6vh max(10vw, env(safe-area-inset-left)); gap: 1.4vw; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
     .sur-fond .tableau .panneau { align-self: center; padding: 0.8vh 0.7vw; }
     .sur-fond .tableau .cote-carte { align-self: center; min-height: 52vh; max-height: 84vh; padding: 3vh 1.6vw; }
-    .sur-fond:not(.serre) .marche { width: 9.4vw; }
+    .sur-fond:not(.serre) .podium .marche { width: 9.4vw; }
     .sur-fond .remontee { position: absolute; inset: 7.5vh 13vw 5.5vh; height: auto; padding: 0.6vh 1vw; }
   }
   @media (orientation: portrait) {
@@ -599,10 +640,45 @@
   }
   @media (orientation: portrait) { .sur-fond.serre .tableau { padding-top: 4.2rem; } }
   .sur-fond .commandes > div { color: #fff; text-shadow: 0 0 0.4rem #000, 0 0 0.2rem #000; }
+  /* 1.48 : la télé, tout en cœurs : pas de panneau, les cœurs s'écartent (lib/Trame.svelte) */
+  .grand { --t: 0.56; --tmax: 2rem; }
+  .grand .panneau { background: none; border-radius: 0; }
+  .grand .pleine { position: absolute; inset: 0; padding: 0; }
+  @media (orientation: landscape) {
+    .grand .tableau { height: 100%; padding: 4.6vh 7vw 4.6vh 10vw; gap: 4vw; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    .grand .tableau .panneau { padding: 0; }
+    .grand .tableau .cote-carte { min-height: 0; max-height: none; padding: 1vh 0; overflow: visible; }
+  }
+  .grand .rangee { gap: 0.8vw; background: transparent; padding: 0 0.8vw; box-shadow: none; transition: background-color 0.3s, color 0.3s; }
+  .grand .rangee.recu-jury { background: transparent; box-shadow: none; }
+  .grand .rangee.en-tete { background: transparent; }
+  .grand .rangee > span:nth-child(3) { flex: 0 0 11vw; }
+  .grand .rangee.recu-public { background: #fffaf2; color: #1a1210; font-weight: 650; box-shadow: none; }
+  .grand .rangee.recu-public .ligne-coeurs i { filter: brightness(0.82) saturate(1.3); }
+  .grand .rangee .total.fait .nombre { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 1em; }
+  .ligne-coeurs { display: flex; min-width: 0; flex: 1; height: calc(var(--h) * 0.4); }
+  .ligne-coeurs i { --l: calc(100% / 24); display: block; flex: none; width: calc(var(--n) * var(--l)); height: 100%; transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+    -webkit-mask: var(--coeur) 0 50% / auto 100% repeat-x; mask: var(--coeur) 0 50% / auto 100% repeat-x; -webkit-mask-repeat: round; mask-repeat: round; }
+  .annonce { font-size: min(9.4vh, 5.2vw); }
+  .grand .top { max-width: 26vw; margin-top: 2vh; }
+  .grand .top li, .grand .top li.premier { background: none; box-shadow: none; font-size: clamp(1rem, 4.2vh, 2.6rem); padding: 0.2vh 0; }
+  .grand .top .points, .grand .top li.premier .points { color: var(--jury); }
+  .nom-pays { white-space: nowrap; font-size: min(12vh, calc(58vw / var(--l))); }
+  .artiste { font-size: clamp(0.85rem, 2.8vh, 1.7rem); color: #e4d8d1; }
+  .pays-public .nombre { font-size: 29vh; line-height: 1.08; font-variant-numeric: tabular-nums; }
+  .addition-tele { font-size: clamp(0.95rem, 3.6vh, 2.3rem); }
+  .fin-soiree { position: absolute; inset: 0; }
+  .fin-soiree .notre { position: absolute; left: 50%; top: 50%; width: 60vw; transform: translate(-50%, -50%); text-align: center; }
+  .fin-soiree .marche { position: absolute; display: grid; width: 23vw; min-width: 0; margin-left: -11.5vw; justify-items: center; text-align: center; animation-duration: 0.5s; }
+  .fin-soiree .marche .pays { margin: 0; max-width: 100%; font-size: min(7.4vh, 4vw); line-height: 1.15; }
+  .fin-soiree .marche.m1 .pays { font-size: min(9.4vh, 5vw); }
+  .fin-soiree .marche .points { color: #fffaf2; font-size: clamp(0.9rem, 4vh, 2.6rem); }
+  .fin-soiree .marche .points.or-tele { color: #ffc93c; }
+  .apres { position: absolute; left: 0; right: 0; bottom: 2vh; text-align: center; }
   /* La hauteur d'une ligne (--h) dépend du nombre de chansons et de la hauteur de l'écran ; le texte suit. */
   .classement { gap: min(4px, calc(var(--h) * 0.08)); }
   .rangee { position: relative; display: flex; height: var(--h); align-items: center; gap: calc(var(--h) * 0.25); overflow: hidden;
-    border-radius: min(0.5rem, calc(var(--h) * 0.2)); padding: 0 min(0.75rem, calc(var(--h) * 0.3)); font-size: clamp(5px, calc(var(--h) * 0.44), 1.25rem); background: var(--background);
+    border-radius: min(0.5rem, calc(var(--h) * 0.2)); padding: 0 min(0.75rem, calc(var(--h) * 0.3)); font-size: clamp(5px, calc(var(--h) * var(--t, 0.44)), var(--tmax, 1.25rem)); background: var(--background);
     transition: background-color 0.5s, box-shadow 0.5s; }
   .rangee.en-tete { background: var(--card); }
   .rangee.recu { z-index: 1; }

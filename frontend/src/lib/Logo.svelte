@@ -1,7 +1,8 @@
 <script>
   // Le logo de Douze points : le « 12 » sous un projecteur. Sa hauteur suit la taille du texte (1em = hauteur).
+  // `sobre` (1.48) : le 12 blanc, sans projecteur, parmi les cœurs.
   // `eteint` : le 12 en gris, sans lumière (avant que la soirée démarre).
-  let { class: classe = '', eteint = false } = $props()
+  let { class: classe = '', eteint = false, sobre = false } = $props()
 </script>
 
 <svg viewBox="0 0 120 100" class={classe} style="height: 1em; width: 1.2em; overflow: visible" role="img" aria-label="Douze points">
@@ -10,7 +11,7 @@
       <stop offset="0" stop-color="#e5559f" stop-opacity="0.6" /><stop offset="1" stop-color="#e5559f" stop-opacity="0.04" />
     </linearGradient>
   </defs>
-  {#if !eteint}
+  {#if !eteint && !sobre}
     <path d="M52 -14h16l46 112H6z" fill="url(#faisceau)" />
     <ellipse cx="60" cy="92" rx="50" ry="7" fill="#e5559f" opacity="0.2" />
   {/if}

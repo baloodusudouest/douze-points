@@ -5,7 +5,13 @@ from tests.conftest import Soiree
 from tests.test_ecrans import Ecran, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_141 import COURTS, api, entrer, wav_long  # noqa: F401
 
-SCENE = """(s) => { const c = document.querySelector('canvas[data-coeurs]'); return !!c && c.dataset.scene === s && +c.style.opacity > 0.9 }"""
+SCENE = """(s) => { const c = document.querySelector('canvas[data-coeurs]'); return !!c && c.dataset.scene === s }"""
+
+ECARTS = """() => {
+  const m = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2 }
+  const numeros = Object.fromEntries([...document.querySelectorAll('.echelle li')].map((n) => [parseInt(n.textContent), m(n)]))
+  return [...document.querySelectorAll('.drapeau-seul')].map((f) => { const p = parseInt(f.title.split(', ').pop()); return [p, Math.abs(m(f) - numeros[p])] })
+}"""
 
 
 def test_les_coeurs_sur_leurs_quatre_ecrans(serveur, navigateur, api):
@@ -37,7 +43,7 @@ def test_les_coeurs_sur_leurs_quatre_ecrans(serveur, navigateur, api):
         p.locator("[data-essayer-devoilement]").click()
         p.wait_for_function(SCENE, arg="stop", timeout=9000)
         p.get_by_text("Les points du public").wait_for(timeout=20000)
-        p.wait_for_function("() => +document.querySelector('canvas[data-coeurs]').style.opacity === 0", timeout=3000)       # le drapeau
+        p.wait_for_function(SCENE, arg="pays", timeout=3000)                       # 1.48 : le drapeau, en cœurs lui aussi
         p.wait_for_function(SCENE, arg="rebours", timeout=20000)
         assert p.locator(".compte .grand").is_hidden() and p.locator(".compte .annonce").is_visible()
         droite, gauche = p.evaluate("""() => { const a = document.createRange(); a.selectNodeContents(document.querySelector('.compte .annonce'))
@@ -45,7 +51,10 @@ def test_les_coeurs_sur_leurs_quatre_ecrans(serveur, navigateur, api):
         assert droite < gauche, (droite, gauche)
         e.verifier("coeurs-rebours-tel")
         p.locator(".sur-fond .remontee").wait_for(timeout=20000)
-        p.wait_for_function("() => +document.querySelector('canvas[data-coeurs]').style.opacity === 0", timeout=5000)
+        p.wait_for_timeout(2500)
+        ecarts = p.evaluate(ECARTS)                                               # chaque drapeau en face de son numéro
+        assert len(ecarts) == 3 and max(x for _, x in ecarts) < 1.5, ecarts
+        p.wait_for_function(SCENE, arg="remontee", timeout=5000)
         p.wait_for_function(SCENE, arg="podium", timeout=30000)
     finally:
         e.contexte.close()

@@ -93,6 +93,12 @@ def bandes(img, seuil=90):
     return [tuple(b) for b in fusion]
 
 
+def au_centre(image):
+    """1.48 : la place du titre, sans les cœurs du décor autour."""
+    l, h = image.size
+    return image.crop((int(l * 0.3), int(h * 0.24), int(l * 0.7), int(h * 0.76)))
+
+
 def png_de(octets) -> Image.Image:
     return Image.open(io.BytesIO(octets))
 
@@ -128,25 +134,26 @@ def test_film_sans_eclair_titre_a_trois_lignes_et_plaque(serveur, navigateur, ap
             for t in (1, 2, 3, 4, 5, 12):
                 cadre(t).save(os.path.join(os.environ["CAPTURES"], f"film1333-{t}s.png"))
 
-        # 1. aucun éclair : le fond reste sombre et stable sur les 3,5 premières secondes
+        # 1. aucun éclair : le bord reste sombre et change en douceur sur les 3,5 premières secondes
         fonds = [bord(cadre(i / fps)) for i in range(0, int(3.5 * fps))]
         assert max(fonds) < 70, f"fond trop clair : {max(fonds):.0f}"
-        assert max(fonds) - min(fonds) < 12, f"le fond saute : {min(fonds):.0f} à {max(fonds):.0f}"
+        sauts = [abs(a - b) for a, b in zip(fonds, fonds[1:])]                       # 1.48 : une onde de cœurs, jamais un éclair
+        assert max(sauts) < 25, f"le fond saute : {max(sauts):.0f}"
 
         # 2. le titre : une seule mise en page, sur trois lignes, de la fin du fondu jusqu'au drapeau
         reperes = api.get(f"/api/soirees/{sid}/ouverture").json()["film"]["reperes"]
         assert reperes is not None
-        mises = [bandes(cadre(t / 100)) for t in range(420, 690, 17)]        # 4,2 s à 6,9 s
+        mises = [bandes(au_centre(cadre(t / 100))) for t in range(420, 690, 17)]        # 4,2 s à 6,9 s
         assert all(len(m) == 3 for m in mises), mises
         premiere = mises[0]
         for m in mises:
             assert all(abs(a[0] - b[0]) <= 1 and abs(a[1] - b[1]) <= 1 for a, b in zip(m, premiere)), mises
-        # pendant le fondu (3,7 s à 4,2 s) : jamais plus de trois lignes (pas deux titres l'un sur l'autre)
-        assert all(len(bandes(cadre(t / 100))) <= 3 for t in range(370, 420, 17))
+        # fin du fondu, une fois les cœurs écartés (4 s à 4,2 s) : jamais plus de trois lignes (pas deux titres l'un sur l'autre)
+        assert all(len(bandes(au_centre(cadre(t / 100)))) <= 3 for t in range(400, 420, 17))
         # rien ne dépasse du cadre
         image = cadre(5.0)
-        lum = clair(image)
-        assert lum[:, :3].max() < 100 and lum[:, -3:].max() < 100
+        blanc = np.asarray(image.convert("RGB")).min(axis=2)                       # le crème des textes ; les cœurs du bord sont colorés
+        assert blanc[:, :3].max() < 190 and blanc[:, -3:].max() < 190
 
         # 3. la plaque claire sous le logo noir (10,5 s à 13 s)
         centre = clair(cadre(12.0))
@@ -189,7 +196,7 @@ def test_en_direct_meme_titre_meme_plaque(serveur, navigateur, api, lieux):
         assert api.get(f"/api/soirees/{premiere}/ouverture").json()["logo_plaque"].startswith("#")
         assert bord(capture_hymne(navigateur, serveur, premiere, 2000)) < 70           # le coup de cuivres de 2,0 s
         titre = capture_hymne(navigateur, serveur, noir(), 5000)
-        assert len(bandes(titre.resize((640, 360)))) == 3
+        assert len(bandes(au_centre(titre.resize((640, 360))))) == 3
         avec = clair(capture_hymne(navigateur, serveur, noir(), 11800))
         h, l = avec.shape
         assert (avec[int(h * 0.3):int(h * 0.7), int(l * 0.3):int(l * 0.7)] > 180).mean() > 0.25

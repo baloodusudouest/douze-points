@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CASES, champAttente, champCouleurs, champFete, champRebours, chiffreA, front, GH, GL, masque, nouveauChamp } from './coeurs.js'
-import { departsOndes, etatFond, partCoeurs } from './fond.js'
+import { CASES, champRebours, champTrame, chiffreA, COEUR_CSS, copier, DORE, DRAPEAU, FETES, front, GH, GL, marcheDe, masque, monte, nouveauChamp, passer, PLEIN, ROSES, teintes } from './coeurs.js'
+import { departsOndes, etatFond, sceneCoeurs } from './fond.js'
 
 const blancs = (ch) => Uint8Array.from({ length: CASES }, (_, i) => (ch.couleur[i * 3 + 1] > 130 ? 1 : 0))
 const rayon = (i) => Math.hypot((((i % GL) + 0.5) / GL - 0.5) * 16 / 9, (Math.floor(i / GL) + 0.5) / GH - 0.5)
@@ -15,21 +15,6 @@ test('six chiffres différents, lisibles, loin des bords', () => {
     for (let d = 0; d < c; d++) assert.ok(!egaux(m, masque(d)))
   }
   assert.deepEqual([0, 0.99, 1, 4.2, 5, 5.999].map(chiffreA), [5, 5, 4, 1, 0, 0])
-})
-
-test("« 12 points, la soirée » : vide et sombre derrière le texte, des couleurs vives au bord, une onde dorée au coup", () => {
-  const ch = nouveauChamp(), somme = (i) => ch.couleur[i * 3] + ch.couleur[i * 3 + 1] + ch.couleur[i * 3 + 2]
-  for (const s of [1, 2, 3.5]) {
-    champFete(ch, s, [s])
-    for (let i = 0; i < CASES; i++) {
-      const u = Math.abs(((i % GL) + 0.5) / GL - 0.5), v = (Math.floor(i / GL) + 0.5) / GH
-      if (u < 0.2 && v > 0.3 && v < 0.75) assert.ok(ch.taille[i] < 0.1 && somme(i) < 130, `${i} à ${s} s`)
-      if (u > 0.47) assert.ok(ch.taille[i] > 0.3 && somme(i) > 200, `bord ${i} à ${s} s`)
-    }
-  }
-  const bord = GL * 13 + 1
-  champFete(ch, 2, []); const calme = ch.taille[bord]
-  champFete(ch, 2, [rayon(bord) / 1.5]); assert.ok(ch.taille[bord] > calme + 0.2)
 })
 
 test("l'onde change le 5 en 4 : le 4 à l'intérieur, le 5 à l'extérieur, aucun cœur ne bouge", () => {
@@ -51,20 +36,59 @@ test('calme : le chiffre tout de suite, sans onde ni battement', () => {
   assert.ok(egaux(blancs(a), masque(4)) && egaux(a.taille, b.taille) && egaux(a.fond, b.fond))
 })
 
-test("l'attente laisse le centre vide ; une onde grossit et blanchit les cœurs", () => {
-  const at = champAttente(nouveauChamp(), 7)
-  for (let i = 0; i < CASES; i++) { assert.ok(at.taille[i] >= 0 && at.taille[i] < 1.4); if (rayon(i) < 0.2) assert.equal(at.taille[i], 0) }
-  const rose = Uint8ClampedArray.from({ length: CASES * 4 }, (_, i) => [255, 40, 160, 255][i % 4])
-  const sans = champCouleurs(nouveauChamp(), rose, 2), avec = champCouleurs(nouveauChamp(), rose, 2, [0.2])
-  const i = 13 * GL + 24 + 8                                        // à 0,3 du centre : le front de l'onde
-  assert.ok(avec.taille[i] > sans.taille[i] + 0.5 && avec.couleur[i * 3 + 1] > sans.couleur[i * 3 + 1] + 50)
+const egale = (x) => () => x
+const lumiere = (ch, i) => ch.couleur[i * 3] + ch.couleur[i * 3 + 1] + ch.couleur[i * 3 + 2]
+
+test('les cœurs s\'écartent autour de ce qu\'on lit : vides dedans, entiers loin de là', () => {
+  const trou = { x: 0.3, y: 0.35, l: 0.4, h: 0.3 }
+  for (const droit of [false, true]) {
+    const ch = champTrame(nouveauChamp(), 3, { taille: egale(1), trous: [{ ...trou, droit }] })
+    for (let i = 0; i < CASES; i++) {
+      const u = ((i % GL) + 0.5) / GL, v = (Math.floor(i / GL) + 0.5) / GH
+      if (u > trou.x && u < 0.7 && v > trou.y && v < 0.65) assert.ok(ch.taille[i] < 0.02 && lumiere(ch, i) < 200, `${i} dedans`)
+      if (u < 0.15 || u > 0.85 || v < 0.1 || v > 0.9) assert.ok(ch.taille[i] > 0.97, `${i} dehors`)
+    }
+  }
 })
 
-test('quand les cœurs paraissent : « Stop voting », compte à rebours, podium, et rien pendant les pays ni la remontée', () => {
-  const plan = { rep: { jury: 10, public: 23, revelation: 122, remontee: 135, victoire: 149.65, podium: 154.65, fin: 168 }, jury: true, pays: [], dernier: 1, gagnant: 2 }
-  const vu = (t) => { const { scene, part } = partCoeurs(t, plan); return [scene, Math.round(part * 10) / 10] }
-  assert.deepEqual([1, 9.9, 125, 127.9, 156].map(vu), [['stop', 1], ['stop', 1], ['rebours', 1], ['rebours', 1], ['podium', 1]])
-  for (const t of [11, 30, 121.9, 128.5, 140, 154.6]) assert.equal(vu(t)[1], 0, t)
-  assert.equal(departsOndes('stop', plan).length, 7); assert.equal(departsOndes('podium', plan)[0], 154.65)
+test('une onde grossit les cœurs, les blanchit, ou les dore', () => {
+  const i = 13 * GL + 24 + 8                                        // à 0,3 du centre
+  const o = { couleur: ROSES, taille: egale(0.5) }
+  const sans = champTrame(nouveauChamp(), 2, o), avec = champTrame(nouveauChamp(), 2, { ...o, ondes: [0.2] }), or = champTrame(nouveauChamp(), 2, { ...o, ondes: [0.2], or: true })
+  assert.ok(avec.taille[i] > sans.taille[i] + 0.4 && avec.couleur[i * 3 + 1] > sans.couleur[i * 3 + 1] + 50)
+  assert.ok(or.couleur[i * 3 + 2] < avec.couleur[i * 3 + 2] - 20)
+})
+
+test('d\'un écran à l\'autre : le nouveau au centre, l\'ancien au bord, puis tout le nouveau', () => {
+  const rouge = champTrame(nouveauChamp(), 0, { couleur: egale([255, 0, 0]), taille: egale(1) }), neuf = () => champTrame(nouveauChamp(), 0, { couleur: egale([0, 0, 255]), taille: egale(1) })
+  const centre = 13 * GL + 24, ch = passer(rouge, neuf(), 0.25)
+  assert.ok(ch.couleur[centre * 3 + 2] > 250 && ch.couleur[0] > 250)
+  assert.ok(passer(rouge, neuf(), 0.85).couleur[2] > 250)
+  const fini = neuf(); assert.equal(passer(rouge, fini, 1), fini)
+  assert.notEqual(copier(rouge).taille, rouge.taille)
+})
+
+test('le drapeau dans son sens ; la jauge monte depuis le bas ; trois marches, le vainqueur au milieu et le plus haut', () => {
+  const p = Uint8ClampedArray.from([200, 40, 40, 255, 40, 40, 200, 255]), f = DRAPEAU(p, 2, 1)
+  assert.ok(f(GL * 13 + 2, 1)[0] > 110 && f(GL * 13 + 45, 1)[2] > 110)
+  assert.ok(monte(GL * 26 + 5, 0, 0.3) > 0 && monte(5, 0, 0.3) < 0)
+  const haut = (x) => { for (let y = 0; y < GH; y++) { const m = marcheDe(y * GL + x, 9); if (Array.isArray(m)) return [m[0], y] } }
+  const [g, m, d] = [12, 24, 36].map(haut)
+  assert.deepEqual([g[0], m[0], d[0]], [1, 0, 2]); assert.ok(m[1] < g[1] && g[1] < d[1])
+  assert.equal(marcheDe(20 * GL + 24, 0.5), 'vide'); assert.equal(marcheDe(20 * GL, 9), null)
+})
+
+test('des nombres partout : aucune case folle, quelle que soit l\'heure', () => {
+  for (const couleur of [DORE, FETES, ROSES]) for (const h of [0, 3.3, 5000]) {
+    const ch = champTrame(nouveauChamp(), h, { couleur, taille: PLEIN, ondes: [0.1, 2] })
+    assert.ok(ch.taille.every((x) => x >= 0 && x < 2.4) && ch.couleur.every((x) => x >= 0 && x <= 255))
+  }
+  assert.deepEqual(teintes('Inès'), teintes('Inès')); assert.match(COEUR_CSS, /^polygon\(/)
+})
+
+test('la scène du dévoilement, en cœurs d\'un bout à l\'autre', () => {
+  const plan = { rep: { jury: 10, public: 23, revelation: 122, remontee: 135, victoire: 149.65, podium: 154.65, fin: 168 }, jury: true, pays: [{ id: 1, debut: 23 }, { id: 2, debut: 60 }], dernier: 1, gagnant: 2 }
+  assert.deepEqual([1, 9.9, 11, 60, 125, 128.5, 140, 150, 156].map((t) => sceneCoeurs(t, plan)), ['stop', 'stop', 'pays', 'pays', 'rebours', 'remontee', 'remontee', 'victoire', 'podium'])
+  assert.equal(departsOndes('stop', plan).length, 7); assert.equal(departsOndes('pays', plan, 61)[0], 60); assert.equal(departsOndes('victoire', plan)[0], 149.65)
   assert.ok(etatFond(160, plan).force >= 0.6)
 })

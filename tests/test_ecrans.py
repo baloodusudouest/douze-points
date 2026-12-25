@@ -376,7 +376,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.get_by_role("button", name="Démarrer la soirée").click()
     p.get_by_role("button", name="Passer l'ouverture").wait_for()
     p.get_by_alt_text("QR code du lien des invités").wait_for(timeout=6000)      # l'accueil arrive seul, après l'animation
-    p.get_by_role("img", name="Douze points").first.wait_for()                    # la scène, en bannière
+    p.locator("[data-album]").wait_for()                                          # 1.48 : un cœur par invité, dès le début
     p.set_viewport_size(PAYSAGE)
     p.wait_for_timeout(400)
     regie.verifier("paysage-4-accueil-scene")
@@ -421,21 +421,8 @@ def test_une_soiree_entiere(serveur, navigateur):
     region = p.get_by_role("region", name="Mode d'emploi")
     region.wait_for()
     p.wait_for_timeout(700)
-    defauts = p.evaluate("""() => {
-      const d = []
-      for (const tel of document.querySelectorAll('.tel')) {
-        const t = tel.getBoundingClientRect()
-        for (const el of tel.querySelectorAll('.carte, .voisine, .rangs li, .bouton, .petit, .pays')) {
-          const r = el.getBoundingClientRect()
-          if (r.right > t.right + 0.5 || r.left < t.left - 0.5) d.push('dépasse : ' + el.className + ' ' + el.textContent.trim().slice(0, 20))
-        }
-        for (const el of tel.querySelectorAll('.carte .nom, .voisine .nom')) if (el.scrollWidth > el.clientWidth + 1) d.push('coupé : ' + el.textContent.trim().slice(0, 20))
-        const liste = tel.querySelector('.rangs'), bouton = tel.querySelector('.bouton')
-        if (liste && bouton && liste.getBoundingClientRect().bottom > bouton.getBoundingClientRect().top + 0.5) d.push('bouton sur la liste')
-        if (bouton && bouton.getBoundingClientRect().bottom > t.bottom + 0.5) d.push('bouton hors du téléphone')
-      }
-      return d
-    }""")
+    defauts = region.evaluate("""(r) => [...r.querySelectorAll('h2, li, p')].filter((e) => { const b = e.getBoundingClientRect()
+      return b.left < -0.5 || b.right > innerWidth + 0.5 || b.top < -0.5 || b.bottom > innerHeight + 0.5 || e.scrollWidth > e.clientWidth + 1 }).map((e) => e.textContent.trim().slice(0, 30))""")
     assert defauts == [], defauts
     regie.verifier("paysage-4-mode-d-emploi")
     p.get_by_role("button", name="Fermer le mode d'emploi").click()
@@ -659,7 +646,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.get_by_role("heading", name="Les jumeaux de vote").wait_for()
     duos = p.get_by_role("list", name="Duos de jumeaux de vote").locator("li")
     textes = duos.all_text_contents()
-    assert len(textes) == 2 and any("Aglaé↓Hélène" in x for x in textes) and not any("%" in x for x in textes), textes
+    assert len(textes) == 2 and any("Aglaé → Hélène" in x for x in textes) and not any("%" in x for x in textes), textes
     p.wait_for_timeout(900)
     regie.verifier("paysage-8-jumeaux")
     # le téléphone d'Aglaé : son jumeau, et « Immortaliser » (selfie) ; la photo du duo allume le duo sur la télé
@@ -1196,7 +1183,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         p.locator("[data-sachet]").wait_for(timeout=6000)
         assert p.locator("[data-carte]").count() == 2
         assert p.locator("[data-logo-role]").evaluate_all("l => l.map((e) => e.dataset.logoRole)") == ["public", "jury"]   # 1.38 : au dos de chaque carte
-        # 1.19 : la page Panini a remplacé l'écran ; Ondine (déjà là) est collée, les deux autres cases attendent
+        # 1.19, 1.48 : un cœur par invité ; celui d'Ondine (déjà là) est plein, les deux autres attendent
         album = p.locator("[data-album]")
         album.wait_for()
         assert album.locator("[data-case].pleine").count() == 1
@@ -1238,14 +1225,12 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         p.get_by_role("button", name="Fermer le mode d'emploi").click()
         assert "3 / 3" in album.locator("[data-compte]").inner_text()
         assert album.locator(f"[data-case='{part['Prosper']}'] img").evaluate("i => i.complete && i.naturalWidth > 0")
-        # le QR de l'album, à la place de celui du sachet, en bas à droite
-        qa = album.get_by_alt_text("QR code des invités (album)").bounding_box()
-        assert qa["x"] + qa["width"] > vue["width"] * 0.75 and qa["y"] + qa["height"] > vue["height"] * 0.7
-        for c in album.locator("[data-case]").all():          # aucune case sous le QR
+        qa = p.get_by_alt_text("QR code du lien des invités").bounding_box()
+        for c in album.locator("[data-case]").all():          # aucun cœur sous le QR code
             b = c.bounding_box()
             assert b["x"] + b["width"] <= qa["x"] or b["y"] + b["height"] <= qa["y"]
         ecran.verifier(f"{nom}-119-album")
-        album.get_by_role("button", name="Fermer").click()
+        p.get_by_role("button", name="Fermer", exact=True).click()
     ecran.contexte.close()
 
 

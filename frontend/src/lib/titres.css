@@ -1,0 +1,4 @@
+/* 1.48 : les titres de la télé, d'une seule écriture (celle de l'hymne : Gloock, licence OFL, dans l'appli) */
+.titre-tele { font-family: Gloock, Georgia, serif; font-weight: 400; line-height: 1.04; letter-spacing: 0; color: #fffaf2; }
+.or-tele { color: #ffc93c; }
+.rose-tele { color: #ff5aa8; }

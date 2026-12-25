@@ -11,10 +11,12 @@
   import { prefersReducedMotion } from 'svelte/motion'
   import Camera from '@lucide/svelte/icons/camera'
   import { api } from '$lib/api.js'
-  import Fond from '$lib/Fond.svelte'
+  import Trame from '$lib/Trame.svelte'
+  import PhotoCoeur from '$lib/PhotoCoeur.svelte'
   // 1.9 : le temps du selfie en grand se règle (Réglages › Dévoilement, « Selfie d'un duo en grand »)
   let { soiree, onferme = () => {}, dureeSelfie = 6, tele = '' } = $props()      // 1.20 : écran télé, sans bouton
 
+  import { COEUR_CSS } from '$lib/coeurs.js'
   const EN_GRAND = $derived(dureeSelfie * 1000)
   let j = $state(null)
   let erreur = $state('')
@@ -25,6 +27,7 @@
   let illisibles = $state(new Set())
   let minuteGrand
 
+  const portrait = (i) => `/api/soirees/${soiree}/invites/${i.id}/portrait`
   const adresse = (d) => `/api/soirees/${soiree}/photos/${d.photo}`
 
   async function lire() {
@@ -63,39 +66,37 @@
   const noms = (d) => `${d.invites[0].prenom} et ${d.invites[1].prenom}`
 </script>
 
-<!-- 1.43 : tout au milieu, sur un panneau sombre ; le tour reste rose pour les lampes (moins large s'il y a des photos ou plus de quatre duos) -->
-<div class="fixed inset-0 z-30 bg-background">
-<Fond leger={tele !== 'ecran'} />
-<div class="cadre flex flex-col" class:plein={!!j && (j.duos.length > 4 || j.duos.some((d) => d.photos > 0))}>
-  <div class="flex items-start gap-3">
-    <div class="mr-auto">
-      <h1 class="font-light tracking-tight" style="font-size: clamp(1.4rem, 6vh, 2.8rem)">Les jumeaux de vote</h1>
-      <p class="text-muted-foreground" style="font-size: clamp(0.85rem, 2.8vh, 1.2rem)">Ceux dont les notes se ressemblent le plus.</p>
-    </div>
-    {#if !tele}<Button variant="outline" class="nu-ecranjumeaux-commande" onclick={onferme}>Fermer</Button>{/if}
-  </div>
+<!-- 1.48 : la trame de cœurs, et un duo en deux cœurs qui se rejoignent ; leur selfie prend la place, en cœur lui aussi -->
+<div class="fixed inset-0 z-30 bg-[#0b0a09]">
+<Trame leger={tele !== 'ecran'} nom="jumeaux" cle="jumeaux" />
+<div class="cadre" data-trou>
+  <h1 class="titre-tele">Les jumeaux de vote</h1>
 
   {#if erreur}<p class="mt-6" role="alert">{erreur}</p>
   {:else if j && !j.duos.length}
     <p class="mt-10 text-center text-intertitre text-muted-foreground">Pas assez de chansons notées en commun pour former des duos.</p>
   {:else if j}
-    <ul class="mosaique my-auto" aria-label="Duos de jumeaux de vote" style="--n: {Math.min(j.duos.length, 4)}">
+    <ul class="mosaique" aria-label="Duos de jumeaux de vote" style="--n: {j.duos.length > 4 ? Math.ceil(j.duos.length / 2) : j.duos.length}; --r: {j.duos.length > 4 ? 2 : 1}">
       {#each j.duos as d, i (d.cle)}
         {@const montree = d.photo && rangees.has(d.cle) && !illisibles.has(d.cle)}
-        <li class="duo" class:allume={d.photos > 0} style="animation-delay: {i * 0.12}s">
-          {#if montree}
-            <img class="photo-duo" src={adresse(d)} alt="Selfie de {noms(d)}" onerror={() => illisible(d.cle)} />
-          {/if}
-          <!-- 1.6.1 : les deux prénoms l'un sous l'autre, jamais coupés (deux « Grégoire … » se distinguent par la fin) -->
-          <span class="noms" aria-label="{d.invites[0].prenom} {d.reciproques ? 'et' : 'a pour jumeau'} {d.invites[1].prenom}">
-            <span class="nom">{d.invites[0].prenom}</span><span class="lien" aria-hidden="true">{d.reciproques ? '⇅' : '↓'}</span><span class="nom">{d.invites[1].prenom}</span>
+        <li class="duo" class:allume={d.photos > 0} style="animation-delay: {0.3 + i * 0.5}s">
+          <div class="coeurs">
+            {#if montree}
+              <span class="selfie" style="clip-path: {COEUR_CSS}"><img class="photo-duo" src={adresse(d)} alt="Selfie de {noms(d)}" onerror={() => illisible(d.cle)} /></span>
+            {:else}
+              <span class="un"><PhotoCoeur src={portrait(d.invites[0])} prenom={d.invites[0].prenom} jury={d.invites[0].jury} /></span>
+              <span class="autre"><PhotoCoeur src={portrait(d.invites[1])} prenom={d.invites[1].prenom} jury={d.invites[1].jury} /></span>
+            {/if}
+          </div>
+          <span class="noms titre-tele" aria-label="{d.invites[0].prenom} {d.reciproques ? 'et' : 'a pour jumeau'} {d.invites[1].prenom}">
+            <span class="nom">{d.invites[0].prenom}</span> <span class="lien" aria-hidden="true">{d.reciproques ? 'et' : '→'}</span> <span class="nom">{d.invites[1].prenom}</span>
           </span>
-          <span class="tranche">{d.tranche}{d.reciproques ? ' · réciproques' : ''}</span>
-          {#if d.photos > 0 && !montree}<span class="photo">📸 immortalisés</span>{/if}
+          <span class="tranche or-tele">{d.tranche}{d.reciproques ? ', réciproques' : ''}</span>
+          {#if d.photos > 0 && !montree}<span class="photo">Immortalisés</span>{/if}
         </li>
       {/each}
     </ul>
-    <p class="text-center text-muted-foreground" style="font-size: clamp(0.9rem, 3vh, 1.3rem)">
+    <p class="invite">
       {#if j.photos.actives}
         Prenez vos téléphones pour vous immortaliser{immortalises ? ` · ${immortalises} duo${immortalises > 1 ? 's' : ''} sur ${j.duos.length}` : ''}.
       {:else}Bravo aux jumeaux de la soirée !{/if}
@@ -119,31 +120,26 @@
     {/key}
   {/if}
 </div>
+{#if !tele}<div class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))]"><Button variant="outline" class="nu-ecranjumeaux-commande" onclick={onferme}>Fermer</Button></div>{/if}
 </div>
 
 <style>
   :global(.nu-ecranjumeaux-commande) { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
-  .cadre { position: absolute; inset: 15vh 13vw; border-radius: 1.6vh; background: rgba(10, 8, 12, 0.88); padding: 3vh 1.6vw 2.4vh; }
-  .cadre.plein { inset: 8vh 8vw; }
-  @media (orientation: portrait), (max-height: 500px) { .cadre, .cadre.plein { inset: max(6vh, env(safe-area-inset-top)) 6vw 6vh; overflow-y: auto; } }
-  .mosaique { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.2vw; width: 100%; padding: 2vh 0; }
-  @media (orientation: portrait) { .mosaique { grid-template-columns: 1fr; } }
-  .duo { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 0.8vh; border-radius: 1rem; border: 1px solid var(--border);
-    background: var(--card); padding: 2.2vh 1vw; text-align: center; animation: entrer 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    transition: box-shadow 0.8s, border-color 0.8s, background 0.8s; }
-  .photo-duo { width: 100%; max-height: 27vh; object-fit: cover; aspect-ratio: 4 / 3; border-radius: 0.6rem; animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .duo .noms { display: flex; max-width: 100%; flex-direction: column; align-items: center; line-height: 1.15;
-    font-size: clamp(1rem, 4.6vh, 2.1rem); font-weight: 300; }
-  /* le prénom entier, sur deux lignes s'il le faut, jamais « … » */
-  .duo .nom { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
-  .duo .lien { color: var(--primary); font-size: 0.7em; line-height: 1; margin: 0.15em 0; }
-  .duo .tranche { font-size: clamp(0.75rem, 2.6vh, 1.1rem); color: var(--muted-foreground); }
-  .duo .photo { font-size: clamp(0.75rem, 2.6vh, 1.1rem); color: var(--primary); }
-  /* un duo immortalisé s'allume sous un projecteur */
-  .duo.allume { border-color: color-mix(in oklab, var(--primary) 70%, var(--border));
-    background: radial-gradient(120% 100% at 50% -30%, color-mix(in oklab, var(--primary) 30%, var(--card)), var(--card) 75%);
-    box-shadow: 0 0 4vh color-mix(in oklab, var(--primary) 35%, transparent); }
-  .voile { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; background: rgba(12, 10, 9, 0.85); }
+  .cadre { position: absolute; left: 50%; top: 50%; display: grid; max-width: 88vw; max-height: 92vh; transform: translate(-50%, -50%); justify-items: center; gap: 2.6vh; text-align: center; }
+  h1 { font-size: clamp(1.6rem, 10vh, 7.5rem); white-space: nowrap; }
+  .mosaique { display: grid; grid-template-columns: repeat(var(--n), auto); gap: 2vh 2.4vw; }
+  .duo { --c: min(calc(30vh / var(--r)), calc(44vw / var(--n))); display: flex; width: calc(var(--c) * 1.78); flex-direction: column; align-items: center; animation: entrer 0.5s ease-out both; }
+  .coeurs { position: relative; width: calc(var(--c) * 1.78); height: var(--c); }
+  .coeurs .un, .coeurs .autre { position: absolute; top: 0; width: var(--c); height: var(--c); animation: joindre 0.8s 0.5s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
+  .coeurs .un { --de: calc(var(--c) * -0.5); left: 0; } .coeurs .autre { --de: calc(var(--c) * 0.5); right: 0; }
+  .selfie { position: absolute; left: 50%; top: 0; width: calc(var(--c) * 1.16); height: var(--c); margin-left: calc(var(--c) * -0.58); animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .photo-duo { width: 100%; height: 100%; object-fit: cover; }
+  .noms { margin-top: 1.4vh; font-size: clamp(0.95rem, calc(6.2vh / var(--r) + 0.6vh), 4rem); line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
+  .tranche, .photo, .invite { font-size: clamp(0.8rem, 3vh, 2rem); }
+  .tranche { margin-top: 0.6vh; }
+  .photo, .invite { color: #e4d8d1; }
+  @media (orientation: portrait) { .mosaique { grid-template-columns: 1fr; } .cadre { overflow-y: auto; } .duo { --c: 13vh; } h1 { white-space: normal; } }
+  .voile { position: fixed; left: -50vw; right: -50vw; top: -60vh; bottom: -60vh; z-index: 5; display: grid; place-content: center; justify-items: center; background: rgba(12, 10, 9, 0.85); }
   .polaroid { margin: 0; padding: 1.4vh 1.4vh 2vh; border-radius: 0.4rem; background: #f6f0ff; box-shadow: 0 3vh 8vh rgba(0, 0, 0, 0.6);
     animation: grand 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .polaroid img, .sans-image { display: block; width: min(70vw, 100vh); height: min(52vw, 70vh); object-fit: cover; border-radius: 2px; }
@@ -151,9 +147,10 @@
   .polaroid figcaption { margin-top: 1.2vh; text-align: center; color: #1b1035; font-size: clamp(1.1rem, 4vh, 1.9rem); font-weight: 600; }
   .legende { margin-top: 2.4vh; color: var(--primary); font-size: clamp(1rem, 3.2vh, 1.5rem); }
   .eclair { pointer-events: none; position: absolute; inset: 0; background: #fff; animation: eclair 0.7s ease-out both; }
-  @keyframes entrer { from { opacity: 0; transform: translateY(3vh) scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes entrer { from { opacity: 0; } }
+  @keyframes joindre { from { transform: translateX(var(--de)); } }
   @keyframes poser { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
   @keyframes grand { 0% { opacity: 0; transform: scale(0.4) rotate(-4deg); } 60% { opacity: 1; transform: scale(1.03) rotate(1deg); } 100% { opacity: 1; transform: rotate(-1deg); } }
   @keyframes eclair { from { opacity: 0.9; } to { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .duo, .photo-duo, .polaroid { animation: none; transition: none; } .eclair { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .duo, .coeurs span, .polaroid { animation: none; } .eclair { display: none; } }
 </style>

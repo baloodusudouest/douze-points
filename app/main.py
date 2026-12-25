@@ -238,7 +238,7 @@ async def cycle(app: FastAPI):
     asyncio.get_running_loop().run_in_executor(None, _niveler_anciens)
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
-    taches = [copie, envois, photos, asyncio.create_task(surveiller_donnees())]
+    taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(surveiller_donnees())]
     j = ETAT["journal"]
     if j is not None:
         taches.append(asyncio.create_task(j.planifier_purge()))
@@ -4540,11 +4540,12 @@ def photos_envoyer():
 # Une soirée démarrée (ouverture, ou démarrage rejoué) est annoncée à Home Assistant (message « soiree » du contrat 1,
 # sur le webhook des lumières) : douze_points_lumieres.yaml v1.5 met en pause la garde HDMI 4 du salon jusqu'à 6 h.
 
-ECRANS_TELE = ("veille", "eteint", "projecteurs", "accueil", "devoilement", "preparation", "emission")   # 1.46 : les deux derniers
+ECRANS_TELE = ("veille", "eteint", "projecteurs", "accueil", "devoilement", "preparation", "emission",
+               "controle")   # 1.46 : preparation et emission ; 1.48 : l'essai du salon avant la soirée
 # l'état de la soirée que demande chaque écran (veille : aucune soirée)
 ETATS_DE_L_ECRAN = {"eteint": ("brouillon", "ouverte"), "projecteurs": ("ouverte",),
                     "accueil": ("brouillon", "ouverte"), "devoilement": ("devoilement",),
-                    "preparation": ("ouverte",), "emission": ("ouverte",)}
+                    "preparation": ("ouverte",), "emission": ("ouverte",), "controle": ("brouillon",)}
 ACTIONS_TELE = ("allumer", "afficher", "demarrer", "rejouer", "devoiler", "jumeaux",
                 "ouverture")       # 1.21 : sauter une étape de l'ouverture « tout le monde est là », ou toute la séquence
 TELE_VU_S = 5.0            # sans lecture d'un écran allumé depuis ce temps : « Aucun écran télé »
@@ -4588,6 +4589,7 @@ def _tele_etat(onglet: str = "") -> dict:
             t["vu"] = horloge_tele()
     if t["soiree_id"] is not None:
         _deroule_avancer(t["soiree_id"])
+        _controle_avancer()
     soiree_id = t["soiree_id"]
     etat_soiree = None
     if soiree_id is not None:
@@ -4611,6 +4613,7 @@ def _tele_etat(onglet: str = "") -> dict:
             etat["maitre"] = onglet == t["maitre"]
     # 1.21 : l'ouverture de la soirée affichée (étape annoncée par l'écran qui la joue, sauts de la télécommande)
     etat["ouverture"] = _etat_ouverture(etat["soiree_id"]) if etat["soiree_id"] is not None else None
+    etat["controle"] = _controle_public(soiree_id) if etat["ecran"] == "controle" else None                            # 1.48
     etat["deroule"] = _deroule_public(etat["soiree_id"]) if etat["soiree_id"] is not None and etat_soiree else None    # 1.46
     return etat
 
@@ -4780,6 +4783,25 @@ def _salon_demander(soiree_id: int, quoi: str, essai: int = 1) -> None:
     _en_fond(envoyer)
 
 
+def _maison_dire(quoi: str, **plus) -> bool:
+    """1.48 : un message à Home Assistant hors des étapes, sans réponse attendue : « reveil » (le PC, par le paquet Wake-on-LAN
+    de l'Anneau) et « rappel » (une notification). Paquet douze_points_lumieres.yaml v3.2 ; un plus ancien l'ignore."""
+    url = str(_reglage_auto("ha_webhook") or "")
+    if not url:
+        return False
+    charge = {"type": "douze_points", "contrat": lumieres.CONTRAT_SALON, "salon": quoi, "expire": round(horloge() + SALON_ATTENTE_S, 1), **plus}
+
+    def envoyer():
+        try:
+            recu = LUMIERES.poster(url, charge) < 300
+        except Exception:                   # noqa: BLE001 — éteint : jamais l'adresse dans le journal
+            recu = False
+        if not recu:
+            logging.getLogger("douze_points").warning("Home Assistant : « %s » non reçu", quoi)
+    _en_fond(envoyer)
+    return True
+
+
 def _salon_etat(soiree_id: int) -> dict | None:
     """Où en est le dernier ordre : attente, pret, refus (la recopie n'est pas là) ou muet ; None : pas de Home Assistant."""
     d = ETAT.get("salon", {}).get(soiree_id)
@@ -4797,13 +4819,14 @@ def salon_repond(jeton: str, corps: dict = Body(default={})):
             ok = corps.get("ok") is True
             if not ok and d["quoi"] in ("lancement", "preparation") and d["essai"] == 1 and _pc().present():
                 # la recopie n'est pas arrivée (Apple TV qui se réveillait) : le PC recommence une fois
-                _pc().ordonner("recopier")
+                _pc_recopier()
                 _salon_demander(soiree_id, d["quoi"], essai=2)
                 return {"ok": True}
             d.update(etat="pret" if ok else "refus")
             if d["quoi"] == "fin" or (ok and d["quoi"] == "emission"):       # l'émission est à la télé : le PC se libère
                 _pc().ordonner("couper")
             _deroule_avancer(soiree_id)
+            _controle_avancer()
             return {"ok": True}
     raise HTTPException(404, "Rien n'attend cette réponse.")
 
@@ -4822,6 +4845,159 @@ def _pc_empreinte() -> str:
 
 def _pc_public() -> dict:
     return _pc().public(bool(_pc_empreinte()))
+
+
+def _pc_recopier() -> None:
+    """L'écran et AirParrot ; 1.48 : PC endormi, Home Assistant le réveille et l'ordre repart dès qu'il répond (pc_tour)."""
+    p = _pc()
+    if _pc_empreinte() and not p.present() and not p.se_reveille() and _maison_dire("reveil"):
+        p.reveil_le = horloge()
+    p.ordonner("recopier")
+
+
+# ---------------------------------------------------------------- 1.48 : « Tout est prêt ? », l'essai du salon avant la soirée
+# Le même chemin que la vraie soirée, sans l'ouvrir : le PC (réveillé s'il dort), l'écran, la recopie et les lampes, le son
+# (réponse sur le téléphone), puis l'appli de l'émission et le salon remis comme avant. En mémoire : redémarré, on recommence.
+
+CONTROLE_ECRAN_S = 75.0
+CONTROLE_SON_S = 180.0
+
+
+def _controle_public(soiree_id: int) -> dict | None:
+    c = ETAT.get("controle")
+    if not c or c["soiree_id"] != soiree_id:
+        return None
+    return {k: c[k] for k in ("etape", "pc", "ecran", "recopie", "son", "appli", "fini_le")}
+
+
+def _controle_passer(c: dict, etape: str) -> None:
+    c.update(etape=etape, depuis=horloge())
+    soiree_id = c["soiree_id"]
+    if etape == "recopie":
+        t = _tele()
+        with t["verrou"]:
+            _tele_changer(t, "controle", soiree_id)
+        _pc().ordonner("recopier")
+        _salon_demander(soiree_id, "lancement")
+    elif etape == "appli":
+        _salon_demander(soiree_id, "fin")
+    elif etape == "fini":
+        c["fini_le"] = maintenant()
+        ETAT.get("salon", {}).pop(soiree_id, None)
+        t = _tele()
+        with t["verrou"]:
+            if t["ecran"] == "controle":
+                _tele_changer(t, "veille", None)
+
+
+def _controle_avancer() -> None:
+    with DEROULE_VERROU:
+        c = ETAT.get("controle")
+        if not c or c["etape"] == "fini":
+            return
+        soiree_id, age, p = c["soiree_id"], horloge() - c["depuis"], _pc()
+        salon = _salon_etat(soiree_id)
+        if c["etape"] == "pc":
+            pret = p.present() and not p.dit.get("verrouille")
+            if pret or not p.se_reveille():
+                c["pc"] = "ok" if pret else "verrouille" if p.present() else "echec"
+                _controle_passer(c, "recopie")
+        elif c["etape"] == "recopie":
+            if _ecran_present(soiree_id):
+                c["ecran"] = "ok"
+            if salon and salon["etat"] == "attente":
+                return
+            if salon:
+                c["recopie"] = "ok" if salon["etat"] == "pret" else salon["etat"]
+            if c["ecran"] != "ok":
+                if age < CONTROLE_ECRAN_S:
+                    return
+                c["ecran"] = "echec"
+            c["recopie"] = c["recopie"] or "sans"
+            if c["ecran"] == "ok":
+                _controle_passer(c, "son")
+            else:
+                c["son"] = "sans"
+                _controle_passer(c, "appli")
+        elif c["etape"] == "son":
+            if not c["son"] and age >= CONTROLE_SON_S:
+                c["son"] = "echec"
+            if c["son"]:
+                _controle_passer(c, "appli")
+        elif c["etape"] == "appli" and (not salon or salon["etat"] != "attente"):
+            c["appli"] = "sans" if not salon else "ok" if salon["etat"] == "pret" else salon["etat"]
+            if not salon:
+                _pc().ordonner("couper")
+            _controle_passer(c, "fini")
+
+
+@app.get("/api/soirees/{soiree_id}/controle")
+def controle_lire(soiree_id: int):
+    _controle_avancer()
+    return {"controle": _controle_public(soiree_id), "pc": _pc_public()}
+
+
+@app.post("/api/soirees/{soiree_id}/controle")
+def controle_commande(soiree_id: int, corps: dict = Body(...)):
+    action = str(corps.get("action") or "")
+    with DEROULE_VERROU:
+        c = ETAT.get("controle")
+        if action == "lancer":
+            if _deroule_ligne(soiree_id)["phase"] != "programmation":
+                raise HTTPException(409, "La soirée est déjà lancée : l'essai se fait avant.")
+            p = _pc()
+            c = ETAT["controle"] = {"soiree_id": soiree_id, "etape": "pc", "depuis": horloge(), "pc": "", "ecran": "", "recopie": "",
+                                    "son": "", "appli": "", "fini_le": None}
+            if not _pc_empreinte():
+                c["pc"] = "sans"
+                _controle_passer(c, "recopie")
+            elif not p.present() and _maison_dire("reveil"):
+                p.reveil_le = horloge()
+        elif action in ("son_ok", "son_non"):
+            if not c or c["soiree_id"] != soiree_id or c["etape"] != "son":
+                raise HTTPException(409, "L'essai n'en est pas au son.")
+            c["son"] = "ok" if action == "son_ok" else "echec"
+        elif action == "arreter":
+            if c and c["soiree_id"] == soiree_id and c["etape"] != "fini":
+                if c["etape"] != "pc":          # le salon a bougé : il revient comme avant
+                    _controle_passer(c, "appli")
+                else:
+                    ETAT.pop("controle", None)
+        else:
+            raise HTTPException(422, "Geste inconnu.")
+        _controle_avancer()
+    return {"controle": _controle_public(soiree_id), "pc": _pc_public()}
+
+
+RAPPEL_MIN = 60
+
+
+def _rappeler(a: datetime | None = None) -> int:
+    """Une heure avant une soirée pas encore lancée : une notification sur le téléphone (par Home Assistant), une seule fois."""
+    a = a or datetime.now()
+    envoyes = 0
+    with lecture(cfg().data) as cx:
+        lignes = cx.execute("SELECT id, nom, date, heure, rappel_pour FROM soiree WHERE etat='brouillon' AND date=? AND heure IS NOT NULL",
+                            (a.date().isoformat(),)).fetchall()
+    for s in lignes:
+        pour = f"{s['date']} {s['heure']}"
+        reste = (datetime.fromisoformat(pour) - a).total_seconds() / 60
+        if 0 < reste <= RAPPEL_MIN and s["rappel_pour"] != pour and _maison_dire(
+                "rappel", titre="Tout est prêt ?", message=f"{s['nom']} commence à {s['heure'].replace(':', ' h ')} : essaie le PC, "
+                "la télé, le son et les lampes dans Douze points."):
+            with base(cfg().data) as cx:
+                cx.execute("UPDATE soiree SET rappel_pour=? WHERE id=?", (pour, s["id"]))
+            envoyes += 1
+    return envoyes
+
+
+async def _boucle_rappels() -> None:
+    while True:
+        await asyncio.sleep(60)
+        try:
+            await asyncio.to_thread(_rappeler)
+        except Exception as e:  # noqa: BLE001 — jamais un rappel n'arrête l'appli
+            logging.getLogger("douze-points").warning("Rappel : %s", type(e).__name__)
 
 
 @app.get("/api/pc")
@@ -4877,7 +5053,15 @@ def pc_tour(request: Request, corps: dict = Body(default={})):
             veille = _deroule_ligne(t["soiree_id"])["phase"] not in ("programmation", "conclusion")
         except HTTPException:
             pass
-    return _pc().tour(corps, veille)
+    rendu = _pc().tour(corps, veille or (ETAT.get("controle") or {"etape": "fini"})["etape"] != "fini")
+    if _pc().a_refaire():                   # 1.48 : réveillé trop tard pour son ordre : il repart, et le salon avec lui
+        for soiree_id, d in list(ETAT.get("salon", {}).items()):
+            phase = _deroule_ligne(soiree_id)["phase"]
+            if (phase, d["quoi"]) in (("preparation", "lancement"), ("preparation_devoilement", "preparation")) and d["etat"] != "pret":
+                _pc_recopier()
+                _salon_demander(soiree_id, d["quoi"])
+    _controle_avancer()
+    return rendu
 
 
 @app.get("/ha/pc/ecran/{billet}")
@@ -5032,7 +5216,7 @@ def _reculer(soiree_id: int, d: dict, cible: str | None) -> None:
         _pc().annuler()
         _salon_demander(soiree_id, "emission")
     elif cible in ("preparation", "preparation_devoilement") or d["phase"] in ("emission", "conclusion"):
-        _pc().ordonner("recopier")             # la télé était passée ailleurs : l'écran revient
+        _pc_recopier()                         # la télé était passée ailleurs : l'écran revient
         _salon_demander(soiree_id, "preparation" if cible == "preparation_devoilement" else "lancement")
     with base(cfg().data) as cx:
         journal(cx, "etape_precedente", str(soiree_id), {"de": d["phase"], "vers": cible})
@@ -5082,7 +5266,7 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             exiger("programmation")
             _ouvrir(soiree_id, lumieres_salon=False)      # 409 s'il manque les chansons ou les invités ; les lampes : étape « lancement »
             _deroule_poser(soiree_id, "preparation", prendre=True)
-            _pc().ordonner("recopier")
+            _pc_recopier()
             _salon_demander(soiree_id, "lancement")
             with base(cfg().data) as cx:
                 journal(cx, "soiree_lancee", str(soiree_id))
@@ -5091,7 +5275,7 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             _deroule_poser(soiree_id, "accueil", prendre=True)
         elif action == "relancer":             # 1.47 : « Réessayer » : le PC et le salon recommencent l'étape
             exiger("preparation", "preparation_devoilement")
-            _pc().ordonner("recopier")
+            _pc_recopier()
             _salon_demander(soiree_id, "lancement" if phase == "preparation" else "preparation")
         elif action == "attendre":
             exiger("accueil", "depart")
@@ -5136,7 +5320,7 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             if _manquants(d["gens"]) and not corps.get("sans"):
                 raise HTTPException(409, "Il manque encore des classements.")
             _deroule_poser(soiree_id, "preparation_devoilement", sans=bool(corps.get("sans")), prendre=True)
-            _pc().ordonner("recopier")
+            _pc_recopier()
             _salon_demander(soiree_id, "preparation")
         elif action == "annuler":
             exiger("preparation_devoilement")
@@ -5464,7 +5648,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 8,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 9,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),

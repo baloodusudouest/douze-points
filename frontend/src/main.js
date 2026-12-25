@@ -1,6 +1,8 @@
 import { mount } from 'svelte'
 import '@fontsource-variable/inter'
 import './app.css'
+import './lib/titres.css'
+import '@fontsource/gloock/400.css'
 import App from './App.svelte'
 import Invite from './invite/Invite.svelte'
 

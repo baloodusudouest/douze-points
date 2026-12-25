@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bandes, etatFond, peintreFond, planFond, vif, OR, ROSE } from './fond.js'
+import { bandes, etatFond, planFond, vif, OR } from './fond.js'
 
 const R = [255, 64, 77], B = [21, 128, 255], W = [255, 235, 210]
 const reperes = { jury: 10000, public: 23000, revelation: 122000, remontee: 135000, victoire: 149650, podium: 154650, fin: 168000 }
@@ -10,9 +10,6 @@ const d = {
   bords: { reperes, debuts: [0, 10, 23, 72.5, 122, 154.65, 168],
            drapeaux: { 5: { couleurs: [R, B, W], sens: 'horizontal' }, 6: { couleurs: [B, W, R], sens: 'vertical' }, 7: { couleurs: [W, R], sens: 'horizontal' } } },
 }
-const tissuDe = (id) => bandes(d.bords.drapeaux[id])
-const proche = (a, b, e = 80) => a.every((x, i) => Math.abs(x - b[i]) < e)
-const image = (etat, h = 0, L = 160, H = 90) => { const im = peintreFond(L, H)(etat, tissuDe, h); return (x, y) => [...im.slice((y * L + x) * 4, (y * L + x) * 4 + 3)] }
 
 test('une couleur sombre devient vive sans changer de teinte ; le noir, une lueur', () => {
   const [r, v, b] = vif(10, 60, 120)
@@ -58,20 +55,8 @@ test('sans jury, ou avec un seul pays', () => {
   for (let t = 0; t < 170; t += 1) assert.ok(Number.isFinite(etatFond(t, un).force))
 })
 
-test('la peinture : le drapeau dans son sens, un passage par la gauche, du rose uni', () => {
-  const plan = planFond(d), serbie = image(etatFond(30, plan)), france = image(etatFond(80, plan))
-  assert.ok(proche(serbie(80, 3), R) && proche(serbie(4, 45), B) && proche(serbie(80, 86), W), [serbie(80, 3), serbie(4, 45), serbie(80, 86)])
-  assert.ok(proche(france(4, 45), B) && proche(france(80, 45), W) && proche(france(155, 45), R))
-  const milieu = image({ ...etatFond(80, plan), de: 5, passage: 0.5 })
-  assert.ok(proche(milieu(4, 5), B) && proche(milieu(155, 5), R))                 // à gauche le nouveau, à droite l'ancien
-  assert.ok(proche(image({ de: 'rose', vers: 'rose', passage: 1, force: 1, teinte: OR, dose: 0 })(80, 45), ROSE, 60))
-})
-
-test("assez léger : une image en moins de 60 ms, même sur un serveur sans carte graphique", () => {
-  const peindre = peintreFond(640, 360), e = etatFond(80, planFond(d)), tx = bandes(d.bords.drapeaux[6])
-  for (let i = 0; i < 10; i++) peindre(e, () => tx, i)
-  const t0 = performance.now(); for (let i = 0; i < 20; i++) peindre(e, () => tx, i / 30)
-  const ms = (performance.now() - t0) / 20
-  console.log(`une image 640 × 360 : ${ms.toFixed(1)} ms`)
-  assert.ok(ms < 60, `${ms} ms`)
+test('les bandes de secours, dans le sens du drapeau', () => {
+  const v = bandes(d.bords.drapeaux[6]), h = bandes(d.bords.drapeaux[5]), lu = ({ L, p }, x, y) => [...p.slice((y * L + x) * 3, (y * L + x) * 3 + 3)]
+  assert.deepEqual([lu(v, 1, 13), lu(v, 46, 13)], [vif(...B), vif(...R)].map((c) => c.map(Math.round)))
+  assert.deepEqual(lu(h, 24, 1), vif(...R).map(Math.round))
 })
