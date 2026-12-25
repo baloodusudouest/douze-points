@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.49.0 — 25 décembre 2026 (la soirée test, et la frise que l'on touche)
+- **Demande du propriétaire** : « Soirée test », sous « Nouvelle soirée ». Elle copie une vraie soirée (pays, images, invités, vidéo de l'ouverture si elle est à jour), sans aucun vote. La télé, le PC, les lumières et les téléphones marchent en vrai. Rien ne part vers carnet, Immich, Gazette ni la tuile de l'Anneau ; pas de rappel, pas de clôture.
+- Dans une soirée test, deux boutons : « faire arriver les absents » (pendant l'accueil) et « faire voter les autres » (pendant l'émission). Un invité entré sur son téléphone n'est jamais touché.
+- Une soirée test s'efface seule sept jours après son dernier usage, avec ses photos et sa vidéo.
+- **Demande du propriétaire** : les étapes de la frise se touchent (Programmation, Lancement, Émission, Dévoilement, Conclusion). L'écran dit d'abord ce qui va se passer, puis demande de confirmer ; une étape impossible dit pourquoi. Les notes, les classements et les arrivées restent.
+- Tests : `test_soiree_test_149.py`, `test_ecrans_149.py`.
+- Jamais essayé sur la vraie installation : une soirée test avec la vraie télé, le PC et les lumières ; changer d'étape pendant une vraie recopie.
+
 ## 1.48.2 — 25 décembre 2026 (la photo apéro en entier, des allées entre les drapeaux)
 - **Demande du propriétaire** : dans l'hymne, « tous ensemble » montre la photo apéro en entier, dans un cadre doré, avec les cœurs autour. En forme de cœur, les personnes du bord étaient coupées. Portrait ou paysage, rien n'est rogné. La fiche ne la coupe plus non plus.
 - **Demande du propriétaire** : sur l'écran des Big 5 et du pays hôte, une allée de petits cœurs sépare les drapeaux. Des voisins de même couleur (France, Italie, Autriche) se confondaient.

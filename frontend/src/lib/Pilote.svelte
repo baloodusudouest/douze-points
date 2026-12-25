@@ -30,7 +30,7 @@
   function recevoir(n) {
     const change = d && n.phase !== d.phase
     d = n
-    if (change) { confirmer = ''; onchange(n) }
+    if (change) { confirmer = ''; versEtape = ''; onchange(n) }
   }
   async function geste(action, plus = {}) {
     if (occupe) return
@@ -41,6 +41,18 @@
       recevoir(await api.post(`/api/soirees/${soiree}/deroule`, { action, vu: d.version, ...plus }))
       confirmer = ''
     } catch (e) { erreur = e.message; occupe = false; await lire() }
+    occupe = false
+  }
+  // 1.49 : une étape touchée dans la frise : ce qui va se passer, puis la confirmation
+  const NOMS = { programmation: 'Programmation', lancement: 'Lancement', emission: 'Émission', devoilement: 'Dévoilement', conclusion: 'Conclusion' }
+  let versEtape = $state('')
+  let aller = $derived(versEtape ? d?.allers?.[versEtape] : null)
+  // 1.49 : soirée test : les invités sans téléphone arrivent et votent tout seuls
+  async function simuler(quoi) {
+    if (occupe) return
+    erreur = ''
+    occupe = true
+    try { await api.post(`/api/soirees/${soiree}/test/${quoi}`); await lire(); onchange(d) } catch (e) { erreur = e.message }
     occupe = false
   }
   let minuterie
@@ -79,7 +91,19 @@
 
 {#if d}
 <section class="rounded-2xl border bg-card p-5" aria-label="Déroulé de la soirée" data-pilote={phase}>
-  <Frise etape={d.etape} />
+  <Frise etape={d.etape} onaller={(cle) => (versEtape = versEtape === cle ? '' : cle)} />
+  {#if aller}
+    <div class="mt-4 rounded-xl border border-primary/50 p-4" role="alertdialog" aria-label="Aller à l'étape {NOMS[versEtape]}" data-vers={versEtape}>
+      <p class="font-medium">{NOMS[versEtape]}</p>
+      <p class="phrase mt-1">{aller.dit}</p>
+      {#if aller.possible}
+        <div class="deux mt-3">
+          <Button size="lg" class="h-auto whitespace-normal" disabled={occupe} onclick={() => geste('etape', { cible: versEtape })} data-vers-oui>Oui, y aller</Button>
+          <Button size="lg" variant="outline" onclick={() => (versEtape = '')}>Rester ici</Button>
+        </div>
+      {:else}<Button class="mt-3" variant="outline" onclick={() => (versEtape = '')}>Fermer</Button>{/if}
+    </div>
+  {/if}
 
   {#if d.etape !== 'programmation' && d.etape !== 'conclusion'}
     <ul class="compteurs" aria-label="Où on en est">
@@ -171,8 +195,15 @@
     {:else if phase === 'jumeaux'}
       <p class="phrase">La télé montre les jumeaux de vote.</p>
       <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('fin')} data-geste="fin">Fin de soirée</Button>
+    {:else if phase === 'conclusion' && d.test}
+      <p class="phrase">La soirée test est finie. Rien n'est parti ailleurs, et elle s'effacera toute seule.</p>
     {:else if phase === 'conclusion'}
       <p class="phrase">La soirée est finie. Dans quelques jours, quand les vrais résultats sont complets, saisis-les dans « À traiter » pour la clôturer.</p>
+    {/if}
+    {#if d.test && ['accueil', 'preparation'].includes(phase) && d.sans_telephone}
+      <Button size="lg" variant="outline" class="h-auto w-full whitespace-normal" disabled={occupe} onclick={() => simuler('arriver')} data-simuler="arriver">Test : faire arriver les absents ({d.sans_telephone})</Button>
+    {:else if d.test && phase === 'emission' && d.a_voter}
+      <Button size="lg" variant="outline" class="h-auto w-full whitespace-normal" disabled={occupe} onclick={() => simuler('voter')} data-simuler="voter">Test : faire voter les autres ({d.a_voter})</Button>
     {/if}
     {#if !d.ecran && ['accueil', 'preparation_devoilement'].includes(phase)}
       <p class="phrase" data-sans-ecran>L'écran de la télé n'est pas ouvert sur le PC : voir « Dépannage ».</p>

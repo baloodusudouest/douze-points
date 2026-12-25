@@ -23,6 +23,7 @@ import io
 import json
 import logging
 import math
+import os
 import random
 import re
 import secrets
@@ -33,7 +34,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 import urllib.error
 
@@ -238,7 +239,7 @@ async def cycle(app: FastAPI):
     asyncio.get_running_loop().run_in_executor(None, _niveler_anciens)
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
-    taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(surveiller_donnees())]
+    taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(_boucle_tests()), asyncio.create_task(surveiller_donnees())]
     j = ETAT["journal"]
     if j is not None:
         taches.append(asyncio.create_task(j.planifier_purge()))
@@ -755,8 +756,8 @@ def sante(request: Request):
     """Pour la tuile de l'Anneau : des nombres, aucun nom. 1.4 : + version_socle, taches, copie_base (socle 0.9.0) ;
     messages d'erreur des tâches seulement avec le jeton commun MAISON_JETON ou une session."""
     with base(cfg().data) as cx:
-        archivees = cx.execute("SELECT COUNT(*) FROM soiree WHERE etat IN ('devoilee','archivee')").fetchone()[0]
-        en_cours = cx.execute("SELECT id FROM soiree WHERE etat IN ('ouverte','devoilement') ORDER BY id DESC").fetchone()
+        archivees = cx.execute("SELECT COUNT(*) FROM soiree WHERE etat IN ('devoilee','archivee') AND test=0").fetchone()[0]
+        en_cours = cx.execute("SELECT id FROM soiree WHERE etat IN ('ouverte','devoilement') AND test=0 ORDER BY id DESC").fetchone()
         attendus = cx.execute("SELECT COUNT(*) FROM participation WHERE soiree_id=? AND etat IN ('attendu','en_cours')",
                               (en_cours["id"],)).fetchone()[0] if en_cours else 0
     sessions = ETAT.get("sessions")
@@ -995,7 +996,7 @@ def _images(s) -> dict:
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
             "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
-            "images": _images(s)}
+            "images": _images(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
 
 
 def _format_image(contenu: bytes):
@@ -3244,7 +3245,7 @@ def envoyer_soiree(soiree_id: int) -> str:
         return "carnet pas réglé : rien n'est envoyé"
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
-        if s["etat"] not in ("devoilee", "archivee") or not s["cloturee_le"]:     # 1.9 : à la clôture seulement
+        if s["test"] or s["etat"] not in ("devoilee", "archivee") or not s["cloturee_le"]:     # 1.9 : à la clôture seulement
             return ""
         corps = _corps_soiree(cx, s)
     erreur = ""
@@ -3298,7 +3299,7 @@ def carnet_envoyer_tout():
     """Réglages › « Envoyer à carnet » : toutes les soirées clôturées (reprise de l'historique)."""
     with base(cfg().data) as cx:
         ids = [r["id"] for r in cx.execute("SELECT id FROM soiree WHERE etat IN ('devoilee','archivee') "
-                                           "AND cloturee_le IS NOT NULL ORDER BY id")]
+                                           "AND cloturee_le IS NOT NULL AND test=0 ORDER BY id")]
     resultats = [envoyer_soiree(i) for i in ids]
     with base(cfg().data) as cx:
         attente = cx.execute("SELECT COUNT(*) FROM envoi_carnet").fetchone()[0]
@@ -3324,7 +3325,8 @@ def soiree_supprimer(soiree_id: int, corps: dict = Body(default={})):
         raise HTTPException(409, "La suppression demande une confirmation.")
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
-    sauvegarder(cfg().data, f"soiree-{soiree_id}-avant-suppression.db")
+    if not s["test"]:                            # 1.49 : d'une soirée test, il ne reste rien
+        sauvegarder(cfg().data, f"soiree-{soiree_id}-avant-suppression.db")
     with base(cfg().data) as cx:
         cx.execute("DELETE FROM soiree WHERE id=?", (soiree_id,))
         journal(cx, "soiree_supprimee", str(soiree_id), {"etat": s["etat"], "nom": s["nom"]})
@@ -3336,6 +3338,123 @@ def soiree_supprimer(soiree_id: int, corps: dict = Body(default={})):
     for x in _fichiers_film(soiree_id):          # 1.22 : le film de l'ouverture
         x.unlink(missing_ok=True)
     return {"ok": True}
+
+
+# ================================================================ 1.49 : la soirée test
+# Demande du propriétaire du 25/12/2026 : essayer l'appli en conditions réelles (télé, PC, lumières, téléphones), ce que le
+# bac à sable ne permet pas. Une soirée comme une autre, copiée d'une vraie, qui ne laisse rien ailleurs : ni carnet, ni
+# Immich, ni Gazette, ni tuile de l'Anneau. Effacée sept jours après son dernier usage.
+TEST_JOURS = 7
+REMARQUES_TEST = ("Remarque inventée pour l'essai.", "Très bien, vraiment très bien.", "J'ai préféré la chorégraphie.", "Le refrain reste en tête.",
+                  "Beaucoup de fumée.", "Quel costume !")
+
+
+def _fin_du_test(s) -> str:
+    """Le jour où une soirée test s'efface toute seule."""
+    dernier = max(x[:10] for x in (s["cree_le"], s["ouverte_le"], s["devoilee_le"]) if x)
+    return (date.fromisoformat(dernier) + timedelta(days=TEST_JOURS)).isoformat()
+
+
+@app.post("/api/soirees/{soiree_id}/test")
+def test_creer(soiree_id: int):
+    """Une soirée test copiée de celle-ci : pays, images, invités, vidéo de l'ouverture si elle est à jour ; aucun vote."""
+    images = cfg().data / "images"
+    with base(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        if s["test"]:
+            raise HTTPException(409, "Copie une vraie soirée, pas une soirée test.")
+        copies = {}
+        for sorte in IMAGES:
+            source = images / s[sorte] if s[sorte] else None
+            if source and source.is_file():
+                copies[sorte] = source
+        neuf = cx.execute(
+            "INSERT INTO soiree(concours, annee, emission, nom, ville, jeton_invite, cree_le, logo_plaque, appli_emission, test) "
+            "VALUES(?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"],
+                                            secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"])).lastrowid
+        cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, statut) "
+                   "SELECT ?, ordre, pays, code_pays, artiste, titre, statut FROM chanson WHERE soiree_id=? ORDER BY ordre", (neuf, soiree_id))
+        cx.execute("INSERT INTO participation(soiree_id, invite_id) SELECT ?, p.invite_id FROM participation p JOIN invite i "
+                   "ON i.id=p.invite_id WHERE p.soiree_id=? AND i.actif=1 ORDER BY p.id", (neuf, soiree_id))
+        for sorte, source in copies.items():
+            nom = f"soiree-{neuf}-{sorte}-{secrets.token_hex(4)}{source.suffix}"
+            shutil.copyfile(source, images / nom)
+            cx.execute(f"UPDATE soiree SET {sorte}=? WHERE id=?", (nom, neuf))
+        journal(cx, "soiree_test_creee", str(neuf), {"copie": soiree_id})
+    _copier_film(soiree_id, neuf)
+    return {"id": neuf}
+
+
+def _copier_film(source: int, cible: int) -> None:
+    """La vidéo de l'ouverture montre les mêmes pays et les mêmes invités : à jour chez l'une, elle l'est chez l'autre."""
+    try:
+        a, b = _donnees_ouverture(source), _donnees_ouverture(cible)
+        if not a["film"].get("a_jour") or [i["prenom"] for i in a["invites"]] != [i["prenom"] for i in b["invites"]]:
+            return
+        (f, m), (f2, m2) = _fichiers_film(source), _fichiers_film(cible)
+        try:
+            os.link(f, f2)                       # la même vidéo, sans prendre deux fois la place
+        except OSError:
+            shutil.copyfile(f, f2)
+        meta = {**json.loads(m.read_text(encoding="utf-8")), "empreinte": b["empreinte"], "base": b["empreinte_base"]}
+        m2.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError, HTTPException) as e:       # sans vidéo, l'ouverture se joue en direct
+        logging.getLogger("douze-points").info("Soirée test sans vidéo (%s)", type(e).__name__)
+
+
+@app.post("/api/soirees/{soiree_id}/test/{geste}")
+def test_simuler(soiree_id: int, geste: str):
+    """`arriver` : les invités pas encore là arrivent ; `voter` : ceux qui n'ont pas de téléphone notent tout et envoient.
+    Un invité entré sur son téléphone n'est jamais touché. Refusé pour une vraie soirée."""
+    if geste not in ("arriver", "voter"):
+        raise HTTPException(404, "Geste inconnu.")
+    with base(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        if not s["test"]:
+            raise HTTPException(409, "Seulement pour une soirée test.")
+        _ouverte(s)
+        absents = cx.execute("SELECT id FROM participation WHERE soiree_id=? AND jeton_telephone IS NULL AND papier=0 "
+                             "AND etat IN ('attendu','en_cours')", (soiree_id,)).fetchall()
+        if geste == "arriver":
+            absents = [p for p in absents if cx.execute("SELECT 1 FROM participation WHERE id=? AND carte_le IS NULL", (p["id"],)).fetchone()]
+        chansons, hasard = _chansons(cx, soiree_id), random.Random()
+        gout = {c["id"]: hasard.uniform(7, 16) for c in chansons}               # des chansons plaisent plus que d'autres
+        for p in absents:
+            cx.execute("UPDATE participation SET arrive_le=COALESCE(arrive_le, ?), carte_le=COALESCE(carte_le, ?), "
+                       "etat='en_cours' WHERE id=?", (maintenant(), maintenant(), p["id"]))
+            if geste == "voter":
+                for c in chansons:
+                    valeur = round(min(20, max(0, hasard.gauss(gout[c["id"]], 3)))) * ECHELLE
+                    mot = hasard.choice(REMARQUES_TEST) if hasard.random() < 0.2 else ""
+                    cx.execute("INSERT OR IGNORE INTO note(participation_id, chanson_id, valeur, commentaire, modifie_le) VALUES(?,?,?,?,?)",
+                               (p["id"], c["id"], valeur, mot, maintenant()))
+                cx.execute("UPDATE participation SET etat='envoye', envoye_le=? WHERE id=?", (maintenant(), p["id"]))
+        if geste == "voter" and not s["tous_envoye_le"] and not cx.execute(
+                "SELECT 1 FROM participation WHERE soiree_id=? AND etat<>'envoye'", (soiree_id,)).fetchone():
+            cx.execute("UPDATE soiree SET tous_envoye_le=? WHERE id=?", (maintenant(), soiree_id))
+    return {"ok": True, "invites": len(absents)}
+
+
+def effacer_tests(a: date | None = None) -> int:
+    """Les soirées test arrivées au bout de leurs sept jours (jamais celle que montre la télé)."""
+    a = a or date.today()
+    with lecture(cfg().data) as cx:
+        finies = [s["id"] for s in cx.execute("SELECT * FROM soiree WHERE test=1") if _fin_du_test(s) <= a.isoformat()]
+    n = 0
+    for sid in finies:
+        if not _ecran_present(sid):
+            soiree_supprimer(sid, {"confirmation": True})
+            n += 1
+    return n
+
+
+async def _boucle_tests() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(effacer_tests)
+        except Exception as e:  # noqa: BLE001 — un ménage raté se refait au tour suivant
+            logging.getLogger("douze-points").warning("Soirées test : %s", type(e).__name__)
+        await asyncio.sleep(3600)
 
 
 # ================================================================ régie : fiche de la soirée et vrais votes
@@ -3542,7 +3661,7 @@ def _resume_cloture(cx, r) -> dict:
     ch = _chansons(cx, r["id"])
     v = cx.execute("SELECT MAX(version) FROM journal_soiree WHERE soiree_id=?", (r["id"],)).fetchone()[0]
     return {**_resume(r), "cloturee_le": r["cloturee_le"], "version": v, "manques": _manques(r, ch),
-            "demi": r["emission"] in ("demi1", "demi2"), "a_cloturer": not r["cloturee_le"]}
+            "demi": r["emission"] in ("demi1", "demi2"), "a_cloturer": not r["cloturee_le"] and not r["test"]}
 
 
 @app.get("/api/a-traiter")
@@ -3552,7 +3671,7 @@ def a_traiter():
     jamais acceptable). Une soirée clôturée n'y est plus : elle est dans Soirées, liste « Passées » (`/api/soirees`)."""
     with lecture(cfg().data) as cx:
         sortie = [_resume_cloture(cx, r) for r in cx.execute(
-            "SELECT * FROM soiree WHERE etat IN ('devoilee','archivee') AND cloturee_le IS NULL ORDER BY id DESC").fetchall()]
+            "SELECT * FROM soiree WHERE etat IN ('devoilee','archivee') AND cloturee_le IS NULL AND test=0 ORDER BY id DESC").fetchall()]
     manquant = _hymne_manquant()
     donnees = [] if ETAT.get("donnees_ecriture", True) else [{"nom": "Dossier de données"}]
     hymne = [{"nom": "Hymne d'ouverture"}] if manquant else []
@@ -3667,6 +3786,8 @@ def cloturer(soiree_id: int, corps: dict = Body(default={})):
         raise HTTPException(422, "La date de la finale s'écrit AAAA-MM-JJ.")
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
+        if s["test"]:
+            raise HTTPException(409, "Une soirée test ne se clôture pas : rien ne part vers carnet ni Gazette.")
         if s["etat"] not in ("devoilee", "archivee"):
             raise HTTPException(409, "On clôture une soirée une fois son dévoilement terminé.")
         cx.execute("UPDATE soiree SET cloturee_le=? WHERE id=?", (maintenant(), soiree_id))
@@ -3792,7 +3913,7 @@ def externe_soirees(request: Request):
     with lecture(cfg().data) as cx:
         return [{"id": r["id"], "nom": r["nom"], "emission": r["emission"], "annee": r["annee"], "version": r["v"], "le": r["le"]}
                 for r in cx.execute("SELECT s.id, s.nom, s.emission, s.annee, j.version AS v, j.le FROM soiree s "
-                                    "JOIN journal_soiree j ON j.soiree_id=s.id WHERE j.version=(SELECT MAX(version) "
+                                    "JOIN journal_soiree j ON j.soiree_id=s.id WHERE s.test=0 AND j.version=(SELECT MAX(version) "
                                     "FROM journal_soiree WHERE soiree_id=s.id) ORDER BY s.id")]
 
 
@@ -4356,6 +4477,9 @@ def _etape(cx, ph, colonne: str, valeur=1) -> None:
     cx.execute(f"UPDATE photo SET {colonne}=? WHERE id=?", (valeur, ph["id"]))
 
 
+PAS_UN_TEST = "soiree_id NOT IN (SELECT id FROM soiree WHERE test=1)"      # 1.49 : les photos d'un test restent ici
+
+
 def envoyer_photos() -> dict:
     """Envoie à Immich les photos pas encore arrivées, étape par étape (image, album, description, tags), en reprenant
     à l'étape où chacune s'était arrêtée. S'arrête au premier Immich injoignable (nouvel essai au prochain tour).
@@ -4365,7 +4489,7 @@ def envoyer_photos() -> dict:
     with _VERROU_IMMICH:
         envoyees, erreur = 0, ""
         with base(cfg().data) as cx:
-            ids = [r["id"] for r in cx.execute("SELECT id FROM photo WHERE envoyee_le IS NULL ORDER BY id")]
+            ids = [r["id"] for r in cx.execute(f"SELECT id FROM photo WHERE envoyee_le IS NULL AND {PAS_UN_TEST} ORDER BY id")]
         for pid in ids:
             try:
                 _envoyer_une(pid)
@@ -4382,7 +4506,7 @@ def envoyer_photos() -> dict:
         # 1.29 : les films de l'ouverture des soirées clôturées, après les photos
         if not erreur:
             with base(cfg().data) as cx:
-                films = [r["soiree_id"] for r in cx.execute("SELECT soiree_id FROM film_immich WHERE envoye_le IS NULL")]
+                films = [r["soiree_id"] for r in cx.execute(f"SELECT soiree_id FROM film_immich WHERE envoye_le IS NULL AND {PAS_UN_TEST}")]
             for sid in films:
                 try:
                     _envoyer_film(sid)
@@ -4395,8 +4519,8 @@ def envoyer_photos() -> dict:
                         cx.execute("UPDATE film_immich SET essais=essais+1, erreur=? WHERE soiree_id=?", (erreur[:200], sid))
                     break
         with base(cfg().data) as cx:
-            attente = (cx.execute("SELECT COUNT(*) FROM photo WHERE envoyee_le IS NULL").fetchone()[0]
-                       + cx.execute("SELECT COUNT(*) FROM film_immich WHERE envoye_le IS NULL").fetchone()[0])
+            attente = (cx.execute(f"SELECT COUNT(*) FROM photo WHERE envoyee_le IS NULL AND {PAS_UN_TEST}").fetchone()[0]
+                       + cx.execute(f"SELECT COUNT(*) FROM film_immich WHERE envoye_le IS NULL AND {PAS_UN_TEST}").fetchone()[0])
     return {"envoyees": envoyees, "en_attente": attente, "erreur": erreur}
 
 
@@ -4405,6 +4529,8 @@ def _envoyer_une(photo_id: int) -> None:
     with base(c.data) as cx:
         ph = cx.execute("SELECT * FROM photo WHERE id=?", (photo_id,)).fetchone()
         s = _soiree(cx, ph["soiree_id"])
+        if s["test"]:
+            return
         description = _description(cx, s, ph)
     chemin = c.data / "photos" / str(ph["soiree_id"]) / ph["fichier"]
     asset = ph["immich_id"]
@@ -4517,7 +4643,7 @@ def jumeaux_regie(soiree_id: int):
             "JOIN invite i ON i.id=p.invite_id WHERE pt.soiree_id=?", (soiree_id,))
             if r["prenom"] not in {x["prenom"] for d in j["duos"] for x in d["invites"]}]
         return {"duos": j["duos"], "sans_jumeau": sans,
-                "photos": {"actives": immich.regle(cfg()), "total": n[0] or 0, "dans_immich": int(n[1] or 0),
+                "photos": {"actives": immich.regle(cfg()) and not s["test"], "total": n[0] or 0, "dans_immich": int(n[1] or 0),
                            "erreur": n[2] or ""},
                 "album": {"nom": _nom_album(s), "id": s["immich_album"] or "", "lien": _lien_album(s["immich_album"])}}
 
@@ -4742,7 +4868,7 @@ def _signaler_soiree(soiree_id: int, lumieres_salon: bool = True) -> None:
 DEPART_S = 30.0            # tout le monde est là : le temps de s'asseoir avant le générique (choix du propriétaire)
 DEROULE_VERROU = threading.RLock()
 ACTIONS_DEROULE = ("lancer", "continuer", "attendre", "maintenant", "passer", "devoiler", "annuler", "partir", "fin", "aller",
-                   "rester", "tele", "relancer", "reculer")
+                   "rester", "tele", "relancer", "reculer", "etape")
 BASCULE_S = 10.0           # « On passe à la télé » : le temps de lire (ou de toucher « Rester ici »)
 SALON_ATTENTE_S = 60.0     # Home Assistant attend la recopie 45 s : au-delà, il est muet
 APPLIS_EMISSION = ("france•tv", "CANAL+", "Plex")        # noms exacts dans l'Apple TV (relevés le 24/12/2026 ; Plex : déjà ouvert ainsi par Home Assistant)
@@ -4977,7 +5103,7 @@ def _rappeler(a: datetime | None = None) -> int:
     a = a or datetime.now()
     envoyes = 0
     with lecture(cfg().data) as cx:
-        lignes = cx.execute("SELECT id, nom, date, heure, rappel_pour FROM soiree WHERE etat='brouillon' AND date=? AND heure IS NOT NULL",
+        lignes = cx.execute("SELECT id, nom, date, heure, rappel_pour FROM soiree WHERE etat='brouillon' AND test=0 AND date=? AND heure IS NOT NULL",
                             (a.date().isoformat(),)).fetchall()
     for s in lignes:
         pour = f"{s['date']} {s['heure']}"
@@ -5104,7 +5230,7 @@ def _deroule_ligne(soiree_id: int) -> dict:
     phase = deroule.recaler(d["phase"], s["etat"], finie)
     if phase != d["phase"]:
         d.update(phase=phase, depuis=horloge())
-    return {**d, "etat": s["etat"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "gens": gens, "chansons": chansons, "logo": bool(s["logo"]),
+    return {**d, "etat": s["etat"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "gens": gens, "chansons": chansons, "logo": bool(s["logo"]), "test": bool(s["test"]),
             "appli": s["appli_emission"] or APPLIS_EMISSION[0]}
 
 
@@ -5236,6 +5362,10 @@ def _deroule_public(soiree_id: int) -> dict:
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
+            "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
+                                     [g["prenom"] for g in manquants]),
+            "test": d["test"], "sans_telephone": sum(1 for g in d["gens"] if not g["pris"] and not g["papier"] and not g["arrive"]),
+            "a_voter": sum(1 for g in manquants if not g["pris"] and not g["papier"]),
             "pc": _pc_public(), "salon": _salon_etat(soiree_id), "maison": bool(_reglage_auto("ha_webhook")),
             "ecran": t["maitre"] is not None and horloge_tele() - t["vu"] < TELE_VU_S}
 
@@ -5261,6 +5391,30 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
         def exiger(*phases):
             if phase not in phases:
                 raise HTTPException(409, "Ce geste ne va pas avec l'étape en cours.")
+
+        if action == "etape":                  # 1.49 : une étape touchée dans la frise, confirmée sur l'écran
+            cible = str(corps.get("cible") or "")
+            aller = deroule.allers(phase, d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
+                                   []).get(cible)
+            if not aller or not aller["possible"]:
+                raise HTTPException(409, aller["dit"] if aller else "C'est déjà l'étape en cours.")
+            recul = deroule.ETAPES.index(cible) < deroule.ETAPES.index(deroule.PHASES[phase][0])
+            if recul:
+                _reculer(soiree_id, d, deroule.RETOUR[cible])
+            elif cible == "lancement":
+                action = "lancer"
+            elif cible == "emission":
+                if d["etat"] == "brouillon":
+                    _ouvrir(soiree_id, lumieres_salon=False)
+                with (o := _ouverture(soiree_id))["verrou"]:
+                    o.update(etape="fini")         # le générique s'arrête s'il passait
+                _pc().annuler()
+                _deroule_poser(soiree_id, "emission", sans=d["sans"], prendre=True)
+                _salon_demander(soiree_id, "emission")
+            elif cible == "devoilement":
+                action, corps = "devoiler", {"sans": True}
+            else:
+                action = "fin"
 
         if action == "lancer":
             exiger("programmation")

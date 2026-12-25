@@ -1,8 +1,9 @@
 <script>
-  // 1.46 : la frise de la soirée (choix du propriétaire, 24/12/2026) : où on en est, sur le téléphone et sur le PC. Elle montre, elle
-  // ne se touche pas : les gestes sont dans lib/Pilote.svelte.
+  // 1.46 : la frise de la soirée (choix du propriétaire, 24/12/2026) : où on en est, sur le téléphone et sur le PC.
+  // 1.49 : une autre étape se touche ; `onaller(cle)` demande d'abord une confirmation (lib/Pilote.svelte).
   import Check from '@lucide/svelte/icons/check'
-  let { etape } = $props()
+  import { Button } from '$lib/components/ui/button/index.js'
+  let { etape, onaller = null } = $props()
   const ETAPES = [['programmation', 'Programmation'], ['lancement', 'Lancement'], ['emission', 'Émission'],
     ['devoilement', 'Dévoilement'], ['conclusion', 'Conclusion']]
   let rang = $derived(ETAPES.findIndex(([cle]) => cle === etape))
@@ -11,8 +12,13 @@
 <ol class="frise" aria-label="Étapes de la soirée" data-frise={etape}>
   {#each ETAPES as [cle, nom], i (cle)}
     <li class:faite={i < rang} class:ici={i === rang} aria-current={i === rang ? 'step' : undefined}>
-      <span class="rond-etape" aria-hidden="true">{#if i < rang}<Check class="size-3.5" />{:else}{i + 1}{/if}</span>
-      <span class="nom">{nom}</span>
+      {#snippet contenu()}
+        <span class="rond-etape" aria-hidden="true">{#if i < rang}<Check class="size-3.5" />{:else}{i + 1}{/if}</span>
+        <span class="nom">{nom}</span>
+      {/snippet}
+      {#if onaller && i !== rang}
+        <Button variant="ghost" class="toucher" aria-label="Aller à l'étape {nom}" onclick={() => onaller(cle)} data-aller={cle}>{@render contenu()}</Button>
+      {:else}{@render contenu()}{/if}
     </li>
   {/each}
 </ol>
@@ -26,6 +32,9 @@
   .rond-etape { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 999px; border: 1.5px solid var(--border); font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .faite .rond-etape { border-color: var(--primary); color: var(--primary); }
   .ici .rond-etape { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+  /* toute la colonne de l'étape se touche, sans changer le dessin */
+  li :global(.toucher) { position: relative; display: grid; justify-items: center; gap: 0.35rem; width: 100%; height: auto; min-height: 2.75rem; padding: 0; align-content: start; font-weight: inherit; color: inherit; background: none; border: 0; box-shadow: none; }
+  li:hover:has(:global(.toucher)) .rond-etape { border-color: var(--primary); color: var(--primary); }
   .nom { font-size: 0.8rem; text-align: center; }
   .ici .nom { color: var(--foreground); font-weight: 600; }
   /* sur le téléphone, cinq mots ne tiennent pas : seul celui de l'étape en cours s'écrit */

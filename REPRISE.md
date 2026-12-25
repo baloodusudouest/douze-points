@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 25/12/2026, version 1.48.2.
+À lire en premier. Mis à jour le 25/12/2026, version 1.49.0.
+
+> **État (25/12/2026) — 1.49.0** : soirée test (`soiree.test`, `POST /api/soirees/{id}/test` la copie, `/test/arriver` et `/test/voter`, `effacer_tests` chaque heure). **Tout nouvel envoi vers un autre service doit exclure `test=1`** (photos : `PAS_UN_TEST`). Frise touchée : geste `etape` (`cible`), `deroule.allers` dit ce qui est possible et la phrase à confirmer, `deroule.RETOUR` la phase de reprise. Suite : conclusion (coller les vrais résultats) et retraits ; le Bac à sable est remplacé ici par la soirée test.
 
 > **1.48.2** : photo apéro entière dans l'hymne (`photoEncadree`, `tailleEntiere`) ; allées de petits cœurs entre les drapeaux des Big 5 (`allee`) ; film au format 10.
 

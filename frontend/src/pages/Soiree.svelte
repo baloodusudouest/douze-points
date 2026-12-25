@@ -42,6 +42,9 @@
   let s = $state(null)            // la soirée ouverte à l'écran (celle qu'on a choisie dans la liste)
   let choisie = $state(null)      // son numéro ; gardé le temps de la session pour y revenir après la notation
   let creation = $state(false)    // le formulaire « Nouvelle soirée » est déplié
+  // 1.49 : une soirée test, copiée d'une vraie : tout marche en vrai, rien ne part ailleurs
+  let essai = $state(false)
+  let modele = $state(null)
   let premiere = true
   const CLE = 'douze-points:soiree'
   try { choisie = Number(sessionStorage.getItem(CLE)) || null } catch { /* stockage fermé */ }
@@ -135,6 +138,13 @@
     choisie = (await api.post('/api/soirees', { ...nouvelle, nom: titre })).id      // créée, elle s'ouvre à l'écran
     titreEcrit = null; creation = false
     nouvelle.date = ''; nouvelle.heure = ''
+    await lire()
+  }) }
+  let vraies = $derived((soirees || []).filter((x) => !x.test))
+  const preparerEssai = () => { modele = vraies[0]?.id ?? null; creation = false; essai = true }
+  const creerEssai = (e) => { e.preventDefault(); essayer(async () => {
+    choisie = (await api.post(`/api/soirees/${modele}/test`)).id
+    essai = false
     await lire()
   }) }
   const ouvrirSoiree = (id) => { choisie = id; erreur = ''; lire() }
@@ -243,7 +253,7 @@
     return h || dateCourte(x.cree_le)
   }
   let actives = $derived((soirees || []).filter((x) => !estPassee(x)))
-  const precisions = (x) => x.etat === 'devoilee' && x.a_cloturer ? 'Dévoilée, à clôturer' : ETATS[x.etat]
+  const precisions = (x) => x.test && x.etat === 'devoilee' ? 'Terminée' : x.etat === 'devoilee' && x.a_cloturer ? 'Dévoilée, à clôturer' : ETATS[x.etat]
 
   const libelle = { attendu: 'Pas arrivé', en_cours: 'Note', envoye: 'Envoyé', ecarte: 'Écarté' }
   // « Jury puis public » n'est proposé que s'il y a au moins un membre du jury et un du public (Réglages › Invités)
@@ -312,10 +322,18 @@
                 onclick={() => (modifier = !modifier)}><Pencil class="size-5" aria-hidden="true" /></Button>
       {:else if !s && soirees !== null && !creation && actives.length}
         <!-- 1.33 : « Nouvelle soirée » dans l'en-tête, pas collée sous la liste -->
-        <Button class="shrink-0" onclick={() => (creation = true)}><Plus class="size-4" aria-hidden="true" /> Nouvelle soirée</Button>
+        <div class="grid shrink-0 gap-2">
+          <Button onclick={() => { essai = false; creation = true }}><Plus class="size-4" aria-hidden="true" /> Nouvelle soirée</Button>
+          {#if vraies.length && !essai}<Button variant="outline" onclick={preparerEssai} data-soiree-test>Soirée test</Button>{/if}
+        </div>
+      {:else if !s && soirees !== null && !actives.length && vraies.length && !essai}
+        <Button variant="outline" class="shrink-0" onclick={preparerEssai} data-soiree-test>Soirée test</Button>
       {/if}
     </div>
     {#if s}<p class="mt-1 text-secondaire text-muted-foreground">{precisions(s)} · {quand(s)}</p>{/if}
+    {#if s?.test}
+      <p class="mt-3 max-w-prose rounded-xl border border-primary/50 px-4 py-2 text-secondaire" role="note" data-bandeau-test><strong>Soirée test.</strong> La télé, le PC, les lumières et les téléphones marchent en vrai. Rien ne part vers carnet, Immich, Gazette ou l'Anneau. Effacée le <span class="whitespace-nowrap">{dateCourte(s.effacee_le)}</span>.</p>
+    {/if}
   </header>
   {#if s && modifier}
     {#key s.id}<ModifierSoiree soiree={s} onferme={() => (modifier = false)} onchange={lire} />{/key}
@@ -334,13 +352,25 @@
       <ul class="grid gap-3 sm:grid-cols-2" aria-label="Soirées">
         {#each actives as x (x.id)}
           <li><Button variant="outline" class="h-auto w-full flex-col items-start justify-start gap-1 rounded-2xl bg-card p-4 text-left font-normal whitespace-normal hover:bg-card" onclick={() => ouvrirSoiree(x.id)}>
-            <span class="text-intertitre font-semibold">{x.nom}</span>
+            <span class="text-intertitre font-semibold">{x.nom}{#if x.test}<span class="ml-2 rounded-full border border-primary/60 px-2 align-middle text-petit font-normal text-primary" data-badge-test>test</span>{/if}</span>
             <span class="text-secondaire {x.etat === 'brouillon' ? 'text-muted-foreground' : 'text-app-texte'}">{precisions(x)} · {quand(x)}</span>
           </Button></li>
         {/each}
       </ul>
     {/if}
-    {#if creation || !actives.length}
+    {#if essai}
+    <form class="mt-4 grid max-w-md gap-4 rounded-2xl border bg-card p-5" onsubmit={creerEssai} data-form-test>
+      <h2 class="text-intertitre font-semibold">Soirée test</h2>
+      <label class="champ">Copier la soirée
+        <select bind:value={modele}>{#each vraies as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}</select>
+      </label>
+      <p class="text-secondaire text-muted-foreground">Elle reprend les pays, les images, les invités et la vidéo de l'ouverture, sans aucun vote. La télé, le PC et les lumières marchent en vrai ; rien ne part vers carnet, Immich, Gazette ou l'Anneau. Elle s'efface seule sept jours après son dernier usage.</p>
+      <div class="flex gap-2">
+        <Button type="submit" size="lg" disabled={!modele}>Créer la soirée test</Button>
+        <Button type="button" variant="outline" size="lg" onclick={() => (essai = false)}>Annuler</Button>
+      </div>
+    </form>
+    {:else if creation || !actives.length}
     <form class="grid max-w-md gap-4 rounded-2xl border bg-card p-5" onsubmit={creer}>
       <h2 class="text-intertitre font-semibold">Nouvelle soirée</h2>
       <label class="champ">Concours

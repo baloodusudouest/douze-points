@@ -31,7 +31,7 @@ def test_le_salon_repond(serveur, navigateur, api, monkeypatch):
         entrer(tel.page, serveur + f"/#/soiree/{s.id}")
         p, t = tel.page, pc.page
         geste = lambda nom: p.locator(f'[data-geste="{nom}"]')                                    # noqa: E731
-        p.get_by_label("Émission").select_option("CANAL+")
+        p.get_by_label("Émission", exact=True).select_option("CANAL+")
         tel.verifier("146-20-programmation")
         geste("lancer").click()
         geste("continuer").wait_for()

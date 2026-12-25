@@ -165,6 +165,9 @@ def preparer(data: Path) -> None:
         # 2.0 : l'appli de l'Apple TV où passe l'émission (NULL : la première de APPLIS_EMISSION)
         if "appli_emission" not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
             cx.execute("ALTER TABLE soiree ADD COLUMN appli_emission TEXT")
+        # 1.49 : une soirée test : rien ne part ailleurs, effacée au bout de sept jours
+        if "test" not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
+            cx.execute("ALTER TABLE soiree ADD COLUMN test INTEGER NOT NULL DEFAULT 0")
         # 0.5 : jury ou public. `invite.jury` se règle dans l'appli ; `participation.jury` est figé au dévoilement.
         for table in ("invite", "participation"):
             if "jury" not in {r["name"] for r in cx.execute(f"PRAGMA table_info({table})")}:
