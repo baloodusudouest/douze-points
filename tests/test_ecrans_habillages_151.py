@@ -15,7 +15,8 @@ from tests.test_ecrans_148 import MOMENTS, lisible
 from tests.test_ecrans_hymne_128 import lieux, ouvrir_accueil, soiree_finale, wav_de_demo  # noqa: F401
 
 EDITIONS = {"2027-burgas": ("houle", False), "2026-vienne": ("courbe", False), "2025-bale": ("cadres", True), "2024-malmo": ("colonne", True), "2023-liverpool": ("onde", True), "2022-turin": ("spirale", False),
-            "2021-rotterdam": ("pistes", False), "2020-rotterdam": ("eventail", False), "2019-tel-aviv": ("pyramide", False), "2018-lisbonne": ("meduses", True), "2017-kyiv": ("collier", False)}
+            "2021-rotterdam": ("pistes", False), "2020-rotterdam": ("eventail", False), "2019-tel-aviv": ("pyramide", False), "2018-lisbonne": ("meduses", True), "2017-kyiv": ("collier", False),
+            "2016-stockholm": ("pissenlit", False), "2015-vienne": ("pont", False), "2014-copenhague": ("diamant", False)}
 # les styles prennent le monde d'une édition avec leurs couleurs et leur police ; deux suffisent à chaque passage, tous avec HABILLAGES=tous
 STYLES = {"style-etoile-de-reve": "pyramide", "style-strates-de-vienne": "courbe", "style-rose-d-atlantique": "meduses", "style-collier-de-kiev": "collier", "style-prismatique": "colonne",
           "style-rose-de-rotterdam": "eventail", "style-ruban-d-union": "pistes", "style-cymatique-de-turin": "spirale"}
@@ -219,3 +220,66 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
         finally:
             e.contexte.close()
     api.delete(f"/api/soirees/{sid}")
+
+
+def test_essayer_puis_corriger(serveur, navigateur, api):
+    """1.52 : coller, essayer dans une soirée test, demander un changement, essayer la version corrigée, garder. Et choisir l'habillage dans la soirée."""
+    s = Grande(api)
+    d = copy.deepcopy(habillages.STYLES["style-prismatique"])
+    d["nom"] = "Essai du salon"
+    for k, taille in enumerate((PC, TELEPHONE)):
+        e = Ecran(navigateur, taille)
+        p = e.page
+        try:
+            entrer(p, serveur + "/#/reglages")
+            p.locator("[data-coller]").fill(json.dumps(d))
+            p.locator("[data-verifier]").click()
+            p.locator("[data-essayer]").click()
+            p.locator('[data-essai-habillage="en-cours"]').wait_for(timeout=15000)
+            assert "Essai du salon" in p.locator("[data-essai-habillage]").inner_text()
+            p.wait_for_timeout(800)
+            e.verifier(f"152-essai-{k}-debut")
+            p.locator("[data-changements]").click()
+            p.locator('[data-remarque="arrivee"]').fill("Un sachet plus doré")
+            with p.expect_response("**/bilan") as r:
+                p.locator("[data-copier-suite]").click()
+            assert "Un sachet plus doré" in r.value.json()["prompt"]
+            p.locator("[data-coller-suite]").fill('{"format": "douze-points-habillage"}')
+            p.locator("[data-relancer]").click()
+            p.locator("[data-refus]").wait_for()
+            e.verifier(f"152-essai-{k}-refus")
+            d2 = copy.deepcopy(d)
+            d2["sachet"]["reflets"][0] = "#ffd700"
+            p.locator("[data-coller-suite]").fill(json.dumps(d2))
+            with p.expect_response("**/api/habillages/essayer") as r:
+                p.locator("[data-relancer]").click()
+            sid = r.value.json()["soiree"]
+            p.locator("[data-changements]", has_text="Demander").wait_for(timeout=9000)
+            # toute la soirée test est jouée : l'écran demande s'il plaît
+            assert api.post(f"/api/soirees/{sid}/deroule", json={"action": "lancer"}).status_code == 200
+            assert api.post(f"/api/soirees/{sid}/deroule", json={"action": "aller", "cible": "accueil"}).status_code == 200
+            assert api.post(f"/api/soirees/{sid}/test/voter").status_code == 200
+            assert api.post(f"/api/soirees/{sid}/devoiler", json={}).status_code == 200
+            assert api.post(f"/api/soirees/{sid}/terminer", json={}).status_code == 200
+            p.evaluate("location.reload()")
+            p.locator('[data-essai-habillage="fini"]').wait_for(timeout=9000)
+            e.verifier(f"152-essai-{k}-fini")
+            p.locator("[data-valider-habillage]").click()
+            p.locator("[data-essai-garde]").wait_for()
+            e.verifier(f"152-essai-{k}-garde")
+            # la vraie soirée : le choix, avec ses vignettes
+            p.goto("about:blank")
+            p.goto(serveur + f"/#/soiree/{s.id}")
+            bloc = p.locator("[data-choix-habillage]")
+            bloc.locator("[data-changer-habillage]").click()
+            p.wait_for_timeout(2500)
+            bloc.scroll_into_view_if_needed()
+            p.evaluate("document.querySelector('[data-choix-habillage]').scrollIntoView()")
+            p.wait_for_timeout(1500)
+            e.verifier(f"152-choix-{k}")
+            bloc.locator('[data-habillage="2016-stockholm"]').click()
+            bloc.locator("[data-habillage-actuel]", has_text="2016 Stockholm").wait_for()
+            assert api.get(f"/api/soirees/{s.id}").json()["habillage"]["id"] == "2016-stockholm"
+            api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": ""})
+        finally:
+            e.contexte.close()

@@ -153,3 +153,52 @@ def test_exporter_puis_importer(client):
 def test_rien_ne_sort():
     code = open(H.__file__, encoding="utf-8").read()
     assert not re.search(r"import (httpx|requests|urllib|socket)", code)
+
+
+# ---------------------------------------------------------------- 1.52 : essayer dans une soirée test, garder ou faire corriger
+def test_essayer_corriger_garder(client):
+    s = Soiree(client, n=5)
+    r = client.post("/api/habillages/essayer", json={"texte": json.dumps(neuf())}).json()
+    essai = client.get(f"/api/soirees/{r['soiree']}").json()
+    assert essai["test"] and essai["habillage"]["id"] == r["id"] and len(essai["chansons"]) == 5 and essai["id"] != s.id
+    assert client.get(f"/api/soirees/{s.id}").json()["habillage"] is None                                   # la vraie soirée ne change pas
+    etat = client.get(f"/api/habillages/{r['id']}/essai").json()
+    assert etat["essai"] and etat["bilan"] == {} and {"arrivee", "vote", "podium"} <= {x["cle"] for x in etat["sections"]}
+    assert client.post(f"/api/habillages/{r['id']}/bilan", json={"bilan": {"vote": "  "}}).status_code == 422
+    p = client.post(f"/api/habillages/{r['id']}/bilan", json={"bilan": {"arrivee": "Un sachet plus doré", "vote": "Moins de violet", "inconnu": "x"}}).json()["prompt"]
+    assert "Un sachet plus doré" in p and "Moins de violet" in p and "Podium" not in p.split("L'habillage que j'ai vu")[0] and "sachet, carte" in p and "{{" not in p
+    assert client.get(f"/api/habillages/{r['id']}/essai").json()["bilan"] == {"arrivee": "Un sachet plus doré", "vote": "Moins de violet"}
+    # la nouvelle version prend la place de l'ancienne, sous le même nom ; la première soirée test garde ce qu'elle a montré
+    d = neuf()
+    d["decor"]["attente"][0] = "#00c853"
+    r2 = client.post("/api/habillages/essayer", json={"texte": json.dumps(d), "remplace": r["id"]}).json()
+    perso = [h for h in client.get("/api/habillages").json()["habillages"] if h["groupe"] == "perso"]
+    assert [(h["id"], h["nom"], h["essai"]) for h in perso] == [(r2["id"], "Essai inventé", True)]
+    assert client.get(f"/api/soirees/{r['soiree']}").json()["habillage"]["donnees"]["decor"]["attente"][0] == MODELE["decor"]["attente"][0]
+    assert client.post(f"/api/habillages/{r2['id']}/valider").status_code == 200
+    assert not client.get(f"/api/habillages/{r2['id']}/essai").json()["essai"]
+    # gardé : « remplace » ne l'efface plus
+    client.post("/api/habillages/essayer", json={"texte": json.dumps(neuf()), "remplace": r2["id"]})
+    assert r2["id"] in [h["id"] for h in client.get("/api/habillages").json()["habillages"]]
+    assert client.post("/api/habillages/essayer", json={"texte": "rien"}).status_code == 422
+    assert client.get("/api/habillages/perso-absent/essai").status_code == 404
+
+
+def test_essayer_sans_vraie_soiree(client):
+    connecter(client)
+    r = client.post("/api/habillages/essayer", json={"texte": json.dumps(neuf())}).json()
+    essai = client.get(f"/api/soirees/{r['soiree']}").json()
+    assert essai["test"] and len(essai["chansons"]) == 20 and essai["habillage"]["donnees"]["nom"] == "Essai inventé"
+
+
+def test_soiree_test_avec_un_autre_habillage(client):
+    s = Soiree(client, n=5)
+    client.put(f"/api/soirees/{s.id}/habillage", json={"habillage": "2026-vienne"})
+    habit = lambda corps: (client.get(f"/api/soirees/{client.post(f'/api/soirees/{s.id}/test', json=corps).json()['id']}").json()["habillage"] or {}).get("id")       # noqa: E731
+    assert habit({}) == "2026-vienne" and habit({"habillage": "2016-stockholm"}) == "2016-stockholm" and habit({"habillage": ""}) is None
+
+
+def test_la_suite_garde_un_fichier_lisible():
+    p = H.suite(neuf(), {"podium": "Plus d'or"})
+    assert H.extraire(p.split("Réponds d'abord")[0])[0] == neuf()
+    assert set(H.MONDES) - {"motif"} == set(H.NATIFS)                                                        # chaque décor décrit à l'IA existe

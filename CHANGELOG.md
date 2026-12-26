@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.52.0 — 26 décembre 2026 (2014, 2015 et 2016, et l'essai d'un habillage)
+- **Demande du propriétaire** : **2014 Copenhague**. L'écran est une pierre taillée qui tourne ; ses facettes s'allument du cyan au magenta, ses éclats filent dans le noir. À la remontée, la lumière rebondit dans la pierre, d'un pays à l'autre, jusqu'à la table. Dessins originaux.
+- **Demande du propriétaire** : **2015 Vienne**. Des rubans de boules lumineuses arc-en-ciel se tordent d'un bord à l'autre. À la remontée, un pont d'arches, le premier au sommet. Police ajoutée : Figtree (OFL). Dessins originaux.
+- **Demande du propriétaire** : **2016 Stockholm**. Des graines de lumière arrivent de tous les bords et se rassemblent en un globe qui tourne. À la remontée, une graine par pays : sa tige pousse avec ses points, jusqu'au cercle du premier. Dessins originaux.
+- **Demande du propriétaire** : l'habillage de la télé a son bloc dans la soirée, avec des vignettes, au-dessus des images de l'évènement (avant : caché dans « Modifier »). Aussi au moment de créer une soirée test.
+- **Demande du propriétaire** : un habillage rendu par une IA s'essaie dans une soirée test. À la fin, on le garde, ou on écrit ce qu'il faut changer, écran par écran ; l'appli prépare le texte à coller à la suite de la conversation, puis relance un essai avec la nouvelle version. On peut aussi choisir un fichier au lieu de coller.
+- Le texte pour l'IA dit ce que montre chaque décor, et lui demande de le dire si aucun ne convient. Les Réglages expliquent quelle IA choisir.
+- Jamais essayé sur la vraie installation : ces trois éditions sur la télé et les lampes, la boucle de correction avec une vraie IA.
+
 ## 1.51.0 — 26 décembre 2026 (les habillages)
 - **Demande du propriétaire** : l'allure de tous les écrans de la télé se choisit pour chaque soirée (« Modifier », « Habillage de la télé »), jusqu'au dévoilement. « Cœurs » reste le choix de départ et ne change pas. Les écrans, les textes et les temps sont ceux de la 1.50.
 - **Onze éditions**, de 2017 Kyiv à 2027 Burgas. Chacune a son décor animé à elle, avec ses drapeaux, son compte à rebours, sa remontée du dernier pays et son podium. Dessins originaux : ni logo, ni image officielle.

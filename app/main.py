@@ -585,6 +585,7 @@ PHRASES = {
     "invite_retire": (lambda s, c, d: "Un invité retiré de la liste (gardé dans les archives).", None, None),
     "habillage_choisi": (lambda s, c, d: f"Habillage de la télé de {s} : « {(d or {}).get('nom', '?')} ».", None, None),
     "habillage_garde": (lambda s, c, d: f"Habillage « {(d or {}).get('nom', '?')} » ajouté.", None, None),
+    "habillage_essaye": (lambda s, c, d: f"Habillage « {(d or {}).get('nom', '?')} » essayé dans une soirée test.", None, None),
     "habillage_supprime": (lambda s, c, d: f"Habillage « {(d or {}).get('nom', '?')} » supprimé.", None, None),
     "configuration_exportee": (lambda s, c, d: "Configuration exportée dans un fichier.", None, None),
     "configuration_importee": (lambda s, c, d: "Configuration importée depuis un fichier.", None, None),
@@ -3379,8 +3380,13 @@ def _fin_du_test(s) -> str:
 
 
 @app.post("/api/soirees/{soiree_id}/test")
-def test_creer(soiree_id: int):
-    """Une soirée test copiée de celle-ci : pays, images, invités, vidéo de l'ouverture si elle est à jour ; aucun vote."""
+def test_creer(soiree_id: int, corps: dict | None = Body(default=None)):
+    """Une soirée test copiée de celle-ci : pays, images, invités, vidéo de l'ouverture si elle est à jour ; aucun vote.
+    1.52 : `habillage` (facultatif) : une autre allure que celle de la soirée copiée."""
+    return {"id": _creer_test(soiree_id, None if not corps or corps.get("habillage") is None else str(corps["habillage"]))}
+
+
+def _creer_test(soiree_id: int, habillage: str | None = None) -> int:
     images = cfg().data / "images"
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
@@ -3405,8 +3411,27 @@ def test_creer(soiree_id: int):
             shutil.copyfile(source, images / nom)
             cx.execute(f"UPDATE soiree SET {sorte}=? WHERE id=?", (nom, neuf))
         journal(cx, "soiree_test_creee", str(neuf), {"copie": soiree_id})
+        if habillage is not None:
+            _habiller(cx, neuf, habillage)
     _copier_film(soiree_id, neuf)
-    return {"id": neuf}
+    return neuf
+
+
+PAYS_INVENTES = ("Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte", "Autriche",
+                 "Royaume-Uni", "Allemagne", "France", "Pays-Bas", "Lituanie", "Croatie", "Tchéquie")
+
+
+def _test_invente(habillage: str) -> int:
+    """1.52 : sans vraie soirée à copier, une soirée test inventée : vingt pays, et les invités de l'appli (huit au plus)."""
+    with base(cfg().data) as cx:
+        neuf = cx.execute("INSERT INTO soiree(concours, annee, emission, nom, ville, jeton_invite, cree_le, test) VALUES(?,?,?,?,?,?,?,1)",
+                          ("Eurovision", date.today().year, "finale", "Soirée d'essai", "", secrets.token_urlsafe(18), maintenant())).lastrowid
+        for i, pays in enumerate(PAYS_INVENTES, 1):
+            cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, artiste, titre) VALUES(?,?,?,?,?)", (neuf, i, pays, f"Artiste {i}", f"Chanson {i}"))
+        cx.execute("INSERT INTO participation(soiree_id, invite_id) SELECT ?, id FROM invite WHERE actif=1 ORDER BY id LIMIT 8", (neuf,))
+        journal(cx, "soiree_test_creee", str(neuf), {"copie": 0})
+        _habiller(cx, neuf, habillage)
+    return neuf
 
 
 def _copier_film(source: int, cible: int) -> None:
@@ -5261,14 +5286,14 @@ def habillage_controler(corps: dict = Body(...)):
 HABILLAGES_MAX = 60
 
 
-def _garder_habillage(cx, d: dict) -> str:
+def _garder_habillage(cx, d: dict, essai: bool = False) -> str:
     noms = {h["nom"].casefold() for h in habillages.liste(cx)}
     nom, n = d["nom"], 2
     while d["nom"].casefold() in noms:                      # le même nom deux fois dans la liste : on ne saurait plus lequel choisir
         d = {**d, "nom": f"{nom[:36]} {n}"}
         n += 1
     neuf = habillages.neuf()
-    cx.execute("INSERT INTO habillage(id, nom, donnees, cree_le) VALUES(?,?,?,?)", (neuf, d["nom"], json.dumps(d, ensure_ascii=False), maintenant()))
+    cx.execute("INSERT INTO habillage(id, nom, donnees, cree_le, essai) VALUES(?,?,?,?,?)", (neuf, d["nom"], json.dumps(d, ensure_ascii=False), maintenant(), int(essai)))
     return neuf
 
 
@@ -5284,6 +5309,71 @@ def habillage_garder(corps: dict = Body(...)):
         nom = json.loads(cx.execute("SELECT donnees FROM habillage WHERE id=?", (neuf,)).fetchone()[0])["nom"]
         journal(cx, "habillage_garde", neuf, {"nom": nom})
     return {"id": neuf, "nom": nom}
+
+
+# ---- 1.52 (demande du propriétaire du 26/12/2026) : essayer un habillage dans une soirée test, puis le valider ou le faire corriger
+def _essai(cx, habillage_id: str):
+    r = cx.execute("SELECT * FROM habillage WHERE id=?", (habillage_id,)).fetchone()
+    if not r:
+        raise HTTPException(404, "Cet habillage n'existe plus.")
+    return r
+
+
+@app.post("/api/habillages/essayer")
+def habillage_essayer(corps: dict = Body(...)):
+    """Lit la réponse de l'IA et crée une soirée test qui la porte. `remplace` : la version d'avant, encore à l'essai, laisse sa place
+    (sa soirée test garde sa copie). `modele` : la soirée à copier ; sinon la dernière vraie soirée, sinon une soirée inventée."""
+    _, d, erreurs = _lire_habillage(corps)
+    if erreurs:
+        raise HTTPException(422, erreurs[0])
+    avant = str(corps.get("remplace") or "")
+    with base(cfg().data) as cx:
+        if avant:
+            cx.execute("DELETE FROM habillage WHERE id=? AND essai=1", (avant,))
+        if cx.execute("SELECT COUNT(*) FROM habillage").fetchone()[0] >= HABILLAGES_MAX:
+            raise HTTPException(409, f"{HABILLAGES_MAX} habillages au plus : supprimes-en un d'abord.")
+        neuf = _garder_habillage(cx, d, essai=True)
+        try:
+            modele = int(corps.get("modele") or 0)
+        except (TypeError, ValueError):
+            modele = 0
+        vraie = cx.execute("SELECT id FROM soiree WHERE test=0 AND id=?", (modele,)).fetchone() or cx.execute(
+            "SELECT s.id FROM soiree s WHERE test=0 AND EXISTS(SELECT 1 FROM chanson WHERE soiree_id=s.id) ORDER BY id DESC LIMIT 1").fetchone()
+        journal(cx, "habillage_essaye", neuf, {"nom": d["nom"]})
+    return {"id": neuf, "soiree": _creer_test(vraie["id"], neuf) if vraie else _test_invente(neuf)}
+
+
+@app.get("/api/habillages/{habillage_id}/essai")
+def habillage_essai(habillage_id: str):
+    """Pour l'écran de la soirée test : est-il encore à l'essai, et ce qu'on a déjà écrit."""
+    with lecture(cfg().data) as cx:
+        r = _essai(cx, habillage_id)
+    return {"id": r["id"], "nom": r["nom"], "essai": bool(r["essai"]), "bilan": json.loads(r["bilan"] or "{}"),
+            "sections": [{"cle": k, "nom": nom} for k, nom, _ in habillages.SECTIONS]}
+
+
+@app.post("/api/habillages/{habillage_id}/valider")
+def habillage_valider(habillage_id: str):
+    with base(cfg().data) as cx:
+        r = _essai(cx, habillage_id)
+        cx.execute("UPDATE habillage SET essai=0, bilan=NULL WHERE id=?", (habillage_id,))
+        if r["essai"]:
+            journal(cx, "habillage_garde", habillage_id, {"nom": r["nom"]})
+    return {"ok": True}
+
+
+@app.post("/api/habillages/{habillage_id}/bilan")
+def habillage_bilan(habillage_id: str, corps: dict = Body(...)):
+    """Les changements voulus, par section ; rend le texte à coller à la suite de la conversation avec l'IA."""
+    lu = corps.get("bilan") if isinstance(corps.get("bilan"), dict) else {}
+    bilan = {k: " ".join(str(lu.get(k) or "").split())[:600] for k, _, _ in habillages.SECTIONS}
+    bilan = {k: v for k, v in bilan.items() if v}
+    if not bilan:
+        raise HTTPException(422, "Écris au moins un changement.")
+    with base(cfg().data) as cx:
+        r = _essai(cx, habillage_id)
+        cx.execute("UPDATE habillage SET bilan=? WHERE id=?", (json.dumps(bilan, ensure_ascii=False), habillage_id))
+    return {"prompt": habillages.suite(json.loads(r["donnees"]), bilan)}
 
 
 @app.delete("/api/habillages/{habillage_id}")

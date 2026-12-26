@@ -41,12 +41,16 @@ def colles(cx) -> dict[str, dict]:
     return sortie
 
 
+def a_l_essai(cx) -> set[str]:
+    return {r["id"] for r in cx.execute("SELECT id FROM habillage WHERE essai=1")}
+
+
 def liste(cx=None, donnees: bool = False) -> list[dict]:
     """Ce qui se choisit : « Cœurs », les éditions, les styles fournis, puis ceux de l'hôte."""
-    sortie = [dict(COEURS)]
+    sortie, essais = [dict(COEURS)], a_l_essai(cx) if cx is not None else set()
     for groupe, tous in (("editions", FOURNIS), ("styles", STYLES), ("perso", colles(cx) if cx is not None else {})):
         for k, d in tous.items():
-            sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "sources": d.get("sources") or [],
+            sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "sources": d.get("sources") or [], "essai": k in essais,
                            **({"donnees": complet(k, d)} if donnees else {})})
     return sortie
 
@@ -87,12 +91,23 @@ def fige(s) -> str | None:
 # ---------------------------------------------------------------- lire et contrôler un habillage collé
 POLICES = {"Federo": 400, "Outfit": 600, "Rubik": 800, "Fredoka": 600, "Josefin Sans": 700, "Unbounded": 700, "Red Hat Display": 800,
            "Bodoni Moda": 700, "Barlow Condensed": 700, "Inter Tight": 800, "Lexend": 700, "Cinzel": 700, "Montserrat": 700,
-           "Space Grotesk": 600, "Plus Jakarta Sans": 700, "Cormorant Garamond": 700, "Syne": 700}
-MONDES = {"motif": "ton motif répété en grille, en vagues lentes", "trainees": "des couches qui ondulent, des traits d'or qui se dessinent, des feuilles",
-          "trame": "de grandes nappes de soie aux bords en points d'imprimerie", "colonnes": "une aurore boréale en colonnes de lumière",
-          "barres": "une onde sonore en barres", "voiles": "un soleil et des broderies de lignes très fines", "lignes": "des éclats de papier, un par pays, et un ruban plié",
-          "eventail": "un éventail de grandes lames", "facettes": "des triangles de métal qui tournent, des néons", "filaments": "du plancton dessiné au trait et des vagues transparentes",
-          "perles": "des colliers de perles qui se balancent", "houle": "de larges vagues qui déferlent de deux coins"}
+           "Space Grotesk": 600, "Plus Jakarta Sans": 700, "Cormorant Garamond": 700, "Syne": 700, "Figtree": 700}
+# 1.52 : ce qu'on voit vraiment à l'écran, pour que l'IA choisisse en connaissance de cause (et dise si rien ne convient)
+MONDES = {"motif": "ton motif répété en grille, qui grossit et rétrécit en vagues lentes ; aucun dessin de plus",
+          "trainees": "des feuillets empilés qui ondulent, des traits d'or qui dessinent une architecture, une feuille d'arbre",
+          "trame": "de grandes nappes de soie qui flottent, bords défaits en points d'imprimerie ; croix",
+          "colonnes": "une aurore boréale en colonnes de lumière verticales",
+          "barres": "une onde sonore en barres, comme un égaliseur",
+          "voiles": "un soleil rond au milieu et des broderies de lignes très fines, comme un jardin vu du ciel",
+          "lignes": "un ruban de papier par pays, aux couleurs de son drapeau, qui rayonne depuis le milieu ; un ruban plié",
+          "eventail": "des éventails de lames plates et colorées qui s'ouvrent",
+          "facettes": "des triangles de métal qui tournent dans la nuit, des néons en triangle",
+          "filaments": "le fond de la mer : méduses, étoiles de mer et plancton dessinés au trait, vagues transparentes",
+          "perles": "des colliers de grosses perles brodées qui se balancent, des rayons derrière",
+          "houle": "de larges vagues en couches, comme du papier découpé, qui déferlent de deux coins",
+          "graines": "des aigrettes de pissenlit lumineuses qui volent et se rassemblent en un globe",
+          "prisme": "une pierre taillée vue de face, qui tourne : des facettes de verre autour des textes, des éclats de lumière",
+          "ponts": "des rubans de boules lumineuses arc-en-ciel qui se tordent et traversent l'écran"}
 PASSAGES = ("onde", "balayage", "trame", "colonnes", "barres", "disque", "bandes", "eventail", "pavage", "bulles")
 HEX = re.compile(r"#[0-9a-f]{6}")
 LIEN = re.compile(r"https://(www\.youtube\.com|youtube\.com|youtu\.be)/[\w\-?=&/.%]{1,200}")
@@ -284,6 +299,30 @@ def extraire(texte: str):
         if "format" in d or "decor" in d:
             return convertir(d), None
     return None, pourquoi
+
+
+# 1.52 : ce que l'hôte peut commenter après une soirée test, et ce qui agit dessus dans le fichier
+SECTIONS = (("ensemble", "Couleurs, lettres, ambiance", "decor.attente, decor.passage, decor.or, decor.fetes, decor.nuit, decor.clairiere, decor.lumiere, textes, decor.nom"),
+            ("accueil", "Accueil et QR code", "decor.nom, decor.attente, decor.nuit, decor.clairiere, invites, decoupe"),
+            ("arrivee", "Arrivée d'un invité", "sachet, carte, decoupe, invites, motif"),
+            ("ouverture", "Générique et ouverture", "decor.nom, decor.fetes, textes.police"),
+            ("mode", "Mode d'emploi", "decor.attente, decor.vif, textes"),
+            ("vote", "Stop, jury et public", "decor.passage, decor.passage_forme, decor.vif, textes.or, textes.accent, motif"),
+            ("rebours", "Compte à rebours", "decor.rebours, decor.nom"),
+            ("remontee", "Remontée du dernier pays", "decor.nom, decor.or, textes.accent"),
+            ("podium", "Vainqueur et podium", "decor.or, decor.fetes, decor.vif"),
+            ("jumeaux", "Jumeaux de vote", "decoupe, invites, textes"))
+
+
+def suite(d: dict, bilan: dict) -> str:
+    """Le texte à coller à la suite de la conversation avec l'IA, après une soirée test."""
+    remarques = "\n".join(f"- **{nom}** : {bilan[k]}\n  (ce qui agit dessus : {cles})" for k, nom, cles in SECTIONS if bilan.get(k))
+    return (f"Je viens de voir ton habillage « {d['nom']} » sur la télé, pendant une soirée test. Voici ce que je veux changer, écran par écran :\n\n{remarques}\n\n"
+            "Change ce que je demande, et garde le reste tel quel. Les écrans, leur ordre, leurs textes, leur mise en page et leurs temps sont fixes. "
+            "Si une remarque demande autre chose que ce que le fichier règle (un dessin nouveau, une animation, un texte), ne fais pas semblant : dis-le en une phrase, "
+            "et propose ce qui s'en approche le plus, par exemple un autre décor.\n\n"
+            f"L'habillage que j'ai vu, dont tu pars :\n\n{_bloc(d)}\n\nRéponds d'abord en quelques lignes : ce que tu as changé pour chaque remarque, et ce qui n'est pas possible. "
+            f"Puis rends le fichier JSON entier, corrigé, dans un seul bloc de code.\n\n{_regles()}")
 
 
 def neuf() -> str:

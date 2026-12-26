@@ -121,7 +121,7 @@ export function variables(e) {
     ...(v ? { '--v-nuit': v.nuit, '--v-clairiere': v.clairiere, '--v-texte': v.texte, '--v-doux': v.texte_doux } : {}) }
 }
 // les polices livrées avec l'appli (licence OFL), chargées seulement si un habillage s'en sert
-const POLICES = { Cinzel: () => import('@fontsource/cinzel/700.css'), Montserrat: () => import('@fontsource/montserrat/700.css'), 'Space Grotesk': () => import('@fontsource/space-grotesk/600.css'), 'Plus Jakarta Sans': () => import('@fontsource/plus-jakarta-sans/700.css'),
+const POLICES = { Figtree: () => import('@fontsource/figtree/700.css'), Cinzel: () => import('@fontsource/cinzel/700.css'), Montserrat: () => import('@fontsource/montserrat/700.css'), 'Space Grotesk': () => import('@fontsource/space-grotesk/600.css'), 'Plus Jakarta Sans': () => import('@fontsource/plus-jakarta-sans/700.css'),
   'Cormorant Garamond': () => import('@fontsource/cormorant-garamond/700.css'), Syne: () => import('@fontsource/syne/700.css'), Lexend: () => import('@fontsource/lexend/700.css'), Federo: () => import('@fontsource/federo/400.css'), Outfit: () => import('@fontsource/outfit/600.css'), Rubik: () => import('@fontsource/rubik/800.css'), Fredoka: () => import('@fontsource/fredoka/600.css'),
   'Josefin Sans': () => import('@fontsource/josefin-sans/700.css'), Unbounded: () => import('@fontsource/unbounded/700.css'), 'Red Hat Display': () => import('@fontsource/red-hat-display/800.css'),
   'Bodoni Moda': () => import('@fontsource/bodoni-moda/700.css'), 'Barlow Condensed': () => import('@fontsource/barlow-condensed/700.css'), 'Inter Tight': () => import('@fontsource/inter-tight/800.css') }

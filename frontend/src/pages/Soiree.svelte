@@ -11,6 +11,8 @@
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
   import Images from './Images.svelte'
+  import ChoixHabillage from '$lib/ChoixHabillage.svelte'
+  import EssaiHabillage from '$lib/EssaiHabillage.svelte'
   import FilmOuverture from './FilmOuverture.svelte'
   import Fiche from './Fiche.svelte'
   import Grille from './Grille.svelte'
@@ -141,9 +143,10 @@
     await lire()
   }) }
   let vraies = $derived((soirees || []).filter((x) => !x.test))
-  const preparerEssai = () => { modele = vraies[0]?.id ?? null; creation = false; essai = true }
+  let habillageEssai = $state('copie'), habillages = $state.raw([])          // 1.52 : l'allure de la soirée test
+  const preparerEssai = () => { habillageEssai = 'copie'; api.get('/api/habillages').then((r) => (habillages = r.habillages)).catch(() => {}); modele = vraies[0]?.id ?? null; creation = false; essai = true }
   const creerEssai = (e) => { e.preventDefault(); essayer(async () => {
-    choisie = (await api.post(`/api/soirees/${modele}/test`)).id
+    choisie = (await api.post(`/api/soirees/${modele}/test`, habillageEssai === 'copie' ? {} : { habillage: habillageEssai })).id
     essai = false
     await lire()
   }) }
@@ -339,6 +342,8 @@
     {#key s.id}<ModifierSoiree soiree={s} onferme={() => (modifier = false)} onchange={lire} />{/key}
   {/if}
 
+  {#if s?.test}<div class="mb-4"><EssaiHabillage soiree={s} fini={!['brouillon', 'ouverte', 'devoilement'].includes(s.etat)} onnouvelle={(id) => { history.replaceState(null, '', `#/soiree/${id}`); ouvrirSoiree(id) }} /></div>{/if}
+
   {#if erreur}<p class="mb-4 rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="alert">{erreur}</p>{/if}
 
   {#if soirees === null}
@@ -363,6 +368,9 @@
       <h2 class="text-intertitre font-semibold">Soirée test</h2>
       <label class="champ">Copier la soirée
         <select bind:value={modele}>{#each vraies as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}</select>
+      </label>
+      <label class="champ">Habillage de la télé
+        <select bind:value={habillageEssai} data-habillage-essai><option value="copie">Celui de la soirée copiée</option>{#each habillages as h (h.id)}<option value={h.id}>{h.nom}</option>{/each}</select>
       </label>
       <p class="text-secondaire text-muted-foreground">Elle reprend les pays, les images, les invités et la vidéo de l'ouverture, sans aucun vote. La télé, le PC et les lumières marchent en vrai ; rien ne part vers carnet, Immich, Gazette ou l'Anneau. Elle s'efface seule sept jours après son dernier usage.</p>
       <div class="flex gap-2">
@@ -460,6 +468,7 @@
     </div>
 
     <AlerteDrapeaux chansons={s.chansons} onchange={lire} />
+    <ChoixHabillage soiree={s} onchange={lire} />
     <Images soiree={s} onchange={lire} />
     <FilmOuverture soiree={s} />
 
@@ -550,6 +559,7 @@
     </section>
 
     <AlerteDrapeaux chansons={s.chansons} onchange={lire} />
+    <ChoixHabillage soiree={s} onchange={lire} />
     <Images soiree={s} onchange={lire} />
     <FilmOuverture soiree={s} />
 

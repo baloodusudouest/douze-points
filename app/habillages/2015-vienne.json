@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2015 Vienne",
+  "description": "Les ponts : des rubans de boules lumineuses, d'un bout à l'autre de l'arc-en-ciel, se tordent et se rejoignent d'un bord à l'autre.",
+  "sources": [],
+  "motif": {
+    "nom": "boule",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.1,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "ponts",
+    "passage_forme": "bulles",
+    "nuit": "#05040c",
+    "clairiere": "#0c0a1c",
+    "lumiere": 0.35,
+    "attente": [
+      "#ff3452",
+      "#5c46e8",
+      "#28c8e2"
+    ],
+    "passage": [
+      "#ff48b0",
+      "#ff8228"
+    ],
+    "or": [
+      "#ffd436",
+      "#fff3bc"
+    ],
+    "fetes": [
+      "#ffd436",
+      "#ff48b0",
+      "#28c8e2",
+      "#78dc50",
+      "#5c46e8"
+    ],
+    "rebours": {
+      "fond": "#7a1040",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d2cde2",
+    "or": "#ffd84a",
+    "accent": "#ff7ac0",
+    "police": {
+      "famille": "Figtree",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff7088",
+      "#7a1030"
+    ],
+    [
+      "#a08cff",
+      "#33208f"
+    ],
+    [
+      "#5cdcf0",
+      "#0c5270"
+    ],
+    [
+      "#ffa45c",
+      "#7f340c"
+    ],
+    [
+      "#a4e87c",
+      "#2c6414"
+    ],
+    [
+      "#ff8cd0",
+      "#7d1560"
+    ],
+    [
+      "#ffe06a",
+      "#735208"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "battement",
+    "sortie": "tombe",
+    "arrondi": 10,
+    "semis": 0.22,
+    "cadre_public": [
+      "#ff7ac0",
+      "#ffa45c",
+      "#ffe06a"
+    ],
+    "cadre_jury": [
+      "#5cdcf0",
+      "#7c6cf6",
+      "#d08cff"
+    ],
+    "encre": "#0a0714",
+    "pointilles": "#ffffff",
+    "lumiere": "#ff7ac0"
+  },
+  "sachet": {
+    "matiere": [
+      "#0c0a1c",
+      "#3a1a66",
+      "#1a1030",
+      "#7a1550",
+      "#120c24"
+    ],
+    "reflets": [
+      "#ff7ac0",
+      "#ffe06a",
+      "#5cdcf0"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#ff48b0"
+  }
+}

@@ -4,6 +4,8 @@
   //   un chemin, où les drapeaux attendent dans l'ordre et que le dernier pays remonte : la courbe de lumière (2026), le collier (2017), la
   //   pyramide (2019), l'éventail (2020), la spirale (2022), les cadres (2025), la houle (2027) ;
   //   un niveau par pays, d'après ses points : les méduses et la surface (2018), les pistes et l'arrivée (2021), l'onde sonore (2023) ;
+  //   pyramide (2019)… et le rayon qui rebondit dans la pierre (2014), le pont, qui finit au sommet d'une arche (2015) ;
+  //   le pissenlit (2016) : une graine par pays autour du cœur, sa tige grandit avec ses points, jusqu'au cercle du premier ;
   //   colonne (2024) : une colonne par pays, du premier au dernier ; celle du dernier pays, plus large, grandit vers la ligne du premier.
   // `points` : le total affiché, avec ses décimales. Les places glissent : un pays dépassé recule d'un cran, sans saut.
   import { untrack } from 'svelte'
@@ -42,6 +44,9 @@
     eventail: (t) => { const a = PI * (1 + t); return [575 + cos(a) * 480, 820 + sin(a) * 640] },
     houle: (t) => [80 + 990 * t, 900 - 740 * t + 135 * sin(t * 2 * PI * 2.25)],
     spirale: (t) => { const a = PI * 0.6 + 2 * PI * 2.1 * t, d = 455 - 380 * t; return [575 + cos(a) * d, 540 + sin(a) * d] },
+    // la lumière entre par la pointe de la pierre et rebondit d'une facette à l'autre jusqu'à la table
+    diamant: droites([[575, 985], [708, 838], [352, 700], [905, 560], [150, 425], [1035, 300], [235, 185], [575, 96]]),
+    pont: (t) => { const x = t * 2.5, k = Math.min(2, floor(x)), u = x - k; return [75 + 990 * t, 930 - 560 * t - 235 * sin(PI * u)] },
     cadres: droites([[1050, 980], [1050, 110], [95, 110], [95, 980], [900, 980], [900, 260], [245, 260], [245, 830], [750, 830], [750, 410], [395, 410], [395, 620], [575, 620]]),
   }
   const C = untrack(() => CHEMINS[genre] ?? CHEMINS.courbe), chemin = $derived(genre in CHEMINS)
@@ -60,7 +65,8 @@
   const place = (p) => sur(1 - p / Math.max(1, n - 1 + ouvre.current))
 
   const LAMES = [nuance('#ffffff'), nuance('#0b55c4'), nuance('#e01b3c'), nuance('#ffd800'), nuance('#0b2a8a'), nuance('#12a14b')]
-  const forme = $derived({ pyramide: 'M0 -108L104 72H-104Z', cadres: 'M-92 -92H92V92H-92Z' }[genre] ?? 'M100 0A100 100 0 1 1 -100 0A100 100 0 1 1 100 0Z')
+  const ARC = ['#5c46e8', '#b04ce6', '#ff48b0', '#ff3452', '#ff8228', '#ffd436', '#78dc50', '#28c8e2'].map((c) => nuance(c))
+  const forme = $derived({ pyramide: 'M0 -108L104 72H-104Z', cadres: 'M-92 -92H92V92H-92Z', diamant: 'M-48 -96H48L100 -30L0 104L-100 -30Z' }[genre] ?? 'M100 0A100 100 0 1 1 -100 0A100 100 0 1 1 100 0Z')
 
   // ---- un niveau par pays : sa place dans la rangée, et sa hauteur d'après ses points
   const part = $derived(1020 / (n + 1.4 * ouvre.current)), gros = $derived(part * 1.4 * ouvre.current)
@@ -69,6 +75,13 @@
   const f1 = (x) => x.toFixed(1)
   const filets = (x, y, R, i) => Array.from({ length: 5 }, (_, q) => { const x0 = x + (q / 4 - 0.5) * 1.3 * R; return `M${f1(x0)} ${f1(y)}q${f1(R * 0.5)} ${f1(R * 0.7)} 0 ${f1(R * 1.4)}t0 ${f1(R * (1 + ((q + i) % 3) * 0.4))}` }).join('')
   const dome = (x, y, R) => `M${f1(x - R)} ${f1(y)}C${f1(x - R)} ${f1(y - R * 1.5)} ${f1(x + R)} ${f1(y - R * 1.5)} ${f1(x + R)} ${f1(y)}Z`
+
+  // ---- le pissenlit (2016) : la place autour du cœur (le premier en haut, puis dans le sens des aiguilles) et la longueur de la tige
+  const tourP = $derived(2 * PI / Math.max(1, n + 1.5 * ouvre.current))
+  const angle = (p, g = 0) => -PI / 2 + (p + 0.5 + g) * tourP
+  const tige = (v) => 172 + (290 * v) / haut
+  const RP = $derived(Math.min(34, 172 * tourP * 0.62))
+  const soies = Array.from({ length: 22 }, (_, q) => { const a = (q / 22) * 2 * PI, d = q % 2 ? 1 : 0.8; return `M0 0L${(cos(a) * d).toFixed(3)} ${(sin(a) * d).toFixed(3)}` }).join('')
 
   // ---- les colonnes (2024)
   const haut = $derived(Math.max(10, tete === null ? 0 : totaux[tete], points))
@@ -93,9 +106,21 @@
     <defs><clipPath id="rond"><path d={forme} /></clipPath>
       <radialGradient id="lueur-or"><stop offset="0" stop-color={nuance('#ffc45a')} stop-opacity=".85" /><stop offset="1" stop-color={nuance('#ffc45a')} stop-opacity="0" /></radialGradient></defs>
     {#if chemin}
+      {#if genre === 'diamant'}
+        <!-- la pierre, de profil : sa couronne et sa culasse, en facettes -->
+        <g stroke={nuance('#5fe4fa')} stroke-opacity=".5" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M262 62H888L1092 292L575 1036L58 292Z" fill={nuance('#0c1260')} fill-opacity=".62" />
+          <path d="M58 292H1092M262 62L340 292L575 62L810 292L888 62M340 292L575 1036L810 292" fill="none" stroke-opacity=".28" />
+          <path d="M340 292H575V1036Z" fill={nuance('#163ce2')} fill-opacity=".2" stroke="none" /><path d="M810 292H1092L575 1036Z" fill={nuance('#f024d0')} fill-opacity=".13" stroke="none" /></g>
+      {:else if genre === 'pont'}
+        <!-- les arches : des files de boules pendues au ruban, arc-en-ciel -->
+        {#each { length: 61 } as _, i (i)}{@const [x, y] = C(i / 60)}{@const base = 965 - 520 * (i / 60)}{#each { length: Math.max(1, floor((base - y) / 26)) } as _, j (j)}<circle cx={x} cy={y + j * 26} r={Math.max(2.5, 9 - j * 0.45)} fill={ARC[floor((i / 61) * 8)]} fill-opacity={Math.max(0.22, 0.95 - j * 0.06)} />{/each}{/each}
+      {/if}
       <g class:trace={anime && entree} fill="none" stroke-linecap="round" stroke-linejoin="round" style="--duree: {Math.max(400, n * pasEntree)}ms">
         {#if genre === 'courbe' || genre === 'pyramide'}<path d={trace} pathLength="1" stroke={nuance('#9fd4ff')} stroke-opacity=".1" stroke-width="46" /><path d={trace} pathLength="1" stroke={nuance('#9fd4ff')} stroke-opacity=".22" stroke-width="22" /><path d={trace} pathLength="1" stroke={nuance('#fff')} stroke-width="8" />
         {:else if genre === 'houle'}{#each [[nuance('#12a07a'), 118], [nuance('#84ee70'), 88], [nuance('#7a167c'), 58], [nuance('#ff2268'), 30]] as [c, e] (e)}<path d={trace} pathLength="1" stroke={c} stroke-width={e} />{/each}
+        {:else if genre === 'diamant'}{#each [[nuance('#f024d0'), 34, 0.22], [nuance('#163ce2'), 20, 0.6], [nuance('#3bdcf5'), 9, 1], [nuance('#ffffff'), 3, 1]] as [c, e, o] (e)}<path d={trace} pathLength="1" stroke={c} stroke-width={e} stroke-opacity={o} stroke-linejoin="miter" />{/each}
+        {:else if genre === 'pont'}<path d={trace} pathLength="1" stroke={nuance('#ffffff')} stroke-opacity=".25" stroke-width="3" />
         {:else if genre === 'collier'}<path d={trace} pathLength="1" stroke={nuance('#8a7dff')} stroke-width="7" />
         {:else if genre === 'spirale'}{#each { length: 7 } as _, i (i)}<path d={trace} pathLength="1" transform="rotate({(i - 3) * 2.2} 575 540)" stroke={[nuance('#f0382c'), nuance('#ff8b4d'), nuance('#9fe8bd')][i % 3]} stroke-width="2" />{/each}
         {:else if genre === 'cadres'}<path d={trace} pathLength="1" stroke={nuance('#ff7a14')} stroke-width="40" stroke-linecap="butt" stroke-linejoin="miter" /><path d={trace} pathLength="1" stroke={nuance('#0a0a0a')} stroke-width="24" stroke-linecap="butt" stroke-linejoin="miter" />{/if}
@@ -108,6 +133,16 @@
         <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {y}px">{#if genre === 'collier'}<circle cx={x} cy={y} r={rayon * 1.2} fill={k % 2 ? nuance('#ff3a30') : nuance('#0a0616')} stroke={k % 2 ? nuance('#0a0616') : nuance('#ff3a30')} stroke-width={rayon * 0.28} stroke-dasharray="{rayon * 0.3} {rayon * 0.3}" />{/if}{@render rond(id, x, y, rayon, false)}</g>
       {/each}
       {#if !entree}{@const [x, y] = place(devant)}<g opacity={ouvre.current}>{@render rond(dernier, x, y, Math.min(62, rayon * 1.65), true)}</g>{/if}
+    {:else if genre === 'pissenlit'}
+      {@const LIM = tige(totaux[tete] ?? haut)}
+      <circle cx="575" cy="540" r={LIM} fill="none" stroke="var(--e-or)" stroke-width="3" stroke-dasharray="3 13" stroke-linecap="round" />
+      {#each rangs as id, k (id)}{@const a = angle(k + passe[k] * 1.5 * ouvre.current)}{@const R = tige(totaux[id])}{@const x = 575 + cos(a) * R}{@const y = 540 + sin(a) * R}{@const c = [nuance('#14c8d8'), nuance('#c23af0'), nuance('#3a5cff'), nuance('#ff3fae')][k % 4]}
+        <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: 575px 540px"><path d="M{575 + cos(a) * 60} {540 + sin(a) * 60}L{x} {y}" stroke={id === prochain ? nuance('#ffffff') : c} stroke-width={id === prochain ? 5 : 3} /><path d={soies} transform="translate({x} {y}) scale({RP * 1.75})" vector-effect="non-scaling-stroke" stroke={id === prochain ? nuance('#ffffff') : c} stroke-width="1.8" stroke-linecap="round" />{@render rond(id, x, y, RP * 0.86, false)}</g>
+      {/each}
+      {#if !entree}{@const a = angle(devant, 0.25)}{@const R = tige(points)}{@const x = 575 + cos(a) * R}{@const y = 540 + sin(a) * R}{@const G = Math.max(44, RP * 1.7)}
+        <g opacity={ouvre.current}><path d="M{575 + cos(a) * 60} {540 + sin(a) * 60}L{x} {y}" stroke="var(--e-or)" stroke-width="8" stroke-linecap="round" /><path d={soies} transform="translate({x} {y}) scale({G * 1.7})" vector-effect="non-scaling-stroke" stroke="var(--e-or)" stroke-width="2.6" stroke-linecap="round" />{@render rond(dernier, x, y, G * 0.9, true)}</g>
+      {/if}
+      <circle cx="575" cy="540" r="60" fill={nuance('#1a1460')} stroke={nuance('#ffffff')} stroke-width="3" />
     {:else if genre === 'meduses'}
       <!-- la surface : le premier y est déjà ; chacun nage à la hauteur de ses points -->
       {@const Y = (v) => 900 - (740 * v) / haut}{@const R = Math.min(46, part * 0.47)}
@@ -140,7 +175,7 @@
     {#if entree}<p class="titre-tele" style="font-size: {tient('Les pays', 430, 104) / 10.8}vh">Les pays<br />en lice</p>
     {:else}
       <img class="drap" src={drapeau(dernier)} alt="" />
-      <p class="titre-tele nom" style="font-size: {tient(nom(dernier), genre === 'pyramide' ? 330 : 440, 118) / 10.8}vh">{nom(dernier)}</p>
+      <p class="titre-tele nom" style="font-size: {tient(nom(dernier), genre === 'pyramide' ? 330 : genre === 'diamant' ? 390 : 440, 118) / 10.8}vh">{nom(dernier)}</p>
       <p class="titre-tele nombre points">{affiche}</p>
     {/if}
   </div>
@@ -198,7 +233,7 @@
   .couronne > :not(.feuillage) { position: relative; z-index: 1; }
   .feuillage { position: absolute; left: 50%; top: 0; width: 58.8vh; height: 58.8vh; transform: translateX(-50%); }
   .place { position: absolute; left: 4vw; top: 8vh; width: 50vw; height: 88vh; }
-  .cadres .feuillage, .houle .feuillage, .pistes .feuillage, .eventail .feuillage, .onde .feuillage { scale: 0.9; } .cadres .dessous, .houle .dessous, .pistes .dessous, .eventail .dessous, .spirale .dessous { top: 81.5vh; }
+  .cadres .feuillage, .houle .feuillage, .pistes .feuillage, .eventail .feuillage, .onde .feuillage, .diamant .feuillage, .pont .feuillage { scale: 0.9; } .cadres .dessous, .houle .dessous, .pistes .dessous, .eventail .dessous, .spirale .dessous, .diamant .dessous, .pont .dessous { top: 81.5vh; }
   .drap { width: 13.6vh; aspect-ratio: 4 / 3; object-fit: cover; border: 0.4vh solid var(--e-texte); }
   .onde .couronne { --e-texte: #0a0550; --e-accent: #ff0a7d; } .pyramide .couronne { padding-top: 19vh; } .pyramide .drap { width: 10vh; } .pyramide .couronne .nombre { font-size: 19vh; }
   .nom { white-space: nowrap; }

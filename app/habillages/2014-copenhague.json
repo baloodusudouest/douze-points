@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2014 Copenhague",
+  "description": "La pierre taillée : l'écran est une gemme qui tourne, ses facettes s'allument du cyan au magenta et ses éclats filent dans le noir.",
+  "sources": [],
+  "motif": {
+    "nom": "pierre",
+    "trace": "M26 6L74 6L98 36L50 97L2 36Z"
+  },
+  "decoupe": {
+    "nom": "octogone",
+    "trace": "M95.3 68.8L68.8 95.3L31.2 95.3L4.7 68.8L4.7 31.2L31.2 4.7L68.8 4.7L95.3 31.2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "prisme",
+    "passage_forme": "pavage",
+    "nuit": "#04051a",
+    "clairiere": "#080b30",
+    "lumiere": 0.35,
+    "attente": [
+      "#3bdcf5",
+      "#163ce2",
+      "#f024d0"
+    ],
+    "passage": [
+      "#f024d0",
+      "#6e22d6"
+    ],
+    "or": [
+      "#ffc648",
+      "#fff2c8"
+    ],
+    "fetes": [
+      "#ffc648",
+      "#3bdcf5",
+      "#f024d0",
+      "#4a6cff",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#141a8c",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#c3cdf6",
+    "or": "#ffd062",
+    "accent": "#5fe4fa",
+    "police": {
+      "famille": "Plus Jakarta Sans",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#5fe4fa",
+      "#0a3f8a"
+    ],
+    [
+      "#ff6ae0",
+      "#6a0f7a"
+    ],
+    [
+      "#7c93ff",
+      "#1a237e"
+    ],
+    [
+      "#ffd062",
+      "#7a4a08"
+    ],
+    [
+      "#b98cff",
+      "#3f1690"
+    ],
+    [
+      "#ff8fa6",
+      "#7a1646"
+    ],
+    [
+      "#7df0d0",
+      "#0b5560"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#e8fbff",
+      "#5fe4fa",
+      "#2a58ea"
+    ],
+    "cadre_jury": [
+      "#ffe4fa",
+      "#f45fd8",
+      "#7a28d8"
+    ],
+    "encre": "#04051a",
+    "pointilles": "#ffffff",
+    "lumiere": "#5fe4fa"
+  },
+  "sachet": {
+    "matiere": [
+      "#070a38",
+      "#163ce2",
+      "#0c1260",
+      "#6e22d6",
+      "#0a0d44"
+    ],
+    "reflets": [
+      "#5fe4fa",
+      "#ff6ae0",
+      "#ffffff"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#3bdcf5"
+  }
+}

@@ -24,7 +24,7 @@ En 8 lignes au plus : l'idée derrière, les couleurs dominantes, la lumière, l
 
 Rends UN SEUL fichier JSON, complet, dans un bloc de code. Inspire-toi des couleurs, de la lumière et du mouvement. Ne recopie ni logo, ni dessin officiel, ni slogan, ni personnage.
 
-L'appli dessine déjà tout : tu choisis lequel de ses décors animés convient (« decor.nom »), et tu lui donnes tes couleurs, ta police, tes formes. Les drapeaux, le compte à rebours et le podium prennent la matière de ce décor. Les écrans, les textes et les temps sont fixes, calés sur la musique. Trois couleurs ont un sens : « attente » = tous les jours, « passage » = un changement, « or » = gagner. Les drapeaux gardent leurs vraies couleurs.
+L'appli dessine déjà tout : tu choisis lequel de ses décors animés convient (« decor.nom »), et tu lui donnes tes couleurs, ta police, tes formes. Les couleurs changent, les dessins non : un décor qui montre des méduses en montrera toujours. Avant le fichier, dis en deux phrases quel décor tu prends et ce qu'il montre ; si aucun ne traduit l'idée de l'étape 2, dis-le clairement et décris le décor qu'il faudrait dessiner. Les drapeaux, le compte à rebours et le podium prennent la matière de ce décor. Les écrans, les textes et les temps sont fixes, calés sur la musique. Trois couleurs ont un sens : « attente » = tous les jours, « passage » = un changement, « or » = gagner. Les drapeaux gardent leurs vraies couleurs.
 
 {{REGLES}}
 

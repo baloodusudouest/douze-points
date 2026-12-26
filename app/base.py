@@ -170,6 +170,10 @@ def preparer(data: Path) -> None:
             cx.execute("ALTER TABLE soiree ADD COLUMN test INTEGER NOT NULL DEFAULT 0")
         # 1.51 : les habillages collés par l'hôte (Réglages › Habillages)
         cx.execute("CREATE TABLE IF NOT EXISTS habillage(id TEXT PRIMARY KEY, nom TEXT NOT NULL, donnees TEXT NOT NULL, cree_le TEXT NOT NULL)")
+        # 1.52 : un habillage à l'essai (1) attend la fin de sa soirée test ; `bilan` : ce que l'hôte veut y changer, par section
+        for colonne, sorte in (("essai", "INTEGER NOT NULL DEFAULT 0"), ("bilan", "TEXT")):
+            if colonne not in {r["name"] for r in cx.execute("PRAGMA table_info(habillage)")}:
+                cx.execute(f"ALTER TABLE habillage ADD COLUMN {colonne} {sorte}")
         # 1.51 : l'habillage des écrans de la télé (NULL ou vide : « Cœurs ») et sa copie, figée au début du dévoilement
         for colonne in ("habillage", "habillage_fige"):
             if colonne not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
