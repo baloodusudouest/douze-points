@@ -995,10 +995,18 @@ def _images(s) -> dict:
     return sortie
 
 
+def _habillage(s, cx=None, codes=None) -> dict | None:
+    """1.51 : l'habillage d'une soirée, avec les codes de ses pays si on les lit (2021 Rotterdam les pose sur sa carte)."""
+    h = habillages.resolu(s)
+    if h and codes is None and cx is not None:
+        codes = [c["code"] for c in _pays_de_la_soiree([dict(r) for r in cx.execute("SELECT * FROM chanson WHERE soiree_id=? ORDER BY ordre", (s["id"],))])]
+    return {**h, "pays": codes} if h and codes else h
+
+
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
             "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
-            "images": _images(s), "habillage": habillages.resolu(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
+            "images": _images(s), "habillage": _habillage(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
 
 
 def _format_image(contenu: bytes):
@@ -2748,7 +2756,7 @@ def _devoilement(cx, s) -> dict:
                         "points": [{"chanson": c, "points": pts, "note": notes[pid][c] / ECHELLE,
                                     "commentaire": commentaires.get(c, "")} for c, pts in donnes]})
     d = {"mode": s["mode_devoilement"], "pas": s["pas_devoilement"], "forcee": bool(s["forcee"]), "images": _images(s),
-         "habillage": habillages.resolu(s),                                      # 1.51
+         "habillage": _habillage(s, cx),                                      # 1.51
          "chansons": chansons, "invites": invites, "etat": s["etat"],
          "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage),
          "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
@@ -4722,9 +4730,9 @@ def _tele_etat(onglet: str = "") -> dict:
     etat_soiree = habillage = None
     if soiree_id is not None:
         with lecture(cfg().data) as cx:
-            r = cx.execute("SELECT etat, habillage, habillage_fige FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+            r = cx.execute("SELECT id, etat, habillage, habillage_fige FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+            habillage = _habillage(r, cx) if r else None
         etat_soiree = r["etat"] if r else None
-        habillage = habillages.resolu(r) if r else None
     maintenant_s = horloge_tele()
     with t["verrou"]:
         if t["soiree_id"] is not None and t["soiree_id"] == soiree_id:
@@ -5664,7 +5672,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
-         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "habillage": habillages.resolu(s), "invites": invites, "groupes": groupes, "sans_lieu": sans,
+         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "habillage": _habillage(s, codes=[c["code"] for c in _pays_de_la_soiree(chansons)]), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["empreinte"] = empreinte_film(d)
     d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro

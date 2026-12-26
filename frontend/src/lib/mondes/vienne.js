@@ -1,170 +1,101 @@
-// 1.51 : 2026 Vienne : la lumière en mouvement
-import { C, E } from '../habillage.js'
-import { chiffreA, GH, GL, MARCHES, MARCHE_L } from '../coeurs.js'
-import { borne, caseDe, couvrir, hasard, libre, lisse, mele, nouvelle, peindreMonde, rgb, sort, T, voiles } from './commun.js'
+// 1.51 : 2026 Vienne : des feuillets empilés, comme les tranches d'un livre, qui changent de couleur en ondulant (indigo, magenta, turquoise) ;
+// une architecture d'or, façon croquis, qui se trace et s'efface ; une feuille blanche et un grand arc de lumière. Dessins originaux.
+import { C } from '../habillage.js'
+import { borne, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
 
 export function trainees(toile) {
-  const g = toile.getContext('2d'), W = toile.width, H = toile.height, ech = H / 1080, X = (x) => x * ech, incl = Math.tan((-13 * Math.PI) / 180)
-  const r = hasard(26), police = () => `${E.textes.police.graisse}`
-  // les traits se serrent en deux faisceaux, le reste est semé
-  const traits = Array.from({ length: 210 }, (_, k) => {
-    const f = k < 105 ? 0.86 : k < 160 ? 0.3 : 0.5, d = k < 160 ? (r() + r() + r() - 1.5) * 0.34 : (r() - 0.5) * 1.5
-    return { y: f + d, coeur: k < 160 ? 1 - Math.min(1, Math.abs(d) / 0.3) : 0.15, l: 0.22 + r() * 0.75, x: r() * 2, v: 0.03 + r() * 0.09, e: 1 + r() * r() * 6, tirets: r() > 0.5 ? [40 + r() * 260, 10 + r() * 50, 6 + r() * 20, 8 + r() * 26] : null, p: r() * T }
-  })
-  const feuille = new Path2D('M0 0C14 -34 52 -44 100 0C52 26 18 24 0 0Z')
-  const [voile, gv] = nouvelle(GL, GH), ombre = gv.createImageData(GL, GH)
-  /** L'ombre douce sous les textes d'un écran plein (un drapeau). */
-  function ombrer(k, force) {
-    for (let i = 0; i < k.length; i++) { ombre.data[i * 4] = C.nuit[0]; ombre.data[i * 4 + 1] = C.nuit[1]; ombre.data[i * 4 + 2] = C.nuit[2]; ombre.data[i * 4 + 3] = 255 * force * (1 - k[i]) }
-    gv.putImageData(ombre, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.drawImage(voile, 0, 0, W, H)
-  }
-  function filer(ch, k, { force = 1, bas = 0, plus = 0 } = {}) {
-    const h = ch.h, N = 10, s = ch.sujet, couleur = s.couleur, propre = s.propre ?? 0
-    g.globalCompositeOperation = 'lighter'; g.lineCap = 'butt'
-    traits.forEach((t, j) => {
-      const L = t.l * 1.5, x0 = ((t.x + h * (t.v + plus * 0.2)) % (2 + L)) - L * 0.75 - 0.25, scint = 0.72 + 0.28 * Math.sin(h * 1.9 + t.p)
-      if (bas && t.y < bas) return
-      if (t.tirets) { g.setLineDash(t.tirets.map(X)); g.lineDashOffset = -h * 90 * ech } else g.setLineDash([])
-      let teinte = mele(C.attente[j % 3], [255, 240, 200], t.coeur * 0.65)
-      if (propre && couleur) { const c = couleur(caseDe(borne(x0 + L / 2), borne(t.y)), h), m = Math.max(60, ...c); teinte = mele(teinte, mele(c.map((x) => (x * 255) / m), [255, 250, 235], t.coeur * 0.4), propre) }
-      for (let q = 0; q < N; q++) {
-        const u = x0 + (L * q) / N, u2 = u + L / N
-        if (u2 < 0 || u > 1) continue
-        const y = t.y + ((u - 0.5) * W * incl) / H, y2 = t.y + ((u2 - 0.5) * W * incl) / H, vm = (y + y2) / 2
-        if (vm < -0.02 || vm > 1.02) continue
-        const a = force * scint * (0.1 + 0.9 * k[caseDe((u + u2) / 2, vm)]) * (0.3 + 0.7 * Math.sin((Math.PI * (q + 0.5)) / N)) * (0.55 + 0.45 * t.coeur)
-        g.strokeStyle = rgb(teinte, a); g.lineWidth = X(t.e * (1.45 + plus)); g.beginPath(); g.moveTo(u * W, y * H); g.lineTo(u2 * W + 0.5, y2 * H); g.stroke()
-      }
-    })
-    g.setLineDash([]); g.globalCompositeOperation = 'source-over'
-  }
-  function courbes(k, h, force) {
-    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'
-    for (const [cx, cy, A, B, e, dep] of [[0.5, 1.02, 0.62, 0.44, 5, 0], [0.56, -0.06, 0.74, 0.3, 2.6, 2.4]]) {
-      let vu = null
-      for (let s = 0; s <= 80; s++) {
-        const a = (s / 80) * T + dep, x = (cx + 0.02 * Math.sin(h * 0.35 + dep) + Math.cos(a) * A) * W, y = (cy + Math.sin(a) * B + 0.02 * Math.sin(h * 0.5 + a)) * H
-        if (vu && x > -W * 0.05 && x < W * 1.05 && y > -9 && y < H + 9) {
-          const z = k[caseDe((x + vu[0]) / 2 / W, (y + vu[1]) / 2 / H)] * force * (0.55 + 0.45 * Math.sin(a - h * 0.6) ** 2)
-          if (z > 0.02) for (const [l, o, c] of [[6, 0.08, [159, 212, 255]], [2.6, 0.2, [190, 225, 255]], [1, 0.95, [255, 255, 255]]]) { g.strokeStyle = rgb(c, o * z); g.lineWidth = X(e * l); g.beginPath(); g.moveTo(...vu); g.lineTo(x, y); g.stroke() }
-        }
-        vu = [x, y]
-      }
+  return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
+    const MAGENTA = [232, 18, 96], CORAIL = [255, 92, 78], VIOLET = [106, 28, 190], INDIGO = [24, 14, 118], BLEU = [40, 92, 220], TURQUOISE = [0, 190, 186], CREME = [255, 246, 232], OR = [255, 196, 92]
+    const GAMME = [MAGENTA, [255, 48, 110], VIOLET, INDIGO, BLEU, TURQUOISE, BLEU, VIOLET], gamme = (t) => { t = (((t % 1) + 1) % 1) * GAMME.length; const i = Math.floor(t); return mele(GAMME[i], GAMME[(i + 1) % GAMME.length], t - i) }
+    function salle(force) {
+      g.globalAlpha = force; const d = g.createLinearGradient(0, H, W, 0); d.addColorStop(0, '#2c0a80'); d.addColorStop(0.42, '#070038'); d.addColorStop(0.7, '#04043c'); d.addColorStop(1, '#006e7c'); g.fillStyle = d; g.fillRect(0, 0, W, H)
+      g.globalAlpha = 1
     }
-    g.globalCompositeOperation = 'source-over'
-  }
-  // un rinceau : une tige en arc et ses feuilles
-  function rinceau(x0, y0, R, a0, a1, n, h, k, g0, force) {
-    const q = hasard(g0), souffle = 0.03 * Math.sin(h * 0.7 + g0), P = (u) => { const a = a0 + (a1 - a0) * u + souffle * u; return [x0 + Math.cos(a) * R, y0 + Math.sin(a) * R, a] }
-    const la = (x, y) => (x < 0 || y < 0 || x > W || y > H ? 0 : k[caseDe(x / W, y / H)]) * force
-    g.lineWidth = X(4); g.lineCap = 'round'
-    for (let s = 0; s < 24; s++) { const [x, y] = P(s / 24), [x2, y2] = P((s + 1) / 24), z = la(x, y); if (z < 0.02) continue; g.strokeStyle = rgb([240, 182, 90], 0.9 * z); g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke() }
-    for (let j = 0; j < n; j++) {
-      const [x, y, a] = P((j + 0.5) / n), taille = R * (0.13 + q() * 0.08) * (1 - 0.35 * (j / n)), m = j % 2 ? 1 : -1, z = la(x, y)
-      if (z < 0.6) continue                                    // une feuille est entière ou absente, jamais à moitié éteinte près d'un texte
-      g.save(); g.translate(x, y); g.rotate(a + (a1 > a0 ? 1 : -1) * (Math.PI / 2) + m * (0.84 + 0.07 * Math.sin(h * 1.1 + j))); g.scale(taille / 100, taille / 100); g.globalAlpha *= z
-      const d = g.createLinearGradient(0, -30, 80, 20); d.addColorStop(0, '#fff3cf'); d.addColorStop(0.5, '#f0b65a'); d.addColorStop(1, '#8a4a1c')
-      g.fillStyle = d; g.fill(feuille); g.restore()
-    }
-  }
-  function feuillages(k, h, force = 1) {
-    rinceau(-0.02 * W, 1.02 * H, 0.42 * H, -1.5, -0.12, 17, h, k, 3, force); rinceau(-0.05 * W, 1.05 * H, 0.27 * H, -1.4, -0.1, 11, h, k, 5, force)
-    rinceau(1.02 * W, -0.02 * H, 0.42 * H, 1.64, 3.02, 17, h, k, 7, force); rinceau(1.05 * W, -0.05 * H, 0.27 * H, 1.74, 3.04, 11, h, k, 9, force)
-  }
-  // un drapeau tissé de lumière : son image, assombrie, et par-dessus la même au travers de traits qui filent
-  const [tissage, gt] = nouvelle(1024, 576), [couche, gc] = nouvelle(W >> 1, H >> 1)
-  { const q = hasard(5); gt.lineCap = 'butt'
-    for (let j = 0; j < 520; j++) { const y = q() * 576, x = q() * 1024, l = 120 + q() * 620; gt.strokeStyle = `rgba(255,255,255,${(0.35 + q() * 0.65).toFixed(2)})`; gt.lineWidth = 0.8 + q() * q() * 5; for (const d of [-1024, 0]) { gt.beginPath(); gt.moveTo(x + d, y); gt.lineTo(x + d + l, y); gt.stroke() } } }
-  function tisser(image, h, x, y, l, H2, fort = 1) {
-    if (!image) return
-    g.globalAlpha = 0.62; couvrir(g, image, x, y, l, H2); g.globalAlpha = 1
-    // à demi-taille : quatre fois moins de points à mêler, et des traits plus doux
-    const a = Math.floor(x / 2), b = Math.floor(y / 2), m = Math.min(couche.width - a, Math.ceil(l / 2)), n = Math.min(couche.height - b, Math.ceil(H2 / 2))
-    if (m < 1 || n < 1) return
-    gc.save(); gc.setTransform(1, 0, 0, 1, 0, 0); gc.beginPath(); gc.rect(a, b, m, n); gc.clip()
-    gc.globalCompositeOperation = 'copy'; gc.drawImage(image, x / 2, y / 2, l / 2, H2 / 2); gc.globalCompositeOperation = 'destination-in'
-    gc.setTransform(1, incl, 0, 1.55, 0, 0)                                           // penché comme les traînées
-    gc.drawImage(tisse(Math.floor((h * 70) % 1024)), 0, 0, couche.width * 1.05, couche.height); gc.restore()
-    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.62 * fort; g.drawImage(couche, a, b, m, n, x, y, l, H2); g.restore()
-  }
-  const [rouleau, gr] = nouvelle(1024, 576)
-  function tisse(d) { gr.globalCompositeOperation = 'copy'; gr.drawImage(tissage, d - 1024, 0); gr.globalCompositeOperation = 'source-over'; gr.drawImage(tissage, d, 0); return rouleau }
-  // des points lumineux en cercle, comme des projecteurs suspendus
-  function cercle(x, y, rx, ry, n, h, or, a, allumes = n) {
-    g.globalCompositeOperation = 'lighter'
-    g.strokeStyle = rgb(or, 0.55 * a); g.lineWidth = X(2.4); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, T); g.stroke()
-    for (let p = 0; p < n; p++) {
-      const b = (p / n) * T - Math.PI / 2 + h, on = p < allumes, px = x + Math.cos(b) * rx, py = y + Math.sin(b) * ry
-      g.fillStyle = rgb(or, (on ? 1 : 0.18) * a); g.beginPath(); g.arc(px, py, X(on ? 5.5 : 3.5), 0, T); g.fill()
-      if (on) { g.fillStyle = rgb(or, 0.16 * a); g.beginPath(); g.arc(px, py, X(16), 0, T); g.fill() }
-    }
-    g.globalCompositeOperation = 'source-over'
-  }
-  const OR = [255, 226, 160], BLANC = [234, 245, 255], nuit = () => { g.globalAlpha = 1; g.fillStyle = rgb(C.nuit); g.fillRect(0, 0, W, H) }
-  const [un, deux] = [new Path2D('M28 34l15-11v60'), new Path2D('M62 38c0-9.5 7-16 16-16s16 6.5 16 15.500c0 7.500-4.500 12.500-12.500 20L62 82h33')]
-  const scenes = {
-    calme(ch, k) { nuit(); filer(ch, k, { bas: ch.sujet.bas ?? 0 }); courbes(k, ch.h, ch.sujet.bas ? 0 : 1); if (!ch.sujet.bas) feuillages(k, ch.h) },
-    drapeau(ch, k) {
-      const s = ch.sujet
-      nuit(); tisser(s.image, ch.h, 0, 0, W, H); voiles(g, W, H, s)
-      if (s.fete) { filer({ ...ch, sujet: { type: 'calme' } }, k, { force: 0.9, plus: 0.6 }) }
-      ombrer(k, 0.93)
-      if (s.fete) feuillages(k, ch.h)
-    },
-    mosaique(ch, k) {
-      nuit(); filer({ ...ch, sujet: { type: 'calme' } }, k)
-      for (const c of ch.sujet.cases) if (c.age > 0) {
-        const m = X(9), x = c.x * W + m, y = c.y * H + m, l = c.l * W - 2 * m, h = c.h * H - 2 * m, o = sort(c.age / 0.3)
-        g.save(); g.beginPath(); g.rect(x, y, l * o, h); g.clip(); g.fillStyle = rgb(C.nuit); g.fillRect(x, y, l, h); tisser(c.image, ch.h, x, y, l, h); g.restore()
+    /** Des feuillets : `n` tranches qui se suivent, chacune un peu plus loin que la précédente ; une ombre, une arête claire. */
+    function feuillets(ch, h, { n = 34, de, vers, ampl = 0.07, ton = 0, a = 1, pas = 0.013, or = false }) {
+      const e = X(30)
+      g.lineCap = 'butt'
+      for (let i = 0; i < n; i++) {
+        const t = i / n, p = t * 2.6 + h * 0.35, P = (q) => { const u = de[0] + (vers[0] - de[0]) * q, v = de[1] + (vers[1] - de[1]) * q; return [(u + pas * i * 0.6 + ampl * 0.7 * Math.sin(q * 4.2 + p)) * W, (v + pas * i + ampl * Math.sin(q * 5.6 - p)) * H] }
+        const c0 = or ? mele(C.or[0], C.or[1], 0.5 + 0.5 * Math.sin(i * 0.5 + h)) : teinte(ch, borne(P(0.5)[0] / W), borne(P(0.5)[1] / H), gamme(ton + t * 0.75 + h * 0.03)), jour = 0.5 + 0.5 * Math.sin(i * 0.36 + h * 0.8), c = mele(mele(c0, [8, 0, 50], 0.62), c0, jour)
+        const trace = new Path2D(); for (let q = 0; q <= 26; q++) { const [x, y] = P(q / 26); if (q) trace.lineTo(x, y); else trace.moveTo(x, y) }
+        g.globalAlpha = a; g.strokeStyle = rgb(c); g.lineWidth = e; g.stroke(trace)
+        g.translate(0, -e * 0.42); g.strokeStyle = rgb(mele(c, [255, 255, 255], 0.32), 0.55 * a); g.lineWidth = X(2.2); g.stroke(trace); g.translate(0, e * 0.42)
       }
-      ombrer(k, 0.9)
-    },
-    rebours(ch) {
-      const { t } = ch.sujet, n = chiffreA(t), f = ch.sujet.calme ? 0.4 : t % 1, plein = new Float32Array(GL * GH).fill(1)
-      nuit()
-      // un cadran de lumières : elles s'éteignent une à une pendant la seconde ; tout s'emballe à mesure que l'heure approche
-      filer({ ...ch, h: ch.h + t * 0.25 }, libre([{ x: 0.3, y: 0.08, l: 0.4, h: 0.84 }], null, 1).map((x, i) => x * plein[i]), { force: 0.45 + 0.1 * (5 - n), plus: 0.1 * (5 - n) })
-      cercle(W / 2, H * 0.52, H * 0.42, H * 0.42, 60, 0, OR, 1, Math.ceil(60 * (1 - f)))
-      const z = 1 + 0.1 * (1 - sort(f / 0.22)), G = g.createLinearGradient(0, H * 0.2, 0, H * 0.85); G.addColorStop(0, '#fff6e0'); G.addColorStop(1, '#ffb84a')
-      g.save(); g.translate(W / 2, H * 0.535); g.scale(z, z); g.globalAlpha = sort(f / 0.12); g.font = `${police()} ${X(700)}px "${E.textes.police.famille}", Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = G; g.fillText(String(n), 0, 0); g.restore()
-    },
-    podium(ch, k) {
-      const plein = k
-      nuit(); filer({ ...ch, sujet: { type: 'calme' } }, plein, { force: 0.75, bas: 0.55 })
-      MARCHES.forEach(({ x, haut, dans }, m) => {
-        const o = sort((ch.sujet.k - dans) / 0.6)
-        if (o <= 0) return
-        const l = MARCHE_L * W * 0.94, X0 = x * W - l / 2, Y = H - (1 - haut) * H * o, or = m === 0 ? OR : BLANC
-        g.save(); g.beginPath(); g.rect(X0, Y, l, H - Y); g.clip(); g.fillStyle = rgb(C.nuit); g.fillRect(X0, Y, l, H - Y); tisser(ch.sujet.images[m], ch.h, X0, Y, l, H - Y); g.restore()
-        // les faisceaux tombent du cercle de projecteurs
-        g.globalCompositeOperation = 'lighter'
-        for (let q = 0; q < 6; q++) { const cx = X0 + ((q + 0.5) / 6) * l, d = g.createLinearGradient(0, Y, 0, H); d.addColorStop(0, rgb(or, 0.34 + 0.08 * Math.sin(ch.h * 1.7 + q + m))); d.addColorStop(1, rgb(or, 0)); g.fillStyle = d; g.beginPath(); g.moveTo(cx - l * 0.018, Y); g.lineTo(cx + l * 0.018, Y); g.lineTo(cx + l * 0.06, H); g.lineTo(cx - l * 0.06, H); g.fill() }
-        g.globalCompositeOperation = 'source-over'
-        cercle(x * W, Y + X(36), l / 2 + X(8), X(24), 34, ch.h * 0.3, or, o); cercle(x * W, Y + X(36), l * 0.29, X(13), 18, -ch.h * 0.3, or, o)
-      })
-      if (ch.sort) ombrer(k, 0.93)
-    },
-    douze(ch, k) {
-      const { feu, s } = ch.sujet, allume = s === null ? 0 : sort(s / 0.25)
-      nuit()
-      if (allume) { const z = libre([{ x: 0.34, y: 0.12, l: 0.32, h: 0.54 }, ...ch.trous], null, 1); filer({ ...ch, sujet: { type: 'calme' } }, z, { force: allume, plus: 0.5 * Math.exp(-s) }); feuillages(z, ch.h, allume) }
-      g.save(); g.translate(W / 2 - X(61.5 * 8), X(420 - 52.5 * 8)); g.scale(X(8), X(8)); g.lineCap = g.lineJoin = 'round'; g.lineDashOffset = 0
-      const part = allume ? 1 : 0.15 + 0.85 * feu
-      g.setLineDash([150 * part, 400])
-      for (const [l, a, c] of [[16, 0.1, C.or[0]], [11, 0.2, C.or[0]], [7, 1, allume ? [255, 214, 130] : [120, 62, 20]], [2.4, allume, [255, 250, 230]]]) { g.strokeStyle = rgb(c, a * (allume || 0.35 + 0.5 * feu)); g.lineWidth = l; g.stroke(un); g.stroke(deux) }
-      g.restore()
-    },
-  }
-  // le passage : un rayon incliné balaie l'écran de gauche à droite
-  const bord = (part) => -0.2 * W + lisse(part) * 1.45 * W
-  return peindreMonde(g, W, H, {
-    scene: (ch, k) => scenes[ch.sujet.type](ch, k),
-    ouvrir(part) { const x = bord(part), c = new Path2D(); c.moveTo(-W, 0); c.lineTo(x + W * 0.16, 0); c.lineTo(x - W * 0.16, H); c.lineTo(-W, H); c.closePath(); return c },
-    front(part) {
-      const x = bord(part), q = hasard(3); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'
-      for (const [l, o, c] of [[120, 0.07, C.or[0]], [46, 0.16, C.or[0]], [9, 0.9, [255, 250, 235]]]) { g.strokeStyle = rgb(c, o * Math.sin(Math.PI * borne(part))); g.lineWidth = X(l); g.beginPath(); g.moveTo(x + W * 0.17, -H * 0.03); g.lineTo(x - W * 0.17, H * 1.03); g.stroke() }
-      for (let j = 0; j < 46; j++) { const y = q() * H, l = (0.05 + q() * 0.22) * W, x1 = x + W * 0.16 * (1 - (2 * y) / H); g.strokeStyle = rgb(j % 3 ? C.or[0] : [255, 244, 214], 0.75 * Math.sin(Math.PI * borne(part))); g.lineWidth = X(1 + q() * 5); g.beginPath(); g.moveTo(x1, y); g.lineTo(x1 - l, y - l * incl); g.stroke() }
+      g.globalAlpha = 1
+    }
+    // l'architecture d'or : des montants et des traverses, jamais tout à fait droits, qui dépassent aux croisements
+    const r = hasard(26), traits = Array.from({ length: 46 }, (_, i) => { const g0 = i % 2, m = r() < 0.72; return { droite: g0, m, x: (g0 ? 1 - r() * 0.21 : r() * 0.21), y: r(), l: m ? 0.34 + r() * 0.6 : 0.09 + r() * 0.17, inc: (r() - 0.5) * (m ? 0.012 : 0.02), p: r() * T, v: 0.12 + r() * 0.2, e: 1.4 + r() * 2.4 } })
+    function construction(k, h, a, vite = 0) {
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'
+      for (const t of traits) {
+        const f = borne(0.5 + 0.75 * Math.sin(h * t.v * (1 + vite * 4) + t.p)); if (f < 0.03) continue
+        const [x0, y0, x1, y1] = t.m ? [t.x, t.y - t.l / 2, t.x + t.inc, t.y - t.l / 2 + t.l * f] : [t.x - t.l / 2, t.y, t.x - t.l / 2 + t.l * f, t.y + t.inc], z = a * lisse((ici(k, ((x0 + x1) / 2) * W, ((y0 + y1) / 2) * H) - 0.3) * 1.6); if (z < 0.04) continue
+        for (const [l, o, c] of [[9, 0.12, OR], [1, 0.95, mele(OR, CREME, 0.35)]]) { g.strokeStyle = rgb(c, o * z); g.lineWidth = X(t.e * l); g.beginPath(); g.moveTo(x0 * W, y0 * H); g.lineTo(x1 * W, y1 * H); g.stroke() }
+      }
       g.globalCompositeOperation = 'source-over'
-    },
+    }
+    /** Des strates : des contours emboîtés, du dehors au dedans, chacun sa couleur et son ombre, comme la tranche d'un livre rond. */
+    function strates(ch, h, { n = 26, R0, pas, cx = W / 2, cy = H / 2, et = 1.12, ton = 0, nuit: noir = 0, a = 1, creux = 1 }) {
+      g.save(); g.translate(cx, cy); g.globalAlpha = a
+      for (let i = n; i >= 0; i--) {
+        const R = R0 + i * pas, p = new Path2D(); for (let q = 0; q < 90; q++) { const b = (q / 90) * T, d = R * (1 + creux * (0.07 * Math.sin(3 * b + i * 0.13 + h * 0.8) + 0.03 * Math.sin(5 * b - h))); p.lineTo(Math.cos(b) * d * et, Math.sin(b) * d) } p.closePath()
+        const u = i / n, c0 = gamme(u * 0.8 + ton), c = mele(teinte(ch, borne(0.5 + 0.4 * Math.sin(i)), u, c0), [14, 4, 78], borne(noir + 0.42 + 0.4 * Math.sin(i * 0.5 - h * 1.4)))
+        g.fillStyle = i ? rgb(c) : rgb([10, 2, 56]); g.fill(p); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = X(2); g.stroke(p)
+      }
+      g.restore(); g.globalAlpha = 1
+    }
+    /** Une feuille : des contours emboîtés, blanche au cœur, sa nervure. */
+    function feuille(x, y, z, tour, h, a, or) {
+      g.save(); g.translate(x, y); g.rotate(tour + 0.05 * Math.sin(h * 0.6 + x)); g.scale(z / 100, z / 100); g.globalAlpha = a
+      const gam = or ? [[176, 104, 20], [214, 138, 36], C.or[0], [255, 214, 130], [255, 238, 196], [255, 252, 240]] : [VIOLET, MAGENTA, CORAIL, [255, 176, 150], [255, 226, 210], [255, 255, 255]]
+      gam.forEach((c, i) => { const q = 1 - i * 0.13, l = 29 * q, p = new Path2D(); p.moveTo(0, 0); p.bezierCurveTo(l * 1.35, -30 * q, l * 1.1, -76 * q, 14, -128 * (1 - i * 0.075)); p.bezierCurveTo(-l * 0.75, -92 * q, -l * 1.25, -34 * q, 0, 0); g.fillStyle = rgb(c); g.fill(p); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 0.7; g.stroke(p) })
+      g.strokeStyle = or ? '#b87416' : rgb(CORAIL); g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 14); g.quadraticCurveTo(-4, -44, 6, -92); g.stroke(); g.restore(); g.globalAlpha = 1
+    }
+    function arc(h, a, y = 1.1) {
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'
+      for (const [l, o, c] of [[34, 0.09, [170, 200, 255]], [13, 0.2, [215, 230, 255]], [5, 0.95, [255, 255, 255]]]) { g.strokeStyle = rgb(c, o * a); g.lineWidth = X(l); g.beginPath(); g.ellipse(W * 0.5, H * y, W * (0.62 + 0.012 * Math.sin(h * 0.5)), H * 0.3, 0, Math.PI, T); g.stroke() }
+      for (let i = 0; i < 40; i++) { const b = Math.PI * (1 + (i + 0.5) / 40), f = 0.5 + 0.5 * Math.sin(h * 2 - i * 0.45); g.fillStyle = rgb(CREME, a * (0.25 + 0.75 * f)); g.beginPath(); g.arc(W * 0.5 + Math.cos(b) * W * 0.64, H * y + Math.sin(b) * H * 0.325, X(3.6), 0, T); g.fill() }
+      g.globalCompositeOperation = 'source-over'
+    }
+    return {
+      ombre: [10, 2, 56],
+      fond(ch, k, { force, vite, bas }) {
+        const h = ch.h * (1 + vite * 2); salle(force)
+        if (bas) { feuillets(ch, h, { n: 16, de: [-0.1, 0.86], vers: [1.1, 0.92], ampl: 0.04, a: force }); arc(h, force * 0.8, 1.12); ombrer(k, 0.96, [10, 2, 56]); return }
+        strates(ch, h * 0.6, { R0: H * 0.36, pas: H * 0.028, et: 1.72, ton: h * 0.02, nuit: -0.1, a: force, creux: 1.3 }); construction(k, h, force, vite); ombrer(k, 0.97, [10, 2, 56])
+        feuille(W * 0.955, H * 1.03, H * 0.25, -0.42, h, force); feuille(W * 0.9, H * 1.04, H * 0.15, -1.02, h + 2, force); feuille(W * 0.045, -H * 0.03, H * 0.22, Math.PI - 0.42, h + 4, force); feuille(W * 0.1, -H * 0.04, H * 0.13, Math.PI - 1.02, h + 6, force)
+      },
+      // un drapeau sur des feuillets : des tranches qui ondulent, une arête claire, une arête sombre
+      matiere(image, h, x, y, l, b) {
+        if (!image) return
+        const n = Math.max(10, Math.round(l / X(58))), w = image.width, m = image.height, e = l / n
+        g.save(); g.beginPath(); g.rect(x, y, l, b); g.clip(); couvrir(g, image, x, y, l, b)
+        for (let i = 0; i < n + 1; i++) {
+          const o = (q) => x + (i + 0.55 * Math.sin((q / 12) * 3.6 + i * 0.16 + h * 0.8)) * e, p = new Path2D(), jour = Math.sin(i * 0.55 - h * 1.1)
+          for (let q = 0; q <= 12; q++) p.lineTo(o(q), y + (q / 12) * b); for (let q = 12; q >= 0; q--) p.lineTo(o(q) + e + 1, y + (q / 12) * b); p.closePath()
+          g.fillStyle = jour > 0 ? `rgba(255,255,255,${(0.2 * jour).toFixed(3)})` : `rgba(12,0,60,${(-0.34 * jour).toFixed(3)})`; g.fill(p)
+          g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = X(2); g.beginPath(); for (let q = 0; q <= 12; q++) g.lineTo(o(q), y + (q / 12) * b); g.stroke()
+        }
+        g.restore()
+      },
+      fete(ch, k) { construction(new Float32Array(k.length).fill(1), ch.h, 1, 1); for (const [x, y, t] of [[0.02, 1.03, 0.5], [0.09, 1.05, 0.1], [0.98, 1.03, -0.5], [0.91, 1.05, -0.1], [0.02, -0.03, Math.PI - 0.5], [0.09, -0.05, Math.PI - 0.1], [0.98, -0.03, Math.PI + 0.5], [0.91, -0.05, Math.PI + 0.1]]) feuille(x * W, y * H, H * 0.3, t, ch.h * 2, 1, true) },
+      // les feuillets se resserrent autour du chiffre, chacun d'une couleur
+      chiffre(ch, n, f) {
+        salle(1); strates(ch, ch.h, { R0: H * 0.36, pas: H * 0.032 * (1 + 0.9 * (1 - sort(f))), cy: H * 0.52, ton: n * 0.17 }); g.fillStyle = 'rgba(10,2,56,.92)'; g.beginPath(); g.ellipse(W / 2, H * 0.52, H * 0.385, H * 0.345, 0, 0, T); g.fill()
+        const d = g.createLinearGradient(0, H * 0.2, 0, H * 0.85); d.addColorStop(0, '#ffffff'); d.addColorStop(1, '#ffc45a'); g.fillStyle = d; ecrire(String(n), X(620), W / 2, H * 0.52, 1 + 0.1 * (1 - sort(f / 0.2)))
+      },
+      sommet(x, y, l, h, m, ch) {
+        g.globalCompositeOperation = 'lighter'; const c = m ? [225, 236, 255] : C.or[0]
+        for (const [e, o] of [[26, 0.16], [6, 1]]) { g.strokeStyle = rgb(c, o); g.lineWidth = X(e); g.beginPath(); g.moveTo(x - l / 2, y + X(4)); g.lineTo(x + l / 2, y + X(4)); g.stroke() }
+        for (let i = 0; i < 9; i++) { const u = x - l / 2 + ((i + 0.5) / 9) * l, b = X(120 + 90 * Math.sin(i * 2.1 + ch.h * 0.8 + m)); g.strokeStyle = rgb(OR, 0.7); g.lineWidth = X(2); g.beginPath(); g.moveTo(u, y); g.lineTo(u + X(3), y + b); g.stroke() }
+      },
+      // le passage : la pile de feuillets se rabat, de gauche à droite
+      ouvrir(p) { const c = new Path2D(), x = -0.35 + 1.7 * lisse(p); c.moveTo(-W, -9); for (let q = 0; q <= 24; q++) c.lineTo((x + 0.2 * (1 - q / 24) - 0.1 + 0.05 * Math.sin((q / 24) * 5 + p * 4)) * W, (q / 24) * H); c.lineTo(-W, H + 9); c.closePath(); return c },
+      front(p) {
+        const x = -0.35 + 1.7 * lisse(p), e = X(26)
+        for (let i = 11; i >= 0; i--) { g.strokeStyle = rgb(gamme(i / 12 + p * 0.4)); g.lineWidth = e; g.beginPath(); for (let q = -1; q <= 25; q++) g.lineTo((x + 0.2 * (1 - q / 24) - 0.1 + 0.05 * Math.sin((q / 24) * 5 + p * 4)) * W + (i + 0.3) * e * 0.86 * (1 + 0.25 * Math.sin(q * 0.3 + i * 0.2)), (q / 24) * H); g.stroke() }
+      },
+    }
   })
 }

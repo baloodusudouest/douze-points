@@ -74,3 +74,11 @@ def test_les_textes_se_lisent():
     # les colonnes de Malmö portent le texte à même leurs couleurs : lisible sur chacune
     malmo = habillages.FOURNIS["2024-malmo"]["decor"]
     assert min(contraste(malmo["vif"]["texte"], c) for c in (*malmo["attente"][:2], malmo["or"][0])) >= 6
+
+
+def test_les_pays_de_la_soiree_suivent_l_habillage(tmp_path):
+    """2021 Rotterdam pose les pays de la soirée sur sa carte : leurs codes partent avec l'habillage, pas dans la copie gardée."""
+    import app.main as m
+    s = {"id": 1, "habillage": "2021-rotterdam", "habillage_fige": None}
+    assert m._habillage(s, codes=["SE", "UA"])["pays"] == ["SE", "UA"] and "pays" not in m._habillage(s)
+    assert m._habillage({**s, "habillage": None}, codes=["SE"]) is None and "pays" not in json.loads(habillages.fige(s))

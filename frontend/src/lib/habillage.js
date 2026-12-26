@@ -43,6 +43,8 @@ export function aire(trace) {
 export let E = DEPART
 export let ID = ''                              // '' : Cœurs
 export let C = calculer(DEPART)
+/** Les codes des pays de la soirée (2021 Rotterdam les pose sur sa carte) ; vide si on ne les connaît pas. */
+export let PAYS = []
 const suiveurs = new Set()
 /** Appelé à chaque changement d'habillage (tracés et polices gardés par un module). */
 export const suivre = (f) => { suiveurs.add(f); f(); return () => suiveurs.delete(f) }
@@ -103,11 +105,12 @@ export function adopter(id, donnees) {
 /** Dessine `f` dans l'habillage `h` ({ id, donnees } ou null), sans toucher à celui de l'écran : le film de l'ouverture d'une soirée se
  * tourne pendant qu'une autre s'affiche. */
 export function sous(h, f) {
-  const id = h?.donnees ? h.id : ''
-  if (id === ID) return f()
+  const id = h?.donnees ? h.id : '', codes = PAYS
+  PAYS = h?.pays ?? PAYS
+  if (id === ID) try { return f() } finally { PAYS = codes }
   const avant = [ID, E]
   prendre(id, h?.donnees)
-  try { return f() } finally { prendre(avant[0], avant[0] ? avant[1] : null) }
+  try { return f() } finally { PAYS = codes; prendre(avant[0], avant[0] ? avant[1] : null) }
 }
 /** Un décor qui a son monde à lui (lib/decors.js) : la grille des cœurs et ses vagues n'y servent pas. */
 export const enMonde = () => E.decor.nom !== 'motif'
@@ -117,4 +120,5 @@ export const aVif = () => !!E.decor.vif
 let refuse = null
 export function secours(pourquoi) { refuse = ID; console.warn(`Habillage « ${E.nom} » : ${pourquoi} ; retour aux cœurs`); adopter('', null) }
 /** L'habillage envoyé par le serveur ({ id, donnees } ou null), sauf s'il vient d'échouer ici. */
-export const suivreServeur = (h) => (h && h.id === refuse ? false : adopter(h?.id ?? '', h?.donnees ?? null))
+export const suivreServeur = (h) => { PAYS = h?.pays ?? []; return suivreId(h) }
+const suivreId = (h) => (h && h.id === refuse ? false : adopter(h?.id ?? '', h?.donnees ?? null))

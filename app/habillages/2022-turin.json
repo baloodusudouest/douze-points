@@ -2,7 +2,7 @@
   "format": "douze-points-habillage",
   "version": 2,
   "nom": "2022 Turin",
-  "description": "Des rosaces de lignes très fines, dessinées par le son, entre bleu nuit et rouge braise.",
+  "description": "Un jardin à l'italienne vu du ciel, dessiné par le son, autour d'un soleil de braise.",
   "sources": [],
   "motif": {
     "nom": "rond",
@@ -27,7 +27,7 @@
     "attente": [
       "#f0382c",
       "#9fe8bd",
-      "#ff8b4d"
+      "#ff9248"
     ],
     "passage": [
       "#f0382c",

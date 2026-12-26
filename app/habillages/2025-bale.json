@@ -2,7 +2,7 @@
   "format": "douze-points-habillage",
   "version": 2,
   "nom": "2025 Bâle",
-  "description": "Un tunnel de cadres qui avance vers nous, en croix de trame géantes, des couleurs qui se renversent.",
+  "description": "Des nappes de soie vert acide, magenta, turquoise et orange, aux bords défaits en trame d'imprimerie.",
   "sources": [],
   "motif": {
     "nom": "croix",
@@ -21,45 +21,45 @@
   "decor": {
     "nom": "trame",
     "passage_forme": "trame",
-    "nuit": "#0a0a0a",
-    "clairiere": "#0a0a0a",
+    "nuit": "#080808",
+    "clairiere": "#080808",
     "lumiere": 0.3,
     "attente": [
-      "#ff7a14",
-      "#12cfd0",
-      "#ff4fa0"
+      "#ff44e6",
+      "#0edcd6",
+      "#ff800c"
     ],
     "passage": [
-      "#f0141e",
-      "#ff7a14"
+      "#2eff7a",
+      "#ff44e6"
     ],
     "or": [
       "#ffd23a",
       "#ffffff"
     ],
     "fetes": [
-      "#ff7a14",
-      "#f0141e",
-      "#12cfd0",
-      "#ff4fa0",
+      "#ff44e6",
+      "#2eff7a",
+      "#0edcd6",
+      "#ff800c",
       "#ffffff"
     ],
     "rebours": {
-      "fond": "#f0141e",
-      "chiffre": "#ffffff"
+      "fond": "#fa0a18",
+      "chiffre": "#080808"
     },
     "vif": {
-      "nuit": "#ff8a2a",
-      "clairiere": "#ff8a2a",
-      "texte": "#0a0a0a",
-      "texte_doux": "#1c1006"
+      "nuit": "#2eff7a",
+      "clairiere": "#2eff7a",
+      "texte": "#080808",
+      "texte_doux": "#06261a"
     }
   },
   "textes": {
     "texte": "#ffffff",
     "texte_doux": "#d8d8d8",
     "or": "#ffd23a",
-    "accent": "#3ae0e0",
+    "accent": "#2eff7a",
     "police": {
       "famille": "Inter Tight",
       "graisse": 800
@@ -67,32 +67,32 @@
   },
   "invites": [
     [
-      "#ff7a14",
-      "#b0141e"
+      "#ff5ae8",
+      "#8a0a70"
     ],
     [
-      "#12cfd0",
+      "#2ee0d8",
       "#0a5a7a"
     ],
     [
-      "#ff4fa0",
-      "#8a1050"
+      "#ff8a24",
+      "#b01424"
+    ],
+    [
+      "#46f088",
+      "#0a6a48"
+    ],
+    [
+      "#ff5a5a",
+      "#8a0a2a"
     ],
     [
       "#ffd23a",
-      "#d0601a"
+      "#c0501a"
     ],
     [
-      "#ff6a5a",
-      "#9a0a2a"
-    ],
-    [
-      "#5ae0b0",
-      "#0a6a5a"
-    ],
-    [
-      "#ffa0c8",
-      "#a02a70"
+      "#6a9aff",
+      "#1a2a9a"
     ]
   ],
   "carte": {
@@ -102,26 +102,26 @@
     "arrondi": 0,
     "semis": 0.35,
     "cadre_public": [
-      "#12cfd0",
+      "#0edcd6",
       "#ffffff",
-      "#12cfd0"
+      "#2eff7a"
     ],
     "cadre_jury": [
-      "#ff7a14",
+      "#ff800c",
       "#ffd23a",
-      "#f0141e"
+      "#ff44e6"
     ],
     "encre": "#0a0a0a",
     "pointilles": "#ffffff",
-    "lumiere": "#ff7a14"
+    "lumiere": "#ff44e6"
   },
   "sachet": {
     "matiere": [
-      "#ff7a14",
-      "#f0141e",
-      "#ff4fa0",
-      "#12cfd0",
-      "#ff7a14"
+      "#ff44e6",
+      "#fa0a18",
+      "#ff800c",
+      "#0edcd6",
+      "#2eff7a"
     ],
     "reflets": [
       "#ffffff",
@@ -129,6 +129,6 @@
       "#ffffff"
     ],
     "encre": "#0a0a0a",
-    "lueur": "#ff7a14"
+    "lueur": "#ff44e6"
   }
 }

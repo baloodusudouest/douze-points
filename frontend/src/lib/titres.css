@@ -4,4 +4,4 @@
 .rose-tele { color: var(--e-accent,#ff5aa8); }
 /* 1.51 : les écrans courts d'un habillage à fond vif (couleurs sombres sur aplats) ; ce qui gagne : une plaque claire */
 .ton-vif { --e-texte: var(--v-texte); --e-doux: var(--v-doux); --e-accent: var(--v-texte); --e-nuit: var(--v-nuit); --e-clairiere: var(--v-clairiere); color: var(--v-texte); }
-.ton-vif .or-tele { padding: 0 0.3em; background: #fff; color: var(--v-texte); }
+.ton-vif .or-tele { padding: 0 0.3em; background: #fff; color: var(--v-texte) !important; }

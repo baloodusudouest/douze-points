@@ -1,14 +1,14 @@
 // 1.51 (demande du propriétaire du 26/12/2026) : un monde par édition. Les cœurs qui grossissent et rétrécissent sont l'identité de
 // « Cœurs », et d'elle seule (coeurs.js) ; chaque édition a son dessin et son mouvement à elle, sans leur grille ni leurs vagues :
-//   - 2026 Vienne, « trainees » : la nuit, des lumières qui filent, une grande courbe, des feuillages d'or ;
-//   - 2025 Bâle, « trame » : un tunnel de cadres qui avance vers nous, en points de trame ;
+//   - 2026 Vienne, « trainees » : des feuillets empilés qui changent de couleur, une architecture d'or, une feuille blanche ;
+//   - 2025 Bâle, « trame » : des nappes de soie aux bords défaits en trame ;
 //   - 2024 Malmö, « colonnes » : une aurore boréale, en rideaux de lumière qui glissent d'une colonne à l'autre ;
 //   - 2023 Liverpool, « barres » : une onde sonore qui parcourt l'écran ;
-//   - 2022 Turin, « voiles » : des rosaces de lignes très fines, dessinées par le son ;
-//   - 2021 Rotterdam, « lignes » : des rubans tendus d'une ville à l'autre ;
+//   - 2022 Turin, « voiles » : un jardin à l'italienne vu du ciel, autour d'un soleil ;
+//   - 2021 Rotterdam, « lignes » : un éclat par pays, dans la direction de sa capitale, et un ruban plié ;
 //   - 2020 Rotterdam, « eventail » : un éventail aux couleurs des drapeaux, qui s'ouvre et se referme ;
 //   - 2019 Tel Aviv, « facettes » : des triangles de métal qui tournent, des néons ;
-//   - 2018 Lisbonne, « filaments » : le fond de l'océan, ses méduses, ses herbes lumineuses, ses bulles ;
+//   - 2018 Lisbonne, « filaments » : le plancton à la ligne claire, des vagues transparentes ;
 //   - 2017 Kyiv, « perles » : des colliers de perles brodées qui se balancent et roulent.
 // Ce qui reste commun : ce que l'écran raconte (`ch.sujet`), la place des textes (`ch.trous`) et les temps. Les sujets :
 //   { type: 'calme', couleur, propre } ; { type: 'drapeau', image, teinte, dose, force, fete } ; { type: 'rebours', t } ;

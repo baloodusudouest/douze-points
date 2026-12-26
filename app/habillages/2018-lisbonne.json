@@ -2,7 +2,7 @@
   "format": "douze-points-habillage",
   "version": 2,
   "nom": "2018 Lisbonne",
-  "description": "Le fond de l'océan : des méduses, des herbes à pointe lumineuse, des bulles qui montent.",
+  "description": "Le monde qui flotte : du plancton à la ligne claire, chaque être sa forme, sur des vagues transparentes.",
   "sources": [],
   "motif": {
     "nom": "rond",
@@ -21,40 +21,45 @@
   "decor": {
     "nom": "filaments",
     "passage_forme": "bulles",
-    "nuit": "#031a36",
-    "clairiere": "#062a4f",
+    "nuit": "#06305f",
+    "clairiere": "#07396c",
     "lumiere": 0.3,
     "attente": [
-      "#5fc8ff",
-      "#4fe0c8",
-      "#a99bff"
+      "#60e2f4",
+      "#a8e05c",
+      "#4696ff"
     ],
     "passage": [
-      "#4fe0e0",
-      "#5fc8ff"
+      "#60e2f4",
+      "#a8e05c"
     ],
     "or": [
-      "#ffc24a",
-      "#ffe39a"
+      "#ffd030",
+      "#fff0a8"
     ],
     "fetes": [
-      "#5fc8ff",
-      "#ffc24a",
-      "#4fe0e0",
-      "#a99bff",
-      "#ffb27a"
+      "#60e2f4",
+      "#ffd030",
+      "#a8e05c",
+      "#4696ff",
+      "#ffffff"
     ],
     "rebours": {
       "fond": "#0b4a7a",
       "chiffre": "#ffffff"
     },
-    "vif": null
+    "vif": {
+      "nuit": "#c4e9f8",
+      "clairiere": "#c4e9f8",
+      "texte": "#0c2a68",
+      "texte_doux": "#16407a"
+    }
   },
   "textes": {
     "texte": "#ffffff",
     "texte_doux": "#cfeaff",
-    "or": "#ffd05f",
-    "accent": "#7fe8f0",
+    "or": "#ffd84a",
+    "accent": "#8af0fa",
     "police": {
       "famille": "Fredoka",
       "graisse": 600
@@ -112,15 +117,15 @@
   },
   "sachet": {
     "matiere": [
-      "#0b4a7a",
-      "#5fc8ff",
-      "#0a3a68",
-      "#8fe6ff",
-      "#0f5a8e"
+      "#0f86bd",
+      "#a6def5",
+      "#0a5796",
+      "#d3eefa",
+      "#4696ff"
     ],
     "reflets": [
-      "#d8fbff",
-      "#7fe8c8",
+      "#ffd030",
+      "#a8e05c",
       "#ffffff"
     ],
     "encre": "#ffffff",

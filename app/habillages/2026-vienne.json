@@ -2,7 +2,7 @@
   "format": "douze-points-habillage",
   "version": 2,
   "nom": "2026 Vienne",
-  "description": "La nuit, des traînées de lumière dorée, une grande courbe blanche et des feuillages d'or.",
+  "description": "Des feuillets indigo, magenta et turquoise qui ondulent, une architecture d'or qui se trace, une feuille blanche.",
   "sources": [],
   "motif": {
     "nom": "rond",
@@ -21,40 +21,40 @@
   "decor": {
     "nom": "trainees",
     "passage_forme": "balayage",
-    "nuit": "#040509",
-    "clairiere": "#07070c",
-    "lumiere": 0.2,
+    "nuit": "#070038",
+    "clairiere": "#0a0238",
+    "lumiere": 0.25,
     "attente": [
-      "#c9782f",
-      "#e8a040",
-      "#8a5230"
+      "#e81260",
+      "#2ab8c0",
+      "#7a3cf0"
     ],
     "passage": [
-      "#ffe2a0",
-      "#c9782f"
+      "#00beba",
+      "#e81260"
     ],
     "or": [
-      "#ffb03a",
-      "#fff0c4"
+      "#ffb84a",
+      "#fff2cc"
     ],
     "fetes": [
+      "#e81260",
+      "#00beba",
       "#ffc45a",
-      "#c9782f",
-      "#fff0c4",
-      "#9fd4ff",
-      "#e85a2a"
+      "#ffffff",
+      "#7a3cf0"
     ],
     "rebours": {
-      "fond": "#8a3a12",
-      "chiffre": "#fff6e0"
+      "fond": "#6a1cbe",
+      "chiffre": "#ffffff"
     },
     "vif": null
   },
   "textes": {
-    "texte": "#fff6e0",
-    "texte_doux": "#d9cdb8",
+    "texte": "#ffffff",
+    "texte_doux": "#d3d0f4",
     "or": "#ffc45a",
-    "accent": "#ffe2a0",
+    "accent": "#4fe0d8",
     "police": {
       "famille": "Federo",
       "graisse": 400
@@ -62,32 +62,32 @@
   },
   "invites": [
     [
-      "#ffb347",
-      "#7a3b12"
+      "#ff5a8a",
+      "#7a0f52"
     ],
     [
-      "#5fc8ff",
-      "#1b3f7a"
+      "#38d6d0",
+      "#0a4f78"
     ],
     [
-      "#ff8a5a",
-      "#7a2412"
+      "#a57bff",
+      "#3a1a90"
     ],
     [
-      "#9fd4ff",
-      "#2a3f8f"
+      "#ffc45a",
+      "#a0481a"
     ],
     [
-      "#ffd76e",
-      "#7a5210"
+      "#5a9aff",
+      "#1a2a90"
     ],
     [
-      "#c9a0ff",
-      "#46207a"
+      "#ff8a6a",
+      "#8a1a48"
     ],
     [
-      "#7fe0c0",
-      "#14594a"
+      "#7fe8c0",
+      "#0f5a6a"
     ]
   ],
   "carte": {
@@ -95,35 +95,35 @@
     "detachement": "lumiere",
     "sortie": "glisse",
     "arrondi": 3,
-    "semis": 0.12,
+    "semis": 0.14,
     "cadre_public": [
-      "#fffdf8",
-      "#cfd8e8",
-      "#fffaf2"
+      "#ffffff",
+      "#bfe8f0",
+      "#ffffff"
     ],
     "cadre_jury": [
       "#fff0c4",
       "#ffc45a",
       "#a8641c"
     ],
-    "encre": "#14100a",
-    "pointilles": "#fff6e0",
-    "lumiere": "#ffc45a"
+    "encre": "#0a0238",
+    "pointilles": "#ffffff",
+    "lumiere": "#4fe0d8"
   },
   "sachet": {
     "matiere": [
-      "#14100a",
-      "#3a2814",
-      "#1c140c",
-      "#5a3c18",
-      "#20160c"
+      "#1a0a70",
+      "#e81260",
+      "#4a1aa8",
+      "#00aab0",
+      "#24108a"
     ],
     "reflets": [
+      "#ffffff",
       "#ffc45a",
-      "#fff0c4",
-      "#c9782f"
+      "#7ff0e8"
     ],
-    "encre": "#fff6e0",
-    "lueur": "#ffc45a"
+    "encre": "#ffffff",
+    "lueur": "#e81260"
   }
 }
