@@ -42,7 +42,8 @@ def test_l_ecran_s_ouvre_seul(serveur, navigateur, api, monkeypatch):
         tour(o["numero"], "echec", detail="La fenêtre d'AirParrot n'est pas passée devant : rien n'a été envoyé.")
         p.locator('[data-pc="echec"]').wait_for(timeout=5000)
         tel.verifier("147-03-pc-echec")
-        p.locator('[data-geste="relancer"]').click()
+        with p.expect_response(lambda r: r.request.method == "POST" and "/api/" in r.url):        # l'ordre n'existe qu'une fois le geste reçu
+            p.locator('[data-geste="relancer"]').click()
         assert tour(o["numero"], "echec")["ordre"] == "recopier"
         p.locator('[data-geste="continuer"]').click()
         t.locator('[data-ecran="accueil"]').wait_for(state="attached", timeout=6000)
