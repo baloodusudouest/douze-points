@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2027 Burgas",
+  "description": "La houle : de larges lames roses d'un côté, vertes de l'autre, qui déferlent vers une mer bleu nuit.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.1,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "houle",
+    "passage_forme": "bulles",
+    "nuit": "#0a0c46",
+    "clairiere": "#0c0e52",
+    "lumiere": 0.25,
+    "attente": [
+      "#ff2268",
+      "#84ee70",
+      "#7a167c"
+    ],
+    "passage": [
+      "#84ee70",
+      "#ff2268"
+    ],
+    "or": [
+      "#ffc83a",
+      "#fff3bc"
+    ],
+    "fetes": [
+      "#ff2268",
+      "#beff76",
+      "#ffffff",
+      "#ffd23a",
+      "#3ab0ff"
+    ],
+    "rebours": {
+      "fond": "#e21274",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d2d6f6",
+    "or": "#ffd454",
+    "accent": "#a8f774",
+    "police": {
+      "famille": "Lexend",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff4a86",
+      "#7a0f62"
+    ],
+    [
+      "#9af07a",
+      "#0f6a5a"
+    ],
+    [
+      "#4ac0f0",
+      "#143a90"
+    ],
+    [
+      "#ffc83a",
+      "#b04a1a"
+    ],
+    [
+      "#c06af0",
+      "#3a1a88"
+    ],
+    [
+      "#ff8a5a",
+      "#9a1a4a"
+    ],
+    [
+      "#5ae0b8",
+      "#0f5a70"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 3,
+    "semis": 0.14,
+    "cadre_public": [
+      "#beff76",
+      "#ffffff",
+      "#84ee70"
+    ],
+    "cadre_jury": [
+      "#ffe9a0",
+      "#ffc83a",
+      "#ff2268"
+    ],
+    "encre": "#0a0c46",
+    "pointilles": "#ffffff",
+    "lumiere": "#a8f774"
+  },
+  "sachet": {
+    "matiere": [
+      "#ff2268",
+      "#b2107a",
+      "#2a1a88",
+      "#22966e",
+      "#beff76"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#beff76",
+      "#ff8ab4"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#ff2268"
+  }
+}

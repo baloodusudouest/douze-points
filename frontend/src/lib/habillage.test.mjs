@@ -26,10 +26,10 @@ test('un habillage en panne revient aux cœurs, et n’est pas repris', () => {
   assert.equal(H.suivreServeur(h), false); assert.equal(H.ID, ''); console.warn = dire
 })
 
-test('les dix éditions ont le même gabarit, et chacune son monde', () => {
+test('les onze éditions ont le même gabarit, et chacune son monde', () => {
   const cles = (o) => (Array.isArray(o) ? o.length : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !['vif', 'sources', 'matiere'].includes(k)).map(([k, v]) => [k, cles(v)])) : typeof o)
   const modele = JSON.stringify(cles(lire('2026-vienne').donnees)), mondes = new Set()
-  assert.equal(EDITIONS.length, 10)
+  assert.equal(EDITIONS.length, 11)
   for (const id of EDITIONS) { const { donnees } = lire(id); assert.equal(JSON.stringify(cles(donnees)), modele, id); mondes.add(donnees.decor.nom) }
-  assert.equal(mondes.size, 10)
+  assert.equal(mondes.size, 11)
 })

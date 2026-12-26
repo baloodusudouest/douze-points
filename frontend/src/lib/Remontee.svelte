@@ -2,7 +2,7 @@
   // 1.51 (choix du propriétaire du 26/12/2026) : la remontée du dernier pays, propre à une édition, à la place du drapeau qui grandit.
   // Mêmes temps et mêmes repères que DernierVote.svelte, qui calcule tout : ici, on dessine seulement.
   //   un chemin, où les drapeaux attendent dans l'ordre et que le dernier pays remonte : la courbe de lumière (2026), le collier (2017), la
-  //   pyramide (2019), l'éventail (2020), la spirale (2022), les cadres (2025) ;
+  //   pyramide (2019), l'éventail (2020), la spirale (2022), les cadres (2025), la houle (2027) ;
   //   un niveau par pays, d'après ses points : les méduses et la surface (2018), les pistes et l'arrivée (2021), l'onde sonore (2023) ;
   //   colonne (2024) : une colonne par pays, du premier au dernier ; celle du dernier pays, plus large, grandit vers la ligne du premier.
   // `points` : le total affiché, avec ses décimales. Les places glissent : un pays dépassé recule d'un cran, sans saut.
@@ -40,6 +40,7 @@
     collier: (t) => { const x = Math.min(2.999, t * 3), k = floor(x), u = x - k, v = u < 0.9 ? u / 0.9 : 1, w = u < 0.9 ? 0 : (u - 0.9) / 0.1, X = 100 + 940 * (k % 2 ? 1 - v : v); return [X + (k < 2 ? sin(PI * w) * (k % 2 ? -34 : 34) : 0), 800 - 285 * k + 4 * 105 * v * (1 - v) - (k < 2 ? 285 * w : 0)] },
     pyramide: droites([[1060, 960], [90, 960], [575, 110]]),
     eventail: (t) => { const a = PI * (1 + t); return [575 + cos(a) * 480, 820 + sin(a) * 640] },
+    houle: (t) => [80 + 990 * t, 900 - 740 * t + 135 * sin(t * 2 * PI * 2.25)],
     spirale: (t) => { const a = PI * 0.6 + 2 * PI * 2.1 * t, d = 455 - 380 * t; return [575 + cos(a) * d, 540 + sin(a) * d] },
     cadres: droites([[1050, 980], [1050, 110], [95, 110], [95, 980], [900, 980], [900, 260], [245, 260], [245, 830], [750, 830], [750, 410], [395, 410], [395, 620], [575, 620]]),
   }
@@ -94,6 +95,7 @@
     {#if chemin}
       <g class:trace={anime && entree} fill="none" stroke-linecap="round" stroke-linejoin="round" style="--duree: {Math.max(400, n * pasEntree)}ms">
         {#if genre === 'courbe' || genre === 'pyramide'}<path d={trace} pathLength="1" stroke="#9fd4ff" stroke-opacity=".1" stroke-width="46" /><path d={trace} pathLength="1" stroke="#9fd4ff" stroke-opacity=".22" stroke-width="22" /><path d={trace} pathLength="1" stroke="#fff" stroke-width="8" />
+        {:else if genre === 'houle'}{#each [['#12a07a', 118], ['#84ee70', 88], ['#7a167c', 58], ['#ff2268', 30]] as [c, e] (c)}<path d={trace} pathLength="1" stroke={c} stroke-width={e} />{/each}
         {:else if genre === 'collier'}<path d={trace} pathLength="1" stroke="#8a7dff" stroke-width="7" />
         {:else if genre === 'spirale'}{#each { length: 7 } as _, i (i)}<path d={trace} pathLength="1" transform="rotate({(i - 3) * 2.2} 575 540)" stroke={['#f0382c', '#ff8b4d', '#9fe8bd'][i % 3]} stroke-width="2" />{/each}
         {:else if genre === 'cadres'}<path d={trace} pathLength="1" stroke="#ff7a14" stroke-width="40" stroke-linecap="butt" stroke-linejoin="miter" /><path d={trace} pathLength="1" stroke="#0a0a0a" stroke-width="24" stroke-linecap="butt" stroke-linejoin="miter" />{/if}

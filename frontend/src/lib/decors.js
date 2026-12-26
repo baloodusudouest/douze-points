@@ -1,5 +1,6 @@
 // 1.51 (demande du propriétaire du 26/12/2026) : un monde par édition. Les cœurs qui grossissent et rétrécissent sont l'identité de
 // « Cœurs », et d'elle seule (coeurs.js) ; chaque édition a son dessin et son mouvement à elle, sans leur grille ni leurs vagues :
+//   - 2027 Burgas, « houle » : de larges lames qui déferlent de deux coins, roses et vertes ;
 //   - 2026 Vienne, « trainees » : des feuillets empilés qui changent de couleur, une architecture d'or, une feuille blanche ;
 //   - 2025 Bâle, « trame » : des nappes de soie aux bords défaits en trame ;
 //   - 2024 Malmö, « colonnes » : une aurore boréale, en rideaux de lumière qui glissent d'une colonne à l'autre ;
@@ -17,6 +18,7 @@
 // Tout ne dépend que de `ch.h` (l'heure) : le film de l'hymne tourné image par image est celui du direct. Dessins originaux.
 import { E, ID } from './habillage.js'
 import { peintreCoeurs } from './coeurs.js'
+import { houle } from './mondes/burgas.js'
 import { trainees } from './mondes/vienne.js'
 import { colonnes } from './mondes/malmo.js'
 import { trame } from './mondes/bale.js'
@@ -28,16 +30,17 @@ import { facettes } from './mondes/telaviv.js'
 import { filaments } from './mondes/lisbonne.js'
 import { perles } from './mondes/kyiv.js'
 
-const DECORS = { trainees, colonnes, trame, barres, voiles, lignes, eventail, facettes, filaments, perles }
+const DECORS = { houle, trainees, colonnes, trame, barres, voiles, lignes, eventail, facettes, filaments, perles }
 /** Le peintre de l'habillage qui sert. */
 export const creerPeintre = (toile) => (DECORS[E.decor.nom] ?? peintreCoeurs)(toile)
 /** La remontée du dernier pays, propre à une édition ('' : le drapeau qui grandit). */
-const REMONTEES = { '2026-vienne': 'courbe', '2025-bale': 'cadres', '2024-malmo': 'colonne', '2023-liverpool': 'onde', '2022-turin': 'spirale', '2021-rotterdam': 'pistes', '2020-rotterdam': 'eventail', '2019-tel-aviv': 'pyramide', '2018-lisbonne': 'meduses', '2017-kyiv': 'collier' }
+const REMONTEES = { '2027-burgas': 'houle', '2026-vienne': 'courbe', '2025-bale': 'cadres', '2024-malmo': 'colonne', '2023-liverpool': 'onde', '2022-turin': 'spirale', '2021-rotterdam': 'pistes', '2020-rotterdam': 'eventail', '2019-tel-aviv': 'pyramide', '2018-lisbonne': 'meduses', '2017-kyiv': 'collier' }
 export const remontee = () => REMONTEES[ID] ?? ''
 /** Ce qui entoure la photo d'un invité (Medaillon.svelte), ou ''. */
 export const ornement = () => ({ '2026-vienne': 'courbe', '2017-kyiv': 'collier', '2022-turin': 'spirale' })[ID] ?? ''
 /** Ce qui compte les points dans le tableau, en une tuile SVG de 100 × 100 ('' : le motif). */
 const TUILES = {
+  houle: "<path d='M0 62Q25 18 50 62T100 62V92Q75 48 50 92T0 92Z'/>",
   trainees: "<path d='M0 12H100M0 37H94M0 63H100M0 88H97' stroke='#000' stroke-width='14'/>", colonnes: "<path d='M0 0H100.5V100H0Z'/>",
   trame: "<path d='M18 4H32V18H46V32H32V46H18V32H4V18H18ZM68 4H82V18H96V32H82V46H68V32H54V18H68ZM18 54H32V68H46V82H32V96H18V82H4V68H18ZM68 54H82V68H96V82H82V96H68V82H54V68H68Z'/>",
   barres: "<path d='M6 34H18V66H6ZM31 6H43V94H31ZM56 22H68V78H56ZM81 40H93V60H81Z'/>", voiles: "<path d='M0 50Q25 -28 50 50T100 50M0 50Q25 128 50 50T100 50M0 50Q25 4 50 50T100 50' fill='none' stroke='#000' stroke-width='9'/>",

@@ -31,6 +31,8 @@
     <rect x="-3" y="2" width="106" height="96" fill="#fff" stroke="#0a0550" stroke-width="2" /><circle cx="2" cy="50" r=".9" fill="#0a0550" /><circle cx="98" cy="50" r=".9" fill="#0a0550" />
   {:else if genre === 'spirale'}
     <g fill="none" class="tourne">{#each { length: 11 } as _, i (i)}<path d={rosace(r * (0.94 + i * 0.022), 9, 0.055 + i * 0.006, i * 0.32)} stroke={['#f0382c', '#ff8b4d', '#9fe8bd'][i % 3]} stroke-width=".35" />{/each}</g>
+  {:else if genre === 'houle'}
+    {#each [['#12a07a', 1.17], ['#84ee70', 1.12], ['#7a167c', 1.07], ['#ff2268', 1.02], ['#0a0c46', 0.965]] as [c, z], i (c)}<path d={rosace(r * z, 5, 0.022, i * 0.5)} fill={c} />{/each}
   {:else if genre === 'cadres'}
     <rect width="100" height="100" fill="#0a0a0a" />{#each ['#ff7a14', '#f0141e', '#12cfd0', '#ff4fa0'] as c, i (c)}<rect x={-1 - i * 2.6} y={-1 - i * 2.6} width={102 + i * 5.2} height={102 + i * 5.2} fill="none" stroke={c} stroke-width="1.5" stroke-dasharray={i % 2 ? '1.5 1.5' : 'none'} />{/each}
   {/if}

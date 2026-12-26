@@ -61,7 +61,7 @@ function calculer(e) {
   return c
 }
 // les polices les plus larges : certains titres rétrécissent d'autant
-const LARGES = { Unbounded: 0.7, Rubik: 0.86, 'Red Hat Display': 0.92, 'Inter Tight': 0.92 }
+const LARGES = { Lexend: 0.86, Unbounded: 0.7, Rubik: 0.86, 'Red Hat Display': 0.92, 'Inter Tight': 0.92 }
 export function variables(e) {
   const g = (c, a = 135) => `linear-gradient(${a}deg, ${c.join(', ')})`, a50 = (c) => c + '55', v = e.decor.vif
   return { '--e-texte': e.textes.texte, '--e-doux': e.textes.texte_doux, '--e-or': e.textes.or, '--e-accent': e.textes.accent, '--e-nuit': e.decor.nuit,
@@ -73,7 +73,7 @@ export function variables(e) {
     ...(v ? { '--v-nuit': v.nuit, '--v-clairiere': v.clairiere, '--v-texte': v.texte, '--v-doux': v.texte_doux } : {}) }
 }
 // les polices livrées avec l'appli (licence OFL), chargées seulement si un habillage s'en sert
-const POLICES = { Federo: () => import('@fontsource/federo/400.css'), Outfit: () => import('@fontsource/outfit/600.css'), Rubik: () => import('@fontsource/rubik/800.css'), Fredoka: () => import('@fontsource/fredoka/600.css'),
+const POLICES = { Lexend: () => import('@fontsource/lexend/700.css'), Federo: () => import('@fontsource/federo/400.css'), Outfit: () => import('@fontsource/outfit/600.css'), Rubik: () => import('@fontsource/rubik/800.css'), Fredoka: () => import('@fontsource/fredoka/600.css'),
   'Josefin Sans': () => import('@fontsource/josefin-sans/700.css'), Unbounded: () => import('@fontsource/unbounded/700.css'), 'Red Hat Display': () => import('@fontsource/red-hat-display/800.css'),
   'Bodoni Moda': () => import('@fontsource/bodoni-moda/700.css'), 'Barlow Condensed': () => import('@fontsource/barlow-condensed/700.css'), 'Inter Tight': () => import('@fontsource/inter-tight/800.css') }
 
