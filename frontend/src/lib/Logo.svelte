@@ -8,12 +8,12 @@
 <svg viewBox="0 0 120 100" class={classe} style="height: 1em; width: 1.2em; overflow: visible" role="img" aria-label="Douze points">
   <defs>
     <linearGradient id="faisceau" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e5559f" stop-opacity="0.6" /><stop offset="1" stop-color="#e5559f" stop-opacity="0.04" />
+      <stop offset="0" style="stop-color: var(--e-accent, #e5559f)" stop-opacity="0.6" /><stop offset="1" style="stop-color: var(--e-accent, #e5559f)" stop-opacity="0.04" />
     </linearGradient>
   </defs>
   {#if !eteint && !sobre}
     <path d="M52 -14h16l46 112H6z" fill="url(#faisceau)" />
-    <ellipse cx="60" cy="92" rx="50" ry="7" fill="#e5559f" opacity="0.2" />
+    <ellipse cx="60" cy="92" rx="50" ry="7" style="fill: var(--e-accent, #e5559f)" opacity="0.2" />
   {/if}
   <g fill="none" stroke={eteint ? '#3a3531' : '#f2ece2'} stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M28 34l15-11v60" />

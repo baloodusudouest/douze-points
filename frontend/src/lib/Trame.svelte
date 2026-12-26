@@ -8,7 +8,9 @@
   // `dessin(h, age)` : les réglages de `champTrame` à l'heure h, `age` secondes après `cle` ; ou un champ déjà rempli (`peint`).
   // `cle` change : une onde fait passer de l'ancien décor au nouveau. Mouvement réduit : une image fixe, refaite au changement.
   import { prefersReducedMotion } from 'svelte/motion'
-  import { champTrame, copier, nouveauChamp, passer, peintreCoeurs, PASSAGE_S } from './coeurs.js'
+  import { champTrame, copier, nouveauChamp, passer, PASSAGE_S } from './coeurs.js'
+  import { creerPeintre } from './decors.js'
+  import { ID, secours } from './habillage.js'
   let { dessin = () => ({}), cle = '', leger = false, nom = 'trame', vite = false } = $props()
   let toile = $state(null)
   let change = 0, avant = null, cleVue
@@ -22,7 +24,8 @@
   }
   $effect(() => {
     if (!toile) return
-    const peindre = peintreCoeurs(toile), ch = nouveauChamp(), calme = prefersReducedMotion.current
+    let peindre = creerPeintre(toile), pour = ID, lents = 0
+    const ch = nouveauChamp(), calme = prefersReducedMotion.current
     let boucle = 0, vu = -1000, mesure = -1000, trous = []
     const tour = (ms) => {
       boucle = requestAnimationFrame(tour)
@@ -37,7 +40,11 @@
       else champTrame(ch, h, { ...o, trous: [...(o.trous ?? []), ...trous], ondes: calme ? [] : o.ondes })
       if (!calme && age < PASSAGE_S) passer(avant, ch, age, vite)
       dernier = { ch: age < PASSAGE_S && !calme ? copier(ch) : ch, le: s }
-      peindre(ch)
+      if (pour !== ID) { pour = ID; peindre = creerPeintre(toile) }                     // 1.51 : l'habillage a changé
+      const avantDessin = performance.now()
+      try { peindre(ch) } catch (e) { if (!ID) throw e; secours(e.message); return }
+      // 1.51 : un décor trop lent sur cet ordinateur (plus de 60 ms par image pendant deux secondes) : retour aux cœurs
+      if (ID) { lents = performance.now() - avantDessin > 60 ? lents + 1 : 0; if (lents > 30) secours('trop lent') }
     }
     boucle = requestAnimationFrame(tour)
     return () => { cancelAnimationFrame(boucle); if (dernier) dernier = { ...dernier, ch: copier(dernier.ch) } }

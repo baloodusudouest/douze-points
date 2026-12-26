@@ -36,7 +36,7 @@
   .carte { --cadre: linear-gradient(135deg, #fffdf8, #e4e7ee 50%, #fffaf2); --pastille: linear-gradient(135deg,#f3f5f8,#c3c9d2);
     position: absolute; left: 50%; top: 50%; width: 50vh; height: 50vh; margin: -25vh 0 0 -25vh; perspective: 155vh; z-index: 5;
     animation: carte var(--t) both; animation-delay: var(--dl, 0ms); }
-  .carte.jury { --cadre: linear-gradient(135deg, #ffe9a8, #ffc93c 45%, #d99413); --pastille: linear-gradient(135deg,#ffe28f,#ffc93c); }
+  .carte.jury { --cadre: linear-gradient(135deg, #ffe9a8, #ffc93c 45%, #d99413); --pastille: linear-gradient(135deg,#ffe28f,var(--e-or,#ffc93c)); }
   @keyframes carte {
     0%, 30% { opacity: 0; transform: translate(var(--ex), 30vh) scale(calc(var(--sz) * .6)) }
     31% { opacity: 1 }
@@ -61,7 +61,7 @@
   .photo { position: absolute; inset: 2.2%; overflow: hidden; background: linear-gradient(150deg, var(--a), var(--b)); }
   .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
   .photo img.vue { opacity: 1; }
-  .initiale { position: absolute; inset: 0 0 12%; display: grid; place-items: center; font-family: Gloock, Georgia, serif; font-size: 20vh; line-height: 1; color: #fffaf2; }
+  .initiale { position: absolute; inset: 0 0 12%; display: grid; place-items: center; font-family: var(--e-police, Gloock), Georgia, serif; font-weight: var(--e-graisse, 400); font-size: 20vh; line-height: 1; color: var(--e-texte,#fffaf2); }
   .bas { position: absolute; left: -20%; right: -20%; top: 101%; text-align: center; animation: bas var(--t) both; animation-delay: var(--dl, 0ms); }
   @keyframes bas { 0%, 50% { opacity: 0; transform: translateY(2vh) } 54% { opacity: 1; transform: none } 75% { opacity: 1 } 78%, 100% { opacity: 0 } }
   .prenom { font-size: 11vh; line-height: 1.12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

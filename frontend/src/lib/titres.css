@@ -1,4 +1,7 @@
 /* 1.48 : les titres de la télé, d'une seule écriture (celle de l'hymne : Gloock, licence OFL, dans l'appli) */
-.titre-tele { font-family: Gloock, Georgia, serif; font-weight: 400; line-height: 1.04; letter-spacing: 0; color: #fffaf2; }
-.or-tele { color: #ffc93c; }
-.rose-tele { color: #ff5aa8; }
+.titre-tele { font-family: var(--e-police, Gloock), Georgia, serif; font-weight: var(--e-graisse, 400); line-height: 1.04; letter-spacing: 0; color: var(--e-texte,#fffaf2); }
+.or-tele { color: var(--e-or,#ffc93c); }
+.rose-tele { color: var(--e-accent,#ff5aa8); }
+/* 1.51 : les écrans courts d'un habillage à fond vif (couleurs sombres sur aplats) ; ce qui gagne : une plaque claire */
+.ton-vif { --e-texte: var(--v-texte); --e-doux: var(--v-doux); --e-accent: var(--v-texte); --e-nuit: var(--v-nuit); --e-clairiere: var(--v-clairiere); color: var(--v-texte); }
+.ton-vif .or-tele { padding: 0 0.3em; background: #fff; color: var(--v-texte); }

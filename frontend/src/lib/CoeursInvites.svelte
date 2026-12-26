@@ -32,7 +32,7 @@
 <style>
   .gens { position: relative; display: grid; gap: calc(var(--c) * 0.04) 0; }
   .case { display: grid; min-width: 0; justify-items: center; }
-  .coeur { display: block; width: var(--c); height: var(--c); }
+  .coeur { position: relative; display: block; width: var(--c); height: var(--c); }
   .nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(0.7rem, calc(var(--c) * 0.17)); line-height: 1.4; }
   .vide .nom { opacity: 0.65; }
   .pose .coeur { animation: battre 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both; }

@@ -9,11 +9,13 @@
 //   - le 12 en cœurs d'or sur l'accord final.
 // 1.28.3 : tout est en place sur le temps fort : les textes entrent en 120 ms au plus ; l'onde de cœurs part du même temps.
 import { MESURE, debutsInvites } from './hymne.js'
-import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, peintreCoeurs, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
+import { C, DEPART, E, enMonde, suivre, suivreServeur } from './habillage.js'
+import { creerPeintre } from './decors.js'
+import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
 
 // la police des textes (Arsenica déposée par l'hôte, sinon Gloock)
-let FAMILLE = 'Gloock'
-const CREME = '#fffaf2', ROSE = '#ff5aa8', OR = '#ffc93c', DOUCE = '#e4d8d1'
+let trace = null, FAMILLE = 'Gloock', CREME, ROSE, OR, DOUCE, POIDS
+suivre(() => { ({ texte: CREME, accent: ROSE, or: OR, texte_doux: DOUCE } = E.textes); POIDS = E.textes.police.graisse; trace = null })
 const SANS = '"Inter Variable", Inter, system-ui, sans-serif'
 const doux = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u))
 const lin = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
@@ -63,7 +65,6 @@ function photoEncadree(g, img, x, y, l, m, alpha) {
   g.drawImage(img, x - l / 2, y - m / 2, l, m)
   g.restore()
 }
-let trace = null
 /** Un cœur centré en (x, y), de `l` × `m` : le bord (crème, ou or pour le jury), puis la photo, ou l'initiale sur sa teinte. */
 export function coeurPhoto(g, img, prenom, jury, x, y, l, m = l, alpha = 1) {
   if (alpha <= 0) return
@@ -80,13 +81,13 @@ export function coeurPhoto(g, img, prenom, jury, x, y, l, m = l, alpha = 1) {
     const [a, b] = teintes(prenom), gr = g.createLinearGradient(0, 0, 60, 100)
     gr.addColorStop(0, a); gr.addColorStop(1, b)
     g.fillStyle = gr; g.fillRect(0, 0, 100, 100)
-    g.font = `400 42px "${FAMILLE}", Gloock, Georgia, serif`; g.fillStyle = CREME; g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.font = `${POIDS} 42px "${FAMILLE}", Gloock, Georgia, serif`; g.fillStyle = CREME; g.textAlign = 'center'; g.textBaseline = 'middle'
     g.fillText((prenom || '?').slice(0, 1).toUpperCase(), 50, 45)
   }
   g.restore()
 }
 
-const police = (taille, p = '') => (p ? `400 ${Math.round(taille)}px ${p}` : `400 ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`)
+const police = (taille, p = '') => (p ? `400 ${Math.round(taille)}px ${p}` : `${POIDS} ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`)
 function texte(g, mot, x, y, taille, { couleur = CREME, align = 'center', alpha = 1, fonte = '' } = {}) {
   if (alpha <= 0) return
   g.save()
@@ -98,7 +99,8 @@ function texte(g, mot, x, y, taille, { couleur = CREME, align = 'center', alpha 
 }
 
 export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {}, famille = 'Gloock' }) {
-  FAMILLE = famille
+  suivreServeur(donnees.habillage)
+  FAMILLE = E === DEPART ? famille : E.textes.police.famille      // la police déposée par l'hôte ne sert qu'à « Cœurs »
   const { logo = null, apero = null, portraits = new Map(), cartes = new Map() } = images
   const invites = donnees.invites ?? [], temps = MESURE / 4
   const rangDe = new Map()
@@ -127,7 +129,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     if (img) {
       const c = Object.assign(document.createElement('canvas'), { width: 96, height: 54 }), x = c.getContext('2d')
       x.drawImage(img, 0, 0, 96, 54)
-      f = DRAPEAU(x.getImageData(0, 0, 96, 54).data, 96, 54)
+      f = Object.assign(DRAPEAU(x.getImageData(0, 0, 96, 54).data, 96, 54), { image: img })
     } else if (p.couleurs?.length) f = (i) => p.couleurs[Math.floor(uCase(i) * p.couleurs.length)]
     couleurs.set(p.code, f)
     return f
@@ -209,7 +211,8 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
       return bord(x, dans, 1920) || bord(y, rangees, 1080)
     }
     moment(a, (t) => ({
-      couleur: (i, h) => { if (allee(i)) return [226, 178, 198]; const k = caseDe(i), q = cases[k]; return t < q.a ? ATTENTE(i, h) : petits[k](uCase(i) * q.dans - (k % parRangee), vCase(i) * rangees - q.r) },
+      sujet: enMonde() ? { type: 'mosaique', cases: cases.map((q) => ({ image: drapeaux.get(q.p.code), x: (q.x - q.l / 2) / 1920, y: q.r / rangees, l: q.l / 1920, h: 1 / rangees, age: (t - q.a) / 1000 })) } : null,
+      couleur: (i, h) => { if (allee(i)) return C.allee; const k = caseDe(i), q = cases[k]; return t < q.a ? ATTENTE(i, h) : petits[k](uCase(i) * q.dans - (k % parRangee), vCase(i) * rangees - q.r) },
       taille: (i, h) => { if (allee(i)) return 0.24; const q = cases[caseDe(i)]; return PLEIN(i, h) + 0.35 * Math.exp(-(((t - q.a) / 140) ** 2)) },
       trous: cases.filter((q) => t >= q.a - 40).map((q) => ({ ...boite(Math.min(q.l * 0.72, Math.max(largeur(q.nom, q.taille), 200) + 50), (100 + 44 * q.sous.length) * q.e, q.x, q.y), droit: true })),
     }), (g, t) => {
@@ -286,19 +289,19 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
 
   // 4. le 12 : il couve dans le noir, puis l'accord l'allume en or
   const m12 = masque12()
-  moment(d.noir, (t) => ({ couleur: () => [200, 20, 50], taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12 }))
+  moment(d.noir, (t) => ({ sujet: enMonde() ? { type: 'douze', feu: lin(t, d.noir, d.accord), s: null } : null, couleur: () => C.braise, taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12 }))
   const nomSoiree = donnees.nom || '', tailleNom = tenir(nomSoiree, 42, 1500, SANS)
   // le tour du 12 reste vide : distance (px, en 1920 × 1080) à sa boîte
   const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 20, 150)
   moment(d.accord, (t) => {
     const s = (t - d.accord) / 1000
-    return { couleur: (i, h) => (m12[i] ? [255, 205, 70] : FETES(i, h)), taille: (i, h) => (m12[i] ? 1.12 : PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25) * autour(i)), or: true,
+    return { sujet: enMonde() ? { type: 'douze', feu: 1, s } : null, couleur: (i, h) => (m12[i] ? C.douze : FETES(i, h)), taille: (i, h) => (m12[i] ? 1.12 : PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25) * autour(i)), or: true,
       ondes: ondes(t, [d.accord, d.sting]), trous: [{ ...boite(Math.max(largeur(nomSoiree, tailleNom, SANS), 700) + 60, 175, 960, 880), droit: true }] }
   }, (g, t) => {
     texte(g, 'points, la soirée', 960, 850, 92 * battement(t, [d.accord + 380], 0.05), { couleur: OR, alpha: lin(t, d.accord + 380, d.accord + 470) })
     texte(g, nomSoiree, 960, 932, tailleNom, { fonte: SANS, alpha: lin(t, d.accord + 800, d.accord + 900) })
     // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
-    if (FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', 1890, 1050, 18, { align: 'right', alpha: 0.7 * lin(t, d.accord + 600, d.accord + 1200) })
+    if (E === DEPART && FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', 1890, 1050, 18, { align: 'right', alpha: 0.7 * lin(t, d.accord + 600, d.accord + 1200) })
   })
 
   let trame = null
@@ -309,7 +312,7 @@ export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {},
     dessiner(g, t, L, H, rapport = 1) {
       if (!trame) {
         const toile = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 })
-        trame = { toile, peindre: peintreCoeurs(toile), a: nouveauChamp(), b: nouveauChamp() }
+        trame = { toile, peindre: creerPeintre(toile), a: nouveauChamp(), b: nouveauChamp() }
       }
       let k = moments.length - 1
       while (k > 0 && t < moments[k].a) k--

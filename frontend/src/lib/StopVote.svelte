@@ -9,6 +9,7 @@
   import { fade } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
   import * as sons from '$lib/sons.js'
+  import { aVif } from './habillage.js'
   let { fond = false, ecoule = 0, jury = true } = $props()
   const depart = untrack(() => ecoule)        // l'animation court seule ensuite
   if (typeof document !== 'undefined') document.fonts?.load('40px "Permanent Marker"', 'LE SALON, euh…').catch(() => {})
@@ -16,7 +17,7 @@
   onMount(() => (prefersReducedMotion.current ? undefined : sons.feutre(depart)))
 </script>
 
-<div class="stop" class:fond class:reduit={prefersReducedMotion.current} style="--e: {-depart}ms" role="status" aria-label="Europe, euh… le salon, stop voting now!"
+<div class="stop" class:ton-vif={fond && aVif()} class:fond class:reduit={prefersReducedMotion.current} style="--e: {-depart}ms" role="status" aria-label="Europe, euh… le salon, stop voting now!"
      data-stop-vote out:fade={{ duration: prefersReducedMotion.current ? 0 : 350 }}>
   <div class="texte" data-trou>
   <p class="europe"><span>Europe,</span><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 13 C 22 5, 40 15, 62 8 S 90 6, 99 11" /></svg></p>
@@ -29,9 +30,9 @@
 
 <style>
   /* 1.48 : les cœurs s'écartent autour des mots (lib/Trame.svelte) ; le fond uni ne sert qu'aux archives */
-  .stop { --feutre: #ff8cc2; pointer-events: none; position: absolute; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; overflow: hidden; text-align: center; background: #12060f; }
+  .stop { --feutre: var(--e-feutre, #ff8cc2); pointer-events: none; position: absolute; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; overflow: hidden; text-align: center; background: var(--e-clairiere,#12060f); }
   .stop.fond { background: none; }
-  .texte { position: relative; display: grid; justify-items: center; font-family: Gloock, Georgia, serif; color: #fffaf2; }
+  .texte { position: relative; display: grid; justify-items: center; font-family: var(--e-police, Gloock), Georgia, serif; font-weight: var(--e-graisse, 400); color: var(--e-texte,#fffaf2); }
   p { position: relative; margin: 0; line-height: 0.98; }
   .europe { font-size: min(9.4vh, 7vw); }
   .europe span { display: inline-block; animation: choc 0.5s calc(var(--e) + 0.3s) cubic-bezier(0.2, 0.9, 0.2, 1) both, pale 0.5s calc(var(--e) + 1.7s) both; }
@@ -41,12 +42,12 @@
     color: var(--feutre); rotate: -4deg; }
   .salon span { animation: choc 0.5s calc(var(--e) + 2.6s) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
   .salon small { font-size: 0.6em; animation: choc 0.5s calc(var(--e) + 1.95s) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
-  .gros { font-size: min(23vh, 19vw); color: #ff5aa8;
+  .gros { font-size: min(23vh, 19vw); color: var(--e-accent,#ff5aa8);
     animation: choc 0.5s calc(var(--e) + 3.4s) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
   .vote { display: flex; gap: 0.28em; font-size: min(13vh, 11vw); }
   .vote span { display: inline-block; animation: choc 0.5s calc(var(--e) + 4.1s) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
   .vote .now { animation-delay: calc(var(--e) + 4.8s); }
-  .clos { margin-top: 3.5vh; font-size: max(0.9rem, 3.4vh); font-family: var(--font-sans); color: #e4d8d1; animation: choc 0.5s calc(var(--e) + 6s) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+  .clos { margin-top: 3.5vh; font-size: max(0.9rem, 3.4vh); font-family: var(--font-sans); color: var(--e-doux,#e4d8d1); animation: choc 0.5s calc(var(--e) + 6s) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
   .reduit :is(p, span, small, svg) { animation: none; }
   .reduit .europe span { opacity: 0.4; }
   @keyframes pale { to { opacity: 0.4; } }

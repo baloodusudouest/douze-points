@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2026 Vienne",
+  "description": "La nuit, des traînées de lumière dorée, une grande courbe blanche et des feuillages d'or.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 0.8,
+    "creux": 0.1,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "trainees",
+    "passage_forme": "balayage",
+    "nuit": "#040509",
+    "clairiere": "#07070c",
+    "lumiere": 0.2,
+    "attente": [
+      "#c9782f",
+      "#e8a040",
+      "#8a5230"
+    ],
+    "passage": [
+      "#ffe2a0",
+      "#c9782f"
+    ],
+    "or": [
+      "#ffb03a",
+      "#fff0c4"
+    ],
+    "fetes": [
+      "#ffc45a",
+      "#c9782f",
+      "#fff0c4",
+      "#9fd4ff",
+      "#e85a2a"
+    ],
+    "rebours": {
+      "fond": "#8a3a12",
+      "chiffre": "#fff6e0"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#fff6e0",
+    "texte_doux": "#d9cdb8",
+    "or": "#ffc45a",
+    "accent": "#ffe2a0",
+    "police": {
+      "famille": "Federo",
+      "graisse": 400
+    }
+  },
+  "invites": [
+    [
+      "#ffb347",
+      "#7a3b12"
+    ],
+    [
+      "#5fc8ff",
+      "#1b3f7a"
+    ],
+    [
+      "#ff8a5a",
+      "#7a2412"
+    ],
+    [
+      "#9fd4ff",
+      "#2a3f8f"
+    ],
+    [
+      "#ffd76e",
+      "#7a5210"
+    ],
+    [
+      "#c9a0ff",
+      "#46207a"
+    ],
+    [
+      "#7fe0c0",
+      "#14594a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 3,
+    "semis": 0.12,
+    "cadre_public": [
+      "#fffdf8",
+      "#cfd8e8",
+      "#fffaf2"
+    ],
+    "cadre_jury": [
+      "#fff0c4",
+      "#ffc45a",
+      "#a8641c"
+    ],
+    "encre": "#14100a",
+    "pointilles": "#fff6e0",
+    "lumiere": "#ffc45a"
+  },
+  "sachet": {
+    "matiere": [
+      "#14100a",
+      "#3a2814",
+      "#1c140c",
+      "#5a3c18",
+      "#20160c"
+    ],
+    "reflets": [
+      "#ffc45a",
+      "#fff0c4",
+      "#c9782f"
+    ],
+    "encre": "#fff6e0",
+    "lueur": "#ffc45a"
+  }
+}

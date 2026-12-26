@@ -10,19 +10,21 @@
   import CoeursInvites from '$lib/CoeursInvites.svelte'
   import { adoucir, ATTENTE, DORE, monte, VAGUES } from '$lib/coeurs.js'
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw'
-  import { onMount, onDestroy } from 'svelte'
+  import { onMount, onDestroy, untrack } from 'svelte'
   import { api } from '$lib/api.js'
   import ModeEmploi from '$lib/ModeEmploi.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import * as sons from '$lib/sons.js'
   import Sachet from '$lib/Sachet.svelte'
   import { tick } from 'svelte'
+  import { adopter, suivreServeur } from '$lib/habillage.js'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
   import Clapperboard from '@lucide/svelte/icons/clapperboard'
   // 1.20 : `tele` ('ecran' ou 'apercu') : sur l'écran télé et son aperçu, aucun bouton : tout se pilote depuis la
   // télécommande. 1.21 : `ouvertureTele` : l'état de l'ouverture lu par l'écran télé dans /api/tele (sauts et
   // « Rejouer l'ouverture » de la télécommande)
   let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null, deroule = null } = $props()
+  if (untrack(() => !tele)) suivreServeur(untrack(() => soiree.habillage))        // 1.51 : ouvert depuis la régie
   // 1.46 : sur l'écran télé, le serveur mène la soirée (app/deroule.py) : `deroule.phase` dit quand partent le générique et le
   // mode d'emploi ; cet écran ne décide plus de rien. Sans `deroule` (« Jouer sur cet appareil ») : comme avant.
   let phase = $derived(tele && deroule ? deroule.phase : null)
@@ -217,7 +219,7 @@
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)
   })
-  onDestroy(() => { clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); sons.arreter('attente') })
+  onDestroy(() => { if (!tele) adopter('', null); clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); sons.arreter('attente') })
 
   const qr = `/api/soirees/${soiree.id}/qr.svg`
   const image = (sorte) => (soiree.images[sorte] ? `/api/soirees/${soiree.id}/image/${sorte}?v=${soiree.images[sorte]}` : null)
@@ -314,7 +316,7 @@
 
 <svelte:window bind:innerHeight={hauteur} />
 
-<div class="fixed inset-0 z-30 flex flex-col bg-[#0b0a09]">
+<div class="fixed inset-0 z-30 flex flex-col bg-[var(--e-nuit,#0b0a09)]">
   <Trame leger={tele !== 'ecran'} nom="accueil" cle={phase === 'depart' && !courant ? 'depart' : 'accueil'} dessin={decor} />
   {#if !tele}<div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>{/if}
 {#if phase === 'depart' && !courant}
@@ -375,7 +377,7 @@
   {#key ouverture.version}<OuvertureSoiree donnees={ouverture.donnees} version={ouverture.version} {tele} commande={ouvertureTele} onfini={finOuverture} />{/key}
 {/if}
 {#if tele === 'apercu' && ouvertureTele && ouvertureTele.etape !== 'fini' && NOMS_ETAPES[ouvertureTele.etape]}
-  <div class="fixed inset-0 z-[60] grid place-items-center bg-[#0b0a09]" data-apercu-ouverture={ouvertureTele.etape}>
+  <div class="fixed inset-0 z-[60] grid place-items-center bg-[var(--e-nuit,#0b0a09)]" data-apercu-ouverture={ouvertureTele.etape}>
     <p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
   </div>
 {/if}
@@ -392,7 +394,7 @@
   .images img { max-width: 24vw; max-height: 18vh; border-radius: 1vh; object-fit: contain; }
   .images .logo { font-size: clamp(2.5rem, 15vh, 9rem); line-height: 1; }
   h1 { font-size: clamp(1.4rem, 9vh, 6.5rem); text-wrap: balance; }
-  .aide { margin-top: 1.6vh; font-size: clamp(0.85rem, 3.1vh, 2.1rem); color: #e4d8d1; }
+  .aide { margin-top: 1.6vh; font-size: clamp(0.85rem, 3.1vh, 2.1rem); color: var(--e-doux,#e4d8d1); }
   .qr { display: grid; }
   .qr img { width: auto; height: min(46vh, 34vw); aspect-ratio: 1; border-radius: 3vh; }
   .depart { text-align: center; }

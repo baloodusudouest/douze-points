@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, deroule, ecran, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat
+from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -998,7 +998,7 @@ def _images(s) -> dict:
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
             "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
-            "images": _images(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
+            "images": _images(s), "habillage": habillages.resolu(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
 
 
 def _format_image(contenu: bytes):
@@ -2692,6 +2692,7 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
         hors = exclues(s, chansons)           # 1.12 : notre pays, figé ici pour toujours
         cx.execute("UPDATE chanson SET hors_points=0 WHERE soiree_id=?", (soiree_id,))
         cx.executemany("UPDATE chanson SET hors_points=1 WHERE id=?", [(c,) for c in hors])
+        cx.execute("UPDATE soiree SET habillage_fige=? WHERE id=?", (habillages.fige(s), soiree_id))       # 1.51
         cx.execute("DELETE FROM points WHERE soiree_id=?", (soiree_id,))
         for p in retenus:
             ordre = _ordre(cx, p, chansons)
@@ -2747,6 +2748,7 @@ def _devoilement(cx, s) -> dict:
                         "points": [{"chanson": c, "points": pts, "note": notes[pid][c] / ECHELLE,
                                     "commentaire": commentaires.get(c, "")} for c, pts in donnes]})
     d = {"mode": s["mode_devoilement"], "pas": s["pas_devoilement"], "forcee": bool(s["forcee"]), "images": _images(s),
+         "habillage": habillages.resolu(s),                                      # 1.51
          "chansons": chansons, "invites": invites, "etat": s["etat"],
          "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage),
          "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
@@ -3369,9 +3371,9 @@ def test_creer(soiree_id: int):
             if source and source.is_file():
                 copies[sorte] = source
         neuf = cx.execute(
-            "INSERT INTO soiree(concours, annee, emission, nom, ville, jeton_invite, cree_le, logo_plaque, appli_emission, test) "
-            "VALUES(?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"],
-                                            secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"])).lastrowid
+            "INSERT INTO soiree(concours, annee, emission, nom, ville, jeton_invite, cree_le, logo_plaque, appli_emission, habillage, test) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"],
+                                            secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"], s["habillage"])).lastrowid
         cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, statut) "
                    "SELECT ?, ordre, pays, code_pays, artiste, titre, statut FROM chanson WHERE soiree_id=? ORDER BY ordre", (neuf, soiree_id))
         cx.execute("INSERT INTO participation(soiree_id, invite_id) SELECT ?, p.invite_id FROM participation p JOIN invite i "
@@ -4717,11 +4719,12 @@ def _tele_etat(onglet: str = "") -> dict:
         _deroule_avancer(t["soiree_id"])
         _controle_avancer()
     soiree_id = t["soiree_id"]
-    etat_soiree = None
+    etat_soiree = habillage = None
     if soiree_id is not None:
         with lecture(cfg().data) as cx:
-            r = cx.execute("SELECT etat FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+            r = cx.execute("SELECT etat, habillage, habillage_fige FROM soiree WHERE id=?", (soiree_id,)).fetchone()
         etat_soiree = r["etat"] if r else None
+        habillage = habillages.resolu(r) if r else None
     maintenant_s = horloge_tele()
     with t["verrou"]:
         if t["soiree_id"] is not None and t["soiree_id"] == soiree_id:
@@ -4737,6 +4740,7 @@ def _tele_etat(onglet: str = "") -> dict:
                 "connecte": t["maitre"] is not None and maintenant_s - t["vu"] < TELE_VU_S}
         if onglet:
             etat["maitre"] = onglet == t["maitre"]
+    etat["habillage"] = habillage if etat["soiree_id"] is not None else None            # 1.51
     # 1.21 : l'ouverture de la soirée affichée (étape annoncée par l'écran qui la joue, sauts de la télécommande)
     etat["ouverture"] = _etat_ouverture(etat["soiree_id"]) if etat["soiree_id"] is not None else None
     etat["controle"] = _controle_public(soiree_id) if etat["ecran"] == "controle" else None                            # 1.48
@@ -5200,6 +5204,25 @@ def pc_ecran(request: Request, billet: str):
     return r
 
 
+@app.get("/api/habillages")
+def habillages_liste():
+    return {"habillages": habillages.liste()}
+
+
+@app.put("/api/soirees/{soiree_id}/habillage")
+def habillage_choisir(soiree_id: int, corps: dict = Body(...)):
+    """1.51 : l'allure des écrans de la télé, jusqu'au dévoilement ; l'écran la prend à sa lecture suivante (une seconde)."""
+    choisi = str(corps.get("habillage") or "")
+    if not habillages.connu(choisi):
+        raise HTTPException(422, "Habillage inconnu.")
+    with base(cfg().data) as cx:
+        if _soiree(cx, soiree_id)["etat"] not in MODIFIABLE:
+            raise HTTPException(409, "Le dévoilement a commencé : l'habillage ne change plus.")
+        cx.execute("UPDATE soiree SET habillage=? WHERE id=?", (choisi or None, soiree_id))
+        journal(cx, "habillage_choisi", str(soiree_id), {"habillage": choisi})
+    return {"ok": True, "habillage": choisi}
+
+
 @app.put("/api/soirees/{soiree_id}/emission")
 def emission_choisir(soiree_id: int, corps: dict = Body(...)):
     appli = str(corps.get("appli") or "")
@@ -5641,7 +5664,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
-         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "invites": invites, "groupes": groupes, "sans_lieu": sans,
+         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "habillage": habillages.resolu(s), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["empreinte"] = empreinte_film(d)
     d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro
@@ -5810,6 +5833,8 @@ def empreinte_film(d: dict) -> str:
         "apero": d.get("apero", ""), "statuts": [p.get("statut", "") for p in d["pays"]],
         "artistes": [p.get("artiste", "") for p in d["pays"]],
     }
+    if d.get("habillage"):          # 1.51 : rien de plus pour « Cœurs » : les films déjà tournés restent bons
+        contenu["habillage"] = d["habillage"]
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
 
