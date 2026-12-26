@@ -198,7 +198,7 @@
   .couronne > :not(.feuillage) { position: relative; z-index: 1; }
   .feuillage { position: absolute; left: 50%; top: 0; width: 58.8vh; height: 58.8vh; transform: translateX(-50%); }
   .place { position: absolute; left: 4vw; top: 8vh; width: 50vw; height: 88vh; }
-  .cadres .feuillage, .pistes .feuillage, .eventail .feuillage, .onde .feuillage { scale: 0.9; } .cadres .dessous, .pistes .dessous, .eventail .dessous, .spirale .dessous { top: 81.5vh; }
+  .cadres .feuillage, .houle .feuillage, .pistes .feuillage, .eventail .feuillage, .onde .feuillage { scale: 0.9; } .cadres .dessous, .houle .dessous, .pistes .dessous, .eventail .dessous, .spirale .dessous { top: 81.5vh; }
   .drap { width: 13.6vh; aspect-ratio: 4 / 3; object-fit: cover; border: 0.4vh solid var(--e-texte); }
   .onde .couronne { --e-texte: #0a0550; --e-accent: #ff0a7d; } .pyramide .couronne { padding-top: 19vh; } .pyramide .drap { width: 10vh; } .pyramide .couronne .nombre { font-size: 19vh; }
   .nom { white-space: nowrap; }
