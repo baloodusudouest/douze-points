@@ -19,7 +19,9 @@
   import StopVote from '$lib/StopVote.svelte'
   import Fond from '$lib/Fond.svelte'
   import Trame from '$lib/Trame.svelte'
-  import { COEUR_SVG, MARCHES } from '$lib/coeurs.js'
+  import { MOTIF_SVG, MARCHES } from '$lib/coeurs.js'
+  import { adopter, aVif, suivreServeur } from '$lib/habillage.js'
+  import { tuilePoints } from '$lib/decors.js'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
   import { prefersReducedMotion } from 'svelte/motion'
@@ -234,7 +236,7 @@
   // 1.48 : la télé (et la régie sur un PC, recopiée comme elle) : tout en cœurs, sans panneau. Le téléphone garde les siens.
   let grand = $derived(surFond && !serre)
   let jauge = $state(null)                // où en est la remontée (DernierVote), pour le fond
-  const COEURS = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='${COEUR_SVG}'/></svg>`)}")`
+  const COEURS = $derived((d?.pas, `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${tuilePoints() || `<path d='${MOTIF_SVG}'/>`}</svg>`)}")`))
   // un cœur pour `parCoeur` points, 24 au plus sur une ligne
   let parCoeur = $derived(Math.max(1, plus / 24))
   const enCoeurs = (l) => { const tout = Math.min(24, Math.ceil(l.total / parCoeur)), jury = Math.min(tout, Math.ceil(l.jury / parCoeur)); return [jury, tout - jury] }
@@ -261,6 +263,7 @@
     try {
       const lu = await api.get(`${racine}/devoilement`)
       // 1.12 : notre pays n'est ni dans le tableau, ni appelé, ni au podium ; « Et notre pays ? » suit le podium
+      if (!tele) suivreServeur(lu.habillage)              // 1.51 : la régie et l'essai ; l'écran télé le tient de /api/tele
       d = { ...lu, chansons: lu.chansons.filter((c) => !c.hors_points).map(normaliser),
             notres: lu.chansons.filter((c) => c.hors_points).map(normaliser), nbChansons: lu.chansons.length }
       pas = pasTri = Math.min(d.pas, fin)
@@ -287,7 +290,7 @@
   function visibilite() {
     if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`${racine}/regard`).catch(() => {}) }
   }
-  onDestroy(() => { sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(aussi); if (essai) api.post(`${racine}/terminer`).catch(() => {}); try { verrou?.release() } catch { /* rien */ } })
+  onDestroy(() => { if (!tele) adopter('', null); sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(aussi); if (essai) api.post(`${racine}/terminer`).catch(() => {}); try { verrou?.release() } catch { /* rien */ } })
 
   // Le temps qui reste avant le pays suivant (barre rose sous l'addition)
   let resteMs = $derived(auto?.actif && !auto.pause && auto.prochain_dans !== null ? Math.max(0, auto.prochain_dans - (maintenantMs - luA)) : null)
@@ -384,7 +387,7 @@
 <svelte:window onresize={mesurer} onkeydown={touche} />
 <svelte:document onvisibilitychange={visibilite} />
 
-<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:grand class:serre data-tele-devoilement={tele || 'regie'} style={grand ? `--jury: #ff9cc9; --public: #ffc93c; --coeur: ${COEURS}` : '--jury: #7aa2e3; --public: var(--primary)'}
+<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:grand class:serre data-tele-devoilement={tele || 'regie'} style={grand ? `--jury: var(--e-jury, #ff9cc9); --public: var(--e-or,#ffc93c); --coeur: ${COEURS}` : '--jury: #7aa2e3; --public: var(--primary)'}
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
@@ -411,7 +414,7 @@
       {#if voile}<div class="voile" aria-hidden="true"></div>{/if}
     {:else if grand && fini}
       <!-- 1.48 : le podium est dessiné dans les cœurs (lib/Fond.svelte) ; ici, les noms posés sur les marches -->
-      <div class="fin-soiree pointer-events-none">
+      <div class="fin-soiree pointer-events-none" class:ton-vif={aVif()}>
         {#if vueNotre}
           <div class="notre" data-trou in:fade={{ duration: 400 }}>
             {#each d.notre_pays as b (b.chanson)}<NotrePays bilan={b} chanson={d.notres.find((c) => c.id === b.chanson)} grand />{/each}
@@ -585,7 +588,7 @@
         <Trame leger={tele === 'apercu' || serre} nom="attente" cle="preparation" />
         <div class="relative" data-trou>
           <p class="titre-tele" style="font-size: clamp(1.6rem, 11vh, 8.5rem)">Le dévoilement se prépare</p>
-          <p class="mt-3 text-[#e4d8d1]" style="font-size: clamp(0.9rem, 3.6vh, 2.4rem)">Les lumières se mettent en place.</p>
+          <p class="mt-3 text-[var(--e-doux,#e4d8d1)]" style="font-size: clamp(0.9rem, 3.6vh, 2.4rem)">Les lumières se mettent en place.</p>
         </div>
       </div>
     {:else if pas === 0 && enDirect}
@@ -656,7 +659,7 @@
   .grand .rangee.recu-jury { background: transparent; box-shadow: none; }
   .grand .rangee.en-tete { background: transparent; }
   .grand .rangee > span:nth-child(3) { flex: 0 0 11vw; }
-  .grand .rangee.recu-public { background: #fffaf2; color: #1a1210; font-weight: 650; box-shadow: none; }
+  .grand .rangee.recu-public { background: var(--e-texte,#fffaf2); color: var(--e-encre-recu, #1a1210); font-weight: 650; box-shadow: none; }
   .grand .rangee.recu-public .ligne-coeurs i { filter: brightness(0.82) saturate(1.3); }
   .grand .rangee .total.fait .nombre { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 1em; }
   .ligne-coeurs { display: flex; min-width: 0; flex: 1; height: calc(var(--h) * 0.4); }
@@ -667,7 +670,7 @@
   .grand .top li, .grand .top li.premier { background: none; box-shadow: none; font-size: clamp(1rem, 4.2vh, 2.6rem); padding: 0.2vh 0; }
   .grand .top .points, .grand .top li.premier .points { color: var(--jury); }
   .nom-pays { white-space: nowrap; font-size: min(12vh, calc(58vw / var(--l))); }
-  .artiste { font-size: clamp(0.85rem, 2.8vh, 1.7rem); color: #e4d8d1; }
+  .artiste { font-size: clamp(0.85rem, 2.8vh, 1.7rem); color: var(--e-doux,#e4d8d1); }
   .pays-public .nombre { font-size: 29vh; line-height: 1.08; font-variant-numeric: tabular-nums; }
   .addition-tele { font-size: clamp(0.95rem, 3.6vh, 2.3rem); }
   .fin-soiree { position: absolute; inset: 0; }
@@ -675,8 +678,8 @@
   .fin-soiree .marche { position: absolute; display: grid; width: 23vw; min-width: 0; margin-left: -11.5vw; justify-items: center; text-align: center; animation-duration: 0.5s; }
   .fin-soiree .marche .pays { display: block; width: 100%; margin: 0; font-size: min(7.4vh, 4vw); line-height: 1.15; }
   .fin-soiree .marche.m1 .pays { font-size: min(9.4vh, 5vw); }
-  .fin-soiree .marche .points { color: #fffaf2; font-size: clamp(0.9rem, 4vh, 2.6rem); }
-  .fin-soiree .marche .points.or-tele { color: #ffc93c; }
+  .fin-soiree .marche .points { color: var(--e-texte,#fffaf2); font-size: clamp(0.9rem, 4vh, 2.6rem); }
+  .fin-soiree .marche .points.or-tele { color: var(--e-or,#ffc93c); }
   .apres { position: absolute; left: 0; right: 0; bottom: 2vh; text-align: center; }
   /* La hauteur d'une ligne (--h) dépend du nombre de chansons et de la hauteur de l'écran ; le texte suit. */
   .classement { gap: min(4px, calc(var(--h) * 0.08)); }

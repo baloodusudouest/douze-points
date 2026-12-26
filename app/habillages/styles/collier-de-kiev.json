@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Collier de Kiev",
+  "description": "Des colliers de perles rouges, orange et violettes.",
+  "motif": {
+    "nom": "motif",
+    "trace": "M50 2L64 14L82 14L86 32L98 50L86 68L82 86L64 86L50 98L36 86L18 86L14 68L2 50L14 32L18 14L36 14Z"
+  },
+  "decoupe": {
+    "nom": "decoupe",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1.0,
+    "creux": 0.16,
+    "plein": 1.06
+  },
+  "decor": {
+    "nom": "perles",
+    "passage_forme": "bulles",
+    "nuit": "#0b061f",
+    "clairiere": "#100826",
+    "lumiere": 0.42,
+    "attente": [
+      "#ff3b1f",
+      "#ff6a00",
+      "#6a1b9a"
+    ],
+    "passage": [
+      "#ff5e1a",
+      "#c51162"
+    ],
+    "or": [
+      "#ffb300",
+      "#ffe57f"
+    ],
+    "fetes": [
+      "#ff3b1f",
+      "#ff8c00",
+      "#6a1b9a",
+      "#ffb300",
+      "#00bcd4"
+    ],
+    "rebours": {
+      "fond": "#311b92",
+      "chiffre": "#fffaf2"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#fffaf2",
+    "texte_doux": "#e6d8ff",
+    "or": "#ffd54f",
+    "accent": "#ff7043",
+    "police": {
+      "famille": "Montserrat",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff6e40",
+      "#7a1c0b"
+    ],
+    [
+      "#ffab40",
+      "#7c4206"
+    ],
+    [
+      "#b388ff",
+      "#381966"
+    ],
+    [
+      "#ff5252",
+      "#7a1224"
+    ],
+    [
+      "#4dd0e1",
+      "#0b4f5c"
+    ],
+    [
+      "#ffd740",
+      "#705306"
+    ],
+    [
+      "#f48fb1",
+      "#6e183c"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "battement",
+    "sortie": "glisse",
+    "arrondi": 6,
+    "semis": 0.28,
+    "cadre_public": [
+      "#fff3e0",
+      "#ff9e80",
+      "#d84315"
+    ],
+    "cadre_jury": [
+      "#fff8e1",
+      "#ffc107",
+      "#8d6e00"
+    ],
+    "encre": "#12091f",
+    "pointilles": "#ffcc80",
+    "lumiere": "#ff7043"
+  },
+  "sachet": {
+    "matiere": [
+      "#1a0d36",
+      "#2c1247",
+      "#4a1438",
+      "#161b4a",
+      "#3b1254"
+    ],
+    "reflets": [
+      "#ff5722",
+      "#ffb300",
+      "#ce93d8"
+    ],
+    "encre": "#fffaf2",
+    "lueur": "#ff7043"
+  },
+  "sources": []
+}

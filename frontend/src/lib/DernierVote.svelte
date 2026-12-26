@@ -13,6 +13,9 @@
   // hauteur : l'échelle est coupée en deux (moitié haute à gauche, moitié basse à droite).
   // Les calculs sont dans lib/dernier.js (testés seuls).
   import { GH, rangeesDe } from './coeurs.js'
+  import { ID } from './habillage.js'
+  import Remontee from './Remontee.svelte'
+  import { remontee } from './decors.js'
   import Drapeau from '$lib/Drapeau.svelte'
   import { onDestroy } from 'svelte'
   import { Tween, prefersReducedMotion } from 'svelte/motion'
@@ -133,9 +136,12 @@
   }))
 </script>
 
-{#if coeurs}
+{#if coeurs && remontee() && !termine}
+  <!-- 1.51 : la remontée de l'édition ; la victoire, elle, reste celle de tous les habillages -->
+  <Remontee genre={remontee()} {rangs} {parId} {totaux} {dernier} {tete} {entree} {pasEntree} {anime} points={compteur.current} {manque} />
+{:else if coeurs}
 <div class="grande" role="group" aria-label="Le dernier vote du public">
-  {#if tete !== null}
+  {#if tete !== null && !(ID && termine)}
     <p class="repere carte tete" style="bottom: {100 * (rang(ligne) + 0.5) / GH}%"><Drapeau pays={parId[tete].pays} code={parId[tete].code_pays} seul /><span class="nom">{parId[tete].pays}</span><b class="points">{ligne}</b></p>
   {/if}
   {#if prochain !== null}
@@ -221,7 +227,7 @@
 {/if}
 
 <style>
-  .grande { position: absolute; inset: 0; color: #fffaf2; }
+  .grande { position: absolute; inset: 0; color: var(--e-texte,#fffaf2); }
   .grande .milieu { position: absolute; left: 50%; top: 50%; display: block; width: max-content; min-width: 32vw; max-width: 62vw; height: auto; transform: translate(-50%, -50%); background: none; box-shadow: none; border-radius: 0; color: inherit; font-weight: 400; text-align: center; transition: width 0.4s; }
   .grande .milieu.gagne { min-width: 54vw; max-width: 80vw; }
   .grande .pays, .grande .vainqueur { white-space: nowrap; }
@@ -229,8 +235,8 @@
   .grande .vainqueur { animation: battre 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) 5 both; }
   .grande .milieu .nombre { display: block; height: auto; min-width: 0; padding: 0; background: none; border-radius: 0; font-size: 21vh; line-height: 1; font-variant-numeric: tabular-nums; }
   .grande .suite { font-size: clamp(1rem, 4vh, 2.8rem); }
-  .grande .etiquette.manque { padding: 0; background: none; color: #ffc93c; font-size: 1em; font-variant-numeric: tabular-nums; }
-  .grande .repere { left: 3.4vw; right: auto; top: auto; gap: 0.7vw; height: auto; padding: 0.6vh 1.3vw; transform: translateY(50%); background: #12060fe6; box-shadow: none; color: #fffaf2; font-weight: 400; font-size: 4.2vh; transition: bottom 0.32s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  .grande .etiquette.manque { padding: 0; background: none; color: var(--e-or,#ffc93c); font-size: 1em; font-variant-numeric: tabular-nums; }
+  .grande .repere { left: 3.4vw; right: auto; top: auto; gap: 0.7vw; height: auto; padding: 0.6vh 1.3vw; transform: translateY(50%); background: color-mix(in srgb, var(--e-clairiere, #12060f) 90%, transparent); box-shadow: none; color: var(--e-texte,#fffaf2); font-weight: 400; font-size: 4.2vh; transition: bottom 0.32s cubic-bezier(0.3, 0.7, 0.3, 1); }
   .grande .repere.prochain { left: auto; right: 3.4vw; } .prochain .mot { color: #ff8fc4; }
   .grande .repere .nom { padding: 0; }
   .grande .repere .points { display: inline; min-width: 0; height: auto; padding: 0; background: none; font-size: 1em; font-weight: 700; }

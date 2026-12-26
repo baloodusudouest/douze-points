@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.51.0 — 26 décembre 2026 (les habillages)
+- **Demande du propriétaire** : l'allure de tous les écrans de la télé se choisit pour chaque soirée (« Modifier », « Habillage de la télé »), jusqu'au dévoilement. « Cœurs » reste le choix de départ et ne change pas. Les écrans, les textes et les temps sont ceux de la 1.50.
+- **Onze éditions**, de 2017 Kyiv à 2027 Burgas. Chacune a son décor animé à elle, avec ses drapeaux, son compte à rebours, sa remontée du dernier pays et son podium. Dessins originaux : ni logo, ni image officielle.
+- **Huit styles** (Prismatique, Étoile de Rêve, Strates de Vienne…) : le décor d'une édition avec d'autres couleurs et une autre police.
+- **Demande du propriétaire** : Réglages › Habillages de la télé. On voit chaque habillage animé, et on en ajoute : l'appli donne un texte à copier dans une IA, qui cherche les vidéos du style sur YouTube et rend un fichier à coller. Le fichier est relu (contrastes, formes, visage entier) ; s'il est refusé, un second texte demande la correction à l'IA. L'appli elle-même n'appelle ni YouTube ni une IA.
+- Un habillage collé se supprime quand aucune soirée à venir ne s'en sert ; les soirées passées gardent leur copie. Il part aussi avec « Exporter la configuration ».
+- Télécommande, « Dépannage » : « Revenir aux cœurs », à tout moment. La télé y revient aussi seule si un décor plante ou rame.
+- La vidéo de l'ouverture est à refaire si l'habillage change après le tournage. Celles tournées avec les cœurs restent bonnes.
+- Polices ajoutées, toutes sous licence libre OFL et livrées avec l'appli : Barlow Condensed, Bodoni Moda, Cinzel, Cormorant Garamond, Federo, Fredoka, Inter Tight, Josefin Sans, Lexend, Montserrat, Outfit, Plus Jakarta Sans, Red Hat Display, Rubik, Space Grotesk, Syne, Unbounded.
+- Jamais essayé sur la vraie installation : ces décors sur la télé et leur effet sur les lampes, leur fluidité à travers la recopie, une vidéo d'ouverture tournée sur le vrai PC, un fichier rendu par une vraie IA.
+
 ## 1.50.0 — 26 décembre 2026 (la remontée plus claire, le mode d'emploi animé, les jumeaux immortalisés)
 - **Demande du propriétaire** : pendant la remontée, le drapeau du dernier pays est entier dès le début, tout en bas, sur 3 rangées de cœurs, puis 4, 5, 6… jusqu'à 14. Le nom et les points sont au-dessus : rien ne le cache.
 - **Demande du propriétaire** : les petits drapeaux des côtés, que l'on ne comprenait pas, sont remplacés par deux repères : le premier (ligne d'or) et le prochain pays à dépasser, avec leurs points.

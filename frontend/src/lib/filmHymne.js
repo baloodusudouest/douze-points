@@ -5,6 +5,7 @@
 //     (`film.raccord`), seul ce passage est dessiné et encodé, entre deux images clés ; le reste est repris tel quel ;
 //   - sinon, ou si le raccord ne tient pas (autre taille, autre codec, fichier illisible), le film entier ;
 //   - rien ici ne dépend d'une minuterie : un onglet à l'arrière-plan tourne à pleine vitesse (pas de carte en ligne).
+import { police } from './habillage.js'
 import { Muxer, ArrayBufferTarget } from 'webm-muxer'
 import { morceaux, assembler } from './hymne.js'
 import { chargerHymne } from './chargerHymne.js'
@@ -189,6 +190,7 @@ export function envoyerFilm(soireeId, film, params, surEnvoi = () => {}) {
  * total, toile)` ; `surEtat('tournage' | 'encodage' | 'envoi')` ; `menager` : une image par rafraîchissement (écran
  * télé). Rend { etat, partiel, taille, duree }, ou null si arrêté. */
 export async function tournerHymne(donnees, { continuer = async () => true, surImage = () => {}, surEtat = () => {}, surEnvoi, menager = false } = {}) {
+  await police(donnees.habillage?.donnees)             // 1.51 : la scène se dessine dans l'habillage de sa soirée (lib/sceneHymne.js)
   const reglage = reglageFilm()
   const outils = { continuer, surImage, surEtat, menager }
   surEtat('tournage')

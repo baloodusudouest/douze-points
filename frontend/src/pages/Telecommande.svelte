@@ -143,6 +143,15 @@
           {/if}
         </section>
         {/if}
+        {#if s.habillage}
+        <section>
+          <h3 class="font-medium">Le décor gêne ou rame</h3>
+          <p class="aide">Habillage en cours : « {s.habillage.donnees.nom} ». Les cœurs reviennent en une seconde ; les points et les temps ne bougent pas. Pendant le dévoilement, on ne peut plus le reprendre.</p>
+          <div class="grille mt-2">
+            <Button variant="outline" disabled={occupe} onclick={() => faire(() => api.post(`/api/soirees/${pilotee}/habillage/coeurs`, {}))} data-coeurs>Revenir aux cœurs</Button>
+          </div>
+        </section>
+        {/if}
         {#if s.etat === 'brouillon' || s.etat === 'ouverte' || s.etat === 'devoilement'}
         <section>
           <h3 class="font-medium">La télé montre le mauvais écran</h3>

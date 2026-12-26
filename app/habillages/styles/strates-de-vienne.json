@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Strates de Vienne",
+  "description": "Des couches bleues, roses et cyan qui ondulent, des traits d'or.",
+  "motif": {
+    "nom": "motif",
+    "trace": "M50 96C30 80 2 62 2 33C2 14 15 5 28 5C39 5 46 13 50 25C54 13 61 5 72 5C85 5 98 14 98 33C98 62 70 80 50 96Z"
+  },
+  "decoupe": {
+    "nom": "decoupe",
+    "trace": "M50 98C25 82 1 62 1 32C1 12 15 2 29 2C40 2 47 9 50 19C53 9 60 2 71 2C85 2 99 12 99 32C99 62 75 82 50 98Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1.05,
+    "creux": 0.16,
+    "plein": 1.06
+  },
+  "decor": {
+    "nom": "trainees",
+    "passage_forme": "balayage",
+    "nuit": "#060b2b",
+    "clairiere": "#0c0824",
+    "lumiere": 0.42,
+    "attente": [
+      "#1b36e6",
+      "#ff1f8f",
+      "#26e2ff"
+    ],
+    "passage": [
+      "#ff1f8f",
+      "#5b2cff"
+    ],
+    "or": [
+      "#ffbe1a",
+      "#ffe985"
+    ],
+    "fetes": [
+      "#1b36e6",
+      "#ff1f8f",
+      "#26e2ff",
+      "#8a4dff",
+      "#ffbe1a"
+    ],
+    "rebours": {
+      "fond": "#101c6b",
+      "chiffre": "#fffdf8"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#fffdf8",
+    "texte_doux": "#d7e0ff",
+    "or": "#ffd65c",
+    "accent": "#5ce1ff",
+    "police": {
+      "famille": "Syne",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff5ca8",
+      "#7a144a"
+    ],
+    [
+      "#47d7ff",
+      "#0e487a"
+    ],
+    [
+      "#9d7bff",
+      "#341d7a"
+    ],
+    [
+      "#ff6b7a",
+      "#7d1736"
+    ],
+    [
+      "#3de0c8",
+      "#0c5952"
+    ],
+    [
+      "#ff9e44",
+      "#7a3610"
+    ],
+    [
+      "#ffd447",
+      "#734a08"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "battement",
+    "sortie": "glisse",
+    "arrondi": 5,
+    "semis": 0.24,
+    "cadre_public": [
+      "#eef4ff",
+      "#7cc6fe",
+      "#1b36e6"
+    ],
+    "cadre_jury": [
+      "#fff3bd",
+      "#ffbe1a",
+      "#b87408"
+    ],
+    "encre": "#080d2e",
+    "pointilles": "#ffd65c",
+    "lumiere": "#ff5ca8"
+  },
+  "sachet": {
+    "matiere": [
+      "#0d1954",
+      "#1b36e6",
+      "#3d1e7a",
+      "#132166",
+      "#2647c7"
+    ],
+    "reflets": [
+      "#ff1f8f",
+      "#26e2ff",
+      "#ffd65c"
+    ],
+    "encre": "#fffdf8",
+    "lueur": "#5ce1ff"
+  },
+  "sources": []
+}

@@ -168,6 +168,12 @@ def preparer(data: Path) -> None:
         # 1.49 : une soirée test : rien ne part ailleurs, effacée au bout de sept jours
         if "test" not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
             cx.execute("ALTER TABLE soiree ADD COLUMN test INTEGER NOT NULL DEFAULT 0")
+        # 1.51 : les habillages collés par l'hôte (Réglages › Habillages)
+        cx.execute("CREATE TABLE IF NOT EXISTS habillage(id TEXT PRIMARY KEY, nom TEXT NOT NULL, donnees TEXT NOT NULL, cree_le TEXT NOT NULL)")
+        # 1.51 : l'habillage des écrans de la télé (NULL ou vide : « Cœurs ») et sa copie, figée au début du dévoilement
+        for colonne in ("habillage", "habillage_fige"):
+            if colonne not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
+                cx.execute(f"ALTER TABLE soiree ADD COLUMN {colonne} TEXT")
         # 0.5 : jury ou public. `invite.jury` se règle dans l'appli ; `participation.jury` est figé au dévoilement.
         for table in ("invite", "participation"):
             if "jury" not in {r["name"] for r in cx.execute(f"PRAGMA table_info({table})")}:

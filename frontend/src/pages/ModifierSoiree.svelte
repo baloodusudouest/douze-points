@@ -19,6 +19,16 @@
     try { concours = (await api.get('/api/concours')).filter((c) => c.actif).map((c) => c.nom) } catch { /* la soirée garde le sien */ }
   })
 
+  // 1.51 : l'habillage des écrans de la télé. Il part tout de suite, sans « Enregistrer » : la télé le prend dans la seconde
+  let habillages = $state([])
+  let habillage = $state(soiree.habillage?.id ?? '')
+  onMount(async () => { try { habillages = (await api.get('/api/habillages')).habillages } catch { /* le choix ne s'affiche pas */ } })
+  const habiller = () => essayer(async () => {
+    try { await api.put(`/api/soirees/${soiree.id}/habillage`, { habillage }) } catch (e) { habillage = soiree.habillage?.id ?? ''; throw e }
+    message = `La télé prend l'habillage « ${habillages.find((h) => h.id === habillage)?.nom} ».`
+    await onchange()
+  })
+
   const modifiable = $derived(soiree.etat === 'brouillon' || soiree.etat === 'ouverte')
   // les champs du formulaire, partis de la soirée telle qu'elle est à l'ouverture du panneau (copie voulue)
   let infos = $state({ concours: soiree.concours, ville: soiree.ville || '', annee: soiree.annee, emission: soiree.emission, nom: soiree.nom, date: soiree.date || '', heure: soiree.heure || '' })
@@ -83,6 +93,18 @@
   </div>
   {#if !modifiable}
     <p class="mt-1 text-secondaire text-muted-foreground">Le dévoilement a commencé : seul le titre se modifie encore. Les images se changent dans leur bloc.</p>
+  {/if}
+
+  {#if modifiable && habillages.length}
+    <label class="mt-4 grid gap-1 text-secondaire">Habillage de la télé
+      <select class="saisie" bind:value={habillage} onchange={habiller} disabled={occupe} data-habillage>
+        <option value="">Cœurs</option>
+        {#each [['perso', 'Les tiens'], ['editions', 'Éditions du concours'], ['styles', 'Styles']] as [cle, titre] (cle)}{@const ceux = habillages.filter((h) => h.groupe === cle)}
+          {#if ceux.length}<optgroup label={titre}>{#each ceux as h (h.id)}<option value={h.id}>{h.nom}</option>{/each}</optgroup>{/if}
+        {/each}
+      </select>
+      <span class="text-petit text-muted-foreground">{habillages.find((h) => h.id === habillage)?.description} Une vidéo de l'ouverture déjà tournée est à refaire si tu en changes.</span>
+    </label>
   {/if}
 
   <form class="mt-4 grid gap-3 sm:grid-cols-2" onsubmit={enregistrerInfos} aria-label="Informations de la soirée">

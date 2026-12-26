@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Prismatique",
+  "description": "Une aurore en colonnes, bleu vif, violet et rose.",
+  "motif": {
+    "nom": "losange-prisme",
+    "trace": "M50 2L98 50L50 98L2 50Z"
+  },
+  "decoupe": {
+    "nom": "hexagone-scene",
+    "trace": "M50 2L95 26L95 74L50 98L5 74L5 26Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1.35,
+    "creux": 0.14,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "colonnes",
+    "passage_forme": "colonnes",
+    "nuit": "#070914",
+    "clairiere": "#0c1021",
+    "lumiere": 0.42,
+    "attente": [
+      "#00e5ff",
+      "#7b2cbf",
+      "#ff2a85"
+    ],
+    "passage": [
+      "#ff5e00",
+      "#8f00ff"
+    ],
+    "or": [
+      "#ffbe0b",
+      "#ffe66d"
+    ],
+    "fetes": [
+      "#00e5ff",
+      "#ff2a85",
+      "#7b2cbf",
+      "#00f5d4",
+      "#ffbe0b"
+    ],
+    "rebours": {
+      "fond": "#4a00e0",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#f5f8ff",
+    "texte_doux": "#c7d2fe",
+    "or": "#ffd166",
+    "accent": "#38bdf8",
+    "police": {
+      "famille": "Space Grotesk",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#38bdf8",
+      "#0c4a6e"
+    ],
+    [
+      "#f472b6",
+      "#831843"
+    ],
+    [
+      "#34d399",
+      "#064e3b"
+    ],
+    [
+      "#a78bfa",
+      "#4c1d95"
+    ],
+    [
+      "#fb7185",
+      "#881337"
+    ],
+    [
+      "#2dd4bf",
+      "#134e4a"
+    ],
+    [
+      "#fbbf24",
+      "#78350f"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 6,
+    "semis": 0.25,
+    "cadre_public": [
+      "#e0f2fe",
+      "#7dd3fc",
+      "#38bdf8"
+    ],
+    "cadre_jury": [
+      "#fef08a",
+      "#facc15",
+      "#ca8a04"
+    ],
+    "encre": "#090d16",
+    "pointilles": "#7dd3fc",
+    "lumiere": "#ffd166"
+  },
+  "sachet": {
+    "matiere": [
+      "#1e293b",
+      "#334155",
+      "#0f172a",
+      "#475569",
+      "#1d4ed8"
+    ],
+    "reflets": [
+      "#00e5ff",
+      "#c084fc",
+      "#ff2a85"
+    ],
+    "encre": "#f8fafc",
+    "lueur": "#38bdf8"
+  },
+  "sources": []
+}

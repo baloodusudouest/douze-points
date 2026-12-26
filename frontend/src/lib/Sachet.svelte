@@ -27,6 +27,7 @@
   import Logo from '$lib/Logo.svelte'
   import Trame from '$lib/Trame.svelte'
   import { adoucir, ATTENTE, deux, enRvb, rCase, teintes, VAGUES } from '$lib/coeurs.js'
+  import { DEPART, E } from '$lib/habillage.js'
   import * as sons from '$lib/sons.js'
   let { cartes = [], modele = 'photo', titre = '', qr = null, logo = null, plaque = '', cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
 
@@ -105,7 +106,7 @@
     {@const style = `--sz: ${reduc}; --ex: ${ecart(j)}; --dl: ${j * DECALAGE}ms; ${vol(c)}`}
     {#if modele === 'coeur'}<CarteCoeur {c} {style} />
     {:else if modele === 'metal'}<CarteMetal {c} {titre} {style} />
-    {:else}<CarteDecoupee {c} {modele} {style} />{/if}
+    {:else}<CarteDecoupee {c} modele={E === DEPART ? modele : E.carte.modele} detachement={E === DEPART ? (modele === 'collection' ? 'battement' : 'lumiere') : E.carte.detachement} {style} />{/if}
   {/each}
   <div class="bienvenue" data-bienvenue><span>{bienvenue}</span></div>
 </div>
@@ -135,28 +136,28 @@
   .paquet.milieu { animation: milieu var(--t) both; }
   @keyframes milieu { 0%, 21% { transform: none } 25.5% { transform: scale(1.12) translateY(4.4vh) } 30.2% { transform: scale(1.14) translateY(4.4vh) } 36%, 100% { transform: scale(1.14) translateY(91vh) } }
   .alu { position: absolute; inset: 0; border-radius: 2.4vh / 1.8vh; overflow: hidden;
-    background: linear-gradient(115deg, transparent 18%, rgba(255,255,255,.75) 30%, transparent 42%), linear-gradient(160deg, rgba(255,120,200,.28), rgba(120,200,255,.3) 35%, rgba(180,255,200,.22) 60%, rgba(255,200,120,.28)), linear-gradient(100deg, #aeb4bd, #f1f2f5 16%, #9ea6b1 32%, #f6f7f9 50%, #98a0ab 66%, #eceef1 82%, #a9b0b9);
+    background: var(--e-sachet, linear-gradient(115deg, transparent 18%, rgba(255,255,255,.75) 30%, transparent 42%), linear-gradient(160deg, rgba(255,120,200,.28), rgba(120,200,255,.3) 35%, rgba(180,255,200,.22) 60%, rgba(255,200,120,.28)), linear-gradient(100deg, #aeb4bd, #f1f2f5 16%, #9ea6b1 32%, #f6f7f9 50%, #98a0ab 66%, #eceef1 82%, #a9b0b9));
     box-shadow: 0 3.3vh 6.7vh rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.4); }
   .alu::before, .alu::after { content: ''; position: absolute; left: 0; right: 0; height: 3.3vh; background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 3px, rgba(255,255,255,.45) 3px 7px); }
   .alu::before { top: 0 } .alu::after { bottom: 0 }
-  .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: #251a39; text-align: center; padding: 0 2vh; }
+  .contenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; color: var(--e-sachet-encre, #251a39); text-align: center; padding: 0 2vh; }
   .gros12 { font-size: 18vh; line-height: 1; }
   /* 1.37 : le logo de l'évènement, entier dans son format (paysage, carré ou haut), jamais rogné */
   .cartouche { display: grid; place-items: center; padding: 1.3vh; border-radius: 1.8vh; background: radial-gradient(ellipse at 50% 40%, #6b1f4c 0%, #2a0f20 60%, #12060f 100%);
     box-shadow: 0 .8vh 2.2vh rgba(20,10,50,.4), 0 0 0 .3vh rgba(255,255,255,.75); }
   .cartouche img { display: block; max-width: 35vh; max-height: 20vh; width: auto; height: auto; object-fit: contain; border-radius: .8vh; }
-  .contenu :global(g) { stroke: #2b1b3d; }
+  .contenu :global(g) { stroke: var(--e-sachet-encre, #2b1b3d); }
   .contenu b { font-size: 3.8vh; } .contenu small { font-size: 2vh; font-weight: 600; opacity: .8; }
 
   /* la déchirure (3,3 – 3,9 s), de DROITE à GAUCHE */
   .trait { position: absolute; left: -45%; right: -45%; top: 2.9vh; height: .7vh; z-index: 4; border-radius: 50%; opacity: 0;
-    background: linear-gradient(90deg, transparent, rgba(255,140,230,.9) 20%, #fff 50%, rgba(255,140,230,.9) 80%, transparent); box-shadow: 0 0 2.4vh .9vh rgba(255,150,230,.7); animation: trait var(--t) both; }
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--e-lueur, #ff8ce6) 90%, transparent) 20%, #fff 50%, color-mix(in srgb, var(--e-lueur, #ff8ce6) 90%, transparent) 80%, transparent); box-shadow: 0 0 2.4vh .9vh color-mix(in srgb, var(--e-lueur, #ff8ce6) 70%, transparent); animation: trait var(--t) both; }
   @keyframes trait { 0%, 25.4% { opacity: 0; transform: scaleX(.2) } 26.4% { opacity: 1; transform: scaleX(1) } 29.8% { opacity: 1 } 31%, 100% { opacity: 0 } }
   .ouvert { position: absolute; left: 0; right: 0; top: 1.6vh; height: 3.3vh; z-index: 3; border-radius: 40%;
-    background: linear-gradient(#fff, rgba(255,170,240,.85)); box-shadow: 0 0 3.8vh 1.6vh rgba(255,140,230,.8), 0 -1.1vh 4.4vh 1.1vh rgba(200,100,255,.6); animation: ouvert var(--t) both; }
+    background: linear-gradient(#fff, color-mix(in srgb, var(--e-lueur, #ff8ce6) 85%, transparent)); box-shadow: 0 0 3.8vh 1.6vh color-mix(in srgb, var(--e-lueur, #ff8ce6) 80%, transparent), 0 -1.1vh 4.4vh 1.1vh color-mix(in srgb, var(--e-lueur, #ff8ce6) 60%, transparent); animation: ouvert var(--t) both; }
   @keyframes ouvert { 0%, 26.6% { clip-path: inset(0 0 0 100%); opacity: 1 } 29.8% { clip-path: inset(0 0 0 0); opacity: 1 } 33%, 100% { clip-path: inset(0 0 0 0); opacity: 0 } }
   .languette { position: absolute; top: 2vh; left: 0; width: 2.4vh; height: 25.5vh; margin: -25.5vh 0 0 -1.2vh; z-index: 5; transform-origin: 50% 100%; opacity: 0;
-    background: linear-gradient(90deg, #9ea6b1, #f6f7f9 40%, #c9ced6 60%, #98a0ab); border-radius: .4vh .4vh 0 0; box-shadow: 0 0 1.3vh rgba(255,170,240,.8); animation: languette var(--t) both; }
+    background: linear-gradient(90deg, #9ea6b1, #f6f7f9 40%, #c9ced6 60%, #98a0ab); border-radius: .4vh .4vh 0 0; box-shadow: 0 0 1.3vh color-mix(in srgb, var(--e-lueur, #ff8ce6) 80%, transparent); animation: languette var(--t) both; }
   .languette::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2.9vh; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 3px, rgba(255,255,255,.45) 3px 7px); }
   @keyframes languette {
     0%, 26.4% { opacity: 0; transform: translateX(44.4vh) rotate(35deg) scaleY(.1) }
@@ -165,12 +166,12 @@
     31.5%, 100% { opacity: 0; transform: translate(-15.6vh, -28.9vh) rotate(10deg) scaleY(1) }
   }
   .lueur { position: absolute; left: -40%; right: -40%; top: -55%; height: 80%; z-index: 1; opacity: 0; filter: blur(1.4vh);
-    background: radial-gradient(ellipse at 50% 72%, #fff 0%, rgba(255,170,240,.9) 16%, rgba(200,90,255,.45) 36%, transparent 64%); animation: lueur var(--t) both; }
+    background: radial-gradient(ellipse at 50% 72%, #fff 0%, color-mix(in srgb, var(--e-lueur, #ff8ce6) 90%, transparent) 16%, color-mix(in srgb, var(--e-lueur, #ff8ce6) 45%, transparent) 36%, transparent 64%); animation: lueur var(--t) both; }
   @keyframes lueur { 0%, 26.4% { opacity: 0 } 28.5% { opacity: .55 } 30.2% { opacity: 1 } 34% { opacity: .3 } 37%, 100% { opacity: 0 } }
 
   /* « Bienvenue … » sur l'accueil, quand le cœur est à sa place (à gauche du QR) */
   .bienvenue { position: absolute; left: 4vw; right: calc(min(26vh, 20vw) + 8vmin); bottom: 4vh; z-index: 6; text-align: center; opacity: 0; animation: bienvenue var(--t) both; }
-  .bienvenue span { display: inline-block; padding: 1.6vh 3.8vh; border-radius: 999px; font-family: Gloock, Georgia, serif; font-size: 5vh; color: #fffaf2; background: #12060fe6; }
+  .bienvenue span { display: inline-block; padding: 1.6vh 3.8vh; border-radius: 999px; font-family: var(--e-police, Gloock), Georgia, serif; font-weight: var(--e-graisse, 400); font-size: 5vh; color: var(--e-texte,#fffaf2); background: color-mix(in srgb, var(--e-clairiere, #12060f) 90%, transparent); }
   @keyframes bienvenue { 0%, 85% { opacity: 0; transform: translateY(3.3vh) scale(.9) } 88% { opacity: 1; transform: translateY(0) scale(1.04) } 90% { transform: scale(1) } 97% { opacity: 1 } 100% { opacity: 0 } }
 
   .qr-arrivee { position: fixed; right: 3vmin; bottom: 3vmin; z-index: 46; width: min(26vh, 20vw);

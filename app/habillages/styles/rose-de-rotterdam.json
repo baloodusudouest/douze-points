@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Rose de Rotterdam",
+  "description": "De grandes lames roses, bleues et violettes qui s'ouvrent.",
+  "motif": {
+    "nom": "motif",
+    "trace": "M50 2L71 26L97 38L84 66L79 94L50 92L21 94L16 66L3 38L29 26Z"
+  },
+  "decoupe": {
+    "nom": "decoupe",
+    "trace": "M32 2L68 2L98 32L98 68L68 98L32 98L2 68L2 32Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1.15,
+    "creux": 0.14,
+    "plein": 1.06
+  },
+  "decor": {
+    "nom": "eventail",
+    "passage_forme": "eventail",
+    "nuit": "#09071a",
+    "clairiere": "#0c0a24",
+    "lumiere": 0.44,
+    "attente": [
+      "#ff3366",
+      "#00d4ff",
+      "#7b2cbf"
+    ],
+    "passage": [
+      "#ff5e3a",
+      "#a855f7"
+    ],
+    "or": [
+      "#ffb703",
+      "#ffe066"
+    ],
+    "fetes": [
+      "#ff3366",
+      "#00d4ff",
+      "#7b2cbf",
+      "#ffb703",
+      "#38b000"
+    ],
+    "rebours": {
+      "fond": "#3b0764",
+      "chiffre": "#f8fafc"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#f8fafc",
+    "texte_doux": "#cbd5e1",
+    "or": "#ffd166",
+    "accent": "#38bdf8",
+    "police": {
+      "famille": "Plus Jakarta Sans",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff4d79",
+      "#70142e"
+    ],
+    [
+      "#38bdf8",
+      "#0c4a6e"
+    ],
+    [
+      "#c084fc",
+      "#4c1d95"
+    ],
+    [
+      "#fb923c",
+      "#7c2d12"
+    ],
+    [
+      "#34d399",
+      "#064e3b"
+    ],
+    [
+      "#facc15",
+      "#713f12"
+    ],
+    [
+      "#60a5fa",
+      "#1e3a8a"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 5,
+    "semis": 0.28,
+    "cadre_public": [
+      "#e0f2fe",
+      "#7dd3fc",
+      "#2563eb"
+    ],
+    "cadre_jury": [
+      "#fef08a",
+      "#facc15",
+      "#b45309"
+    ],
+    "encre": "#0b091c",
+    "pointilles": "#7dd3fc",
+    "lumiere": "#ffd166"
+  },
+  "sachet": {
+    "matiere": [
+      "#161336",
+      "#251d54",
+      "#3b1d6e",
+      "#1e2952",
+      "#4c1d95"
+    ],
+    "reflets": [
+      "#ff3366",
+      "#00d4ff",
+      "#ffd166"
+    ],
+    "encre": "#f8fafc",
+    "lueur": "#38bdf8"
+  },
+  "sources": []
+}

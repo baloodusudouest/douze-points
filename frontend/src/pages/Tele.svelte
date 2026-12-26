@@ -11,6 +11,7 @@
   import { api } from '$lib/api.js'
   import * as sons from '$lib/sons.js'
   import Logo from '$lib/Logo.svelte'
+  import { ID, suivreServeur } from '$lib/habillage.js'
   import Trame from '$lib/Trame.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
   import Lancement from './Lancement.svelte'
@@ -24,6 +25,7 @@
   let allume = $state(false)
   let etat = $state(null)          // { soiree_id, ecran, version, ecoule_ms, connecte, maitre? }
   let soiree = $state(null)        // la soirée affichée (objet de GET /api/soirees/{id})
+  let habillage = $state('')       // 1.51 : change : les écrans sont remontés dans la nouvelle allure
   let perdu = $state(false)        // le serveur ne répond plus
   let repris = $state(false)       // un autre écran télé a été allumé après celui-ci
   let versionLue = -1
@@ -44,6 +46,8 @@
       if (e.soiree_id && (e.version !== versionLue || soiree?.id !== e.soiree_id)) soiree = await api.get(`/api/soirees/${e.soiree_id}`)
       if (!e.soiree_id) soiree = null
       versionLue = e.version
+      suivreServeur(e.habillage)                         // 1.51 : l'habillage de la soirée, pris avant d'afficher
+      habillage = ID
       etat = e
     } catch { perdu = true } finally { enLecture = false }
   }
@@ -99,7 +103,7 @@
 <div class="tele" data-tele={apercu ? 'apercu' : 'ecran'} data-ecran={ecran ?? ''}>
   {#if !apercu && !allume}
     <!-- à chaque chargement (F5, mise à jour de Windows…) : le clic qui débloque le son -->
-    <div class="fixed inset-0 grid place-items-center bg-[#0b0a09] p-6 text-center">
+    <div class="fixed inset-0 grid place-items-center bg-[var(--e-nuit,#0b0a09)] p-6 text-center">
       <div>
         <p class="flex justify-center" style="font-size: clamp(6rem, 30vh, 14rem); line-height: 1"><Logo /></p>
         <BoutonNu class="nu-tele-allumer mt-8" onclick={allumer} data-allumer>Allumer l'écran télé</BoutonNu>
@@ -107,17 +111,17 @@
       </div>
     </div>
   {:else if repris}
-    <div class="fixed inset-0 grid place-items-center bg-[#0b0a09] p-6 text-center" data-repris>
+    <div class="fixed inset-0 grid place-items-center bg-[var(--e-nuit,#0b0a09)] p-6 text-center" data-repris>
       <div>
         <p class="text-grand font-light">Écran repris ailleurs</p>
         <p class="mt-2 text-secondaire text-muted-foreground">Un autre écran télé a été allumé : celui-ci se tait.</p>
         <BoutonNu class="nu-tele-allumer mt-6" onclick={allumer}>Reprendre ici</BoutonNu>
       </div>
     </div>
-  {:else if ecran === 'eteint' && soiree}
+  {:else}{#key habillage}{#if ecran === 'eteint' && soiree}
     {#key etat.version}<Lancement {soiree} tele />{/key}
   {:else if ecran === 'projecteurs'}
-    <div class="fixed inset-0 bg-[#0b0a09]"></div>
+    <div class="fixed inset-0 bg-[var(--e-nuit,#0b0a09)]"></div>
     {#key etat.version}<Ouverture toujours />{/key}
   {:else if ecran === 'accueil' && soiree}
     {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} deroule={etat.deroule} />{/key}
@@ -144,11 +148,11 @@
     {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}
   {:else}
     <!-- veille (ou rien de lu encore) : le « 12 » parmi les cœurs (1.44), rien de la soirée -->
-    <div class="fixed inset-0 grid place-items-center bg-[#0b0a09]" data-veille>
+    <div class="fixed inset-0 grid place-items-center bg-[var(--e-nuit,#0b0a09)]" data-veille>
       <Trame leger={apercu} nom="attente" cle="veille" />
       <p class="relative" data-trou style="font-size: clamp(6rem, 34vh, 16rem); line-height: 1"><Logo sobre /></p>
     </div>
-  {/if}
+  {/if}{/key}{/if}
 
   {#if perdu && !apercu && allume}
     <p class="perdu" role="status">Connexion perdue…</p>
@@ -162,10 +166,10 @@
     padding: 1rem 2.25rem; font-size: 1.35rem; font-weight: 600;
   }
   :global(.nu-tele-allumer):focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
-  .message { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5vh; background: #0b0a09; text-align: center; }
+  .message { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.5vh; background: var(--e-nuit,#0b0a09); text-align: center; }
   .message .texte { position: relative; max-width: 84vw; }
   .message .grand { font-size: clamp(2.2rem, 11.5vh, 9rem); }
-  .message .petit { margin-top: 1.6vh; font-size: clamp(1rem, 3.8vh, 2.6rem); color: #e4d8d1; }
+  .message .petit { margin-top: 1.6vh; font-size: clamp(1rem, 3.8vh, 2.6rem); color: var(--e-doux,#e4d8d1); }
   .perdu {
     position: fixed; right: 1rem; bottom: 1rem; z-index: 90; border-radius: 999px; background: rgb(0 0 0 / 0.7);
     padding: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--muted-foreground);

@@ -12,6 +12,7 @@
   import Camera from '@lucide/svelte/icons/camera'
   import { api } from '$lib/api.js'
   import Trame from '$lib/Trame.svelte'
+  import { aVif, ID } from '$lib/habillage.js'
   import PhotoCoeur from '$lib/PhotoCoeur.svelte'
   // 1.9 : le temps du selfie en grand se règle (Réglages › Dévoilement, « Selfie d'un duo en grand »)
   let { soiree, onferme = () => {}, dureeSelfie = 5, tele = '', debout = 0 } = $props()      // 1.20 : écran télé, sans bouton
@@ -77,8 +78,8 @@
 </script>
 
 <!-- 1.48 : la trame de cœurs, et un duo en deux cœurs qui se rejoignent ; leur selfie prend la place, en cœur lui aussi -->
-<div class="fixed inset-0 z-30 bg-[#0b0a09]">
-<Trame leger={tele !== 'ecran'} nom="jumeaux" cle={reste > 0 ? 'debout' : 'jumeaux'} />
+<div class="fixed inset-0 z-30 bg-[var(--e-nuit,#0b0a09)]" class:ton-vif={aVif()}>
+<Trame dessin={() => ({ vif: true })} leger={tele !== 'ecran'} nom="jumeaux" cle={reste > 0 ? 'debout' : 'jumeaux'} />
 {#if reste > 0}
 <div class="cadre" data-trou data-debout>
   <h1 class="titre-tele debout">Tout le monde<br />debout !</h1>
@@ -86,7 +87,7 @@
   {#key reste}<p class="titre-tele or-tele compte" role="timer">{reste}</p>{/key}
 </div>
 {:else}
-<div class="cadre" data-trou>
+<div class="cadre" class:dense={ID && j?.duos.length > 4} data-trou>
   <h1 class="titre-tele">Les jumeaux de vote</h1>
 
   {#if erreur}<p class="mt-6" role="alert">{erreur}</p>
@@ -115,7 +116,7 @@
     </ul>
     <p class="invite">
       {#if j.photos.possibles}
-        <strong>Immortalisez vos jumeaux de vote !</strong><br />Un selfie à deux avec votre téléphone, et il remplace vos cœurs{immortalises ? ` · ${immortalises} duo${immortalises > 1 ? 's' : ''} sur ${j.duos.length}` : ''}.
+        <strong>Immortalisez vos jumeaux de vote !</strong><br />Un selfie à deux avec votre téléphone, et il remplace vos {ID ? 'portraits' : 'cœurs'}{immortalises ? ` · ${immortalises} duo${immortalises > 1 ? 's' : ''} sur ${j.duos.length}` : ''}.
       {:else}Bravo aux jumeaux de la soirée !{/if}
     </p>
   {/if}
@@ -152,7 +153,9 @@
   .coeurs .un { --de: calc(var(--c) * -0.5); left: 0; } .coeurs .autre { --de: calc(var(--c) * 0.5); right: 0; }
   /* 1.50 : le selfie en entier (jamais rogné : dans un cœur, les visages du bord étaient coupés), à la place des deux cœurs */
   .selfie { position: absolute; inset: 0; display: grid; place-items: center; animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .photo-duo { box-sizing: border-box; max-width: 100%; height: var(--c); object-fit: contain; border: 0.45vh solid #ffc93c; border-radius: 1.6vh; }
+  .photo-duo { box-sizing: border-box; max-width: 100%; height: var(--c); object-fit: contain; border: 0.45vh solid var(--e-or,#ffc93c); border-radius: 1.6vh; }
+  /* 1.51 : huit duos, dans une police plus large : tout tient encore dans l'écran */
+  .dense { gap: 1.5vh; } .dense h1 { font-size: 7.6vh; } .dense .duo { --c: min(12.6vh, calc(44vw / var(--n))); width: 21vw; } .dense .noms { margin-top: 1vh; font-size: calc(3.3vh * var(--e-serre, 1)); } .dense .tranche { font-size: 2.5vh; } .dense .mosaique { gap: 1.4vh 0.6vw; }
   .debout { font-size: clamp(2rem, 17vh, 12rem); }
   .consigne { font-size: clamp(1rem, 4.4vh, 3rem); }
   .compte { font-size: 20vh; animation: poser 0.35s ease-out both; }
@@ -160,8 +163,9 @@
   .tranche, .photo, .invite { font-size: clamp(0.8rem, 3vh, 2rem); }
   .ensemble { white-space: nowrap; }
   .tranche { margin-top: 0.6vh; }
-  .photo, .invite { color: #e4d8d1; }
-  .invite strong { color: #ffc93c; font-size: 1.45em; font-weight: 600; }
+  .photo, .invite { color: var(--e-doux,#e4d8d1); }
+  .invite strong { color: var(--e-or,#ffc93c); font-size: 1.45em; font-weight: 600; }
+  .ton-vif .invite strong { color: var(--v-texte); }
   @media (orientation: portrait) { .mosaique { grid-template-columns: 1fr; } .cadre { overflow-y: auto; } .duo { --c: 13vh; } h1 { white-space: normal; } }
   .voile { position: fixed; left: -50vw; right: -50vw; top: -60vh; bottom: -60vh; z-index: 5; display: grid; place-content: center; justify-items: center; background: rgba(12, 10, 9, 0.85); }
   .polaroid { margin: 0; padding: 1.4vh 1.4vh 2vh; border-radius: 0.4rem; background: #f6f0ff; box-shadow: 0 3vh 8vh rgba(0, 0, 0, 0.6);

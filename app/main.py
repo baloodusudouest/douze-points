@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, deroule, ecran, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat
+from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -583,6 +583,9 @@ PHRASES = {
     "image_retiree": (lambda s, c, d: f"Image « {(d or {}).get('sorte', '?')} » retirée de {s}.", None, None),
     "film_retire": (lambda s, c, d: f"Film de l'ouverture de {s} retiré.", None, None),
     "invite_retire": (lambda s, c, d: "Un invité retiré de la liste (gardé dans les archives).", None, None),
+    "habillage_choisi": (lambda s, c, d: f"Habillage de la télé de {s} : « {(d or {}).get('nom', '?')} ».", None, None),
+    "habillage_garde": (lambda s, c, d: f"Habillage « {(d or {}).get('nom', '?')} » ajouté.", None, None),
+    "habillage_supprime": (lambda s, c, d: f"Habillage « {(d or {}).get('nom', '?')} » supprimé.", None, None),
     "configuration_exportee": (lambda s, c, d: "Configuration exportée dans un fichier.", None, None),
     "configuration_importee": (lambda s, c, d: "Configuration importée depuis un fichier.", None, None),
     "soiree_creee": (lambda s, c, d: f"Soirée {s} créée.", None, None),
@@ -995,10 +998,18 @@ def _images(s) -> dict:
     return sortie
 
 
+def _habillage(s, cx=None, codes=None) -> dict | None:
+    """1.51 : l'habillage d'une soirée, avec les codes de ses pays si on les lit (2021 Rotterdam les pose sur sa carte)."""
+    h = habillages.resolu(s)
+    if h and codes is None and cx is not None:
+        codes = [c["code"] for c in _pays_de_la_soiree([dict(r) for r in cx.execute("SELECT * FROM chanson WHERE soiree_id=? ORDER BY ordre", (s["id"],))])]
+    return {**h, "pays": codes} if h and codes else h
+
+
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
             "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
-            "images": _images(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
+            "images": _images(s), "habillage": _habillage(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
 
 
 def _format_image(contenu: bytes):
@@ -1804,9 +1815,10 @@ def configuration_exporter():
     from starlette.background import BackgroundTask
     with base(cfg().data) as cx:
         reglages = maison.reglages_publics(tous_reglages(cx), EXCLUS_SAUVEGARDE)
+        habits = list(habillages.colles(cx).values())                 # 1.51 : les habillages collés
     fichiers = _fichiers_config()
     entete = {"appli": APPLI, "version": __version__, "le": maintenant(), "reglages": reglages,
-              "fichiers": [n for n, _ in fichiers]}
+              "habillages": habits, "fichiers": [n for n, _ in fichiers]}
     chemin = cfg().data / f".export-{secrets.token_hex(6)}.zip"
     try:
         with zipfile.ZipFile(chemin, "w", zipfile.ZIP_STORED) as z:       # sons, police et vidéo : déjà compressés
@@ -1863,7 +1875,9 @@ def _lire_import(chemin: Path) -> dict:
             if not reconnu:
                 raise HTTPException(415, f"« {nom} » n'est pas reconnu. Rien n'est importé.")
             fichiers.append({"zip": nom, "sorte": sorte, "nom": base_nom, "ext": reconnu, "taille": info.file_size})
+    habits = entete.get("habillages") if isinstance(entete.get("habillages"), list) else []
     return {"reglages": entete["reglages"], "version": str(entete.get("version", ""))[:20],
+            "habillages": [d for d in habits[:HABILLAGES_MAX] if isinstance(d, dict) and not habillages.controler(d)],      # contrôlés comme un collage
             "le": str(entete.get("le", ""))[:40], "fichiers": fichiers}
 
 
@@ -1905,7 +1919,13 @@ async def configuration_recevoir(request: Request):
     with base(cfg().data) as cx:
         diffs = maison.differences(tous_reglages(cx), contenu["reglages"], EXCLUS_SAUVEGARDE)
     return {"jeton": jeton, "version": contenu["version"], "exporte_le": contenu["le"], "differences": diffs,
-            "fichiers": _etat_fichiers(contenu["fichiers"])}
+            "habillages": [d["nom"] for d in _habillages_nouveaux(contenu)], "fichiers": _etat_fichiers(contenu["fichiers"])}
+
+
+def _habillages_nouveaux(contenu: dict) -> list[dict]:
+    with lecture(cfg().data) as cx:
+        ici = list(habillages.colles(cx).values())
+    return [d for d in contenu["habillages"] if d not in ici]
 
 
 @app.post("/api/configuration/import/{jeton}")
@@ -1921,6 +1941,7 @@ async def configuration_importer(jeton: str):
         diffs = maison.differences(tous_reglages(cx), contenu["reglages"], EXCLUS_SAUVEGARDE)
         if diffs:
             changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs})
+        neufs = [_garder_habillage(cx, d) for d in _habillages_nouveaux(contenu)]
     faits, erreurs = [], []
     try:
         with zipfile.ZipFile(imp["chemin"]) as z:
@@ -1943,8 +1964,8 @@ async def configuration_importer(jeton: str):
         imp["chemin"].unlink(missing_ok=True)
     with base(cfg().data) as cx:
         journal(cx, "configuration_importee", contenu["version"],
-                {"cles": [d["cle"] for d in diffs], "fichiers": faits, "erreurs": len(erreurs)})
-    return {"reglages": [d["cle"] for d in diffs], "fichiers": faits, "erreurs": erreurs}
+                {"cles": [d["cle"] for d in diffs], "fichiers": faits, "habillages": len(neufs), "erreurs": len(erreurs)})
+    return {"reglages": [d["cle"] for d in diffs], "habillages": len(neufs), "fichiers": faits, "erreurs": erreurs}
 
 
 def _importer_video(z, x: dict) -> None:
@@ -2692,6 +2713,7 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
         hors = exclues(s, chansons)           # 1.12 : notre pays, figé ici pour toujours
         cx.execute("UPDATE chanson SET hors_points=0 WHERE soiree_id=?", (soiree_id,))
         cx.executemany("UPDATE chanson SET hors_points=1 WHERE id=?", [(c,) for c in hors])
+        cx.execute("UPDATE soiree SET habillage_fige=? WHERE id=?", (habillages.fige(s), soiree_id))       # 1.51
         cx.execute("DELETE FROM points WHERE soiree_id=?", (soiree_id,))
         for p in retenus:
             ordre = _ordre(cx, p, chansons)
@@ -2747,6 +2769,7 @@ def _devoilement(cx, s) -> dict:
                         "points": [{"chanson": c, "points": pts, "note": notes[pid][c] / ECHELLE,
                                     "commentaire": commentaires.get(c, "")} for c, pts in donnes]})
     d = {"mode": s["mode_devoilement"], "pas": s["pas_devoilement"], "forcee": bool(s["forcee"]), "images": _images(s),
+         "habillage": _habillage(s, cx),                                      # 1.51
          "chansons": chansons, "invites": invites, "etat": s["etat"],
          "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage),
          "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
@@ -3369,9 +3392,10 @@ def test_creer(soiree_id: int):
             if source and source.is_file():
                 copies[sorte] = source
         neuf = cx.execute(
-            "INSERT INTO soiree(concours, annee, emission, nom, ville, jeton_invite, cree_le, logo_plaque, appli_emission, test) "
-            "VALUES(?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"],
-                                            secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"])).lastrowid
+            "INSERT INTO soiree(concours, annee, emission, nom, ville, jeton_invite, cree_le, logo_plaque, appli_emission, habillage, habillage_fige, test) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"],
+                                            secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"], s["habillage"],
+                                            s["habillage_fige"] if (s["habillage"] or "").startswith("perso-") else None)).lastrowid
         cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, statut) "
                    "SELECT ?, ordre, pays, code_pays, artiste, titre, statut FROM chanson WHERE soiree_id=? ORDER BY ordre", (neuf, soiree_id))
         cx.execute("INSERT INTO participation(soiree_id, invite_id) SELECT ?, p.invite_id FROM participation p JOIN invite i "
@@ -4717,10 +4741,11 @@ def _tele_etat(onglet: str = "") -> dict:
         _deroule_avancer(t["soiree_id"])
         _controle_avancer()
     soiree_id = t["soiree_id"]
-    etat_soiree = None
+    etat_soiree = habillage = None
     if soiree_id is not None:
         with lecture(cfg().data) as cx:
-            r = cx.execute("SELECT etat FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+            r = cx.execute("SELECT id, etat, habillage, habillage_fige FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+            habillage = _habillage(r, cx) if r else None
         etat_soiree = r["etat"] if r else None
     maintenant_s = horloge_tele()
     with t["verrou"]:
@@ -4737,6 +4762,7 @@ def _tele_etat(onglet: str = "") -> dict:
                 "connecte": t["maitre"] is not None and maintenant_s - t["vu"] < TELE_VU_S}
         if onglet:
             etat["maitre"] = onglet == t["maitre"]
+    etat["habillage"] = habillage if etat["soiree_id"] is not None else None            # 1.51
     # 1.21 : l'ouverture de la soirée affichée (étape annoncée par l'écran qui la joue, sauts de la télécommande)
     etat["ouverture"] = _etat_ouverture(etat["soiree_id"]) if etat["soiree_id"] is not None else None
     etat["controle"] = _controle_public(soiree_id) if etat["ecran"] == "controle" else None                            # 1.48
@@ -5200,6 +5226,108 @@ def pc_ecran(request: Request, billet: str):
     return r
 
 
+@app.get("/api/habillages")
+def habillages_liste(donnees: bool = False):
+    with lecture(cfg().data) as cx:
+        prises = {r["habillage"] for r in cx.execute("SELECT DISTINCT habillage FROM soiree WHERE habillage IS NOT NULL AND test=0 "
+                                                     "AND etat IN ('brouillon', 'ouverte')")}
+        return {"habillages": [{**h, "prise": h["id"] in prises} for h in habillages.liste(cx, donnees)]}
+
+
+@app.post("/api/habillages/prompt")
+def habillage_prompt(corps: dict = Body(...)):
+    """Le texte à coller dans une IA qui cherche sur le web. L'appli, elle, n'appelle ni YouTube ni une IA."""
+    with lecture(cfg().data) as cx:
+        depart = habillages.trouver(cx, str(corps.get("depart") or ""))
+    return {"prompt": habillages.prompt(str(corps.get("demande") or ""), depart)}
+
+
+def _lire_habillage(corps: dict):
+    texte = str(corps.get("texte") or "")
+    d, pourquoi = habillages.extraire(texte)
+    erreurs = [pourquoi] if pourquoi else habillages.controler(d)
+    return texte, d, erreurs
+
+
+@app.post("/api/habillages/controle")
+def habillage_controler(corps: dict = Body(...)):
+    """Lit la réponse d'une IA et dit ce qui ne va pas. Rien n'est enregistré."""
+    texte, d, erreurs = _lire_habillage(corps)
+    if erreurs:
+        return {"ok": False, "erreurs": erreurs, "correction": habillages.correction(texte, erreurs, d)}
+    return {"ok": True, "erreurs": [], "donnees": habillages.complet("", d)}
+
+
+HABILLAGES_MAX = 60
+
+
+def _garder_habillage(cx, d: dict) -> str:
+    noms = {h["nom"].casefold() for h in habillages.liste(cx)}
+    nom, n = d["nom"], 2
+    while d["nom"].casefold() in noms:                      # le même nom deux fois dans la liste : on ne saurait plus lequel choisir
+        d = {**d, "nom": f"{nom[:36]} {n}"}
+        n += 1
+    neuf = habillages.neuf()
+    cx.execute("INSERT INTO habillage(id, nom, donnees, cree_le) VALUES(?,?,?,?)", (neuf, d["nom"], json.dumps(d, ensure_ascii=False), maintenant()))
+    return neuf
+
+
+@app.post("/api/habillages")
+def habillage_garder(corps: dict = Body(...)):
+    _, d, erreurs = _lire_habillage(corps)
+    if erreurs:
+        raise HTTPException(422, erreurs[0])
+    with base(cfg().data) as cx:
+        if cx.execute("SELECT COUNT(*) FROM habillage").fetchone()[0] >= HABILLAGES_MAX:
+            raise HTTPException(409, f"{HABILLAGES_MAX} habillages au plus : supprimes-en un d'abord.")
+        neuf = _garder_habillage(cx, d)
+        nom = json.loads(cx.execute("SELECT donnees FROM habillage WHERE id=?", (neuf,)).fetchone()[0])["nom"]
+        journal(cx, "habillage_garde", neuf, {"nom": nom})
+    return {"id": neuf, "nom": nom}
+
+
+@app.delete("/api/habillages/{habillage_id}")
+def habillage_supprimer(habillage_id: str):
+    """Seulement un habillage collé. Les soirées qui l'ont déjà gardent leur copie."""
+    with base(cfg().data) as cx:
+        r = cx.execute("SELECT nom FROM habillage WHERE id=?", (habillage_id,)).fetchone()
+        if not r:
+            raise HTTPException(404, "Cet habillage n'existe pas, ou il est fourni avec l'appli.")
+        cx.execute("DELETE FROM habillage WHERE id=?", (habillage_id,))
+        journal(cx, "habillage_supprime", habillage_id, {"nom": r["nom"]})
+    return {"ok": True}
+
+
+def _habiller(cx, soiree_id: int, choisi: str) -> None:
+    """Un habillage collé est copié tout de suite dans la soirée ; un habillage fourni, au début du dévoilement."""
+    d = habillages.trouver(cx, choisi) if choisi else None
+    if choisi and d is None:
+        raise HTTPException(422, "Habillage inconnu.")
+    fige = json.dumps(d, ensure_ascii=False) if choisi.startswith("perso-") else None
+    cx.execute("UPDATE soiree SET habillage=?, habillage_fige=? WHERE id=?", (choisi or None, fige, soiree_id))
+    journal(cx, "habillage_choisi", str(soiree_id), {"habillage": choisi, "nom": d["nom"] if d else "Cœurs"})
+
+
+@app.put("/api/soirees/{soiree_id}/habillage")
+def habillage_choisir(soiree_id: int, corps: dict = Body(...)):
+    """1.51 : l'allure des écrans de la télé, jusqu'au dévoilement ; l'écran la prend à sa lecture suivante (une seconde)."""
+    choisi = str(corps.get("habillage") or "")
+    with base(cfg().data) as cx:
+        if _soiree(cx, soiree_id)["etat"] not in MODIFIABLE:
+            raise HTTPException(409, "Le dévoilement a commencé : l'habillage ne change plus.")
+        _habiller(cx, soiree_id, choisi)
+    return {"ok": True, "habillage": choisi}
+
+
+@app.post("/api/soirees/{soiree_id}/habillage/coeurs")
+def habillage_coeurs(soiree_id: int):
+    """La sortie de secours, à tout moment, même pendant le dévoilement : les temps et les points ne bougent pas."""
+    with base(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+        _habiller(cx, soiree_id, "")
+    return {"ok": True, "habillage": ""}
+
+
 @app.put("/api/soirees/{soiree_id}/emission")
 def emission_choisir(soiree_id: int, corps: dict = Body(...)):
     appli = str(corps.get("appli") or "")
@@ -5641,7 +5769,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
-         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "invites": invites, "groupes": groupes, "sans_lieu": sans,
+         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "habillage": _habillage(s, codes=[c["code"] for c in _pays_de_la_soiree(chansons)]), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["empreinte"] = empreinte_film(d)
     d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro
@@ -5810,6 +5938,8 @@ def empreinte_film(d: dict) -> str:
         "apero": d.get("apero", ""), "statuts": [p.get("statut", "") for p in d["pays"]],
         "artistes": [p.get("artiste", "") for p in d["pays"]],
     }
+    if d.get("habillage"):          # 1.51 : rien de plus pour « Cœurs » : les films déjà tournés restent bons
+        contenu["habillage"] = d["habillage"]
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
 

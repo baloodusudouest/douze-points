@@ -52,7 +52,7 @@
   .compte.coeurs .annonce { top: max(2.5vh, env(safe-area-inset-top)); color: #fff; font-weight: 500; text-shadow: 0 0 1vh #000, 0 0 0.5vh #000, 0 0 2vh #000; }
   @media (max-height: 500px) { .compte.coeurs .annonce { right: auto; left: max(1rem, env(safe-area-inset-left)); top: 0.9rem; } }      /* iPhone : à gauche des boutons */
   /* au-dessus du cadre resserré (qui s'arrête à 25 % de la hauteur), sous les commandes de la télé */
-  .annonce { position: absolute; top: max(3.6rem, calc(25% - 2.3em)); left: 0; right: 0; text-align: center; font-size: clamp(1rem, 4.2vh, 1.8rem);
+  .annonce { width: max-content; margin-inline: auto; background: var(--e-nuit, transparent); box-shadow: 0 0 0 0.4em var(--e-nuit, transparent); border-radius: 0.2em; position: absolute; top: max(3.6rem, calc(25% - 2.3em)); left: 0; right: 0; text-align: center; font-size: clamp(1rem, 4.2vh, 1.8rem);
     font-weight: 300; letter-spacing: 0.02em; color: var(--muted-foreground); }
   .cadre { position: absolute; box-sizing: border-box; border: 10px solid #fff; animation: resserrer 1s both; }
   @keyframes resserrer {

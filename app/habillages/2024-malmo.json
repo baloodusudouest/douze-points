@@ -1,0 +1,134 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2024 Malmö",
+  "description": "Des colonnes vives plein cadre : la couleur glisse de l'une à l'autre, grands aplats et texte noir.",
+  "sources": [],
+  "motif": {
+    "nom": "carré",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "decoupe": {
+    "nom": "carré",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.2,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "colonnes",
+    "passage_forme": "colonnes",
+    "nuit": "#0c0612",
+    "clairiere": "#12062a",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff7b17",
+      "#ff4be0",
+      "#4cc5ec"
+    ],
+    "passage": [
+      "#5a1cc0",
+      "#4cc5ec"
+    ],
+    "or": [
+      "#f7e61c",
+      "#ff9a3c"
+    ],
+    "fetes": [
+      "#ff7b17",
+      "#ff4be0",
+      "#4cc5ec",
+      "#f7e61c",
+      "#7a3cf0"
+    ],
+    "rebours": {
+      "fond": "#8a1cc0",
+      "chiffre": "#f7e61c"
+    },
+    "vif": {
+      "nuit": "#f7e61c",
+      "clairiere": "#f7e61c",
+      "texte": "#0c0612",
+      "texte_doux": "#2a0f4d"
+    }
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#e2d4ff",
+    "or": "#f7e61c",
+    "accent": "#ff7be8",
+    "police": {
+      "famille": "Outfit",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#ff7b17",
+      "#b3126e"
+    ],
+    [
+      "#4cc5ec",
+      "#5a1cc0"
+    ],
+    [
+      "#ff4be0",
+      "#5a1cc0"
+    ],
+    [
+      "#f7e61c",
+      "#d2551a"
+    ],
+    [
+      "#8fd8a8",
+      "#2a62b0"
+    ],
+    [
+      "#c79bff",
+      "#4a1a9a"
+    ],
+    [
+      "#ffa04a",
+      "#a01860"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "tombe",
+    "arrondi": 0,
+    "semis": 0.3,
+    "cadre_public": [
+      "#ff7b17",
+      "#ff4be0",
+      "#4cc5ec"
+    ],
+    "cadre_jury": [
+      "#f7e61c",
+      "#ffd000",
+      "#ff9a3c"
+    ],
+    "encre": "#0c0612",
+    "pointilles": "#ffffff",
+    "lumiere": "#f7e61c"
+  },
+  "sachet": {
+    "matiere": [
+      "#ff7b17",
+      "#ff4be0",
+      "#5a1cc0",
+      "#4cc5ec",
+      "#f7e61c"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#f7e61c",
+      "#4cc5ec"
+    ],
+    "encre": "#0c0612",
+    "lueur": "#ff4be0"
+  }
+}

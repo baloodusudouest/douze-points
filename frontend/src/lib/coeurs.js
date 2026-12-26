@@ -1,5 +1,6 @@
 // 1.44 (demande du propriétaire du 24/12/2026, propositions filmées et choisies par lui) : la trame de cœurs. Une grille de
 // 48 × 27 cœurs qui ne bougent jamais : seules leur taille et leur couleur changent. 1.48 : le décor de tous les écrans de la télé. Calcul pur (`champ…`), puis un peintre sur un canvas.
+import { C, decoupeCss, DEPART, E, enMonde, rvb, suivre } from './habillage.js'
 export const GL = 48, GH = 27, CASES = GL * GH
 export const BLANC = [255, 250, 242]
 const T = 2 * Math.PI, S = Math.sin
@@ -21,9 +22,8 @@ const bruit = (i, t, k = 1, s = 0) => 0.5
 const onde = (r, k) => (k > 0 && k < 3 ? cloche(r - k * 1.5, 0.16) * Math.exp(-0.7 * k) : 0)
 
 /** Un champ : { taille: 0 à 1,4 par case, couleur: RVB par case, fond: [r, v, b] uni, ou un nombre (la couleur des cases, adoucie) }. */
-export const nouveauChamp = () => ({ taille: new Float32Array(CASES), couleur: new Float32Array(CASES * 3), fond: 0.1 })
+export const nouveauChamp = () => ({ taille: new Float32Array(CASES), couleur: new Float32Array(CASES * 3), fond: 0.1, trous: [], h: 0, vif: false, sujet: null, prec: null, part: 1 })
 
-const FETE = [[255, 40, 150], [255, 30, 50], [60, 220, 215], [90, 95, 255], [255, 196, 60]]
 // ---- le compte à rebours au rythme d'un cœur (sa version « C », revue avec lui)
 // Les chiffres de 0 à 5, dessinés une fois pour toutes en cœurs (Inter gras) : 20 lignes de 20 cases en hexadécimal, à
 // partir de la ligne 4 et de la colonne 13. Rien à charger ni à mesurer : même dessin partout.
@@ -59,6 +59,7 @@ const pouls = (k) => Math.min(1, Math.exp(-k / 0.1) + (k >= 0.24 ? 0.7 * Math.ex
 /** Le compte à rebours, `t` secondes après son départ. À chaque seconde, une onde part du centre ; à son passage, chaque cœur
  * gonfle et prend sa nouvelle couleur : blanc s'il fait partie du nouveau chiffre, rouge sinon. `calme` : ni onde ni battement. */
 export function champRebours(ch, t, h, { calme = false } = {}) {
+  if (enMonde()) { Object.assign(ch, { sujet: { type: 'rebours', t: Math.max(0, t), calme }, trous: [], h, vif: false, prec: null, part: 1 }); return ch }
   const c = chiffreA(t), k = calme ? 0.99 : Math.min(0.999, Math.max(0, t) - (5 - c)), neuf = CHIFFRES[c], vieux = CHIFFRES[c + 1]
   const r1 = front(k), r2 = front(k - 0.24), b = calme ? 0.4 : pouls(k)
   const bat = calme ? 0 : 0.05 * Math.exp(-k / 0.1) + (k > 0.24 ? 0.03 * Math.exp(-(k - 0.24) / 0.12) : 0)
@@ -67,19 +68,19 @@ export function champRebours(ch, t, h, { calme = false } = {}) {
     const blanc = neuf[i] * passe + avant * (1 - passe)
     const e1 = calme || k > 0.85 ? 0 : cloche(R[i] - r1, 0.055), e2 = calme || k <= 0.24 ? 0 : cloche(R[i] - r2, 0.05)
     ch.taille[i] = Math.min(1.38, (blanc > 0.5 ? 1.02 : 0.5 + 0.16 * bruit(i, h)) * (1 + bat) + e1 * (neuf[i] !== avant ? 0.5 : 0.38) + e2 * 0.26)
-    ch.couleur[i * 3] = melange(204 + 51 * Math.min(1, e1 + e2), BLANC[0], blanc)
-    ch.couleur[i * 3 + 1] = melange(13, BLANC[1], blanc)
-    ch.couleur[i * 3 + 2] = melange(23, BLANC[2], blanc)
+    for (let x = 0; x < 3; x++) ch.couleur[i * 3 + x] = melange(melange(C.rebours[x], C.eclat[x], Math.min(1, e1 + e2)), C.chiffre[x], blanc)
   }
   const l = 255 * (0.12 + 0.34 * b)
-  ch.fond = [l, l * 0.05, l * 0.08]
+  ch.fond = C.lueur.map((x) => l * x)
+  
   return ch
 }
 
 /** Un peintre pour un canvas : peindre(champ). `document` et `Path2D` seulement ici. */
 export function peintreCoeurs(toile) {
   const g = toile.getContext('2d'), cx = toile.width / GL, cy = toile.height / GH
-  const coeur = new Path2D('M0,.94C-.35,.6 -.97,.22 -.97,-.32C-.97,-.68 -.7,-.86 -.47,-.86C-.24,-.86 -.08,-.72 0,-.5C.08,-.72 .24,-.86 .47,-.86C.7,-.86 .97,-.68 .97,-.32C.97,.22 .35,.6 0,.94Z')
+  const coeur = new Path2D(E === DEPART ? 'M0,.94C-.35,.6 -.97,.22 -.97,-.32C-.97,-.68 -.7,-.86 -.47,-.86C-.24,-.86 -.08,-.72 0,-.5C.08,-.72 .24,-.86 .47,-.86C.7,-.86 .97,-.68 .97,-.32C.97,.22 .35,.6 0,.94Z'
+    : E.motif.trace.replace(/-?[\d.]+/g, (x) => ((+x - 50) / 50).toFixed(3) + ' '))
   const petit = Object.assign(document.createElement('canvas'), { width: GL, height: GH }), gp = petit.getContext('2d'), image = gp.createImageData(GL, GH)
   image.data.fill(255)
   return ({ taille, couleur, fond }) => {
@@ -92,7 +93,7 @@ export function peintreCoeurs(toile) {
       g.globalAlpha = fond; g.drawImage(petit, 0, 0, toile.width, toile.height); g.globalAlpha = 1
     }
     for (let i = 0; i < CASES; i++) {
-      const q = Math.min(1.4, taille[i]) * cx / 2
+      const q = Math.min(1.4, taille[i]) * C.gros * cx / 2
       if (q < 0.4) continue
       g.setTransform(q, 0, 0, q, ((i % GL) + 0.5) * cx, (Math.floor(i / GL) + 0.5) * cy)
       g.fillStyle = `rgb(${couleur[i * 3] | 0},${couleur[i * 3 + 1] | 0},${couleur[i * 3 + 2] | 0})`
@@ -106,18 +107,17 @@ export function peintreCoeurs(toile) {
 // seul décor pour tous les écrans de la télé. La couleur a un sens : l'attente (rouge, rose, turquoise), le drapeau quand on
 // parle d'un pays, l'or pour gagner. Les cœurs s'écartent autour de ce qu'on lit (`trous`, en parts de l'écran), une onde
 // partie du centre fait passer d'un écran à l'autre (`passer`).
-export const AU_FOND = [92, 26, 66]                       // la couleur d'une clairière, adoucie par `fond`
 const lissage = (a, b, k) => [melange(a[0], b[0], k), melange(a[1], b[1], k), melange(a[2], b[2], k)]
 /** Les couleurs : (case, heure) → [r, v, b]. */
 export const ATTENTE = (i, h) => {
-  const a = doux(bruit(i, h * 0.5, 0.8, 2), 0.35, 0.7), b = doux(bruit(i, h * 0.6, 0.9, 5), 0.72, 0.9)
-  return [melange(255, 60, b), melange(melange(25, 40, a), 225, b), melange(melange(45, 150, a), 215, b)]
+  const a = doux(houle(i, h * 0.5, 0.8, 2), 0.35, 0.7), b = doux(houle(i, h * 0.6, 0.9, 5), 0.72, 0.9)
+  return lissage(lissage(C.attente[0], C.attente[1], a), C.attente[2], b)
 }
-export const DORE = (i, h) => { const a = bruit(i, h * 0.8, 1, 3); return [255, melange(150, 215, a), melange(20, 110, a)] }
-export const ROSES = (i, h) => { const a = bruit(i, h, 1, 1); return [melange(255, 215, a), melange(20, 30, a), melange(90, 160, a)] }
+export const DORE = (i, h) => lissage(C.or[0], C.or[1], bruit(i, h * 0.8, 1, 3))
+export const ROSES = (i, h) => lissage(C.passage[0], C.passage[1], bruit(i, h, 1, 1))
 export const FETES = (i, h) => {
   const c = (((bruit(i, h * 0.9, 0.7, 1) * 3 + 0.35 * h + U[i] * 1.2) % 5) + 5) % 5, n = Math.floor(c)
-  return lissage(FETE[n], FETE[(n + 1) % 5], doux(c - n, 0.3, 0.7))
+  return lissage(C.fetes[n], C.fetes[(n + 1) % 5], doux(c - n, 0.3, 0.7))
 }
 /** Deux teintes qui se mêlent (la carte d'un invité). */
 export const deux = (a, b, s = 0) => (i, h) => lissage(a, b, bruit(i, h * 0.7, 1, s))
@@ -128,8 +128,17 @@ export const DRAPEAU = (p, l, m, pas = 4) => (i, h) => {
   return [Math.max(34, p[k] * o), Math.max(30, p[k + 1] * o), Math.max(38, p[k + 2] * o)]
 }
 /** Les tailles : des vagues avec des creux, ou l'écran presque plein. */
-export const VAGUES = (i, h) => 0.15 + doux(bruit(i, h * 0.8), 0.2, 0.9)
-export const PLEIN = (i, h) => 0.62 + 0.5 * doux(bruit(i, h * 1.1, 1.2), 0.1, 0.9)
+export const VAGUES = (i, h) => E.mouvement.creux + E.mouvement.plein * doux(houle(i, h * 0.8), 0.2, 0.9)
+export const PLEIN = (i, h) => 0.62 + 0.5 * E.mouvement.plein * doux(houle(i, h * 1.1, 1.2), 0.1, 0.9)
+/** Le mouvement du décor (`mouvement.style` de l'habillage), de 0 à 1. */
+function houle(i, t, k = 1, s = 0) {
+  const m = E.mouvement, h = t * m.vitesse, u = U[i], v = V[i]
+  if (m.style === 'diagonale') return 0.12 * bruit(i, h, k, s) + 0.44 + 0.44 * S(T * (k * (1.5 * u + 0.85 * v) - 0.24 * h) + s)
+  if (m.style === 'pluie') return 0.3 * bruit(i, h, k, s) + 0.35 + 0.35 * S(T * (k * 1.6 * v - 0.3 * h + 0.35 * S(17 * u)) + s)
+  if (m.style === 'spirale') return 0.12 * bruit(i, h, k, s) + 0.44 + 0.44 * S(2 * Math.atan2(v - 0.5, (u - 0.5) * 1.78) + T * (1.6 * k * R[i] - 0.24 * h) + s)
+  if (m.style === 'pulsation') return 0.3 * bruit(i, h, k, s) + 0.35 + 0.35 * S(T * (0.5 * h - 0.9 * k * R[i]) + s)
+  return bruit(i, h, k, s)
+}
 
 /** La place laissée aux textes : 0 au milieu d'une clairière, 1 dehors. `trous` : [{ x, y, l, h, droit }] en parts de l'écran ;
  * `droit` : un rectangle serré (un tableau), sinon une forme douce qui déborde un peu. */
@@ -148,16 +157,22 @@ export function ecartement(i, trous) {
 
 /** Le décor commun. `ondes` : le temps écoulé (s) depuis chaque coup ; `or` : elles dorent au lieu de blanchir ; `fond` : la
  * lumière entre les cœurs (plus forte pendant le dévoilement : la Sync Box recopie le bord de l'image sur les lampes). */
-export function champTrame(ch, h, { couleur = ATTENTE, taille = VAGUES, trous = [], ondes = [], or = false, fond = 0.2 } = {}) {
+export function champTrame(ch, h, { couleur = ATTENTE, taille = VAGUES, trous = [], ondes = [], or = false, fond = E.decor.lumiere, vif = false, scene = '', sujet = null, prec = null, part = 1 } = {}) {
+  vif = vif && !!C.vif
+  if (enMonde()) {                                       // 1.51 : une édition a son dessin à elle : elle reçoit ce que l'écran raconte, pas la grille
+    ch.sujet = sujet ?? (couleur.image ? { type: 'drapeau', image: couleur.image, force: 1, dose: 0 } : { type: 'calme', couleur, propre: couleur === ATTENTE || couleur === ROSES ? 0 : 0.85 })
+    ch.trous = trous; ch.h = h; ch.vif = vif; ch.prec = prec && { trous, ...prec }; ch.part = part
+    return ch
+  }
   const vives = ondes.filter((k) => k > 0 && k < 3), clair = or ? [255, 236, 180] : [255, 255, 255]
   for (let i = 0; i < CASES; i++) {
-    const k = ecartement(i, trous), c = couleur(i, h)
+    const k = vif && E.decor.nom === 'colonnes' ? 1 : ecartement(i, trous), c = couleur(i, h)
     let z = taille(i, h), w = 0
     for (const v of vives) { const o = onde(R[i], v); z += 0.8 * o; w += 0.55 * o }
     ch.taille[i] = z * k
-    for (let x = 0; x < 3; x++) ch.couleur[i * 3 + x] = melange(AU_FOND[x], melange(c[x], clair[x], borne(w)), k)
+    for (let x = 0; x < 3; x++) ch.couleur[i * 3 + x] = melange(C.clairiere[x], melange(c[x], clair[x], borne(w)), k)
   }
-  ch.fond = fond
+  ch.fond = fond; 
   return ch
 }
 
@@ -166,9 +181,10 @@ export const PASSAGE_S = 0.9
  * le changement ; `vite` : sur un temps fort de la musique. Modifie `apres`. */
 export function passer(avant, apres, age, vite = false) {
   if (age >= PASSAGE_S || !avant) return apres
-  const d = Math.max(0, age) * (vite ? 2.6 : 1.7)
+  if (enMonde()) { if (avant.sujet && !apres.prec) { apres.prec = { ...avant, prec: null, part: 1 }; apres.part = borne(age / (vite ? 0.4 : 0.6)) } return apres }
+  const d = Math.max(0, age) * (vite ? 2.6 : 1.7), D = distances()
   for (let i = 0; i < CASES; i++) {
-    const m = doux(d - R[i], -0.02, 0.05), e = cloche(R[i] - d, 0.07) * 0.45 * (1 - age / PASSAGE_S)
+    const m = doux(d - D[i], -0.02, 0.05), e = cloche(D[i] - d, 0.07) * 0.45 * (1 - age / PASSAGE_S)
     apres.taille[i] = melange(avant.taille[i], apres.taille[i], m) + e * Math.max(0.35, Math.min(1, apres.taille[i] * 1.5))
     for (let x = 0; x < 3; x++) apres.couleur[i * 3 + x] = melange(avant.couleur[i * 3 + x], apres.couleur[i * 3 + x], m)
   }
@@ -176,7 +192,15 @@ export function passer(avant, apres, age, vite = false) {
   if (!Array.isArray(apres.fond)) apres.fond = melange(f(avant.fond), apres.fond, borne(age / 0.6))
   return apres
 }
-export const copier = (ch) => ({ taille: ch.taille.slice(), couleur: ch.couleur.slice(), fond: ch.fond })
+// la forme du passage d'un écran à l'autre (`decor.passage_forme`) : pour chaque case, quand elle change (0 : tout de suite, 1 : à la fin)
+const PASSAGES = {
+  onde: null,
+  balayage: () => { const p = new Float32Array(CASES); for (let i = 0; i < CASES; i++) { const y = Math.floor(i / GL); p[i] = 0.62 * U[i] + 0.12 * V[i] + 0.3 * (((y * 7919) % 13) / 13) } return p },
+  colonnes: () => { const p = new Float32Array(CASES); for (let i = 0; i < CASES; i++) p[i] = 0.55 * (1 - V[i]) + 0.45 * (Math.floor((i % GL) / 2) / (GL / 2)); return p },
+}
+const faites = {}
+function distances() { const n = E.decor.passage_forme; return PASSAGES[n] ? (faites[n] ??= PASSAGES[n]()) : R }
+export const copier = (ch) => ({ ...ch, taille: ch.taille.slice(), couleur: ch.couleur.slice() })
 
 /** Une hauteur qui monte depuis le bas : de 0 (rien) à 1 (tout l'écran) ; le bord ondule. Positif : la case est couverte. */
 export const monte = (i, h, n) => n - (1 - V[i]) + 0.012 * S(T * (U[i] * 2.5 - h * 0.8))
@@ -233,20 +257,9 @@ export function masque12() {
   return le12
 }
 
-/** Un cœur en CSS (photos, cartes) : `clip-path`, et le même tracé en SVG (0 à 100). */
-export const COEUR_SVG = 'M50 97C32 79 1 60 1 33C1 14 15 5 27 5C38 5 46 12 50 24C54 12 62 5 73 5C85 5 99 14 99 33C99 60 68 79 50 97Z'
-const courbe = ([x0, y0], [x1, y1, x2, y2, x3, y3], t) => {
-  const s = 1 - t, f = (a, b, c, d) => s ** 3 * a + 3 * s * s * t * b + 3 * s * t * t * c + t ** 3 * d
-  return [f(x0, x1, x2, x3), f(y0, y1, y2, y3)]
-}
-export const COEUR_CSS = (() => {
-  const c = [[32, 79, 1, 60, 1, 33], [1, 14, 15, 5, 27, 5], [38, 5, 46, 12, 50, 24], [54, 12, 62, 5, 73, 5], [85, 5, 99, 14, 99, 33], [99, 60, 68, 79, 50, 97]]
-  const p = []
-  let de = [50, 97]
-  for (const s of c) { for (let k = 1; k <= 10; k++) p.push(courbe(de, s, k / 10).map((x) => x.toFixed(1) + '%').join(' ')); de = [s[4], s[5]] }
-  return `polygon(${p.join(', ')})`
-})()
+/** La forme des photos (`decoupe` de l'habillage) : le tracé (0 à 100) et son `clip-path` ; `MOTIF_SVG` : le motif du décor. */
+export let COEUR_SVG = '', MOTIF_SVG = '', COEUR_CSS = ''
+suivre(() => { COEUR_SVG = E.decoupe.trace; MOTIF_SVG = E.motif.trace; COEUR_CSS = decoupeCss(COEUR_SVG) })
 /** Les deux teintes d'un prénom (photo absente, écran d'un invité) : toujours les mêmes, vives. */
-const TEINTES = [['#ff5aa8', '#8a1f6b'], ['#46c9d8', '#1b4f8a'], ['#ffb347', '#b23a2e'], ['#8f7bff', '#3a2a8f'], ['#ff6b6b', '#8a1f3b'], ['#5fd08a', '#17614f'], ['#ffd54a', '#a8541b']]
-export const teintes = (prenom) => { let h = 0; for (const c of prenom || '') h = (h * 31 + c.charCodeAt(0)) % 9973; return TEINTES[h % TEINTES.length] }
-export const enRvb = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16))
+export const teintes = (prenom) => { let h = 0; for (const c of prenom || '') h = (h * 31 + c.charCodeAt(0)) % 9973; return E.invites[h % E.invites.length] }
+export const enRvb = rvb

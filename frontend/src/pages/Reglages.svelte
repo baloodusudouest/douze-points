@@ -17,6 +17,7 @@
   import { PAYS, drapeau } from '$lib/pays.js'
   import Sachet from '$lib/Sachet.svelte'
   import ProgrammePC from '$lib/ProgrammePC.svelte'
+  import Habillages from '$lib/Habillages.svelte'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
   import * as generique from '$lib/generique.js'
   let { session, deconnecter, onversion = () => {} } = $props()
@@ -532,6 +533,8 @@
   {@render enregistrerBloc('arrivee')}
 </section>
 
+<Habillages onchange={() => journal?.lire()} />
+
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
   <h2 class="text-intertitre font-semibold">Ouverture « tout le monde est là »</h2>
   {#if terreEnChoix}
@@ -681,12 +684,13 @@
   {#if importVu}
     <div class="mt-3 rounded-xl border px-3 py-2" data-import-vu>
       <p class="text-secondaire">Exportée {importVu.exporte_le ? `le ${dateCourte(importVu.exporte_le)}` : ''}{importVu.version ? ` par la version ${importVu.version}` : ''}. Ce qui changerait ici :</p>
-      {#if importVu.differences.length || importVu.fichiers.length}
-        <Repliable class="mt-2" titre="Ce que l'import changerait" nombre={importVu.differences.length + importVu.fichiers.length}>
+      {#if importVu.differences.length || importVu.fichiers.length || importVu.habillages?.length}
+        <Repliable class="mt-2" titre="Ce que l'import changerait" nombre={importVu.differences.length + importVu.fichiers.length + (importVu.habillages?.length ?? 0)}>
         <ul class="grid gap-1 p-2 text-secondaire" aria-label="Ce que l'import changerait">
           {#each importVu.differences as d (d.cle)}
             <li><span class="font-medium">{NOMS[d.cle] ?? d.cle}</span> <span class="text-muted-foreground">{montrer(d.cle, d.actuel)} → <span class="text-foreground">{montrer(d.cle, d.sauve)}</span></span></li>
           {/each}
+          {#each importVu.habillages ?? [] as h, i (i)}<li><span class="font-medium">Habillage : {h}</span> <span class="text-muted-foreground">nouveau ici</span></li>{/each}
           {#each importVu.fichiers as f (f.sorte + f.nom)}
             <li><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? (sons.LIBELLES[f.nom] ?? f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : 'générique'}</span>
               <span class="text-muted-foreground">{f.etat === 'remplace' ? 'remplace celui d\'ici' : 'nouveau ici'} ({tailleLisible(f.taille)})</span></li>

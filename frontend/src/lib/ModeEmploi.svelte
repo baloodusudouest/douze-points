@@ -8,6 +8,7 @@
   import { prefersReducedMotion } from 'svelte/motion'
   import { note, BAREME } from '$lib/pays.js'
   import { notesExemple } from '$lib/dernier.js'
+  import { aVif } from './habillage.js'
   let { chansons, cran = 0.5, presents = 0, attendus = 0, leger = false } = $props()
 
   // la chanson notée en exemple, et cinq autres déjà notées (notes au pas de la soirée)
@@ -39,8 +40,8 @@
   })
 </script>
 
-<div class="mode" role="region" aria-label="Mode d'emploi">
-  <Trame cle="mode-emploi" {leger} nom="mode-emploi" />
+<div class="mode" class:ton-vif={aVif()} role="region" aria-label="Mode d'emploi">
+  <Trame dessin={() => ({ vif: true })} cle="mode-emploi" {leger} nom="mode-emploi" />
   <div class="bloc" data-trou="droit">
   <h1 class="titre-tele">{attendus && presents >= attendus ? 'Comment ça marche' : 'Comment noter'}</h1>
   <div class="milieu">
@@ -86,17 +87,17 @@
   .com { display: block; font-size: 0.72em; font-style: italic; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .com-ligne { margin-left: 0.5em; font-size: 0.72em; font-style: italic; opacity: 0.7; white-space: nowrap; }
   .saisie-com { margin-top: 0.6em; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 0.5em; padding: 0.35em 0.6em; font-size: 0.8em; opacity: 0.85; }
-  .mode { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #0b0a09; }
+  .mode { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--e-nuit,#0b0a09); }
   .bloc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2vh; width: 82vw; height: 84vh; }
   h1 { font-size: clamp(1.5rem, 8vh, 6rem); }
   .milieu { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 2.4vw; align-items: center; }
-  .titre { font-size: clamp(1.1rem, 6.6vh, 4.6rem); }
+  .titre { font-size: calc(clamp(1.1rem, 6.6vh, 4.6rem) * var(--e-serre, 1)); }
   .titre.trois { margin-top: 4vh; }
-  .aide { margin-top: 1vh; font-size: clamp(0.85rem, 3.1vh, 2.1rem); line-height: 1.35; color: #e4d8d1; }
+  .aide { margin-top: 1vh; font-size: clamp(0.85rem, 3.1vh, 2.1rem); line-height: 1.35; color: var(--e-doux,#e4d8d1); }
   .droite-texte { text-align: right; }
   /* 1.10.3 : le téléphone est dessiné à l'échelle. Tout ce qu'il contient est en em, et sa taille de texte suit sa
      largeur (24 em de large) : sur un petit écran en paysage, il rapetisse en entier au lieu de couper les textes. */
-  .tel { --l: min(38vh, 21vw); width: var(--l); height: min(69vh, 40vw); background: #14110f; font-size: calc(var(--l) / 19); box-sizing: border-box; border-radius: 2.4em;
+  .tel { color: var(--foreground); --l: min(38vh, 21vw); width: var(--l); height: min(69vh, 40vw); background: #14110f; font-size: calc(var(--l) / 19); box-sizing: border-box; border-radius: 2.4em;
     border: 0.38em solid #2f2a26; padding: 1.4em 0.8em 1em; display: flex; flex-direction: column; box-shadow: 0 1.2em 4em rgba(0, 0, 0, 0.55); overflow: hidden; }
   .petit { font-size: 0.7em; color: var(--muted-foreground); }
   .pays { font-size: 1.25em; font-weight: 300; }

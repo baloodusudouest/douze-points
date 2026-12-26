@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Rose d'Atlantique",
+  "description": "Le plancton de l'Atlantique, bleu, rose et vert d'eau.",
+  "motif": {
+    "nom": "motif",
+    "trace": "M50 2L74 24L98 50L74 76L50 98L26 76L2 50L26 24Z"
+  },
+  "decoupe": {
+    "nom": "decoupe",
+    "trace": "M30 2L70 2L98 30L98 70L70 98L30 98L2 70L2 30Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1.1,
+    "creux": 0.16,
+    "plein": 1.06
+  },
+  "decor": {
+    "nom": "filaments",
+    "passage_forme": "bulles",
+    "nuit": "#050d1f",
+    "clairiere": "#07142b",
+    "lumiere": 0.44,
+    "attente": [
+      "#0ea5e9",
+      "#f43f5e",
+      "#14b8a6"
+    ],
+    "passage": [
+      "#f97316",
+      "#0284c7"
+    ],
+    "or": [
+      "#f59e0b",
+      "#fde68a"
+    ],
+    "fetes": [
+      "#0ea5e9",
+      "#f43f5e",
+      "#14b8a6",
+      "#f59e0b",
+      "#6366f1"
+    ],
+    "rebours": {
+      "fond": "#0c2d57",
+      "chiffre": "#f8fafc"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#f8fafc",
+    "texte_doux": "#bae6fd",
+    "or": "#fbbf24",
+    "accent": "#38bdf8",
+    "police": {
+      "famille": "Outfit",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#38bdf8",
+      "#0c4a6e"
+    ],
+    [
+      "#fb7185",
+      "#881337"
+    ],
+    [
+      "#2dd4bf",
+      "#115e59"
+    ],
+    [
+      "#fbbf24",
+      "#78350f"
+    ],
+    [
+      "#818cf8",
+      "#312e81"
+    ],
+    [
+      "#34d399",
+      "#064e3b"
+    ],
+    [
+      "#f472b6",
+      "#831843"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 8,
+    "semis": 0.24,
+    "cadre_public": [
+      "#e0f2fe",
+      "#7dd3fc",
+      "#0284c7"
+    ],
+    "cadre_jury": [
+      "#fef3c7",
+      "#f59e0b",
+      "#92400e"
+    ],
+    "encre": "#061024",
+    "pointilles": "#7dd3fc",
+    "lumiere": "#fbbf24"
+  },
+  "sachet": {
+    "matiere": [
+      "#0a1938",
+      "#0f2957",
+      "#133b6e",
+      "#0c2247",
+      "#1d4ed8"
+    ],
+    "reflets": [
+      "#38bdf8",
+      "#fb7185",
+      "#fde68a"
+    ],
+    "encre": "#f8fafc",
+    "lueur": "#38bdf8"
+  },
+  "sources": []
+}

@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Cymatique de Turin",
+  "description": "Un soleil et ses broderies, rouge vif et turquoise.",
+  "motif": {
+    "nom": "motif",
+    "trace": "M50 3L69 24L94 20L85 45L97 64L73 76L75 97L50 89L25 97L27 76L3 64L15 45L6 20L31 24Z"
+  },
+  "decoupe": {
+    "nom": "decoupe",
+    "trace": "M30 2L70 2L98 30L98 70L70 98L30 98L2 70L2 30Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 0.9,
+    "creux": 0.14,
+    "plein": 1.06
+  },
+  "decor": {
+    "nom": "voiles",
+    "passage_forme": "disque",
+    "nuit": "#140b10",
+    "clairiere": "#0c1317",
+    "lumiere": 0.36,
+    "attente": [
+      "#ff3b2f",
+      "#18d2c2",
+      "#7b2cbf"
+    ],
+    "passage": [
+      "#ff6b35",
+      "#00b4d8"
+    ],
+    "or": [
+      "#f4b41a",
+      "#ffe28a"
+    ],
+    "fetes": [
+      "#ff3b2f",
+      "#18d2c2",
+      "#7b2cbf",
+      "#f4b41a",
+      "#ff85a1"
+    ],
+    "rebours": {
+      "fond": "#5c111e",
+      "chiffre": "#f5fff9"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#f5fff9",
+    "texte_doux": "#d6f2e8",
+    "or": "#ffd166",
+    "accent": "#6ef3e6",
+    "police": {
+      "famille": "Cormorant Garamond",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff6b57",
+      "#6e1624"
+    ],
+    [
+      "#4de8d8",
+      "#0d4a54"
+    ],
+    [
+      "#b388ff",
+      "#381966"
+    ],
+    [
+      "#ff9e44",
+      "#6e2c0c"
+    ],
+    [
+      "#6ee7b7",
+      "#0f4c3a"
+    ],
+    [
+      "#f472b6",
+      "#6b1644"
+    ],
+    [
+      "#fde047",
+      "#664d09"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "battement",
+    "sortie": "fond",
+    "arrondi": 4,
+    "semis": 0.22,
+    "cadre_public": [
+      "#d8f3dc",
+      "#52b788",
+      "#1b4332"
+    ],
+    "cadre_jury": [
+      "#fff3b0",
+      "#f4b41a",
+      "#9c5700"
+    ],
+    "encre": "#120c10",
+    "pointilles": "#b7e4c7",
+    "lumiere": "#ff7b54"
+  },
+  "sachet": {
+    "matiere": [
+      "#24121b",
+      "#3d1826",
+      "#13293d",
+      "#2b193d",
+      "#4a1c24"
+    ],
+    "reflets": [
+      "#6ef3e6",
+      "#ff6b57",
+      "#ffd166"
+    ],
+    "encre": "#f5fff9",
+    "lueur": "#ff7b54"
+  },
+  "sources": []
+}

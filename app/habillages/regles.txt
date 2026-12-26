@@ -1,0 +1,56 @@
+### Les règles du fichier
+
+- C'est un fichier de données : aucun code, aucun commentaire, aucune clé en plus ou en moins.
+- Couleurs : toujours "#rrggbb" en minuscules.
+- Le jeu principal est sombre : texte clair, « nuit » et « clairiere » sous 20 % de luminosité. Contraste d'au moins 7 pour « texte », 4,5 pour « texte_doux », « or » et « accent », mesuré sur « clairiere » et sur « nuit ».
+- « vif » : null, ou un second jeu pour les écrans courts, seulement avec les décors {{VIFS}} et si l'identité a de grands aplats colorés : { "nuit", "clairiere", "texte", "texte_doux" }, deux fonds vifs au-dessus de 45 % de luminosité et deux textes très sombres (contraste 7).
+- Couleurs du décor vives et saturées, jamais blanches ni grises. Les trois couleurs d'« attente » sont nettement différentes entre elles, et aucune ne ressemble à « or ».
+- Tracés SVG (« motif.trace » et « decoupe.trace ») : un seul contour fermé, dans un carré de 0 à 100, avec seulement M, L, C et Z en majuscules, coordonnées absolues, 40 segments au plus, centré, qui touche presque les quatre bords.
+- « motif » : simple et massif, reconnaissable à 20 pixels ; il remplit au moins 55 % du carré. Il sert au décor "motif", aux points et à la carte.
+- « decoupe » : la forme de la photo d'un invité. Un cercle de rayon 23 centré en (50, 48) y tient entièrement, pour ne pas couper le visage.
+- « nom » : l'année et la ville, ou un nom à toi ; 40 caractères au plus, sans marque. « description » : une phrase, 300 caractères au plus.
+- « sources » : des liens YouTube, 5 au plus ; une liste vide s'il n'y en a pas.
+
+### Les valeurs permises
+
+- decor.nom, le dessin animé de l'appli qui prendra tes couleurs :
+{{MONDES}}
+- decor.passage_forme : {{PASSAGES}}.
+- decor.lumiere : 0.1 à 0.6.
+- mouvement (pour le décor "motif") : style "vagues", "pulsation", "pluie", "spirale" ou "diagonale" ; vitesse 0.5 à 2 ; creux 0.05 à 0.5 ; plein 0.7 à 1.2.
+- Nombre de couleurs : attente 3, passage 2, or 2, fetes 5, invites 7 paires [claire, foncée], cadre_public et cadre_jury 3 (à distinguer au premier coup d'œil), sachet.matiere 3 à 6, sachet.reflets 3.
+- textes.police : une seule, prise dans cette liste : {{POLICES}}.
+- carte.modele : "photo" ou "collection". carte.detachement : "lumiere" ou "battement". carte.sortie : "tombe", "glisse" ou "fond". carte.arrondi : 0 à 12. carte.semis : 0 à 0.6.
+
+### Le modèle exact à rendre
+
+Ce modèle montre seulement la forme du fichier : change toutes les valeurs, n'en recopie aucune par facilité. L'appli recontrôle tout.
+
+```json
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "À REMPLACER",
+  "description": "À REMPLACER",
+  "sources": [],
+  "motif": { "nom": "feuille", "trace": "M50 2C84 20 98 46 92 72C84 92 66 98 50 98C34 98 16 92 8 72C2 46 16 20 50 2Z" },
+  "decoupe": { "nom": "rond", "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z" },
+  "mouvement": { "style": "diagonale", "vitesse": 1, "creux": 0.15, "plein": 1 },
+  "decor": {
+    "nom": "motif", "passage_forme": "balayage",
+    "nuit": "#040509", "clairiere": "#07070c", "lumiere": 0.3,
+    "attente": ["#c9782f", "#3f6fd8", "#e8305a"], "passage": ["#e8305a", "#c9782f"], "or": ["#ffd45a", "#fff0c4"],
+    "fetes": ["#ffd45a", "#c9782f", "#3f6fd8", "#e8305a", "#5fc8ff"],
+    "rebours": { "fond": "#8a2a12", "chiffre": "#fff6e0" },
+    "vif": null
+  },
+  "textes": { "texte": "#fff6e0", "texte_doux": "#d9cdb8", "or": "#ffd45a", "accent": "#ff9a5c", "police": { "famille": "Federo", "graisse": 400 } },
+  "invites": [["#ffb347", "#7a3b12"], ["#5fc8ff", "#1b3f7a"], ["#ff8a5a", "#7a2412"], ["#9fd4ff", "#2a3f8f"], ["#ffd76e", "#7a5210"], ["#c9a0ff", "#46207a"], ["#7fe0c0", "#14594a"]],
+  "carte": {
+    "modele": "collection", "detachement": "lumiere", "sortie": "glisse", "arrondi": 3, "semis": 0.16,
+    "cadre_public": ["#fffdf8", "#cfd8e8", "#fffaf2"], "cadre_jury": ["#fff0c4", "#ffc45a", "#a8641c"],
+    "encre": "#14100a", "pointilles": "#fff6e0", "lumiere": "#ffc45a"
+  },
+  "sachet": { "matiere": ["#14100a", "#3a2814", "#1c140c", "#5a3c18", "#20160c"], "reflets": ["#ffc45a", "#fff0c4", "#c9782f"], "encre": "#fff6e0", "lueur": "#ffc45a" }
+}
+```

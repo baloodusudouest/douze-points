@@ -1,0 +1,134 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2025 Bâle",
+  "description": "Des nappes de soie vert acide, magenta, turquoise et orange, aux bords défaits en trame d'imprimerie.",
+  "sources": [],
+  "motif": {
+    "nom": "croix",
+    "trace": "M32 2L68 2L68 32L98 32L98 68L68 68L68 98L32 98L32 68L2 68L2 32L32 32Z"
+  },
+  "decoupe": {
+    "nom": "carré",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "trame",
+    "passage_forme": "trame",
+    "nuit": "#080808",
+    "clairiere": "#080808",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff44e6",
+      "#0edcd6",
+      "#ff800c"
+    ],
+    "passage": [
+      "#2eff7a",
+      "#ff44e6"
+    ],
+    "or": [
+      "#ffd23a",
+      "#ffffff"
+    ],
+    "fetes": [
+      "#ff44e6",
+      "#2eff7a",
+      "#0edcd6",
+      "#ff800c",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#fa0a18",
+      "chiffre": "#080808"
+    },
+    "vif": {
+      "nuit": "#2eff7a",
+      "clairiere": "#2eff7a",
+      "texte": "#080808",
+      "texte_doux": "#06261a"
+    }
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d8d8d8",
+    "or": "#ffd23a",
+    "accent": "#2eff7a",
+    "police": {
+      "famille": "Inter Tight",
+      "graisse": 800
+    }
+  },
+  "invites": [
+    [
+      "#ff5ae8",
+      "#8a0a70"
+    ],
+    [
+      "#2ee0d8",
+      "#0a5a7a"
+    ],
+    [
+      "#ff8a24",
+      "#b01424"
+    ],
+    [
+      "#46f088",
+      "#0a6a48"
+    ],
+    [
+      "#ff5a5a",
+      "#8a0a2a"
+    ],
+    [
+      "#ffd23a",
+      "#c0501a"
+    ],
+    [
+      "#6a9aff",
+      "#1a2a9a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "tombe",
+    "arrondi": 0,
+    "semis": 0.35,
+    "cadre_public": [
+      "#0edcd6",
+      "#ffffff",
+      "#2eff7a"
+    ],
+    "cadre_jury": [
+      "#ff800c",
+      "#ffd23a",
+      "#ff44e6"
+    ],
+    "encre": "#0a0a0a",
+    "pointilles": "#ffffff",
+    "lumiere": "#ff44e6"
+  },
+  "sachet": {
+    "matiere": [
+      "#ff44e6",
+      "#fa0a18",
+      "#ff800c",
+      "#0edcd6",
+      "#2eff7a"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#ffd23a",
+      "#ffffff"
+    ],
+    "encre": "#0a0a0a",
+    "lueur": "#ff44e6"
+  }
+}

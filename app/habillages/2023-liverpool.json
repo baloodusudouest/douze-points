@@ -1,0 +1,134 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2023 Liverpool",
+  "description": "Une onde sonore en barres rose, bleue et jaune, de grands aplats et des plaques blanches.",
+  "sources": [],
+  "motif": {
+    "nom": "barre",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "decoupe": {
+    "nom": "carré",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "barres",
+    "passage_forme": "barres",
+    "nuit": "#0a0550",
+    "clairiere": "#0a0550",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff0a7d",
+      "#1f55ff",
+      "#8a4aff"
+    ],
+    "passage": [
+      "#1f55ff",
+      "#ff0a7d"
+    ],
+    "or": [
+      "#fff200",
+      "#ffffff"
+    ],
+    "fetes": [
+      "#ff0a7d",
+      "#1f55ff",
+      "#fff200",
+      "#ffffff",
+      "#8a4aff"
+    ],
+    "rebours": {
+      "fond": "#ff0a7d",
+      "chiffre": "#0a0550"
+    },
+    "vif": {
+      "nuit": "#fff200",
+      "clairiere": "#fff200",
+      "texte": "#0a0550",
+      "texte_doux": "#1c1468"
+    }
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d5d2ff",
+    "or": "#fff200",
+    "accent": "#ff8fc6",
+    "police": {
+      "famille": "Barlow Condensed",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff5aa8",
+      "#9a0a5a"
+    ],
+    [
+      "#5a8aff",
+      "#1a2aa8"
+    ],
+    [
+      "#fff200",
+      "#e08a1a"
+    ],
+    [
+      "#ff9a5a",
+      "#c0204a"
+    ],
+    [
+      "#5ad8ff",
+      "#1a4ac0"
+    ],
+    [
+      "#c08aff",
+      "#5a1aa8"
+    ],
+    [
+      "#ff7a8a",
+      "#a01a4a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "tombe",
+    "arrondi": 0.8,
+    "semis": 0.3,
+    "cadre_public": [
+      "#ffffff",
+      "#ff0a7d",
+      "#1f55ff"
+    ],
+    "cadre_jury": [
+      "#fff200",
+      "#fff9a0",
+      "#ffd000"
+    ],
+    "encre": "#0a0550",
+    "pointilles": "#ffffff",
+    "lumiere": "#fff200"
+  },
+  "sachet": {
+    "matiere": [
+      "#ff0a7d",
+      "#fff200",
+      "#1f55ff",
+      "#ff0a7d",
+      "#fff200"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#fff200",
+      "#ffffff"
+    ],
+    "encre": "#0a0550",
+    "lueur": "#ff8fc6"
+  }
+}

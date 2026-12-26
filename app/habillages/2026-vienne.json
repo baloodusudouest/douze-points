@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2026 Vienne",
+  "description": "Des feuillets indigo, magenta et turquoise qui ondulent, une architecture d'or qui se trace, une feuille blanche.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 0.8,
+    "creux": 0.1,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "trainees",
+    "passage_forme": "balayage",
+    "nuit": "#070038",
+    "clairiere": "#0a0238",
+    "lumiere": 0.25,
+    "attente": [
+      "#e81260",
+      "#2ab8c0",
+      "#7a3cf0"
+    ],
+    "passage": [
+      "#00beba",
+      "#e81260"
+    ],
+    "or": [
+      "#ffb84a",
+      "#fff2cc"
+    ],
+    "fetes": [
+      "#e81260",
+      "#00beba",
+      "#ffc45a",
+      "#ffffff",
+      "#7a3cf0"
+    ],
+    "rebours": {
+      "fond": "#6a1cbe",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d3d0f4",
+    "or": "#ffc45a",
+    "accent": "#4fe0d8",
+    "police": {
+      "famille": "Federo",
+      "graisse": 400
+    }
+  },
+  "invites": [
+    [
+      "#ff5a8a",
+      "#7a0f52"
+    ],
+    [
+      "#38d6d0",
+      "#0a4f78"
+    ],
+    [
+      "#a57bff",
+      "#3a1a90"
+    ],
+    [
+      "#ffc45a",
+      "#a0481a"
+    ],
+    [
+      "#5a9aff",
+      "#1a2a90"
+    ],
+    [
+      "#ff8a6a",
+      "#8a1a48"
+    ],
+    [
+      "#7fe8c0",
+      "#0f5a6a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 3,
+    "semis": 0.14,
+    "cadre_public": [
+      "#ffffff",
+      "#bfe8f0",
+      "#ffffff"
+    ],
+    "cadre_jury": [
+      "#fff0c4",
+      "#ffc45a",
+      "#a8641c"
+    ],
+    "encre": "#0a0238",
+    "pointilles": "#ffffff",
+    "lumiere": "#4fe0d8"
+  },
+  "sachet": {
+    "matiere": [
+      "#1a0a70",
+      "#e81260",
+      "#4a1aa8",
+      "#00aab0",
+      "#24108a"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#ffc45a",
+      "#7ff0e8"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#e81260"
+  }
+}

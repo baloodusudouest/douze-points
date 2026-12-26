@@ -1,0 +1,314 @@
+"""1.51 (demande du propriétaire du 26/12/2026) : l'habillage des écrans de la télé, choisi pour chaque soirée.
+
+Un habillage est une donnée (couleurs, décor, motif, police, carte, sachet), jamais du code. Trois sortes : les éditions
+(app/habillages/*.json), les styles fournis (app/habillages/styles/*.json) et ceux que l'hôte colle dans les Réglages (table
+`habillage`, identifiant « perso-… »). Vide : « Cœurs », l'allure de la 1.50 (frontend/src/lib/habillage.js, DEPART).
+
+Un habillage collé est copié dans la soirée dès qu'on le choisit ; les autres, au début du dévoilement. Une soirée jouée ne change donc
+plus d'allure, même si l'original disparaît. Un habillage illisible ou disparu : « Cœurs », la soirée continue.
+
+Un style prend le monde d'une édition avec ses couleurs à lui : `natif` joint les couleurs d'origine de ce monde, que l'écran remplace
+(habillage.js, `nuance`)."""
+from __future__ import annotations
+
+import json
+import re
+import secrets
+from pathlib import Path
+
+DOSSIER = Path(__file__).parent / "habillages"
+COEURS = {"id": "", "nom": "Cœurs", "description": "La trame de cœurs de l'appli.", "groupe": "coeurs"}
+LOURD = 20 * 1024
+
+
+def _charger(dossier: Path) -> dict[str, dict]:
+    return {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted(dossier.glob("*.json"), reverse=True)}
+
+
+FOURNIS = _charger(DOSSIER)                                         # les éditions, de la plus récente à la plus ancienne
+STYLES = {f"style-{k}": d for k, d in sorted(_charger(DOSSIER / "styles").items())}
+NATIFS = {d["decor"]["nom"]: k for k, d in FOURNIS.items()}         # monde → l'édition qui l'a dessiné
+VIFS = {n for n, k in NATIFS.items() if FOURNIS[k]["decor"]["vif"]}
+
+
+def colles(cx) -> dict[str, dict]:
+    sortie = {}
+    for r in cx.execute("SELECT id, donnees FROM habillage ORDER BY cree_le DESC, id"):
+        try:
+            sortie[r["id"]] = json.loads(r["donnees"])
+        except ValueError:
+            continue
+    return sortie
+
+
+def liste(cx=None, donnees: bool = False) -> list[dict]:
+    """Ce qui se choisit : « Cœurs », les éditions, les styles fournis, puis ceux de l'hôte."""
+    sortie = [dict(COEURS)]
+    for groupe, tous in (("editions", FOURNIS), ("styles", STYLES), ("perso", colles(cx) if cx is not None else {})):
+        for k, d in tous.items():
+            sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "sources": d.get("sources") or [],
+                           **({"donnees": complet(k, d)} if donnees else {})})
+    return sortie
+
+
+def trouver(cx, identifiant: str) -> dict | None:
+    return FOURNIS.get(identifiant) or STYLES.get(identifiant) or colles(cx).get(identifiant)
+
+
+def complet(identifiant: str, donnees: dict) -> dict:
+    """Les données prêtes pour l'écran : un style reçoit les couleurs d'origine du monde qu'il emprunte."""
+    origine = NATIFS.get(donnees["decor"]["nom"])
+    if identifiant == origine or origine not in FOURNIS:
+        return donnees
+    return {**donnees, "natif": {k: FOURNIS[origine][k] for k in ("decor", "textes", "motif")}}
+
+
+def resolu(s) -> dict | None:
+    """L'habillage d'une soirée, prêt pour l'écran : { id, donnees }, ou None (« Cœurs »)."""
+    identifiant = s["habillage"] or ""
+    if not identifiant:
+        return None
+    donnees = None
+    if s["habillage_fige"]:
+        try:
+            donnees = json.loads(s["habillage_fige"])
+        except ValueError:
+            donnees = None
+    donnees = donnees or FOURNIS.get(identifiant) or STYLES.get(identifiant)
+    return {"id": identifiant, "donnees": complet(identifiant, donnees)} if donnees else None
+
+
+def fige(s) -> str | None:
+    """La copie gardée dans la soirée au début du dévoilement."""
+    r = resolu(s)
+    return json.dumps(r["donnees"], ensure_ascii=False) if r else None
+
+
+# ---------------------------------------------------------------- lire et contrôler un habillage collé
+POLICES = {"Federo": 400, "Outfit": 600, "Rubik": 800, "Fredoka": 600, "Josefin Sans": 700, "Unbounded": 700, "Red Hat Display": 800,
+           "Bodoni Moda": 700, "Barlow Condensed": 700, "Inter Tight": 800, "Lexend": 700, "Cinzel": 700, "Montserrat": 700,
+           "Space Grotesk": 600, "Plus Jakarta Sans": 700, "Cormorant Garamond": 700, "Syne": 700}
+MONDES = {"motif": "ton motif répété en grille, en vagues lentes", "trainees": "des couches qui ondulent, des traits d'or qui se dessinent, des feuilles",
+          "trame": "de grandes nappes de soie aux bords en points d'imprimerie", "colonnes": "une aurore boréale en colonnes de lumière",
+          "barres": "une onde sonore en barres", "voiles": "un soleil et des broderies de lignes très fines", "lignes": "des éclats de papier, un par pays, et un ruban plié",
+          "eventail": "un éventail de grandes lames", "facettes": "des triangles de métal qui tournent, des néons", "filaments": "du plancton dessiné au trait et des vagues transparentes",
+          "perles": "des colliers de perles qui se balancent", "houle": "de larges vagues qui déferlent de deux coins"}
+PASSAGES = ("onde", "balayage", "trame", "colonnes", "barres", "disque", "bandes", "eventail", "pavage", "bulles")
+HEX = re.compile(r"#[0-9a-f]{6}")
+LIEN = re.compile(r"https://(www\.youtube\.com|youtube\.com|youtu\.be)/[\w\-?=&/.%]{1,200}")
+C, P = "couleur", "trace"
+SCHEMA = {
+    "format": ("douze-points-habillage",), "version": (2,), "nom": ("texte", 40), "description": ("texte", 320), "sources": "liens",
+    "motif": {"nom": ("texte", 40), "trace": P}, "decoupe": {"nom": ("texte", 40), "trace": P},
+    "mouvement": {"style": ("vagues", "pulsation", "pluie", "spirale", "diagonale"), "vitesse": (0.5, 2.0), "creux": (0.05, 0.5), "plein": (0.7, 1.2)},
+    "decor": {"nom": tuple(MONDES), "passage_forme": PASSAGES, "nuit": C, "clairiere": C, "lumiere": (0.1, 0.6), "attente": [C, 3, 3], "passage": [C, 2, 2],
+              "or": [C, 2, 2], "fetes": [C, 5, 5], "rebours": {"fond": C, "chiffre": C}, "vif": "vif"},
+    "textes": {"texte": C, "texte_doux": C, "or": C, "accent": C, "police": {"famille": tuple(POLICES), "graisse": (100.0, 900.0)}},
+    "invites": [[C, 2, 2], 7, 7],
+    "carte": {"modele": ("photo", "collection"), "detachement": ("lumiere", "battement"), "sortie": ("tombe", "glisse", "fond"), "arrondi": (0.0, 12.0), "semis": (0.0, 0.6),
+              "cadre_public": [C, 3, 3], "cadre_jury": [C, 3, 3], "encre": C, "pointilles": C, "lumiere": C},
+    "sachet": {"matiere": [C, 3, 6], "reflets": [C, 3, 3], "encre": C, "lueur": C},
+}
+VIF = {"nuit": C, "clairiere": C, "texte": C, "texte_doux": C}
+
+
+def rvb(c: str) -> list[int]:
+    return [int(c[k:k + 2], 16) for k in (1, 3, 5)]
+
+
+def luminance(c: str) -> float:
+    r = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in (v / 255 for v in rvb(c))]
+    return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]
+
+
+def contraste(a: str, b: str) -> float:
+    x, y = sorted((luminance(a), luminance(b)))
+    return (y + 0.05) / (x + 0.05)
+
+
+def clarte(c: str) -> float:
+    v = rvb(c)
+    return (max(v) + min(v)) / 510
+
+
+def points(trace: str) -> list[tuple[float, float]] | None:
+    """Les points d'un contour M, L, C, Z ; None s'il n'est pas permis."""
+    if not re.fullmatch(r"M[\d.,\s-]+(?:[LC][\d.,\s-]+)+Z\s*", trace) or len(trace) > 3000:
+        return None
+    sortie, de, segments = [], (0.0, 0.0), 0
+    for op, args in re.findall(r"([MLC])([^MLCZ]*)", trace):
+        n = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?|-?\.\d+", args)]
+        pas = 6 if op == "C" else 2
+        if not n or len(n) % pas or any(not -0.5 <= x <= 100.5 for x in n) or (op == "M" and len(n) != 2):
+            return None
+        for i in range(0, len(n), pas):
+            segments += op != "M"
+            if op == "C":
+                (x0, y0), (x1, y1, x2, y2, x3, y3) = de, n[i:i + 6]
+                for k in range(1, 13):
+                    t, s = k / 12, 1 - k / 12
+                    sortie.append((s ** 3 * x0 + 3 * s * s * t * x1 + 3 * s * t * t * x2 + t ** 3 * x3, s ** 3 * y0 + 3 * s * s * t * y1 + 3 * s * t * t * y2 + t ** 3 * y3))
+                de = (x3, y3)
+            else:
+                de = (n[i], n[i + 1])
+                sortie.append(de)
+    return sortie if 2 <= segments <= 40 else None
+
+
+def aire(p) -> float:
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1]))) / 20000
+
+
+def _dedans(x: float, y: float, p) -> bool:
+    c = False
+    for (x1, y1), (x2, y2) in zip(p, p[1:] + p[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def visage(p) -> bool:
+    """Le visage (un cercle de rayon 23 autour de 50, 48) tient dans la découpe."""
+    from math import cos, pi, sin
+    return all(_dedans(50 + 23 * cos(a * pi / 18), 48 + 23 * sin(a * pi / 18), p) for a in range(36))
+
+
+def _forme(d, m, ou: str, err: list[str]) -> None:
+    ici = ou or "le fichier"
+    if isinstance(m, dict):
+        if not isinstance(d, dict):
+            err.append(f"« {ici} » doit être un objet {{ … }}.")
+            return
+        for k in m:
+            if k not in d:
+                err.append(f"Il manque « {ou + '.' if ou else ''}{k} ».")
+            else:
+                _forme(d[k], m[k], f"{ou}.{k}" if ou else k, err)
+        for k in d:
+            if k not in m:
+                err.append(f"« {str(ou + '.' if ou else '')}{str(k)[:40]} » est en trop : retire cette clé.")
+    elif isinstance(m, list):
+        genre, mini, maxi = m
+        if not isinstance(d, list) or not mini <= len(d) <= maxi:
+            err.append(f"« {ici} » doit avoir {mini if mini == maxi else f'{mini} à {maxi}'} éléments{f' (il y en a {len(d)})' if isinstance(d, list) else ''}.")
+            return
+        for i, x in enumerate(d):
+            _forme(x, genre, f"{ici}[{i + 1}]", err)
+    elif m == C:
+        if not isinstance(d, str) or not HEX.fullmatch(d):
+            err.append(f"« {ici} » doit être une couleur \"#rrggbb\" en minuscules.")
+    elif m == P:
+        if not isinstance(d, str) or points(d) is None:
+            err.append(f"« {ici} » : un seul contour fermé, avec seulement M, L, C et Z en majuscules, des nombres de 0 à 100 et 40 segments au plus.")
+    elif m == "liens":
+        if not isinstance(d, list) or len(d) > 5 or any(not isinstance(x, str) or not LIEN.fullmatch(x) for x in d):
+            err.append("« sources » : 5 liens au plus, en https://www.youtube.com/ ou https://youtu.be/.")
+    elif m == "vif":
+        if d is not None:
+            _forme(d, VIF, ici, err)
+    elif m[0] == "texte":
+        if not isinstance(d, str) or not d.strip() or len(d) > m[1] or re.search(r"[<>\x00-\x1f]", d):
+            err.append(f"« {ici} » : un texte de {m[1]} caractères au plus, sans « < » ni « > ».")
+    elif isinstance(m[0], float):
+        if isinstance(d, bool) or not isinstance(d, (int, float)) or not m[0] <= d <= m[1]:
+            err.append(f"« {ici} » doit être un nombre de {m[0]:g} à {m[1]:g}.")
+    elif isinstance(d, bool) or d not in m:
+        err.append(f"« {ici} » doit être {' ou '.join(json.dumps(x, ensure_ascii=False) for x in m)}.")
+
+
+def controler(d) -> list[str]:
+    """Ce qui empêche de garder cet habillage, en français ; une liste vide : il est bon."""
+    err: list[str] = []
+    _forme(d, SCHEMA, "", err)
+    if err:
+        return err
+    t, decor = d["textes"], d["decor"]
+    for nom in ("nuit", "clairiere"):
+        if clarte(decor[nom]) > 0.25:
+            err.append(f"« decor.{nom} » ({decor[nom]}) est trop clair : reste sous 25 % de luminosité.")
+        for k, mini in (("texte", 7), ("texte_doux", 4.5), ("or", 4.5), ("accent", 4.5)):
+            if (c := contraste(t[k], decor[nom])) < mini:
+                err.append(f"« textes.{k} » se lit mal sur « decor.{nom} » : contraste {c:.1f}, il faut {mini:g}. Éclaircis {t[k]}.")
+    if contraste(decor["rebours"]["chiffre"], decor["rebours"]["fond"]) < 3:
+        err.append("« decor.rebours » : le chiffre se lit mal sur son fond (contraste d'au moins 3).")
+    if v := decor["vif"]:
+        if decor["nom"] not in VIFS:
+            err.append(f"« decor.vif » n'existe que pour {', '.join(sorted(VIFS))} : mets null.")
+        for f in ("nuit", "clairiere"):
+            if clarte(v[f]) < 0.45:
+                err.append(f"« decor.vif.{f} » ({v[f]}) est trop sombre pour un fond vif : au moins 45 % de luminosité.")
+            for k in ("texte", "texte_doux"):
+                if (c := contraste(v[k], v[f])) < 7:
+                    err.append(f"« decor.vif.{k} » se lit mal sur « decor.vif.{f} » : contraste {c:.1f}, il faut 7. Fonce {v[k]}.")
+    a = decor["attente"]
+    proches = [(x, y) for i, x in enumerate(a) for y in (*a[i + 1:], *decor["or"][:1]) if sum((p - q) ** 2 for p, q in zip(rvb(x), rvb(y))) < 45 ** 2]
+    if proches:
+        err.append(f"« decor.attente » : {proches[0][0]} et {proches[0][1]} se ressemblent trop (les trois couleurs entre elles, et avec « or »).")
+    motif = points(d["motif"]["trace"])
+    if aire(motif) < 0.4:
+        err.append(f"« motif.trace » ne remplit que {aire(motif) * 100:.0f} % du carré : il en faut 40 au moins, sinon les drapeaux sont illisibles.")
+    if not visage(points(d["decoupe"]["trace"])):
+        err.append("« decoupe.trace » coupe le visage : un cercle de rayon 23 centré en (50, 48) doit y tenir entièrement.")
+    return err
+
+
+def convertir(d):
+    """Une empreinte d'avant (version 1) : sa forme répétée en grille."""
+    if not isinstance(d, dict) or d.get("format") != "douze-points-empreinte":
+        return d
+    decor = d.get("decor") if isinstance(d.get("decor"), dict) else {}
+    return {**d, "format": "douze-points-habillage", "version": 2, "sources": [], "decor": {"nom": "motif", "passage_forme": "onde", **decor, "vif": None}}
+
+
+def extraire(texte: str):
+    """Le JSON dans la réponse entière d'une IA. Rend (données, None) ou (None, pourquoi)."""
+    if len(texte.encode()) > 6 * LOURD:
+        return None, "Ce texte est trop long : colle seulement la réponse de l'IA."
+    morceaux = re.findall(r"```[a-zA-Z]*\s*\n(.*?)```", texte, re.S)
+    if "{" in texte:
+        morceaux.append(texte[texte.index("{"):texte.rindex("}") + 1] if "}" in texte else texte[texte.index("{"):])
+    pourquoi = "Je ne trouve pas de fichier JSON dans ce texte : colle toute la réponse de l'IA, bloc de code compris."
+    trouves = []
+    for m in morceaux:
+        try:
+            d = json.loads(m)
+        except (ValueError, RecursionError) as e:
+            if m.lstrip().startswith("{"):
+                pourquoi = f"Le JSON est mal écrit, ligne {getattr(e, 'lineno', '?')} : il manque peut-être la fin, une virgule ou un guillemet."
+            continue
+        if isinstance(d, dict):
+            trouves.append((m, d))
+    for m, d in reversed(trouves):                                 # le dernier bloc est le résultat, un exemple peut précéder
+        if len(m.encode()) > LOURD:
+            return None, "Ce fichier dépasse 20 Ko."
+        if "format" in d or "decor" in d:
+            return convertir(d), None
+    return None, pourquoi
+
+
+def neuf() -> str:
+    return f"perso-{secrets.token_hex(4)}"
+
+
+# ---------------------------------------------------------------- le texte à donner à une IA
+def _regles() -> str:
+    return (DOSSIER / "regles.txt").read_text(encoding="utf-8").replace("{{POLICES}}", ", ".join(f'"{n}" (graisse {g})' for n, g in POLICES.items())) \
+        .replace("{{MONDES}}", "\n".join(f'  - "{n}" : {t}{" ; accepte « vif »" if n in VIFS else ""}' for n, t in MONDES.items())) \
+        .replace("{{PASSAGES}}", ", ".join(f'"{x}"' for x in PASSAGES)).replace("{{VIFS}}", ", ".join(f'"{x}"' for x in sorted(VIFS)))
+
+
+def _bloc(d: dict) -> str:
+    return "```json\n" + json.dumps(d, ensure_ascii=False, indent=1) + "\n```"
+
+
+def prompt(demande: str, depart: dict | None = None) -> str:
+    demande = " ".join(demande.split())[:400] or "[écris ici l'édition ou le style, par exemple « Eurovision 2016 à Stockholm »]"
+    actuel = f"\nPars de cet habillage et change seulement ce que je demande :\n\n{_bloc(depart)}\n" if depart else ""
+    return (DOSSIER / "prompt.txt").read_text(encoding="utf-8").replace("{{REGLES}}", _regles()).replace("{{DEMANDE}}", demande).replace("{{ACTUEL}}", actuel)
+
+
+def correction(texte: str, erreurs: list[str], d=None) -> str:
+    """De quoi faire corriger le fichier, même dans une nouvelle conversation."""
+    fichier = _bloc(d) if isinstance(d, dict) else f"```\n{texte.strip()[:LOURD]}\n```"
+    return ("Corrige ce fichier d'habillage pour « Douze points », une appli privée de soirée entre amis. L'appli l'a refusé pour ces raisons :\n\n"
+            + "\n".join(f"- {e}" for e in erreurs) + f"\n\nLe fichier :\n\n{fichier}\n\nGarde tout le reste tel quel et rends le fichier JSON entier, corrigé, dans un seul bloc de code.\n\n{_regles()}")

@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Étoile de Rêve",
+  "description": "Des triangles bleu électrique et or qui tournent dans la nuit.",
+  "motif": {
+    "nom": "motif",
+    "trace": "M50 3L72 23L97 36L84 63L79 92L50 88L21 92L16 63L3 36L28 23Z"
+  },
+  "decoupe": {
+    "nom": "hexagone",
+    "trace": "M50 1L95 24L95 74L50 99L5 74L5 24Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 0.95,
+    "creux": 0.16,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "facettes",
+    "passage_forme": "pavage",
+    "nuit": "#060a1c",
+    "clairiere": "#090f26",
+    "lumiere": 0.42,
+    "attente": [
+      "#1d4ed8",
+      "#00b4d8",
+      "#7c3aed"
+    ],
+    "passage": [
+      "#2563eb",
+      "#f97316"
+    ],
+    "or": [
+      "#f59e0b",
+      "#fde68a"
+    ],
+    "fetes": [
+      "#1d4ed8",
+      "#00b4d8",
+      "#7c3aed",
+      "#f59e0b",
+      "#ec4899"
+    ],
+    "rebours": {
+      "fond": "#1e1b4b",
+      "chiffre": "#f8fafc"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#f8fafc",
+    "texte_doux": "#cbd5e1",
+    "or": "#fbbf24",
+    "accent": "#38bdf8",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#38bdf8",
+      "#0c4a6e"
+    ],
+    [
+      "#818cf8",
+      "#312e81"
+    ],
+    [
+      "#f59e0b",
+      "#78350f"
+    ],
+    [
+      "#2dd4bf",
+      "#115e59"
+    ],
+    [
+      "#c084fc",
+      "#4c1d95"
+    ],
+    [
+      "#fb7185",
+      "#881337"
+    ],
+    [
+      "#60a5fa",
+      "#1e3a8a"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 4,
+    "semis": 0.2,
+    "cadre_public": [
+      "#e0f2fe",
+      "#7dd3fc",
+      "#1d4ed8"
+    ],
+    "cadre_jury": [
+      "#fef3c7",
+      "#f59e0b",
+      "#92400e"
+    ],
+    "encre": "#070b1f",
+    "pointilles": "#93c5fd",
+    "lumiere": "#fbbf24"
+  },
+  "sachet": {
+    "matiere": [
+      "#1e293b",
+      "#334155",
+      "#0f172a",
+      "#475569",
+      "#1e3a8a"
+    ],
+    "reflets": [
+      "#38bdf8",
+      "#f59e0b",
+      "#a855f7"
+    ],
+    "encre": "#f8fafc",
+    "lueur": "#38bdf8"
+  },
+  "sources": []
+}

@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2021 Rotterdam",
+  "description": "Un éclat de papier par pays de la soirée, dans la vraie direction de sa capitale, et un ruban qui se plie.",
+  "sources": [],
+  "motif": {
+    "nom": "losange",
+    "trace": "M50 1L99 50L50 99L1 50Z"
+  },
+  "decoupe": {
+    "nom": "carré",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "lignes",
+    "passage_forme": "bandes",
+    "nuit": "#0d0730",
+    "clairiere": "#120938",
+    "lumiere": 0.3,
+    "attente": [
+      "#8a6aff",
+      "#ff5a7a",
+      "#3a8aff"
+    ],
+    "passage": [
+      "#ff4b2e",
+      "#8a6aff"
+    ],
+    "or": [
+      "#ffd800",
+      "#fff2a0"
+    ],
+    "fetes": [
+      "#ff4b2e",
+      "#0b55c4",
+      "#ffd800",
+      "#12a14b",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#3a1f8e",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d3c9f7",
+    "or": "#ffe04a",
+    "accent": "#ff9a8a",
+    "police": {
+      "famille": "Red Hat Display",
+      "graisse": 800
+    }
+  },
+  "invites": [
+    [
+      "#ff7a6a",
+      "#8a1f3a"
+    ],
+    [
+      "#8a6aff",
+      "#34208a"
+    ],
+    [
+      "#3a8aff",
+      "#16308a"
+    ],
+    [
+      "#ffd800",
+      "#b05a1a"
+    ],
+    [
+      "#2ac48a",
+      "#0f5a4a"
+    ],
+    [
+      "#ff8ac0",
+      "#8a2060"
+    ],
+    [
+      "#b7a9ea",
+      "#4a3a9a"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 0.6,
+    "semis": 0.18,
+    "cadre_public": [
+      "#ffffff",
+      "#b7a9ea",
+      "#ffffff"
+    ],
+    "cadre_jury": [
+      "#ffe88a",
+      "#ffd800",
+      "#e07a1a"
+    ],
+    "encre": "#0d0730",
+    "pointilles": "#ffffff",
+    "lumiere": "#ff9a8a"
+  },
+  "sachet": {
+    "matiere": [
+      "#24125e",
+      "#8a6aff",
+      "#34208a",
+      "#ff4b2e",
+      "#4a2aa8"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#ff9a8a",
+      "#b7a9ea"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#b7a9ea"
+  }
+}

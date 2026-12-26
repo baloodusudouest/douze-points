@@ -1,0 +1,219 @@
+"""1.51 : chaque édition joue toute la soirée sur la télé, avec 26 pays aux noms longs et 14 invités : aucune erreur, rien de coupé,
+la remontée de l'édition, et l'hymne. Les temps sont ceux de « Cœurs » : ils viennent du serveur et ne passent pas par l'habillage."""
+import copy
+import json
+import os
+import re
+
+import pytest
+
+from app import habillages
+from tests.conftest import PRENOMS, Soiree, connecter
+from tests.test_ecrans import FAUX_AUDIO, PC, TELEPHONE, Ecran, navigateur, serveur, supprimer_maintenu  # noqa: F401
+from tests.test_ecrans_141 import COURTS, api, entrer, wav_long  # noqa: F401
+from tests.test_ecrans_148 import MOMENTS, lisible
+from tests.test_ecrans_hymne_128 import lieux, ouvrir_accueil, soiree_finale, wav_de_demo  # noqa: F401
+
+EDITIONS = {"2027-burgas": ("houle", False), "2026-vienne": ("courbe", False), "2025-bale": ("cadres", True), "2024-malmo": ("colonne", True), "2023-liverpool": ("onde", True), "2022-turin": ("spirale", False),
+            "2021-rotterdam": ("pistes", False), "2020-rotterdam": ("eventail", False), "2019-tel-aviv": ("pyramide", False), "2018-lisbonne": ("meduses", True), "2017-kyiv": ("collier", False)}
+# les styles prennent le monde d'une édition avec leurs couleurs et leur police ; deux suffisent à chaque passage, tous avec HABILLAGES=tous
+STYLES = {"style-etoile-de-reve": "pyramide", "style-strates-de-vienne": "courbe", "style-rose-d-atlantique": "meduses", "style-collier-de-kiev": "collier", "style-prismatique": "colonne",
+          "style-rose-de-rotterdam": "eventail", "style-ruban-d-union": "pistes", "style-cymatique-de-turin": "spirale"}
+EDITIONS |= {k: (v, False) for k, v in list(STYLES.items())[:8 if os.environ.get("HABILLAGES") == "tous" else 2]}
+PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte", "Autriche",
+        "Royaume-Uni", "Macédoine du Nord", "Azerbaïdjan", "Allemagne", "Pays-Bas", "Belgique", "Chypre", "Lituanie", "Lettonie", "Saint-Marin", "Serbie", "Croatie", "Tchéquie"]
+AUTRES = ["Marie-Capucine", "Octave", "Philémon", "Anne-Bérengère", "Zoé", "Isidore", "Suzanne", "Barnabé", "Léonie", "Gustave"]          # inventés
+COUPES = """(q) => [...document.querySelectorAll(q)].filter((x) => { const r = x.getBoundingClientRect(); return r.width && (x.scrollWidth > x.clientWidth + 2 && getComputedStyle(x).overflowX !== 'visible'
+  || r.left < -2 || r.right > innerWidth + 2 || r.top < -2 || r.bottom > innerHeight + 2) }).map((x) => x.textContent.trim().slice(0, 30))"""
+
+
+class Grande(Soiree):
+    """26 pays et 14 invités ; le serveur sert aux deux éditions : un invité déjà connu est repris."""
+
+    def __init__(self, client):
+        self.c = client
+        connecter(client)
+        self.id = client.post("/api/soirees", json={"concours": "Eurovision", "annee": 2027, "emission": "finale", "nom": "Finale de démonstration"}).json()["id"]
+        texte = "\n".join(f"{x}\tArtiste {i}\tTitre {i}" for i, x in enumerate(PAYS))
+        self.chansons = [c["id"] for c in client.put(f"/api/soirees/{self.id}/chansons", json={"texte": texte}).json()["chansons"]]
+        connus = {i["prenom"]: i["id"] for i in client.get("/api/invites").json()}
+        for x in (*PRENOMS, *AUTRES):
+            if x not in connus:
+                connus[x] = client.post("/api/invites", json={"prenom": x}).json()["id"]
+        for x, i in connus.items():
+            client.put(f"/api/invites/{i}", json={"jury": x in ("Aglaé", "Octave")})
+        gens = client.put(f"/api/soirees/{self.id}/attendus", json={"invites": [connus[x] for x in (*PRENOMS, *AUTRES)]}).json()["participants"]
+        self.part, self.tel = {g["prenom"]: g["id"] for g in gens}, {}
+        self.jeton = client.get(f"/api/soirees/{self.id}").json()["jeton_invite"]
+
+
+@pytest.mark.parametrize("edition", EDITIONS)
+def test_toute_la_soiree(serveur, navigateur, api, edition):
+    genre, vif = EDITIONS[edition]
+    assert api.put("/api/sons/devoilement", content=wav_long(28)).status_code == 200
+    assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
+    assert api.put("/api/reglages", json={"devoilement_reperes": COURTS, "ouverture_style": "hymne"}).status_code == 200
+    s = Grande(api)
+    assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": edition}).status_code == 200
+    geste = lambda a, **k: api.post(f"/api/soirees/{s.id}/deroule", json={"action": a, **k})            # noqa: E731
+    e = Ecran(navigateur, {"width": 1920, "height": 1080})
+    e.contexte.add_init_script(FAUX_AUDIO)
+    p, vue = e.page, lambda n: e.verifier(f"151-{edition}-{n}")                                       # noqa: E731
+    clair = (lambda: p.wait_for_timeout(1300)) if vif else (lambda: lisible(p))                        # texte sombre à même les couleurs vives
+    try:
+        entrer(p, serveur + "/#/tele")
+        p.locator("[data-allumer]").click()
+        p.locator("[data-veille]").wait_for()
+        assert geste("lancer").status_code == 200
+        p.locator("[data-preparation-tele]").wait_for(timeout=6000)
+        lisible(p)
+        vue("01-se-prepare")
+        assert geste("continuer").status_code == 200
+        p.get_by_alt_text("QR code du lien des invités").wait_for(timeout=6000)
+        s.noter(PRENOMS[0], {1: 14})
+        p.locator("[data-sachet]").wait_for(timeout=6000)
+        for ms, n in ((1000, "03-sachets"), (2100, "04-ouverture"), (2100, "05-dos"), (2600, "06-carte")):
+            p.wait_for_timeout(ms)
+            vue(n)
+        p.locator("[data-sachet]").wait_for(state="detached", timeout=9000)
+        for x in (*PRENOMS[1:], *AUTRES[:4]):
+            s.noter(x, {1: 12})
+        p.locator("[data-sachet]").wait_for(timeout=9000)
+        p.locator("[data-sachet]").wait_for(state="detached", timeout=40000)
+        lisible(p)
+        vue("08-accueil")
+        for x in AUTRES[4:]:
+            s.noter(x, {1: 12})
+        p.locator("[data-depart]").wait_for(timeout=60000)
+        lisible(p)
+        vue("09-depart")
+        assert geste("maintenant").status_code == 200
+        p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=40000)
+        assert geste("passer").status_code == 200
+        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=6000)
+        p.wait_for_timeout(2600)
+        clair()
+        vue("10-mode-d-emploi")
+        assert geste("passer").status_code == 200
+        p.locator("[data-emission]").wait_for(timeout=6000)
+        n = len(s.chansons)
+        for k, x in enumerate((*PRENOMS, *AUTRES)):
+            s.noter(x, {i: ((i * (k + 3)) % 41) / 2 for i in range(1, n + 1)}, commentaire="Avis inventé")
+        assert all(s.envoyer(x).status_code == 200 for x in (*PRENOMS, *AUTRES))
+        r = geste("devoiler")
+        assert r.status_code == 200, r.text
+        p.locator("[data-preparation-tele]").wait_for(timeout=9000)
+        lisible(p)
+        assert geste("partir").status_code == 200
+        p.locator("[data-stop-vote]").wait_for(timeout=9000)
+        p.wait_for_timeout(5200)
+        vue("11-stop")
+        p.get_by_text("Le jury a parlé").wait_for(timeout=20000)
+        lisible(p)
+        vue("12-jury")
+        p.locator(".pays-public").wait_for(timeout=15000)
+        lisible(p)
+        vue("13-public")
+        p.locator(".compte").first.wait_for(state="attached", timeout=60000)
+        p.wait_for_timeout(2500)
+        vue("14-compte")
+        r = p.locator(f'[data-remontee="{genre}"]')
+        r.wait_for(timeout=20000)
+        p.locator("[data-remontee] .nombre").first.wait_for(timeout=10000)
+        p.wait_for_timeout(700)
+        assert p.evaluate(COUPES, "[data-remontee] p, [data-remontee] p span, [data-remontee] .valeur") == []
+        vue("15-remontee")
+        p.locator(".grande .vainqueur").wait_for(timeout=20000)                 # la victoire, la même pour tous
+        p.wait_for_timeout(700)
+        vue("16-vainqueur")
+        p.locator(".fin-soiree .m1").wait_for(timeout=10000)
+        p.wait_for_timeout(2200)
+        assert p.evaluate(COUPES, ".fin-soiree .marche .pays") == []
+        vue("17-podium")
+        p.get_by_role("heading", name="Tout le monde debout !").wait_for(timeout=25000)
+        p.wait_for_timeout(2500)
+        clair()
+        vue("18-debout")
+        p.get_by_role("heading", name="Les jumeaux de vote").wait_for(timeout=15000)
+        p.wait_for_timeout(4500)
+        vue("19-jumeaux")
+        assert p.evaluate(COUPES, ".cadre .noms, .cadre .tranche, .cadre .invite, .cadre h1") == []
+        assert p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--e-nuit')")                  # toujours l'habillage : aucun retour de secours
+    finally:
+        e.contexte.close()
+
+
+@pytest.mark.parametrize("edition", EDITIONS)
+def test_l_hymne(serveur, navigateur, api, lieux, edition):
+    sid = soiree_finale(api)
+    assert api.put(f"/api/soirees/{sid}/habillage", json={"habillage": edition}).status_code == 200
+    assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
+    assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
+    e = Ecran(navigateur, {"width": 1920, "height": 1080})
+    e.contexte.add_init_script(FAUX_AUDIO + "\nwindow.quand = 'ce_soir'; window.__DOUZE_POINTS_HYMNE_FIGE = (d) => (" + MOMENTS + ")[window.quand]")
+    p = e.page
+    copie = "() => document.querySelector('[data-hymne]').toDataURL('image/jpeg', 0.5)"
+    try:
+        ouvrir_accueil(e, serveur, sid)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=12000)
+        for k, nom in enumerate(re.findall(r"(\w+): d\.", MOMENTS)):
+            p.evaluate("q => { window.quand = q }", nom)
+            p.wait_for_timeout(500)
+            un = p.evaluate(copie)
+            p.wait_for_timeout(200)
+            assert p.evaluate(copie) == un, nom                               # même temps, même image : le film est celui du direct
+            e.verifier(f"151-{edition}-h{k:02}-{nom}")
+    finally:
+        e.contexte.close()
+        api.put("/api/reglages", json={"ouverture_style": "terre"})
+        api.delete("/api/sons/hymne")
+
+
+def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
+    """Réglages › Habillages : voir, copier le texte, coller une réponse fausse puis bonne, garder, choisir, supprimer. PC et iPhone."""
+    connecter(api)
+    sid = api.post("/api/soirees", json={"concours": "Eurovision", "annee": 2027, "emission": "finale", "nom": "Soirée des habillages"}).json()["id"]
+    for k, taille in enumerate((PC, TELEPHONE)):
+        e = Ecran(navigateur, taille)
+        p = e.page
+        d = copy.deepcopy(habillages.STYLES["style-prismatique"])
+        d["nom"] = f"Essai inventé {k}"
+        d["decor"].update(nom=("motif", "houle")[k], passage_forme="onde")
+        faux = copy.deepcopy(d)
+        faux["textes"]["texte"] = "#222222"
+        try:
+            entrer(p, serveur + "/#/reglages")
+            bloc = p.locator("[data-habillages]")
+            bloc.scroll_into_view_if_needed()
+            bloc.locator("summary").click()
+            bloc.get_by_role("button", name="Voir « 2027 Burgas » animé").click()
+            bloc.locator("[data-habillage-vu] canvas").wait_for()
+            p.wait_for_timeout(2500)
+            e.verifier(f"151-reglages-{k}-vu")
+            bloc.locator("[data-habillage-vu]").get_by_role("button", name="Fermer").click()
+            bloc.locator("[data-demande]").fill("Eurovision 2016 à Stockholm")
+            with p.expect_response("**/api/habillages/prompt") as r:
+                bloc.locator("[data-copier-prompt]").click()
+            assert "Stockholm" in r.value.json()["prompt"]
+            bloc.get_by_role("status").filter(has_text="Copié").or_(bloc.get_by_role("status").filter(has_text="Sélectionné")).wait_for()
+            for texte, etat in ((json.dumps(faux), "mauvais"), ("Voici.\n```json\n" + json.dumps(d) + "\n```", "bon")):
+                bloc.locator("[data-coller]").fill(texte)
+                bloc.locator("[data-verifier]").click()
+                bloc.locator(f'[data-controle="{etat}"]').wait_for()
+                bloc.locator(f'[data-controle="{etat}"]').scroll_into_view_if_needed()
+                p.wait_for_timeout(1500)
+                e.verifier(f"151-reglages-{k}-{etat}")
+            bloc.locator("[data-garder]").click()
+            bloc.get_by_text(f"« {d['nom']} » est gardé").wait_for()
+            ident = next(h["id"] for h in api.get("/api/habillages").json()["habillages"] if h["nom"] == d["nom"])
+            assert api.put(f"/api/soirees/{sid}/habillage", json={"habillage": ident}).status_code == 200
+            assert api.post(f"/api/soirees/{sid}/habillage/coeurs").status_code == 200
+            p.reload()
+            bloc.locator("summary").click()
+            supprimer_maintenu(p, bloc.get_by_role("button", name="Supprimer").first)
+            bloc.locator("ul[aria-label='Les tiens']").wait_for(state="detached")
+            assert ident not in [h["id"] for h in api.get("/api/habillages").json()["habillages"]]
+            e.verifier(f"151-reglages-{k}-fin")
+        finally:
+            e.contexte.close()
+    api.delete(f"/api/soirees/{sid}")

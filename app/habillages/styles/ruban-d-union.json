@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Ruban d'Union",
+  "description": "Des éclats de papier, un par pays, sur un fond bleu nuit.",
+  "motif": {
+    "nom": "motif",
+    "trace": "M50 96C31 79 2 61 2 34C2 15 15 6 27 6C38 6 46 13 50 25C54 13 62 6 73 6C85 6 98 15 98 34C98 61 69 79 50 96Z"
+  },
+  "decoupe": {
+    "nom": "decoupe",
+    "trace": "M50 98C26 82 1 62 1 32C1 12 15 2 29 2C40 2 47 9 50 18C53 9 60 2 71 2C85 2 99 12 99 32C99 62 74 82 50 98Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1.2,
+    "creux": 0.16,
+    "plein": 1.08
+  },
+  "decor": {
+    "nom": "lignes",
+    "passage_forme": "bandes",
+    "nuit": "#060b2e",
+    "clairiere": "#090f3b",
+    "lumiere": 0.45,
+    "attente": [
+      "#1d4ed8",
+      "#ff1e8a",
+      "#00d4ff"
+    ],
+    "passage": [
+      "#ff1e8a",
+      "#ffe600"
+    ],
+    "or": [
+      "#ffcf00",
+      "#fff078"
+    ],
+    "fetes": [
+      "#060b2e",
+      "#1d4ed8",
+      "#ff1e8a",
+      "#00d4ff",
+      "#ffe600"
+    ],
+    "rebours": {
+      "fond": "#0c185e",
+      "chiffre": "#fffdf2"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#fffdf2",
+    "texte_doux": "#d6e0ff",
+    "or": "#ffe600",
+    "accent": "#ff5db1",
+    "police": {
+      "famille": "Montserrat",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff5db1",
+      "#7a124d"
+    ],
+    [
+      "#38bdf8",
+      "#0c4a6e"
+    ],
+    [
+      "#ffe600",
+      "#854d0e"
+    ],
+    [
+      "#818cf8",
+      "#312e81"
+    ],
+    [
+      "#fb7185",
+      "#881337"
+    ],
+    [
+      "#2dd4bf",
+      "#115e59"
+    ],
+    [
+      "#facc15",
+      "#713f12"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "battement",
+    "sortie": "glisse",
+    "arrondi": 4,
+    "semis": 0.3,
+    "cadre_public": [
+      "#fffdf2",
+      "#38bdf8",
+      "#1d4ed8"
+    ],
+    "cadre_jury": [
+      "#fff6a3",
+      "#ffe600",
+      "#ca8a04"
+    ],
+    "encre": "#070c2b",
+    "pointilles": "#ffe600",
+    "lumiere": "#ff5db1"
+  },
+  "sachet": {
+    "matiere": [
+      "#0d174a",
+      "#1e3a8a",
+      "#312e81",
+      "#172554",
+      "#2563eb"
+    ],
+    "reflets": [
+      "#ffe600",
+      "#ff1e8a",
+      "#00d4ff"
+    ],
+    "encre": "#fffdf2",
+    "lueur": "#ffe600"
+  },
+  "sources": []
+}
