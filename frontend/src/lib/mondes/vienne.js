@@ -140,7 +140,7 @@ export function trainees(toile) {
         g.globalCompositeOperation = 'lighter'
         for (let q = 0; q < 6; q++) { const cx = X0 + ((q + 0.5) / 6) * l, d = g.createLinearGradient(0, Y, 0, H); d.addColorStop(0, rgb(or, 0.34 + 0.08 * Math.sin(ch.h * 1.7 + q + m))); d.addColorStop(1, rgb(or, 0)); g.fillStyle = d; g.beginPath(); g.moveTo(cx - l * 0.018, Y); g.lineTo(cx + l * 0.018, Y); g.lineTo(cx + l * 0.06, H); g.lineTo(cx - l * 0.06, H); g.fill() }
         g.globalCompositeOperation = 'source-over'
-        cercle(x * W, Y + X(18), l / 2 + X(8), X(24), 34, ch.h * 0.3, or, o); cercle(x * W, Y + X(18), l * 0.29, X(13), 18, -ch.h * 0.3, or, o)
+        cercle(x * W, Y + X(36), l / 2 + X(8), X(24), 34, ch.h * 0.3, or, o); cercle(x * W, Y + X(36), l * 0.29, X(13), 18, -ch.h * 0.3, or, o)
       })
       if (ch.sort) ombrer(k, 0.93)
     },
