@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2013 Malmö",
+  "description": "Les papillons : des ailes toutes différentes battent dans un nuage de poussière cyan et rouge, et l'air se met à tourner.",
+  "sources": [],
+  "motif": {
+    "nom": "papillon",
+    "trace": "M50 30C62 12 80 2 93 3C100 8 98 34 84 47C94 58 88 84 72 97C60 92 54 78 50 68C46 78 40 92 28 97C12 84 6 58 16 47C2 34 0 8 7 3C20 2 38 12 50 30Z"
+  },
+  "decoupe": {
+    "nom": "aile",
+    "trace": "M3 24C3 8 14 2 30 2C64 2 98 20 98 56C98 86 80 98 54 98C20 98 3 72 3 24Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "papillons",
+    "passage_forme": "disque",
+    "nuit": "#040a14",
+    "clairiere": "#081626",
+    "lumiere": 0.35,
+    "attente": [
+      "#16c8de",
+      "#ff3468",
+      "#b02ab2"
+    ],
+    "passage": [
+      "#b02ab2",
+      "#16c8de"
+    ],
+    "or": [
+      "#ffd84a",
+      "#fff6c0"
+    ],
+    "fetes": [
+      "#ffd84a",
+      "#68f6c4",
+      "#ff3468",
+      "#b45cff",
+      "#16c8de"
+    ],
+    "rebours": {
+      "fond": "#0a5a74",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#c4dcea",
+    "or": "#ffe066",
+    "accent": "#68f6c4",
+    "police": {
+      "famille": "Montserrat",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#68f6c4",
+      "#0a5a48"
+    ],
+    [
+      "#ff7c9c",
+      "#7e1238"
+    ],
+    [
+      "#62dcf0",
+      "#0c4e66"
+    ],
+    [
+      "#d886ec",
+      "#5a1470"
+    ],
+    [
+      "#f8f078",
+      "#6a5c06"
+    ],
+    [
+      "#ffb07a",
+      "#7e3a10"
+    ],
+    [
+      "#a4b8ff",
+      "#283c8a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "fond",
+    "arrondi": 6,
+    "semis": 0.12,
+    "cadre_public": [
+      "#e0fff6",
+      "#68f6c4",
+      "#16a8c0"
+    ],
+    "cadre_jury": [
+      "#fff6c0",
+      "#ffd84a",
+      "#c23a8a"
+    ],
+    "encre": "#040a14",
+    "pointilles": "#ffffff",
+    "lumiere": "#68f6c4"
+  },
+  "sachet": {
+    "matiere": [
+      "#0a2436",
+      "#16a8c0",
+      "#140c2a",
+      "#b02ab2",
+      "#081626"
+    ],
+    "reflets": [
+      "#68f6c4",
+      "#ffd84a",
+      "#ffffff"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#16c8de"
+  }
+}

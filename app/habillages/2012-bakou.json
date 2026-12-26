@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2012 Bakou",
+  "description": "Le feu : des flammes en pétales montent du bas de l'écran et s'ouvrent dans les coins, sur un rouge profond, parmi les braises.",
+  "sources": [],
+  "motif": {
+    "nom": "flamme",
+    "trace": "M54 1C60 20 90 36 93 62C95 85 74 99 50 99C26 99 5 85 7 62C9 46 20 38 24 22C32 30 36 34 40 36C48 26 50 14 54 1Z"
+  },
+  "decoupe": {
+    "nom": "goutte de feu",
+    "trace": "M50 1C62 10 96 26 98 56C99 82 76 99 50 99C24 99 1 82 2 56C4 26 38 10 50 1Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1.2,
+    "creux": 0.15,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "flammes",
+    "passage_forme": "onde",
+    "nuit": "#280308",
+    "clairiere": "#3a060c",
+    "lumiere": 0.4,
+    "attente": [
+      "#ce161e",
+      "#ff760e",
+      "#ff3f8a"
+    ],
+    "passage": [
+      "#ff760e",
+      "#ce161e"
+    ],
+    "or": [
+      "#ffd23c",
+      "#fff4c0"
+    ],
+    "fetes": [
+      "#ffd23c",
+      "#ff760e",
+      "#ff3a2a",
+      "#fff4c0",
+      "#ff9a3c"
+    ],
+    "rebours": {
+      "fond": "#8e0a14",
+      "chiffre": "#fff4c0"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#fff8ec",
+    "texte_doux": "#f6d2bc",
+    "or": "#ffd23c",
+    "accent": "#ffa04a",
+    "police": {
+      "famille": "Plus Jakarta Sans",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffb04a",
+      "#8a3204"
+    ],
+    [
+      "#ff8a6a",
+      "#8a1810"
+    ],
+    [
+      "#ffd96a",
+      "#7e5404"
+    ],
+    [
+      "#ff9cb4",
+      "#8a1a3c"
+    ],
+    [
+      "#f2d8c4",
+      "#6e4030"
+    ],
+    [
+      "#ffc48a",
+      "#7c3e10"
+    ],
+    [
+      "#e8b4ff",
+      "#5a2478"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "battement",
+    "sortie": "tombe",
+    "arrondi": 3,
+    "semis": 0.18,
+    "cadre_public": [
+      "#ffe0c0",
+      "#ff8a3c",
+      "#c2201a"
+    ],
+    "cadre_jury": [
+      "#fff4c0",
+      "#ffd23c",
+      "#b8700a"
+    ],
+    "encre": "#280308",
+    "pointilles": "#fff4c0",
+    "lumiere": "#ff9a3c"
+  },
+  "sachet": {
+    "matiere": [
+      "#4a060e",
+      "#ce161e",
+      "#2a0308",
+      "#ff760e",
+      "#6a0a12"
+    ],
+    "reflets": [
+      "#ffd23c",
+      "#ff9a3c",
+      "#fff4c0"
+    ],
+    "encre": "#fff4c0",
+    "lueur": "#ff9a3c"
+  }
+}

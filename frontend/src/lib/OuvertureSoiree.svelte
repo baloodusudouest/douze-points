@@ -44,7 +44,7 @@
   let composant = $state()              // l'étape en cours qui sait se raccourcir (carte, zooms sur la carte embarquée)
   let zooms = $state()                  // les zooms sur la carte en ligne (montés dès le début, cachés)
   let fini = false
-  const muet = tele === 'apercu'
+  const muet = tele === 'apercu' || tele === 'visite'
   const annoncer = !essai && !muet && donnees.soiree_id > 0
   const maison = $derived(monde ? arrivee(donnees, monde) : [2.35, 48.86])
   // 1.22 : le film (seulement à jour : un film périmé n'est jamais lu)
@@ -207,6 +207,15 @@
     sautVu = c.saut
     if (c.geste === 'tout') passerTout()
     else passerEtape()
+  })
+
+  // 1.53 : la visite va droit à une partie de l'hymne
+  let versVu = ''
+  $effect(() => {
+    const vers = commande?.vers
+    if (!vers || vers === versVu || !composant?.allerA) return
+    versVu = vers
+    composant.allerA(vers)
   })
 
   onMount(async () => {

@@ -43,8 +43,7 @@ def test_l_ecran_tele_recoit_l_habillage(client):
 def test_la_liste_commence_par_coeurs(client):
     connecter(client)
     ids = [h["id"] for h in client.get("/api/habillages").json()["habillages"]]
-    n = len(habillages.FOURNIS)
-    assert ids[0] == "" and ids[1:n + 1] == sorted(habillages.FOURNIS, reverse=True) and all(i.startswith("style-") for i in ids[n + 1:])
+    assert ids[0] == "" and ids[1:] == sorted(habillages.FOURNIS, reverse=True)
 
 
 def test_les_films_en_coeurs_restent_bons(client):

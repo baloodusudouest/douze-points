@@ -46,7 +46,7 @@ export async function chargerHymne(donnees, { delai = 6000, leger = false } = {}
   const cartesUrls = donnees.soiree_id > 0 && !leger
     ? api.get(`/api/soirees/${donnees.soiree_id}/ouverture/cartes`).catch(() => ({ cartes: {}, message: 'Photos indisponibles.' }))
     : Promise.resolve({ cartes: {}, message: '' })
-  const brut = leger ? null : fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+  const brut = leger || donnees.essai && donnees.soiree_id < 0 ? null : fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
   const [drapeaux, logo, apero, portraits, c, famille] = await Promise.all([
     leger ? new Map() : chargerDrapeaux((donnees.pays ?? []).map((p) => p.code), { largeur: 960, hauteur: 720 }).catch(() => new Map()),
     image(donnees.logo, delai), image(donnees.apero, delai),

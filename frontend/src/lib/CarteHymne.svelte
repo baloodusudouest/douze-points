@@ -65,6 +65,11 @@
     else jouerDepuis(r)
   }
 
+  // 1.53 : la visite (« Voir animé ») : aller droit à une partie, même demandée pendant le chargement
+  const PARTIES = { titre: () => d.titre - 1200, defile: () => d.drop, groupe: () => d.cartonsA.at(-1), invites: () => d.invites.titre, ensemble: () => d.invites.ensemble, douze: () => d.noir }
+  let voulue = ''
+  export function allerA(partie) { voulue = partie; if (pret && !fini && PARTIES[partie]) jouerDepuis(PARTIES[partie]()) }
+
   onMount(async () => {
     const tout = await chargerHymne(donnees)
     if (fini) return
@@ -85,6 +90,7 @@
     if (fini) return
     pret = true
     jouerDepuis(+(globalThis.__DOUZE_POINTS_HYMNE_DEPART ?? 0) || 0)    // tests d'écran : partir plus loin
+    if (voulue) allerA(voulue)
     raf = requestAnimationFrame(image)
   })
   onDestroy(() => { fini = true; cancelAnimationFrame(raf); try { source?.stop() } catch { /* rien */ } })

@@ -6,6 +6,7 @@
   //   un niveau par pays, d'après ses points : les méduses et la surface (2018), les pistes et l'arrivée (2021), l'onde sonore (2023) ;
   //   pyramide (2019)… et le rayon qui rebondit dans la pierre (2014), le pont, qui finit au sommet d'une arche (2015) ;
   //   le pissenlit (2016) : une graine par pays autour du cœur, sa tige grandit avec ses points, jusqu'au cercle du premier ;
+  //   le cœur de lumière, en spirale (2011) ; les papillons (2013), les flammes (2012), les piles de perles (2010) ;
   //   colonne (2024) : une colonne par pays, du premier au dernier ; celle du dernier pays, plus large, grandit vers la ligne du premier.
   // `points` : le total affiché, avec ses décimales. Les places glissent : un pays dépassé recule d'un cran, sans saut.
   import { untrack } from 'svelte'
@@ -47,6 +48,8 @@
     // la lumière entre par la pointe de la pierre et rebondit d'une facette à l'autre jusqu'à la table
     diamant: droites([[575, 985], [708, 838], [352, 700], [905, 560], [150, 425], [1035, 300], [235, 185], [575, 96]]),
     pont: (t) => { const x = t * 2.5, k = Math.min(2, floor(x)), u = x - k; return [75 + 990 * t, 930 - 560 * t - 235 * sin(PI * u)] },
+    // un cœur qui se resserre : de sa pointe jusqu'au creux du petit, au milieu
+    battement: (t) => { const u = PI + t * 3 * PI, s = 1 - 0.7 * t; return [575 + ((16 * sin(u) ** 3) / 16) * 500 * s, 505 + 105 * t - ((13 * cos(u) - 5 * cos(2 * u) - 2 * cos(3 * u) - cos(4 * u) + 2.4) / 14.6) * 455 * s] },
     cadres: droites([[1050, 980], [1050, 110], [95, 110], [95, 980], [900, 980], [900, 260], [245, 260], [245, 830], [750, 830], [750, 410], [395, 410], [395, 620], [575, 620]]),
   }
   const C = untrack(() => CHEMINS[genre] ?? CHEMINS.courbe), chemin = $derived(genre in CHEMINS)
@@ -75,6 +78,11 @@
   const f1 = (x) => x.toFixed(1)
   const filets = (x, y, R, i) => Array.from({ length: 5 }, (_, q) => { const x0 = x + (q / 4 - 0.5) * 1.3 * R; return `M${f1(x0)} ${f1(y)}q${f1(R * 0.5)} ${f1(R * 0.7)} 0 ${f1(R * 1.4)}t0 ${f1(R * (1 + ((q + i) % 3) * 0.4))}` }).join('')
   const dome = (x, y, R) => `M${f1(x - R)} ${f1(y)}C${f1(x - R)} ${f1(y - R * 1.5)} ${f1(x + R)} ${f1(y - R * 1.5)} ${f1(x + R)} ${f1(y)}Z`
+
+  /** Une flamme (2012) : son pied, sa pointe, sa largeur. */
+  const feu = (x, bas, h, l, s = 1) => `M${f1(x)} ${f1(bas)}C${f1(x - l * 1.25)} ${f1(bas - h * 0.12)} ${f1(x - l * 0.62)} ${f1(bas - h * 0.6)} ${f1(x + s * l * 0.35)} ${f1(bas - h)}C${f1(x + s * l * 0.1)} ${f1(bas - h * 0.66)} ${f1(x + l * 1.3)} ${f1(bas - h * 0.34)} ${f1(x)} ${f1(bas)}Z`
+  // un papillon (2013) : ses deux ailes d'un côté, dans un carré de 100
+  const AILES = 'M4 0C14 -30 48 -74 84 -78C102 -80 104 -58 94 -38C84 -16 56 0 30 5C58 8 62 14 68 26C76 42 66 62 56 80C50 88 44 82 38 70C28 50 12 24 4 3Z'
 
   // ---- le pissenlit (2016) : la place autour du cœur (le premier en haut, puis dans le sens des aiguilles) et la longueur de la tige
   const tourP = $derived(2 * PI / Math.max(1, n + 1.5 * ouvre.current))
@@ -120,6 +128,7 @@
         {#if genre === 'courbe' || genre === 'pyramide'}<path d={trace} pathLength="1" stroke={nuance('#9fd4ff')} stroke-opacity=".1" stroke-width="46" /><path d={trace} pathLength="1" stroke={nuance('#9fd4ff')} stroke-opacity=".22" stroke-width="22" /><path d={trace} pathLength="1" stroke={nuance('#fff')} stroke-width="8" />
         {:else if genre === 'houle'}{#each [[nuance('#12a07a'), 118], [nuance('#84ee70'), 88], [nuance('#7a167c'), 58], [nuance('#ff2268'), 30]] as [c, e] (e)}<path d={trace} pathLength="1" stroke={c} stroke-width={e} />{/each}
         {:else if genre === 'diamant'}{#each [[nuance('#f024d0'), 34, 0.22], [nuance('#163ce2'), 20, 0.6], [nuance('#3bdcf5'), 9, 1], [nuance('#ffffff'), 3, 1]] as [c, e, o] (e)}<path d={trace} pathLength="1" stroke={c} stroke-width={e} stroke-opacity={o} stroke-linejoin="miter" />{/each}
+        {:else if genre === 'battement'}{#each [[nuance('#7a30dc'), 46, 0.2], [nuance('#ff2852'), 26, 0.4], [nuance('#ff7a28'), 13, 0.8], [nuance('#ffffff'), 5, 1]] as [c, e, o] (e)}<path d={trace} pathLength="1" stroke={c} stroke-width={e} stroke-opacity={o} />{/each}
         {:else if genre === 'pont'}<path d={trace} pathLength="1" stroke={nuance('#ffffff')} stroke-opacity=".25" stroke-width="3" />
         {:else if genre === 'collier'}<path d={trace} pathLength="1" stroke={nuance('#8a7dff')} stroke-width="7" />
         {:else if genre === 'spirale'}{#each { length: 7 } as _, i (i)}<path d={trace} pathLength="1" transform="rotate({(i - 3) * 2.2} 575 540)" stroke={[nuance('#f0382c'), nuance('#ff8b4d'), nuance('#9fe8bd')][i % 3]} stroke-width="2" />{/each}
@@ -143,6 +152,24 @@
         <g opacity={ouvre.current}><path d="M{575 + cos(a) * 60} {540 + sin(a) * 60}L{x} {y}" stroke="var(--e-or)" stroke-width="8" stroke-linecap="round" /><path d={soies} transform="translate({x} {y}) scale({G * 1.7})" vector-effect="non-scaling-stroke" stroke="var(--e-or)" stroke-width="2.6" stroke-linecap="round" />{@render rond(dernier, x, y, G * 0.9, true)}</g>
       {/if}
       <circle cx="575" cy="540" r="60" fill={nuance('#1a1460')} stroke={nuance('#ffffff')} stroke-width="3" />
+    {:else if genre === 'vol' || genre === 'brasier' || genre === 'bulles'}
+      <!-- un niveau par pays : son papillon vole, sa flamme monte ou sa pile de perles grandit avec ses points, jusqu'à la ligne du premier -->
+      {@const Y = (v) => 860 - (690 * v) / haut}{@const R = Math.min(34, part * 0.45)}{@const BAS = 1000}
+      {#if tete !== null}<path d="M40 {Y(totaux[tete]) - R * 1.6}H1100" stroke="var(--e-or)" stroke-width="4" stroke-dasharray="4 15" stroke-linecap="round" />{/if}
+      {#snippet un(id, x, v, z, or)}{@const y = Y(v)}
+        {#if genre === 'brasier'}
+          {#each [[1, 1, or ? 'var(--e-or)' : nuance('#ce161e')], [0.76, 0.66, or ? nuance('#fff4c0') : nuance('#ff760e')], [0.5, 0.36, or ? nuance('#ffffff') : nuance('#ffd23c')]] as [q, e, c] (q)}<path d={feu(x, BAS + 30, (BAS + 30 - y + z * 0.4) * q, z * 1.8 * e, or ? -1 : 1)} fill={c} />{/each}
+        {:else if genre === 'bulles'}
+          {@const p = z * 0.62}{#each { length: Math.max(0, floor((BAS + 40 - y - z * 0.6) / (p * 1.7))) } as _, j (j)}<circle cx={x} cy={y + z * 0.9 + p + j * p * 1.7} r={p} fill="url(#perle{or ? 3 : (j * 2 + (id % 3)) % 3})" />{/each}
+        {:else}
+          <path d="M{x} {y + z}q{z * 0.7} {(BAS - y) * 0.3} 0 {(BAS + 60 - y) * 0.5}t0 {(BAS + 60 - y) * 0.5}" fill="none" stroke={or ? 'var(--e-or)' : [nuance('#16c8de'), nuance('#ff3468'), nuance('#b02ab2')][id % 3]} stroke-width={or ? 6 : 2.5} stroke-dasharray="2 10" stroke-linecap="round" />
+          {#each [1, -1] as d (d)}<g class="aile" style="transform-origin: {x}px {y}px; animation-delay: {-(id % 7) * 0.13}s"><path d={AILES} transform="translate({x} {y}) scale({(d * z * 1.95) / 100} {(z * 1.95) / 100})" fill={or ? 'var(--e-or)' : [nuance('#16c8de'), nuance('#ff3468'), nuance('#b02ab2'), nuance('#68f6c4')][id % 4]} stroke={nuance('#081626')} stroke-width="4" /></g>{/each}
+        {/if}
+        {#if genre === 'brasier'}{@render rond(id, x, BAS - 4, Math.min(z, 50), or)}{:else}{@render rond(id, x, y, z * (genre === 'vol' ? 0.72 : 1), or)}{/if}
+      {/snippet}
+      {#if genre === 'bulles'}<defs>{#each [[nuance('#ffffff'), nuance('#eceaf0'), nuance('#6e6a78')], [nuance('#ffc4e6'), nuance('#e82098'), nuance('#5e0a3c')], [nuance('#fff0c0'), nuance('#c9a040'), nuance('#54400e')], [nuance('#fff0c0'), 'var(--e-or)', nuance('#8a5c10')]] as c, i (i)}<radialGradient id="perle{i}" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color={c[0]} /><stop offset=".5" stop-color={c[1]} /><stop offset="1" stop-color={c[2]} /></radialGradient>{/each}</defs>{/if}
+      {#each rangs as id, k (id)}{@const x = X(k)}<g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {BAS}px">{@render un(id, x, totaux[id], R, false)}</g>{/each}
+      {#if !entree}<g opacity={ouvre.current}>{@render un(dernier, moi, points, Math.max(R * 1.6, 50), true)}</g>{/if}
     {:else if genre === 'meduses'}
       <!-- la surface : le premier y est déjà ; chacun nage à la hauteur de ses points -->
       {@const Y = (v) => 900 - (740 * v) / haut}{@const R = Math.min(46, part * 0.47)}
@@ -227,13 +254,15 @@
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .entre { animation: poser 0.45s cubic-bezier(0.2, 0.9, 0.2, 1.2) both; }
   @keyframes poser { from { opacity: 0; transform: scale(0.3); } }
+  .aile { animation: voler 0.9s ease-in-out infinite alternate; }
+  @keyframes voler { from { transform: scaleX(1); } to { transform: scaleX(0.45); } }
   .trace path { stroke-dasharray: 1; animation: tracer var(--duree) ease-out both; }
   @keyframes tracer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   .couronne { position: absolute; left: 60.6vw; top: 46.3%; margin-top: -29.4vh; margin-left: 0; display: flex; width: calc(33vw); height: 58.8vh; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   .couronne > :not(.feuillage) { position: relative; z-index: 1; }
   .feuillage { position: absolute; left: 50%; top: 0; width: 58.8vh; height: 58.8vh; transform: translateX(-50%); }
   .place { position: absolute; left: 4vw; top: 8vh; width: 50vw; height: 88vh; }
-  .cadres .feuillage, .houle .feuillage, .pistes .feuillage, .eventail .feuillage, .onde .feuillage, .diamant .feuillage, .pont .feuillage { scale: 0.9; } .cadres .dessous, .houle .dessous, .pistes .dessous, .eventail .dessous, .spirale .dessous, .diamant .dessous, .pont .dessous { top: 81.5vh; }
+  .cadres .feuillage, .houle .feuillage, .pistes .feuillage, .eventail .feuillage, .onde .feuillage, .diamant .feuillage, .pont .feuillage, .vol .feuillage, .brasier .feuillage, .bulles .feuillage, .battement .feuillage { scale: 0.9; } .cadres .dessous, .houle .dessous, .pistes .dessous, .eventail .dessous, .spirale .dessous, .diamant .dessous, .pont .dessous, .vol .dessous, .brasier .dessous, .bulles .dessous, .battement .dessous { top: 81.5vh; }
   .drap { width: 13.6vh; aspect-ratio: 4 / 3; object-fit: cover; border: 0.4vh solid var(--e-texte); }
   .onde .couronne { --e-texte: #0a0550; --e-accent: #ff0a7d; } .pyramide .couronne { padding-top: 19vh; } .pyramide .drap { width: 10vh; } .pyramide .couronne .nombre { font-size: 19vh; }
   .nom { white-space: nowrap; }
@@ -273,5 +302,5 @@
   .tetiere.petite { display: grid; font-size: 4.2vh; font-weight: 600; line-height: 1.25; font-family: var(--e-police); }
   .plaque { display: flex; align-items: center; gap: 0.28em; padding: 0 2.4vw; background: var(--e-or); color: #0c0612; font-family: var(--e-police); font-weight: 600; font-size: 7vh; white-space: nowrap; }
   .plaque .manque { min-width: 1.2em; text-align: center; font-size: 1.35em; font-weight: 700; }
-  @media (prefers-reduced-motion: reduce) { .entre, .col.entre, .trace path, .col i, .lame i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .entre, .col.entre, .trace path, .col i, .lame i, .aile { animation: none; } }
 </style>

@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat
+from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -2894,11 +2894,11 @@ def _reglage_auto(cle: str):
     return ETAT["reglages"].get(cle) if "reglages" in ETAT else REGLAGES_DEFAUTS[cle]
 
 
-def _debuts(m: dict) -> list[float]:
+def _debuts(m: dict, reperes: dict | None = None) -> list[float]:
     """1.41 : le début de chaque pas sur la musique du dévoilement, en secondes (dernière valeur : la fin). Pas 0 : « Stop
     voting » ; le jury ; chaque pays du public (le temps du public, partagé) ; le dernier vote (compte à rebours, pays en
     lice, remontée, victoire) ; le podium. Sans jury, le public commence au repère du jury."""
-    rep = {k: v / 1000 for k, v in reperes_devoilement().items()}
+    rep = {k: v / 1000 for k, v in (reperes or reperes_devoilement()).items()}
     debuts, n = [0.0], len(m["public"])
     if m["jures"]:
         debuts.append(rep["jury"])
@@ -5259,6 +5259,49 @@ def habillages_liste(donnees: bool = False):
         return {"habillages": [{**h, "prise": h["id"] in prises} for h in habillages.liste(cx, donnees)]}
 
 
+# ---- 1.53 (demande du propriétaire du 26/12/2026) : « Voir animé » montre tous les écrans, avec une soirée inventée (app/visite.py)
+def _visite() -> dict:
+    """La soirée inventée de la visite, calculée comme une vraie (mêmes points, même marche) ; rien n'est lu ni écrit en base."""
+    chansons = [{"id": k, "ordre": k, "pays": p, "code_pays": CODES_PAYS.get(cle_pays(p), ""), "artiste": f"Artiste {k}", "titre": f"Chanson {k}", "statut": statut,
+                 "officiel_jury": None, "officiel_public": None, "officiel_rang": None, "officiel_qualifie": None, "hors_points": 0}
+                for k, (p, statut) in enumerate(visite.PAYS, 1)]
+    hors = {c["id"] for c in chansons if code_de(c) == (notre_pays() or "FR")}
+    chansons, passage, notes = _avec_marque(chansons, hors), {c["id"]: c["ordre"] for c in chansons}, visite.notes()
+    points = {i: points_du_classement(classement_par_notes(n, passage), hors) for i, n in notes.items()}
+    invites = [{"id": i, "prenom": p, "jury": j, "notees": len(chansons), "envoye": True,
+                "points": [{"chanson": c, "points": pts, "note": notes[i][c] / ECHELLE, "commentaire": ""} for c, pts in sorted(points[i].items(), key=lambda x: x[1])]}
+               for i, (p, j) in enumerate(visite.INVITES, 1)]
+    images = {**{sorte: None for sorte in IMAGES}, "logo_plaque": ""}
+    d = {"mode": "jury", "pas": 0, "forcee": False, "images": images, "habillage": None, "chansons": chansons, "invites": invites, "etat": "devoilement",
+         "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage), "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
+    d["marche"] = _marche(d)
+    rep = visite.REPERES
+    d["revelation"] = {"compte_ms": int(COMPTE_REBOURS * 1000), "entree_ms": rep["remontee"] - rep["revelation"] - int(COMPTE_REBOURS * 1000),
+                       "remontee_ms": rep["victoire"] - rep["remontee"]}
+    d["podium_ms"], d["auto"] = visite.PODIUM_MS, None
+    d["bords"] = {"debuts": _debuts(d["marche"], rep), "reperes": rep, "drapeaux": {c["id"]: lumieres.drapeau(code_de(c)) for c in chansons}}
+    gens = [{"id": i["id"], "prenom": i["prenom"], "jury": i["jury"], "etat": "attendu", "arrive": False} for i in invites]
+    prenoms = {g["id"]: g["prenom"] for g in gens}
+    paires = [{"cle": f"{min(x['invites'])}-{max(x['invites'])}", "invites": [{"id": k, "prenom": prenoms[k]} for k in x["invites"]], "reciproques": x["reciproques"],
+               "tranche": x["tranche"], "photos": 0, "photo": None} for x in duos(jumeaux(notes))]
+    chez_moi, pays = {"lat": 46.0, "lon": 2.0, "precision": "ville"}, _pays_de_la_soiree(chansons)
+    return {"soiree": {"id": visite.SOIREE, "nom": "Finale de démonstration", "concours": "Eurovision", "annee": 2027, "emission": "finale", "ville": "", "etat": "ouverte",
+                       "images": images, "habillage": None, "test": True, "lien": "visite", "chansons": chansons, "participants": gens},
+            "devoilement": d,
+            "jumeaux": {"duos": paires, "sans_jumeau": [], "photos": {"actives": False, "possibles": True, "total": 0, "dans_immich": 0, "erreur": ""}, "album": {}},
+            "ouverture": {**_medias_ouverture(), "soiree_id": visite.SOIREE, "nom": "Finale de démonstration", "essai": True, "notre_pays": notre_pays() or "FR", "pays": pays,
+                          "logo": "", "apero": "", "logo_plaque": "", "titre_lignes": ["Finale", "de démonstration"],
+                          "invites": [{**g, "lieu": None, "portrait": ""} for g in gens], "groupes": [], "sans_lieu": [], "chez_moi": chez_moi,
+                          # la visite montre l'hymne, sans son ni vidéo : c'est lui qui porte l'habillage
+                          "generique": {"present": False, "version": 0}, "son_carte": False, "tuiles": "", "ouverture_style": "hymne",
+                          "hymne": {"present": True, "version": 0, "decalage_ms": 0, "reperes": None, "police": 0}, "film": None}}
+
+
+@app.get("/api/visite")
+def visite_lire():
+    return _visite()
+
+
 @app.post("/api/habillages/prompt")
 def habillage_prompt(corps: dict = Body(...)):
     """Le texte à coller dans une IA qui cherche sur le web. L'appli, elle, n'appelle ni YouTube ni une IA."""
@@ -5280,7 +5323,7 @@ def habillage_controler(corps: dict = Body(...)):
     texte, d, erreurs = _lire_habillage(corps)
     if erreurs:
         return {"ok": False, "erreurs": erreurs, "correction": habillages.correction(texte, erreurs, d)}
-    return {"ok": True, "erreurs": [], "donnees": habillages.complet("", d)}
+    return {"ok": True, "erreurs": [], "ia": habillages.ia(d), "donnees": habillages.complet("", d)}
 
 
 HABILLAGES_MAX = 60

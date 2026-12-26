@@ -32,7 +32,7 @@
   // 1.42 : `essai` : une soirée finie rejouée comme en direct (Réglages) ; l'état vit à part au serveur, rien n'est enregistré
   let { soiree, onferme = () => {}, tele = '', essai = false } = $props()
   const racine = $derived(essai ? `/api/devoilement/essai/${soiree}` : `/api/soirees/${soiree}`)
-  const apercu = tele === 'apercu'
+  const apercu = tele === 'apercu' || tele === 'visite'          // 1.53 : la visite, muette et en lecture seule comme l'aperçu
 
   let d = $state(null)
   let erreur = $state('')

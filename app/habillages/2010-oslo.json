@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2010 Oslo",
+  "description": "Les sphères : de grosses perles blanches, roses et dorées flottent dans le noir, et une foule de petites billes se rassemble autour d'elles.",
+  "sources": [],
+  "motif": {
+    "nom": "perle",
+    "trace": "M50 2C76.5 2 98 23.5 98 50C98 76.5 76.5 98 50 98C23.5 98 2 76.5 2 50C2 23.5 23.5 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76.5 2 98 23.5 98 50C98 76.5 76.5 98 50 98C23.5 98 2 76.5 2 50C2 23.5 23.5 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 0.8,
+    "creux": 0.15,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "spheres",
+    "passage_forme": "bulles",
+    "nuit": "#060508",
+    "clairiere": "#121016",
+    "lumiere": 0.35,
+    "attente": [
+      "#eceaf0",
+      "#e82098",
+      "#7a6cc8"
+    ],
+    "passage": [
+      "#e82098",
+      "#eceaf0"
+    ],
+    "or": [
+      "#f2c14e",
+      "#fff0c0"
+    ],
+    "fetes": [
+      "#f2c14e",
+      "#e82098",
+      "#eceaf0",
+      "#ff8ac8",
+      "#c9a040"
+    ],
+    "rebours": {
+      "fond": "#8a0f58",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d6d0dc",
+    "or": "#f6cd66",
+    "accent": "#ff7cc4",
+    "police": {
+      "famille": "Inter Tight",
+      "graisse": 800
+    }
+  },
+  "invites": [
+    [
+      "#ff7cc4",
+      "#7a0f50"
+    ],
+    [
+      "#f6cd66",
+      "#6e4a0a"
+    ],
+    [
+      "#e6e2ee",
+      "#57506a"
+    ],
+    [
+      "#ff9ab0",
+      "#7a1a3c"
+    ],
+    [
+      "#c8b6ff",
+      "#3f2f86"
+    ],
+    [
+      "#ffd9a0",
+      "#7a4416"
+    ],
+    [
+      "#a8d8f0",
+      "#24506e"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "battement",
+    "sortie": "fond",
+    "arrondi": 12,
+    "semis": 0.12,
+    "cadre_public": [
+      "#ffffff",
+      "#cfcad8",
+      "#f4f2f8"
+    ],
+    "cadre_jury": [
+      "#fff0c0",
+      "#f2c14e",
+      "#9a6a14"
+    ],
+    "encre": "#060508",
+    "pointilles": "#ffffff",
+    "lumiere": "#ff7cc4"
+  },
+  "sachet": {
+    "matiere": [
+      "#121016",
+      "#e82098",
+      "#2a2630",
+      "#c9a040",
+      "#0c0a10"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#ff7cc4",
+      "#f2c14e"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#ff7cc4"
+  }
+}

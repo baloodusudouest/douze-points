@@ -1,13 +1,13 @@
 """1.51 (demande du propriétaire du 26/12/2026) : l'habillage des écrans de la télé, choisi pour chaque soirée.
 
-Un habillage est une donnée (couleurs, décor, motif, police, carte, sachet), jamais du code. Trois sortes : les éditions
-(app/habillages/*.json), les styles fournis (app/habillages/styles/*.json) et ceux que l'hôte colle dans les Réglages (table
-`habillage`, identifiant « perso-… »). Vide : « Cœurs », l'allure de la 1.50 (frontend/src/lib/habillage.js, DEPART).
+Un habillage est une donnée (couleurs, décor, motif, police, carte, sachet), jamais du code. Deux sortes : les éditions de
+l'Eurovision (app/habillages/*.json) et ceux que l'hôte colle dans les Réglages (table `habillage`, identifiant « perso-… » ; les
+huit styles fournis par la 1.51 sont partis en 1.53, à sa demande). Vide : « Cœurs », l'allure de la 1.50 (frontend/src/lib/habillage.js, DEPART).
 
 Un habillage collé est copié dans la soirée dès qu'on le choisit ; les autres, au début du dévoilement. Une soirée jouée ne change donc
 plus d'allure, même si l'original disparaît. Un habillage illisible ou disparu : « Cœurs », la soirée continue.
 
-Un style prend le monde d'une édition avec ses couleurs à lui : `natif` joint les couleurs d'origine de ce monde, que l'écran remplace
+Un habillage collé prend le monde d'une édition avec ses couleurs à lui : `natif` joint les couleurs d'origine de ce monde, que l'écran remplace
 (habillage.js, `nuance`)."""
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import secrets
 from pathlib import Path
 
 DOSSIER = Path(__file__).parent / "habillages"
-COEURS = {"id": "", "nom": "Cœurs", "description": "La trame de cœurs de l'appli.", "groupe": "coeurs"}
+COEURS = {"id": "", "nom": "Cœurs", "description": "La trame de cœurs de l'appli.", "groupe": "coeurs", "ia": ""}
 LOURD = 20 * 1024
 
 
@@ -26,7 +26,6 @@ def _charger(dossier: Path) -> dict[str, dict]:
 
 
 FOURNIS = _charger(DOSSIER)                                         # les éditions, de la plus récente à la plus ancienne
-STYLES = {f"style-{k}": d for k, d in sorted(_charger(DOSSIER / "styles").items())}
 NATIFS = {d["decor"]["nom"]: k for k, d in FOURNIS.items()}         # monde → l'édition qui l'a dessiné
 VIFS = {n for n, k in NATIFS.items() if FOURNIS[k]["decor"]["vif"]}
 
@@ -46,21 +45,27 @@ def a_l_essai(cx) -> set[str]:
 
 
 def liste(cx=None, donnees: bool = False) -> list[dict]:
-    """Ce qui se choisit : « Cœurs », les éditions, les styles fournis, puis ceux de l'hôte."""
+    """Ce qui se choisit : « Cœurs », les éditions de la plus récente à la plus ancienne, puis ceux de l'hôte."""
     sortie, essais = [dict(COEURS)], a_l_essai(cx) if cx is not None else set()
-    for groupe, tous in (("editions", FOURNIS), ("styles", STYLES), ("perso", colles(cx) if cx is not None else {})):
+    for groupe, tous in (("editions", FOURNIS), ("perso", colles(cx) if cx is not None else {})):
         for k, d in tous.items():
-            sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "sources": d.get("sources") or [], "essai": k in essais,
+            sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "ia": ia(d), "sources": d.get("sources") or [], "essai": k in essais,
                            **({"donnees": complet(k, d)} if donnees else {})})
     return sortie
 
 
+def ia(d: dict) -> str:
+    """L'IA qui a rendu ce fichier, d'après elle ; vide si elle ne l'a pas dit (ou a laissé le modèle tel quel)."""
+    nom = str(d.get("ia") or "").strip()
+    return "" if nom.upper().startswith("À REMPLACER") else nom
+
+
 def trouver(cx, identifiant: str) -> dict | None:
-    return FOURNIS.get(identifiant) or STYLES.get(identifiant) or colles(cx).get(identifiant)
+    return FOURNIS.get(identifiant) or colles(cx).get(identifiant)
 
 
 def complet(identifiant: str, donnees: dict) -> dict:
-    """Les données prêtes pour l'écran : un style reçoit les couleurs d'origine du monde qu'il emprunte."""
+    """Les données prêtes pour l'écran : un habillage collé reçoit les couleurs d'origine du monde qu'il emprunte."""
     origine = NATIFS.get(donnees["decor"]["nom"])
     if identifiant == origine or origine not in FOURNIS:
         return donnees
@@ -78,7 +83,7 @@ def resolu(s) -> dict | None:
             donnees = json.loads(s["habillage_fige"])
         except ValueError:
             donnees = None
-    donnees = donnees or FOURNIS.get(identifiant) or STYLES.get(identifiant)
+    donnees = donnees or FOURNIS.get(identifiant)
     return {"id": identifiant, "donnees": complet(identifiant, donnees)} if donnees else None
 
 
@@ -107,13 +112,17 @@ MONDES = {"motif": "ton motif répété en grille, qui grossit et rétrécit en 
           "houle": "de larges vagues en couches, comme du papier découpé, qui déferlent de deux coins",
           "graines": "des aigrettes de pissenlit lumineuses qui volent et se rassemblent en un globe",
           "prisme": "une pierre taillée vue de face, qui tourne : des facettes de verre autour des textes, des éclats de lumière",
-          "ponts": "des rubans de boules lumineuses arc-en-ciel qui se tordent et traversent l'écran"}
+          "ponts": "des rubans de boules lumineuses arc-en-ciel qui se tordent et traversent l'écran",
+          "papillons": "des papillons aux ailes toutes différentes, qui battent dans un nuage de poussière colorée",
+          "flammes": "des langues de feu comme des pétales, qui montent du bas et s'ouvrent dans les coins, avec des braises",
+          "battements": "un grand cœur tracé à la lumière, en pose longue, qui bat ; des traits lumineux qui filent",
+          "spheres": "de grosses perles brillantes et une foule de petites billes qui se rassemblent"}
 PASSAGES = ("onde", "balayage", "trame", "colonnes", "barres", "disque", "bandes", "eventail", "pavage", "bulles")
 HEX = re.compile(r"#[0-9a-f]{6}")
 LIEN = re.compile(r"https://(www\.youtube\.com|youtube\.com|youtu\.be)/[\w\-?=&/.%]{1,200}")
 C, P = "couleur", "trace"
 SCHEMA = {
-    "format": ("douze-points-habillage",), "version": (2,), "nom": ("texte", 40), "description": ("texte", 320), "sources": "liens",
+    "format": ("douze-points-habillage",), "version": (2,), "nom": ("texte", 40), "ia": ("texte", 60), "description": ("texte", 320), "sources": "liens",
     "motif": {"nom": ("texte", 40), "trace": P}, "decoupe": {"nom": ("texte", 40), "trace": P},
     "mouvement": {"style": ("vagues", "pulsation", "pluie", "spirale", "diagonale"), "vitesse": (0.5, 2.0), "creux": (0.05, 0.5), "plein": (0.7, 1.2)},
     "decor": {"nom": tuple(MONDES), "passage_forme": PASSAGES, "nuit": C, "clairiere": C, "lumiere": (0.1, 0.6), "attente": [C, 3, 3], "passage": [C, 2, 2],
@@ -124,6 +133,7 @@ SCHEMA = {
               "cadre_public": [C, 3, 3], "cadre_jury": [C, 3, 3], "encre": C, "pointilles": C, "lumiere": C},
     "sachet": {"matiere": [C, 3, 6], "reflets": [C, 3, 3], "encre": C, "lueur": C},
 }
+FACULTATIFS = ("ia",)                          # 1.53 : l'IA qui a rendu le fichier ; les éditions et les réponses d'avant ne l'ont pas
 VIF = {"nuit": C, "clairiere": C, "texte": C, "texte_doux": C}
 
 
@@ -196,6 +206,8 @@ def _forme(d, m, ou: str, err: list[str]) -> None:
             return
         for k in m:
             if k not in d:
+                if not ou and k in FACULTATIFS:
+                    continue
                 err.append(f"Il manque « {ou + '.' if ou else ''}{k} ».")
             else:
                 _forme(d[k], m[k], f"{ou}.{k}" if ou else k, err)

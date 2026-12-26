@@ -7,16 +7,18 @@
   import { api } from './api.js'
   import { copier as copierTexte, lireFichier } from './copier.js'
   import ApercuHabillage from './ApercuHabillage.svelte'
+  import VisiteHabillage from './VisiteHabillage.svelte'
   import BoutonMaintenu from './components/BoutonMaintenu.svelte'
   import Repliable from './components/Repliable.svelte'
   import { Button } from './components/ui/button/index.js'
   let { onchange = () => {} } = $props()
 
-  const GROUPES = [['perso', 'Les tiens'], ['coeurs', "L'allure de départ"], ['editions', 'Éditions du concours'], ['styles', 'Styles']]
+  const GROUPES = [['coeurs', "L'habillage principal"], ['editions', 'Eurovision, de la plus récente à la plus ancienne'], ['perso', 'Les tiens']]
   let tous = $state.raw([]), pret = $state(false), erreur = $state('')
   let vu = $state.raw(null)                 // l'habillage montré en grand
   let demande = $state(''), depart = $state(''), texte = $state(''), occupe = $state(false)
   let resultat = $state.raw(null)           // { ok, erreurs, donnees, correction }
+  const colle = $derived(resultat?.ok ? { id: 'apercu', nom: resultat.donnees.nom, donnees: resultat.donnees } : null)
   let dit = $state(''), zone = $state(null), aCopier = $state('')
 
   async function lire() {
@@ -42,13 +44,13 @@
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Habillages de la télé" data-habillages>
   <h2 class="text-intertitre font-semibold">Habillages de la télé</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">L'allure de tous les écrans de la télé. Elle se choisit pour chaque soirée, au-dessus des images de l'évènement. Ici, tu les regardes et tu en ajoutes.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">L'allure de tous les écrans de la télé. Elle se choisit pour chaque soirée, au-dessus des images de l'évènement. Ici, « Voir animé » joue tous les écrans d'un habillage, et tu en ajoutes.</p>
 
   {#if vu}
     <div class="mt-3 grid gap-2 rounded-xl border p-3" data-habillage-vu>
-      <ApercuHabillage habillage={vu} anime />
+      <VisiteHabillage habillage={vu} />
       <div class="flex flex-wrap items-center gap-2">
-        <p class="mr-auto min-w-0 text-secondaire"><span class="font-medium">{vu.nom}</span> <span class="text-muted-foreground">{vu.description}</span></p>
+        <p class="mr-auto min-w-0 text-secondaire"><span class="font-medium">{vu.nom}</span> <span class="text-muted-foreground">{vu.description}{vu.ia ? ` Fait par ${vu.ia}.` : ''}</span></p>
         <Button variant="outline" size="sm" onclick={() => (vu = null)}>Fermer</Button>
       </div>
     </div>
@@ -66,6 +68,7 @@
                 <p class="mr-auto min-w-0"><span class="block text-secondaire font-medium">{h.nom}</span><span class="block text-petit text-muted-foreground">{h.description}</span></p>
                 {#if cle === 'perso'}<BoutonMaintenu nom="Supprimer" disabled={occupe || h.prise} onconfirme={() => supprimer(h)} />{/if}
               </div>
+              {#if h.ia}<p class="text-petit text-muted-foreground" data-ia>Fait par {h.ia}.</p>{/if}
               {#if h.essai}<p class="text-petit text-muted-foreground">À l'essai.</p>{/if}
               {#if h.prise && cle === 'perso'}<p class="text-petit text-muted-foreground">Une soirée à venir s'en sert.</p>{/if}
               <Button variant="outline" size="sm" onclick={() => { vu = h; document.querySelector('[data-habillages]')?.scrollIntoView({ block: 'start' }) }} aria-label={`Voir « ${h.nom} » animé`}>Voir animé</Button>
@@ -100,8 +103,9 @@
         <label class="choix">Choisir un fichier<input type="file" class="sr-only" accept=".json,.txt,.md,application/json,text/plain" onchange={fichier} data-fichier-habillage /></label></div>
       {#if resultat?.ok}
         <div class="grid gap-2 rounded-xl border p-3" data-controle="bon">
-          <ApercuHabillage habillage={{ id: 'apercu', nom: resultat.donnees.nom, donnees: resultat.donnees }} anime />
+          <VisiteHabillage habillage={colle} />
           <p class="text-secondaire"><span class="font-medium">{resultat.donnees.nom}</span> <span class="text-muted-foreground">{resultat.donnees.description}</span></p>
+          <p class="text-petit text-muted-foreground" data-ia>{resultat.ia ? `Fait par ${resultat.ia}.` : "L'IA n'a pas écrit son nom dans le fichier."}</p>
           {#if resultat.donnees.sources.length}<p class="text-petit text-muted-foreground">Vidéos données par l'IA, à vérifier : {#each resultat.donnees.sources as l, i (i)}<a class="mr-2 underline" href={l} target="_blank" rel="noopener noreferrer">vidéo {i + 1}</a>{/each}</p>{/if}
           <div class="flex flex-wrap gap-2"><Button disabled={occupe} onclick={essayer} data-essayer>Essayer dans une soirée test</Button><Button variant="outline" disabled={occupe} onclick={garder} data-garder>Garder sans essayer</Button></div>
           <p class="text-petit text-muted-foreground">La soirée test copie ta dernière soirée. À la fin, tu gardes l'habillage ou tu demandes des changements.</p>

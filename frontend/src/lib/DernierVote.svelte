@@ -13,7 +13,6 @@
   // hauteur : l'échelle est coupée en deux (moitié haute à gauche, moitié basse à droite).
   // Les calculs sont dans lib/dernier.js (testés seuls).
   import { GH, rangeesDe } from './coeurs.js'
-  import { ID } from './habillage.js'
   import Remontee from './Remontee.svelte'
   import { remontee } from './decors.js'
   import Drapeau from '$lib/Drapeau.svelte'
@@ -141,7 +140,7 @@
   <Remontee genre={remontee()} {rangs} {parId} {totaux} {dernier} {tete} {entree} {pasEntree} {anime} points={compteur.current} {manque} />
 {:else if coeurs}
 <div class="grande" role="group" aria-label="Le dernier vote du public">
-  {#if tete !== null && !(ID && termine)}
+  {#if tete !== null && !termine}
     <p class="repere carte tete" style="bottom: {100 * (rang(ligne) + 0.5) / GH}%"><Drapeau pays={parId[tete].pays} code={parId[tete].code_pays} seul /><span class="nom">{parId[tete].pays}</span><b class="points">{ligne}</b></p>
   {/if}
   {#if prochain !== null}

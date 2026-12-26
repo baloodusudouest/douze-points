@@ -2,12 +2,11 @@
 la remontée de l'édition, et l'hymne. Les temps sont ceux de « Cœurs » : ils viennent du serveur et ne passent pas par l'habillage."""
 import copy
 import json
-import os
 import re
+from pathlib import Path
 
 import pytest
 
-from app import habillages
 from tests.conftest import PRENOMS, Soiree, connecter
 from tests.test_ecrans import FAUX_AUDIO, PC, TELEPHONE, Ecran, navigateur, serveur, supprimer_maintenu  # noqa: F401
 from tests.test_ecrans_141 import COURTS, api, entrer, wav_long  # noqa: F401
@@ -16,11 +15,10 @@ from tests.test_ecrans_hymne_128 import lieux, ouvrir_accueil, soiree_finale, wa
 
 EDITIONS = {"2027-burgas": ("houle", False), "2026-vienne": ("courbe", False), "2025-bale": ("cadres", True), "2024-malmo": ("colonne", True), "2023-liverpool": ("onde", True), "2022-turin": ("spirale", False),
             "2021-rotterdam": ("pistes", False), "2020-rotterdam": ("eventail", False), "2019-tel-aviv": ("pyramide", False), "2018-lisbonne": ("meduses", True), "2017-kyiv": ("collier", False),
-            "2016-stockholm": ("pissenlit", False), "2015-vienne": ("pont", False), "2014-copenhague": ("diamant", False)}
-# les styles prennent le monde d'une édition avec leurs couleurs et leur police ; deux suffisent à chaque passage, tous avec HABILLAGES=tous
-STYLES = {"style-etoile-de-reve": "pyramide", "style-strates-de-vienne": "courbe", "style-rose-d-atlantique": "meduses", "style-collier-de-kiev": "collier", "style-prismatique": "colonne",
-          "style-rose-de-rotterdam": "eventail", "style-ruban-d-union": "pistes", "style-cymatique-de-turin": "spirale"}
-EDITIONS |= {k: (v, False) for k, v in list(STYLES.items())[:8 if os.environ.get("HABILLAGES") == "tous" else 2]}
+            "2016-stockholm": ("pissenlit", False), "2015-vienne": ("pont", False), "2014-copenhague": ("diamant", False), "2013-malmo": ("vol", False), "2012-bakou": ("brasier", False), "2011-dusseldorf": ("battement", False), "2010-oslo": ("bulles", False)}
+# un habillage collé prend le monde d'une édition avec ses couleurs et sa police (tests/donnees ; les styles fournis sont partis en 1.53)
+MODELE = json.loads((Path(__file__).parent / "donnees" / "prismatique.json").read_text(encoding="utf-8"))
+EDITIONS["colle"] = ("colonne", False)
 PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte", "Autriche",
         "Royaume-Uni", "Macédoine du Nord", "Azerbaïdjan", "Allemagne", "Pays-Bas", "Belgique", "Chypre", "Lituanie", "Lettonie", "Saint-Marin", "Serbie", "Croatie", "Tchéquie"]
 AUTRES = ["Marie-Capucine", "Octave", "Philémon", "Anne-Bérengère", "Zoé", "Isidore", "Suzanne", "Barnabé", "Léonie", "Gustave"]          # inventés
@@ -48,6 +46,15 @@ class Grande(Soiree):
         self.jeton = client.get(f"/api/soirees/{self.id}").json()["jeton_invite"]
 
 
+def porte(api, edition):
+    """L'identifiant à donner à la soirée : l'édition, ou l'habillage collé, gardé la première fois."""
+    if edition != "colle":
+        return edition
+    connecter(api)
+    deja = [h["id"] for h in api.get("/api/habillages").json()["habillages"] if h["nom"] == "Prismatique"]
+    return deja[0] if deja else api.post("/api/habillages", json={"texte": json.dumps(MODELE)}).json()["id"]
+
+
 @pytest.mark.parametrize("edition", EDITIONS)
 def test_toute_la_soiree(serveur, navigateur, api, edition):
     genre, vif = EDITIONS[edition]
@@ -57,7 +64,7 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
     s = Grande(api)
     # la soirée du test d'avant est encore à l'écran : « data-veille » ne se voyait que le temps de la première lecture
     assert api.post("/api/tele", json={"action": "afficher", "ecran": "veille"}).status_code == 200
-    assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": edition}).status_code == 200
+    assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": porte(api, edition)}).status_code == 200
     geste = lambda a, **k: api.post(f"/api/soirees/{s.id}/deroule", json={"action": a, **k})            # noqa: E731
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
     e.contexte.add_init_script(FAUX_AUDIO)
@@ -149,7 +156,7 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
 @pytest.mark.parametrize("edition", EDITIONS)
 def test_l_hymne(serveur, navigateur, api, lieux, edition):
     sid = soiree_finale(api)
-    assert api.put(f"/api/soirees/{sid}/habillage", json={"habillage": edition}).status_code == 200
+    assert api.put(f"/api/soirees/{sid}/habillage", json={"habillage": porte(api, edition)}).status_code == 200
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
@@ -179,8 +186,9 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
     for k, taille in enumerate((PC, TELEPHONE)):
         e = Ecran(navigateur, taille)
         p = e.page
-        d = copy.deepcopy(habillages.STYLES["style-prismatique"])
+        d = copy.deepcopy(MODELE)
         d["nom"] = f"Essai inventé {k}"
+        d["ia"] = "Modèle Inventé 3"
         d["decor"].update(nom=("motif", "houle")[k], passage_forme="onde")
         faux = copy.deepcopy(d)
         faux["textes"]["texte"] = "#222222"
@@ -190,7 +198,7 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
             bloc.scroll_into_view_if_needed()
             bloc.locator("summary").click()
             bloc.get_by_role("button", name="Voir « 2027 Burgas » animé").click()
-            bloc.locator("[data-habillage-vu] canvas").wait_for()
+            p.frame_locator("[data-habillage-vu] iframe").locator("[data-controle] canvas").wait_for(timeout=15000)
             p.wait_for_timeout(2500)
             e.verifier(f"151-reglages-{k}-vu")
             bloc.locator("[data-habillage-vu]").get_by_role("button", name="Fermer").click()
@@ -206,6 +214,7 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
                 bloc.locator(f'[data-controle="{etat}"]').scroll_into_view_if_needed()
                 p.wait_for_timeout(1500)
                 e.verifier(f"151-reglages-{k}-{etat}")
+            assert bloc.locator("[data-controle] [data-ia]").inner_text() == "Fait par Modèle Inventé 3."
             bloc.locator("[data-garder]").click()
             bloc.get_by_text(f"« {d['nom']} » est gardé").wait_for()
             ident = next(h["id"] for h in api.get("/api/habillages").json()["habillages"] if h["nom"] == d["nom"])
@@ -214,7 +223,7 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
             p.reload()
             bloc.locator("summary").click()
             supprimer_maintenu(p, bloc.get_by_role("button", name="Supprimer").first)
-            bloc.locator("ul[aria-label='Les tiens']").wait_for(state="detached")
+            bloc.locator("ul[aria-label='Les tiens'] li", has_text=d["nom"]).wait_for(state="detached")
             assert ident not in [h["id"] for h in api.get("/api/habillages").json()["habillages"]]
             e.verifier(f"151-reglages-{k}-fin")
         finally:
@@ -225,7 +234,7 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
 def test_essayer_puis_corriger(serveur, navigateur, api):
     """1.52 : coller, essayer dans une soirée test, demander un changement, essayer la version corrigée, garder. Et choisir l'habillage dans la soirée."""
     s = Grande(api)
-    d = copy.deepcopy(habillages.STYLES["style-prismatique"])
+    d = copy.deepcopy(MODELE)
     d["nom"] = "Essai du salon"
     for k, taille in enumerate((PC, TELEPHONE)):
         e = Ecran(navigateur, taille)

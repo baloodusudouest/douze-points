@@ -12,8 +12,15 @@ export class ErreurApi extends Error {
 let lectureSeule = false
 export function passerEnLectureSeule() { lectureSeule = true }
 
+// 1.53 : pendant « Voir animé » (lib/visite.js), la soirée inventée répond à la place du serveur, images comprises
+let visite = null
+export function visiter(v) { visite = v }
+export const image = (chemin) => (visite ? visite.image(chemin) : chemin)
+
 async function appel(methode, chemin, corps) {
   if (lectureSeule && methode !== 'GET') throw new ErreurApi('Aperçu : lecture seule.', 0)
+  const invente = visite?.lire(chemin)
+  if (invente !== undefined) return invente
   const r = await fetch(chemin, {
     method: methode,
     headers: corps ? { 'Content-Type': 'application/json' } : undefined,

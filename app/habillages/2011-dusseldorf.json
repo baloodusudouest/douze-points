@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2011 Düsseldorf",
+  "description": "Les traits de lumière : des lampes en pose longue dessinent dans le noir un grand cœur qui bat, violet, rouge et jaune.",
+  "sources": [],
+  "motif": {
+    "nom": "cœur",
+    "trace": "M50 97C22 75 1 56 1 31C1 13 14 3 28 3C38 3 46 9 50 18C54 9 62 3 72 3C86 3 99 13 99 31C99 56 78 75 50 97Z"
+  },
+  "decoupe": {
+    "nom": "cœur large",
+    "trace": "M50 98C20 82 1 62 1 36C1 14 14 3 30 3C39 3 46 6 50 11C54 6 61 3 70 3C86 3 99 14 99 36C99 62 80 82 50 98Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1.2,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "battements",
+    "passage_forme": "onde",
+    "nuit": "#06030c",
+    "clairiere": "#120a20",
+    "lumiere": 0.35,
+    "attente": [
+      "#7a30dc",
+      "#ff2852",
+      "#ff7a28"
+    ],
+    "passage": [
+      "#ff2852",
+      "#7a30dc"
+    ],
+    "or": [
+      "#ffd02c",
+      "#fff0a8"
+    ],
+    "fetes": [
+      "#ffd02c",
+      "#ff2852",
+      "#a45cff",
+      "#ff7a28",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#4a1496",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d8c8f0",
+    "or": "#ffd63c",
+    "accent": "#ff7a94",
+    "police": {
+      "famille": "Outfit",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#c49cff",
+      "#4a1c96"
+    ],
+    [
+      "#ff7a94",
+      "#7e1030"
+    ],
+    [
+      "#ffd63c",
+      "#7a5206"
+    ],
+    [
+      "#ff9c5a",
+      "#7e3208"
+    ],
+    [
+      "#8ab0ff",
+      "#22408c"
+    ],
+    [
+      "#ff8ae0",
+      "#741a66"
+    ],
+    [
+      "#9ce8d8",
+      "#17584e"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 4,
+    "semis": 0.14,
+    "cadre_public": [
+      "#f0e4ff",
+      "#b07cff",
+      "#6a24c8"
+    ],
+    "cadre_jury": [
+      "#fff0a8",
+      "#ffc02c",
+      "#e8443c"
+    ],
+    "encre": "#06030c",
+    "pointilles": "#ffffff",
+    "lumiere": "#ff5a7c"
+  },
+  "sachet": {
+    "matiere": [
+      "#0c0618",
+      "#7a30dc",
+      "#1c0c34",
+      "#c81e4c",
+      "#0a0412"
+    ],
+    "reflets": [
+      "#ffd63c",
+      "#ff5a7c",
+      "#ffffff"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#a45cff"
+  }
+}

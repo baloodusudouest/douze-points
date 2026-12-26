@@ -17,9 +17,10 @@
   import Lancement from './Lancement.svelte'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
+  import EcranJumeaux from './EcranJumeaux.svelte'
   import * as generique from '$lib/generique.js'
 
-  let { apercu = false } = $props()
+  let { apercu = false, visite = false } = $props()          // `visite` (1.53) : « Voir animé », un aperçu qui joue tout, avec une soirée inventée
 
   const onglet = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).slice(0, 64)
   let allume = $state(false)
@@ -95,7 +96,7 @@
   // ce qui est joué : rien tant que l'écran n'est pas allumé (sauf l'aperçu), rien s'il a été repris ailleurs
   let actif = $derived(apercu || (allume && !repris))
   let ecran = $derived(etat && actif ? etat.ecran : null)
-  let mode = $derived(apercu ? 'apercu' : 'ecran')
+  let mode = $derived(visite ? 'visite' : apercu ? 'apercu' : 'ecran')
 </script>
 
 <svelte:document onvisibilitychange={visibilite} />
@@ -128,7 +129,7 @@
   {:else if ecran === 'preparation' || ecran === 'emission' || ecran === 'controle'}
     <!-- 1.46 : pendant que le salon se prépare, puis le passage à la télé. 1.48 : et l'essai du salon avant la soirée -->
     <div class="message" data-preparation-tele={ecran === 'preparation' ? '' : null} data-emission={ecran === 'emission' ? '' : null} data-controle={ecran === 'controle' ? etat.controle?.etape ?? '' : null}>
-      <Trame leger={apercu} nom="message" cle={ecran} />
+      <Trame leger={apercu && !visite} nom="message" cle={ecran} />
       <div class="texte" data-trou>
         {#if ecran === 'preparation'}
           <p class="grand titre-tele">{etat.deroule?.phase === 'preparation_devoilement' ? 'Le dévoilement se prépare' : 'La soirée se prépare'}</p>
@@ -144,12 +145,14 @@
         {/if}
       </div>
     </div>
+  {:else if ecran === 'jumeaux' && soiree}          <!-- la visite seulement : ailleurs, le dévoilement y passe lui-même -->
+    <EcranJumeaux soiree={soiree.id} tele={mode} debout={etat.debout} />
   {:else if ecran === 'devoilement' && soiree}
     {#key soiree.id}<Devoilement soiree={soiree.id} tele={mode} />{/key}
   {:else}
     <!-- veille (ou rien de lu encore) : le « 12 » parmi les cœurs (1.44), rien de la soirée -->
     <div class="fixed inset-0 grid place-items-center bg-[var(--e-nuit,#0b0a09)]" data-veille>
-      <Trame leger={apercu} nom="attente" cle="veille" />
+      <Trame leger={apercu && !visite} nom="attente" cle="veille" />
       <p class="relative" data-trou style="font-size: clamp(6rem, 34vh, 16rem); line-height: 1"><Logo sobre /></p>
     </div>
   {/if}{/key}{/if}

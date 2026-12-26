@@ -1,6 +1,6 @@
 <script>
   // 1.52 (demande du propriétaire du 26/12/2026) : l'habillage de la télé se choisit dans la soirée, au-dessus des images de l'évènement,
-  // avec des vignettes. Vraie soirée ou soirée test, jusqu'au dévoilement ; la télé le prend dans la seconde.
+  // avec des vignettes. 1.53 : Cœurs d'abord, puis l'Eurovision de la plus récente à la plus ancienne, puis ceux de l'hôte (l'ordre du serveur). Vraie soirée ou soirée test, jusqu'au dévoilement ; la télé le prend dans la seconde.
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import ApercuHabillage from './ApercuHabillage.svelte'
@@ -9,9 +9,6 @@
   let tous = $state.raw([]), ouvert = $state(false), occupe = $state(''), erreur = $state('')
   const choisi = $derived(soiree.habillage?.id ?? '')
   const actuel = $derived(soiree.habillage ? { id: choisi, nom: soiree.habillage.donnees.nom, description: soiree.habillage.donnees.description, donnees: soiree.habillage.donnees } : { id: '', nom: 'Cœurs', description: "La trame de cœurs de l'appli." })
-  // ceux de l'hôte d'abord ; l'édition de l'année de la soirée passe devant les autres
-  const ranges = $derived([...tous.filter((h) => h.groupe === 'perso'), ...tous.filter((h) => h.groupe === 'coeurs'),
-    ...tous.filter((h) => h.id.startsWith(`${soiree.annee}-`)), ...tous.filter((h) => h.groupe !== 'perso' && h.groupe !== 'coeurs' && !h.id.startsWith(`${soiree.annee}-`))])
   onMount(async () => { try { tous = (await api.get('/api/habillages?donnees=1')).habillages } catch (x) { erreur = x.message } })
   async function prendre(h) {
     erreur = ''; occupe = h.id || 'coeurs'
@@ -29,7 +26,7 @@
   </div>
   {#if ouvert}
     <ul class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Habillages">
-      {#each ranges as h (h.id)}
+      {#each tous as h (h.id)}
         <li><Button variant="outline" class="h-auto w-full flex-col items-stretch gap-2 rounded-xl p-2 text-left font-normal whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10" aria-pressed={h.id === choisi} disabled={!!occupe} onclick={() => prendre(h)} data-habillage={h.id || 'coeurs'}>
           <ApercuHabillage habillage={h} />
           <span class="text-secondaire">{h.nom}{#if h.essai}<span class="text-petit text-muted-foreground">, à l'essai</span>{/if}</span>

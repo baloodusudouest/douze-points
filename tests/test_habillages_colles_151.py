@@ -4,6 +4,7 @@ import io
 import json
 import re
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -11,7 +12,7 @@ from app import habillages as H
 from app.main import app  # noqa: F401
 from tests.conftest import Soiree, connecter
 
-MODELE = H.STYLES["style-prismatique"]
+MODELE = json.loads((Path(__file__).parent / "donnees" / "prismatique.json").read_text(encoding="utf-8"))
 
 
 def neuf(**c):
@@ -82,8 +83,8 @@ def test_textes_illisibles(client, texte, mot):
 
 
 def test_les_fournis_passent_le_controle():
-    assert len(H.STYLES) == 8
-    for k, d in {**H.FOURNIS, **H.STYLES}.items():
+    assert H.controler(MODELE) == []
+    for k, d in H.FOURNIS.items():
         assert H.controler(d) == [], k
 
 
@@ -95,7 +96,7 @@ def test_le_prompt(client):
     # le modèle montré dans le prompt est lui-même accepté : une IA qui le suit rend un fichier bon
     d, pourquoi = H.extraire(p)
     assert pourquoi is None and H.controler(d) == []
-    assert "Prismatique" in client.post("/api/habillages/prompt", json={"depart": "style-prismatique"}).json()["prompt"]
+    assert "2016 Stockholm" in client.post("/api/habillages/prompt", json={"depart": "2016-stockholm"}).json()["prompt"]
 
 
 def test_garder_choisir_supprimer(client):
@@ -110,7 +111,7 @@ def test_garder_choisir_supprimer(client):
     url = f"/api/soirees/{s.id}/habillage"
     assert client.put(url, json={"habillage": ident}).status_code == 200
     liste = {h["id"]: h for h in client.get("/api/habillages?donnees=1").json()["habillages"]}
-    assert liste[ident]["prise"] and liste[ident]["donnees"]["decor"]["nom"] == "motif" and "natif" in liste["style-prismatique"]["donnees"]
+    assert liste[ident]["prise"] and liste[ident]["donnees"]["decor"]["nom"] == "motif" and list(liste)[:2] == ["", "2027-burgas"] and list(liste)[-1].startswith("perso-")
     essai = client.post(f"/api/soirees/{s.id}/test").json()["id"]
     assert client.delete(f"/api/habillages/{ident}").status_code == 200                       # la soirée et son test gardent leur copie
     for x in (s.id, essai):
@@ -123,7 +124,8 @@ def test_garder_choisir_supprimer(client):
 
 def test_revenir_aux_coeurs_pendant_le_devoilement(client):
     s = Soiree(client, n=12)
-    client.put(f"/api/soirees/{s.id}/habillage", json={"habillage": "style-prismatique"})
+    ident = client.post("/api/habillages", json={"texte": json.dumps(MODELE)}).json()["id"]
+    client.put(f"/api/soirees/{s.id}/habillage", json={"habillage": ident})
     s.tout_le_monde()
     assert client.post(f"/api/soirees/{s.id}/devoiler", json={}).status_code == 200
     avant = client.get(f"/api/soirees/{s.id}/devoilement").json()
@@ -202,3 +204,16 @@ def test_la_suite_garde_un_fichier_lisible():
     p = H.suite(neuf(), {"podium": "Plus d'or"})
     assert H.extraire(p.split("Réponds d'abord")[0])[0] == neuf()
     assert set(H.MONDES) - {"motif"} == set(H.NATIFS)                                                        # chaque décor décrit à l'IA existe
+
+
+def test_l_ia_signe(client):
+    """1.53 : le texte demande à l'IA d'écrire son nom ; l'appli le montre. Un fichier d'avant, sans nom, reste bon."""
+    connecter(client)
+    p = client.post("/api/habillages/prompt", json={"demande": "Eurovision 2016"}).json()["prompt"]
+    assert "« ia » : qui tu es" in p and '"ia": "À REMPLACER"' in p
+    for d, attendu in ((neuf(), ""), (neuf(ia="Modèle Inventé 3"), "Modèle Inventé 3"), (neuf(ia="À REMPLACER"), "")):
+        r = client.post("/api/habillages/controle", json={"texte": json.dumps(d)}).json()
+        assert r["ok"] and r["ia"] == attendu
+    assert not client.post("/api/habillages/controle", json={"texte": json.dumps(neuf(ia="<b>"))}).json()["ok"]
+    ident = client.post("/api/habillages", json={"texte": json.dumps(neuf(ia="Modèle Inventé 3"))}).json()["id"]
+    assert {h["id"]: h["ia"] for h in client.get("/api/habillages").json()["habillages"]}[ident] == "Modèle Inventé 3"

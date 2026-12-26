@@ -9,6 +9,7 @@
 - « motif » : simple et massif, reconnaissable à 20 pixels ; il remplit au moins 55 % du carré. Il sert au décor "motif", aux points et à la carte.
 - « decoupe » : la forme de la photo d'un invité. Un cercle de rayon 23 centré en (50, 48) y tient entièrement, pour ne pas couper le visage.
 - « nom » : l'année et la ville, ou un nom à toi ; 40 caractères au plus, sans marque. « description » : une phrase, 300 caractères au plus.
+- « ia » : qui tu es, pour que je sache quelle IA a fait ce fichier : ton nom et ta version, 60 caractères au plus (par exemple "Nom Version"). Si tu ne connais pas ta version, mets ton nom seul : ne devine pas. Si un autre nom y est déjà, remplace-le par le tien.
 - « sources » : des liens YouTube, 5 au plus ; une liste vide s'il n'y en a pas.
 
 ### Les valeurs permises
@@ -31,6 +32,7 @@ Ce modèle montre seulement la forme du fichier : change toutes les valeurs, n'e
   "format": "douze-points-habillage",
   "version": 2,
   "nom": "À REMPLACER",
+  "ia": "À REMPLACER",
   "description": "À REMPLACER",
   "sources": [],
   "motif": { "nom": "feuille", "trace": "M50 2C84 20 98 46 92 72C84 92 66 98 50 98C34 98 16 92 8 72C2 46 16 20 50 2Z" },

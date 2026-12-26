@@ -23,6 +23,7 @@
   import { installer as installerSons, taire } from '$lib/sons.js'
   import { passerEnLectureSeule } from '$lib/api.js'
   import Tele from './pages/Tele.svelte'
+  import Visite from './pages/Visite.svelte'
   import FilmAuto from '$lib/FilmAuto.svelte'
 
   // Menu : À traiter, puis le travail de l'appli, puis Connexion et Réglages
@@ -36,7 +37,8 @@
   // 1.20 : « #/tele » est l'écran télé (PC recopié sur la télé), sans rail ni pilule ; « #/tele?apercu=1 » est son
   // aperçu dans la télécommande : muet et en lecture seule dès le départ (Ultron, constats 1, 4 et 12).
   const ecranTele = location.hash.startsWith('#/tele')
-  const apercu = ecranTele && /[?&]apercu=1/.test(location.hash)
+  const visite = ecranTele && /[?&]visite=1/.test(location.hash)          // 1.53 : « Voir animé » (pages/Visite.svelte)
+  const apercu = visite || (ecranTele && /[?&]apercu=1/.test(location.hash))
   if (apercu) { taire(); passerEnLectureSeule() }
 
   let connecte = $state(null) // null : on ne sait pas encore
@@ -99,6 +101,8 @@
 {#if connecte === false}
   {#if apercu}<p class="grid h-screen place-items-center bg-black text-muted-foreground">Connexion nécessaire.</p>
   {:else}<Connexion onconnecte={verifier} />{/if}
+{:else if connecte && visite}
+  <Visite />
 {:else if connecte && ecranTele}
   <Tele {apercu} />
 {:else if connecte}

@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.53.0 — 27 décembre 2026 (« Voir animé » montre tout, et les éditions 2010 à 2013)
+- **Demande du propriétaire** : Réglages, « Voir animé » joue tous les vrais écrans de la télé : l'accueil, les arrivées et leurs cartes, le générique, le mode d'emploi, les attentes, la fin des votes, le jury, le public, le compte à rebours, la remontée, le vainqueur, le podium, notre pays, les jumeaux. Tout s'enchaîne seul en quatre minutes, sans le son ; une liste mène à l'écran voulu, et « Plein écran » l'agrandit. Les invités, leurs portraits et leurs votes sont inventés : aucune soirée ni la télé ne sont touchées. Un habillage collé se regarde pareil avant de le garder.
+- **Demande du propriétaire** : « Cœurs », l'habillage principal, vient en premier, puis l'Eurovision de la plus récente à la plus ancienne ; ceux que tu as ajoutés sont à la fin.
+- **Demande du propriétaire** : les huit styles de la 1.51 sont retirés. Une soirée déjà jouée garde le sien ; une soirée à venir qui en portait un passe en « Cœurs ».
+- **Demande du propriétaire** : quatre éditions de plus, dessins originaux. **2013 Malmö** : des papillons aux ailes toutes différentes, dans un nuage cyan et rouge. **2012 Bakou** : le feu, en pétales, et ses braises. **2011 Düsseldorf** : un cœur tracé à la lumière, qui bat. **2010 Oslo** : de grosses perles et une foule de billes. Chacune a son compte à rebours et sa remontée.
+- **Demande du propriétaire** : le texte pour l'IA lui demande d'écrire son nom dans le fichier ; l'appli affiche « Fait par… ».
+- Corrigé : sur « Tout le monde est là », avec 2026 Vienne, 2022 Turin ou 2017 Kyiv, une couronne immense passait sur le texte ; elle entoure chaque photo.
+- Corrigé : avec « Cœurs », l'étiquette du pays en tête pouvait passer sur un nom long à la victoire ; elle s'efface.
+- Jamais essayé sur la vraie installation : les quatre nouvelles éditions sur la télé et les lampes, « Voir animé » sur un vrai iPhone.
+
 ## 1.52.0 — 26 décembre 2026 (2014, 2015 et 2016, et l'essai d'un habillage)
 - **Demande du propriétaire** : **2014 Copenhague**. L'écran est une pierre taillée qui tourne ; ses facettes s'allument du cyan au magenta, ses éclats filent dans le noir. À la remontée, la lumière rebondit dans la pierre, d'un pays à l'autre, jusqu'à la table. Dessins originaux.
 - **Demande du propriétaire** : **2015 Vienne**. Des rubans de boules lumineuses arc-en-ciel se tordent d'un bord à l'autre. À la remontée, un pont d'arches, le premier au sommet. Police ajoutée : Figtree (OFL). Dessins originaux.

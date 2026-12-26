@@ -2,6 +2,7 @@
   // 1.48 : les invités de l'écran d'accueil : un cœur par personne, vide jusqu'à son arrivée, puis sa photo (le sachet la fait
   // voler jusque-là ; avant : l'album Panini). `gens` : les attendus, dans l'ordre ; `colles` : Set des arrivés ; `pose` : ceux qui
   // viennent d'arriver ; `bind:cases` : l'élément de chaque cœur, pour que le sachet sache où voler ; `l`, `h` : la place (px).
+  import { image } from './api.js'
   import PhotoCoeur from './PhotoCoeur.svelte'
   let { gens = [], colles = new Set(), pose = [], soireeId, l = 800, h = 380, cases = $bindable({}) } = $props()
   const NOM = 1.3                          // hauteur d'une place (cœur et prénom), en part du cœur
@@ -22,7 +23,7 @@
     {@const la = colles.has(g.id)}
     <li class="case {la ? 'pleine' : 'vide'}" class:pose={pose.includes(g.id)} data-case={g.id}>
       <span class="coeur" bind:this={cases[g.id]}>
-        {#if la}<PhotoCoeur src={`/api/soirees/${soireeId}/invites/${g.id}/portrait`} prenom={g.prenom} jury={g.jury} />{:else}<PhotoCoeur vide />{/if}
+        {#if la}<PhotoCoeur src={image(`/api/soirees/${soireeId}/invites/${g.id}/portrait`)} prenom={g.prenom} jury={g.jury} />{:else}<PhotoCoeur vide />{/if}
       </span>
       <span class="nom">{g.prenom}</span>
     </li>

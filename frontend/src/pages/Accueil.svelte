@@ -11,7 +11,7 @@
   import { adoucir, ATTENTE, DORE, monte, VAGUES } from '$lib/coeurs.js'
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw'
   import { onMount, onDestroy, untrack } from 'svelte'
-  import { api } from '$lib/api.js'
+  import { api, image as adresse } from '$lib/api.js'
   import ModeEmploi from '$lib/ModeEmploi.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import * as sons from '$lib/sons.js'
@@ -43,7 +43,7 @@
     ouverture = { donnees, version }
   }
   async function lancerOuverture(rejouer = false) {
-    if (demandeOuverture || ouverture || tele === 'apercu') return
+    if (demandeOuverture || ouverture || tele === 'apercu' || tele === 'visite') return
     demandeOuverture = true
     try {
       const r = await api.post(`/api/soirees/${soiree.id}/ouverture/lancer`, { rejouer })
@@ -59,7 +59,7 @@
   $effect(() => {
     const o = ouvertureTele
     // (1.46 : aussi après un rechargement de l'écran en plein milieu : l'ouverture repart de son début)
-    if (tele !== 'ecran' || !o || o.etape === 'fini' || o.version <= versionJouee || ouverture || demandeOuverture
+    if (!['ecran', 'visite'].includes(tele) || !o || o.etape === 'fini' || o.version <= versionJouee || ouverture || demandeOuverture
         || courant || file.length) return
     demandeOuverture = true
     versionJouee = o.version
@@ -86,7 +86,7 @@
     clearTimeout(minuteMode)
     minuteMode = setTimeout(() => (modeEmploi = false), 30000)
     // 1.20 (Ultron, phase 4) : l'aperçu partage le sessionStorage du téléphone : il n'y écrit rien
-    if (tele !== 'apercu') try { sessionStorage.setItem(CLE_VU, '1') } catch { /* rien */ }
+    if (tele !== 'apercu' && tele !== 'visite') try { sessionStorage.setItem(CLE_VU, '1') } catch { /* rien */ }
   }
   // 1.11.0 : les sons de l'écran du QR code (lib/sons.js) : musique d'attente en boucle tant qu'il manque quelqu'un
   // (1.21.2 : plus d'accord « tout le monde est là » : l'ouverture prend la suite). 1.16 : chaque arrivée ouvre un sachet (lib/Sachet.svelte, son
@@ -99,7 +99,7 @@
   let file = $state([])             // groupes d'arrivées à montrer : [[{ id, prenom, jury, portrait }]]
   let courant = $state(null)        // { n, cartes } en cours
   let numero = 0
-  const portrait = (g) => `/api/soirees/${soiree.id}/invites/${g.id}/portrait`
+  const portrait = (g) => adresse(`/api/soirees/${soiree.id}/invites/${g.id}/portrait`)
   // 1.48 : un cœur par invité sur l'écran du QR code (lib/CoeursInvites.svelte ; avant : l'album Panini) ; chaque carte du sachet
   // vole jusqu'au sien. `colles` : déjà arrivés ; `pose` : ceux qui viennent de l'être.
   let hauteur = $state(typeof innerHeight === 'number' ? innerHeight : 900), largeurGauche = $state(800)
@@ -221,7 +221,7 @@
   })
   onDestroy(() => { if (!tele) adopter('', null); clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); sons.arreter('attente') })
 
-  const qr = `/api/soirees/${soiree.id}/qr.svg`
+  const qr = adresse(`/api/soirees/${soiree.id}/qr.svg`)
   const image = (sorte) => (soiree.images[sorte] ? `/api/soirees/${soiree.id}/image/${sorte}?v=${soiree.images[sorte]}` : null)
   const logo = image('logo'), poster = image('poster'), apero = image('apero')     // 1.9 : la photo apéro remplace le logo
 
@@ -317,7 +317,7 @@
 <svelte:window bind:innerHeight={hauteur} />
 
 <div class="fixed inset-0 z-30 flex flex-col bg-[var(--e-nuit,#0b0a09)]">
-  <Trame leger={tele !== 'ecran'} nom="accueil" cle={phase === 'depart' && !courant ? 'depart' : 'accueil'} dessin={decor} />
+  <Trame leger={tele !== 'ecran' && tele !== 'visite'} nom="accueil" cle={phase === 'depart' && !courant ? 'depart' : 'accueil'} dessin={decor} />
   {#if !tele}<div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>{/if}
 {#if phase === 'depart' && !courant}
   <!-- 1.46 : tout le monde est là : le temps de s'asseoir. 1.48 : l'or monte dans les cœurs jusqu'au générique -->
@@ -383,7 +383,7 @@
 {/if}
 {#if modeEmploi}
   <BoutonNu class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></BoutonNu>
-  <ModeEmploi {chansons} cran={0.25} {presents} {attendus} leger={tele !== 'ecran'} />
+  <ModeEmploi {chansons} cran={0.25} {presents} {attendus} leger={tele !== 'ecran' && tele !== 'visite'} />
 {/if}
 </div>
 
@@ -401,6 +401,6 @@
   .depart .titre-tele { font-size: clamp(1.8rem, 10.4vh, 8rem); }
   .suite { margin-top: 1.4vh; font-size: clamp(1rem, 3.8vh, 2.6rem); color: #f1e7e0; }
   .tous { display: flex; max-width: 70vw; flex-wrap: wrap; justify-content: center; gap: 1.2vh; margin: 2.6vh auto 0; }
-  .tous span { display: block; width: 9vh; height: 9vh; }
+  .tous span { position: relative; display: block; width: 9vh; height: 9vh; }
   @media (orientation: portrait) { .accueil { grid-template-columns: 1fr; align-content: center; justify-items: center; gap: 4vh; text-align: center; } .images { justify-content: center; } .gauche { width: 100%; } .gauche :global(.gens) { justify-content: center; } .qr img { height: min(34vh, 70vw); } }
 </style>

@@ -10,7 +10,7 @@
   import { onMount, onDestroy } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import Camera from '@lucide/svelte/icons/camera'
-  import { api } from '$lib/api.js'
+  import { api, image } from '$lib/api.js'
   import Trame from '$lib/Trame.svelte'
   import { aVif, ID } from '$lib/habillage.js'
   import PhotoCoeur from '$lib/PhotoCoeur.svelte'
@@ -38,8 +38,8 @@
   })
   onDestroy(() => clearInterval(minuteDebout))
 
-  const portrait = (i) => `/api/soirees/${soiree}/invites/${i.id}/portrait`
-  const adresse = (d) => `/api/soirees/${soiree}/photos/${d.photo}`
+  const portrait = (i) => image(`/api/soirees/${soiree}/invites/${i.id}/portrait`)
+  const adresse = (d) => image(`/api/soirees/${soiree}/photos/${d.photo}`)
 
   async function lire() {
     try {
@@ -79,7 +79,7 @@
 
 <!-- 1.48 : la trame de cœurs, et un duo en deux cœurs qui se rejoignent ; leur selfie prend la place, en cœur lui aussi -->
 <div class="fixed inset-0 z-30 bg-[var(--e-nuit,#0b0a09)]" class:ton-vif={aVif()}>
-<Trame dessin={() => ({ vif: true })} leger={tele !== 'ecran'} nom="jumeaux" cle={reste > 0 ? 'debout' : 'jumeaux'} />
+<Trame dessin={() => ({ vif: true })} leger={tele !== 'ecran' && tele !== 'visite'} nom="jumeaux" cle={reste > 0 ? 'debout' : 'jumeaux'} />
 {#if reste > 0}
 <div class="cadre" data-trou data-debout>
   <h1 class="titre-tele debout">Tout le monde<br />debout !</h1>

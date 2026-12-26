@@ -35,4 +35,5 @@ L'appli dessine déjà tout : tu choisis lequel de ses décors animés convient 
 3. Les deux tracés sont fermés, n'utilisent que M, L, C et Z, et restent entre 0 et 100.
 4. Le motif remplit au moins 55 % du carré ; le visage tient dans la découpe.
 5. Tous les contrastes demandés sont tenus : corrige les couleurs s'il le faut.
-6. L'habillage ressemble à ce que tu as décrit à l'étape 2, et ne contient ni logo ni dessin officiel.
+6. « ia » porte ton nom, pas celui du modèle ni d'une autre IA.
+7. L'habillage ressemble à ce que tu as décrit à l'étape 2, et ne contient ni logo ni dessin officiel.
