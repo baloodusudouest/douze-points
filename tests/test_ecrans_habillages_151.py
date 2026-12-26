@@ -54,6 +54,8 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"devoilement_reperes": COURTS, "ouverture_style": "hymne"}).status_code == 200
     s = Grande(api)
+    # la soirée du test d'avant est encore à l'écran : « data-veille » ne se voyait que le temps de la première lecture
+    assert api.post("/api/tele", json={"action": "afficher", "ecran": "veille"}).status_code == 200
     assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": edition}).status_code == 200
     geste = lambda a, **k: api.post(f"/api/soirees/{s.id}/deroule", json={"action": a, **k})            # noqa: E731
     e = Ecran(navigateur, {"width": 1920, "height": 1080})

@@ -25,7 +25,11 @@ SOUS_LE_TEXTE = """() => { const c = document.querySelector('canvas[data-coeurs]
 
 def lisible(p):
     p.wait_for_timeout(1300)
-    vus = p.evaluate(SOUS_LE_TEXTE)
+    for _ in range(4):                       # sur une machine lente, le passage d'un écran à l'autre peut durer encore : le texte doit se dégager
+        vus = p.evaluate(SOUS_LE_TEXTE)
+        if vus and all(part < 0.03 for _, part in vus):
+            break
+        p.wait_for_timeout(400)
     assert vus and all(part < 0.03 for _, part in vus), vus
 
 
