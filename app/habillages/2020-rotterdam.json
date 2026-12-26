@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2020 Rotterdam",
+  "description": "La soirée jamais jouée : un éventail aux couleurs des drapeaux, qui s'ouvre et se referme.",
+  "sources": [],
+  "motif": {
+    "nom": "lame",
+    "trace": "M26 2L98 2L74 98L2 98Z"
+  },
+  "decoupe": {
+    "nom": "carré",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "eventail",
+    "passage_forme": "eventail",
+    "nuit": "#060a40",
+    "clairiere": "#080c46",
+    "lumiere": 0.3,
+    "attente": [
+      "#e01b3c",
+      "#0b55c4",
+      "#12a14b"
+    ],
+    "passage": [
+      "#0b55c4",
+      "#e01b3c"
+    ],
+    "or": [
+      "#ffd800",
+      "#fff2a0"
+    ],
+    "fetes": [
+      "#e01b3c",
+      "#0b55c4",
+      "#ffd800",
+      "#12a14b",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#1420a8",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d4d9ff",
+    "or": "#ffe14d",
+    "accent": "#8fb8ff",
+    "police": {
+      "famille": "Unbounded",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff5a70",
+      "#8a1030"
+    ],
+    [
+      "#3a8aff",
+      "#0b2a8a"
+    ],
+    [
+      "#ffd800",
+      "#c0701a"
+    ],
+    [
+      "#2ac46a",
+      "#0a5a30"
+    ],
+    [
+      "#ff8a4a",
+      "#9a2a1a"
+    ],
+    [
+      "#8a9aff",
+      "#2a2a9a"
+    ],
+    [
+      "#5ad0ff",
+      "#0b4a8a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 0.8,
+    "semis": 0.15,
+    "cadre_public": [
+      "#ffffff",
+      "#3a8aff",
+      "#ffffff"
+    ],
+    "cadre_jury": [
+      "#ffd800",
+      "#ffffff",
+      "#e01b3c"
+    ],
+    "encre": "#060a40",
+    "pointilles": "#ffffff",
+    "lumiere": "#ffd800"
+  },
+  "sachet": {
+    "matiere": [
+      "#0b55c4",
+      "#ffffff",
+      "#e01b3c",
+      "#ffd800",
+      "#12a14b"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#ffffff",
+      "#ffd800"
+    ],
+    "encre": "#060a40",
+    "lueur": "#8fb8ff"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2017 Kyiv",
+  "description": "Des colliers de perles brodées, rouges et noires, qui se balancent sur un violet profond.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "perles",
+    "passage_forme": "bulles",
+    "nuit": "#0a0616",
+    "clairiere": "#100a34",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff3a30",
+      "#8a7dff",
+      "#ff7a4a"
+    ],
+    "passage": [
+      "#ff3a30",
+      "#8a7dff"
+    ],
+    "or": [
+      "#ffb03a",
+      "#ffe07a"
+    ],
+    "fetes": [
+      "#ff3a30",
+      "#8a7dff",
+      "#ffffff",
+      "#ff7a4a",
+      "#ffc43a"
+    ],
+    "rebours": {
+      "fond": "#231a78",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d6cffa",
+    "or": "#ffc14a",
+    "accent": "#ff7a6a",
+    "police": {
+      "famille": "Rubik",
+      "graisse": 800
+    }
+  },
+  "invites": [
+    [
+      "#ff5a46",
+      "#6a1020"
+    ],
+    [
+      "#8a7dff",
+      "#231a78"
+    ],
+    [
+      "#ffb03a",
+      "#a03a14"
+    ],
+    [
+      "#ff8fa0",
+      "#7a1a4a"
+    ],
+    [
+      "#7ac0ff",
+      "#1f3a9a"
+    ],
+    [
+      "#c9a0ff",
+      "#4a208a"
+    ],
+    [
+      "#ffd76e",
+      "#a0521a"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "battement",
+    "sortie": "tombe",
+    "arrondi": 2.4,
+    "semis": 0.25,
+    "cadre_public": [
+      "#ffffff",
+      "#cfc8ff",
+      "#ffffff"
+    ],
+    "cadre_jury": [
+      "#ffd76e",
+      "#ff3a30",
+      "#a01018"
+    ],
+    "encre": "#0a0616",
+    "pointilles": "#ffffff",
+    "lumiere": "#ff5a46"
+  },
+  "sachet": {
+    "matiere": [
+      "#231a78",
+      "#5a4ad0",
+      "#191350",
+      "#ff3a30",
+      "#2a2090"
+    ],
+    "reflets": [
+      "#8a7dff",
+      "#ff8a7a",
+      "#ffffff"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#ff5a46"
+  }
+}

@@ -58,10 +58,12 @@ function calculer(e) {
   if (e === DEPART) Object.assign(c, { gros: 1, clairiere: [92, 26, 66], eclat: [255, 13, 23], lueur: [1, 0.05, 0.08], allee: [226, 178, 198], douce: [120, 48, 80], braise: [200, 20, 50], douze: [255, 205, 70] })
   return c
 }
+// les polices les plus larges : certains titres rétrécissent d'autant
+const LARGES = { Unbounded: 0.7, Rubik: 0.86, 'Red Hat Display': 0.92, 'Inter Tight': 0.92 }
 export function variables(e) {
   const g = (c, a = 135) => `linear-gradient(${a}deg, ${c.join(', ')})`, a50 = (c) => c + '55', v = e.decor.vif
   return { '--e-texte': e.textes.texte, '--e-doux': e.textes.texte_doux, '--e-or': e.textes.or, '--e-accent': e.textes.accent, '--e-nuit': e.decor.nuit,
-    '--e-clairiere': e.decor.clairiere, '--e-police': `"${e.textes.police.famille}"`, '--e-graisse': e.textes.police.graisse,
+    '--e-clairiere': e.decor.clairiere, '--e-police': `"${e.textes.police.famille}"`, '--e-graisse': e.textes.police.graisse, '--e-serre': LARGES[e.textes.police.famille] ?? 1,
     '--e-cadre-public': g(e.carte.cadre_public), '--e-cadre-jury': g(e.carte.cadre_jury), '--e-encre': e.carte.encre, '--e-pointilles': e.carte.pointilles,
     '--e-lumiere': e.carte.lumiere, '--e-arrondi': `${e.carte.arrondi}vh`, '--e-semis': e.carte.semis,
     '--e-sachet': `linear-gradient(115deg, transparent 18%, #ffffff40 30%, transparent 42%), ${g(e.sachet.reflets.map(a50), 160)}, ${g([...e.sachet.matiere, e.sachet.matiere[0]], 100)}`,
@@ -69,34 +71,50 @@ export function variables(e) {
     ...(v ? { '--v-nuit': v.nuit, '--v-clairiere': v.clairiere, '--v-texte': v.texte, '--v-doux': v.texte_doux } : {}) }
 }
 // les polices livrées avec l'appli (licence OFL), chargées seulement si un habillage s'en sert
-const POLICES = { Federo: () => import('@fontsource/federo/400.css'), Outfit: () => import('@fontsource/outfit/600.css') }
+const POLICES = { Federo: () => import('@fontsource/federo/400.css'), Outfit: () => import('@fontsource/outfit/600.css'), Rubik: () => import('@fontsource/rubik/800.css'), Fredoka: () => import('@fontsource/fredoka/600.css'),
+  'Josefin Sans': () => import('@fontsource/josefin-sans/700.css'), Unbounded: () => import('@fontsource/unbounded/700.css'), 'Red Hat Display': () => import('@fontsource/red-hat-display/800.css'),
+  'Bodoni Moda': () => import('@fontsource/bodoni-moda/700.css'), 'Barlow Condensed': () => import('@fontsource/barlow-condensed/700.css'), 'Inter Tight': () => import('@fontsource/inter-tight/800.css') }
 
+/** Charge la police d'un habillage (un dessin dans une image l'attend). */
+export function police(donnees) {
+  const { famille, graisse } = (donnees ?? DEPART).textes.police
+  return Promise.resolve(POLICES[famille]?.()).then(() => document.fonts.load(`${graisse} 40px "${famille}"`)).catch(() => {})
+}
+const calculs = new WeakMap()
+function prendre(id, donnees) {
+  E = donnees ?? DEPART; ID = donnees ? id : ''
+  if (!calculs.has(E)) calculs.set(E, calculer(E))
+  C = calculs.get(E)
+  for (const f of suiveurs) f()
+}
 let posees = []
 /** Prend un habillage : `id` et ses données (rien : Cœurs). Rend vrai s'il a changé. */
 export function adopter(id, donnees) {
-  const neuf = donnees ? id : ''
-  if (neuf === ID) return false
-  E = donnees ?? DEPART; C = calculer(E); ID = neuf
+  if ((donnees ? id : '') === ID) return false
+  prendre(id, donnees)
   if (typeof document !== 'undefined') {
     const s = document.documentElement.style
     for (const k of posees) s.removeProperty(k)
     posees = []
-    if (donnees) for (const [k, v] of Object.entries(variables(E))) { s.setProperty(k, v); posees.push(k) }
-    const { famille, graisse } = E.textes.police
-    POLICES[famille]?.().then(() => document.fonts.load(`${graisse} 40px "${famille}"`)).catch(() => {})
+    if (donnees) { for (const [k, v] of Object.entries(variables(E))) { s.setProperty(k, v); posees.push(k) } police(donnees) }
   }
-  for (const f of suiveurs) f()
   return true
 }
+/** Dessine `f` dans l'habillage `h` ({ id, donnees } ou null), sans toucher à celui de l'écran : le film de l'ouverture d'une soirée se
+ * tourne pendant qu'une autre s'affiche. */
+export function sous(h, f) {
+  const id = h?.donnees ? h.id : ''
+  if (id === ID) return f()
+  const avant = [ID, E]
+  prendre(id, h?.donnees)
+  try { return f() } finally { prendre(avant[0], avant[0] ? avant[1] : null) }
+}
 /** Un décor qui a son monde à lui (lib/decors.js) : la grille des cœurs et ses vagues n'y servent pas. */
-export const enMonde = () => E.decor.nom === 'trainees' || E.decor.nom === 'colonnes'
+export const enMonde = () => E.decor.nom !== 'motif'
 /** Les écrans courts d'un habillage à fond vif (texte sombre sur couleur) : la classe `ton-vif` (titres.css). */
 export const aVif = () => !!E.decor.vif
 /** Le décor ne marche pas sur cet écran (erreur, trop lent) : retour à « Cœurs », la soirée continue. */
 let refuse = null
 export function secours(pourquoi) { refuse = ID; console.warn(`Habillage « ${E.nom} » : ${pourquoi} ; retour aux cœurs`); adopter('', null) }
-/** Pendant le tournage du film de l'ouverture, l'habillage ne bouge plus (l'écran télé en veille dirait « Cœurs »). */
-let tenu = 0
-export function tenir() { tenu++; return () => { tenu-- } }
 /** L'habillage envoyé par le serveur ({ id, donnees } ou null), sauf s'il vient d'échouer ici. */
-export const suivreServeur = (h) => (tenu || (h && h.id === refuse) ? false : adopter(h?.id ?? '', h?.donnees ?? null))
+export const suivreServeur = (h) => (h && h.id === refuse ? false : adopter(h?.id ?? '', h?.donnees ?? null))

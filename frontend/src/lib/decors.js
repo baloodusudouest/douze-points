@@ -34,8 +34,8 @@ export const creerPeintre = (toile) => (DECORS[E.decor.nom] ?? peintreCoeurs)(to
 /** La remontée du dernier pays, propre à une édition ('' : le drapeau qui grandit). */
 const REMONTEES = { '2026-vienne': 'courbe', '2025-bale': 'cadres', '2024-malmo': 'colonne', '2023-liverpool': 'onde', '2022-turin': 'spirale', '2021-rotterdam': 'pistes', '2020-rotterdam': 'eventail', '2019-tel-aviv': 'pyramide', '2018-lisbonne': 'meduses', '2017-kyiv': 'collier' }
 export const remontee = () => REMONTEES[ID] ?? ''
-/** L'ornement des photos : 'feuilles' (un rinceau autour), 'perles', 'rosace', ou ''. */
-export const ornement = () => ({ '2026-vienne': 'feuilles', '2017-kyiv': 'perles', '2022-turin': 'rosace' })[ID] ?? ''
+/** Ce qui entoure la photo d'un invité (Medaillon.svelte), ou ''. */
+export const ornement = () => ({ '2026-vienne': 'courbe', '2017-kyiv': 'collier', '2022-turin': 'spirale' })[ID] ?? ''
 /** Ce qui compte les points dans le tableau, en une tuile SVG de 100 × 100 ('' : le motif). */
 const TUILES = {
   trainees: "<path d='M0 12H100M0 37H94M0 63H100M0 88H97' stroke='#000' stroke-width='14'/>", colonnes: "<path d='M0 0H100.5V100H0Z'/>",

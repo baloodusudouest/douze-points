@@ -1,14 +1,18 @@
 <script>
   // 1.51 (choix du propriétaire du 26/12/2026) : la remontée du dernier pays, propre à une édition, à la place du drapeau qui grandit.
   // Mêmes temps et mêmes repères que DernierVote.svelte, qui calcule tout : ici, on dessine seulement.
-  //   courbe (2026)  : les drapeaux attendent sur une grande courbe de lumière ; le dernier pays la remonte ;
+  //   un chemin, où les drapeaux attendent dans l'ordre et que le dernier pays remonte : la courbe de lumière (2026), le collier (2017), la
+  //   pyramide (2019), l'éventail (2020), la spirale (2022), les cadres (2025) ;
+  //   un niveau par pays, d'après ses points : les méduses et la surface (2018), les pistes et l'arrivée (2021), l'onde sonore (2023) ;
   //   colonne (2024) : une colonne par pays, du premier au dernier ; celle du dernier pays, plus large, grandit vers la ligne du premier.
   // `points` : le total affiché, avec ses décimales. Les places glissent : un pays dépassé recule d'un cran, sans saut.
+  import { untrack } from 'svelte'
   import { cubicOut } from 'svelte/easing'
   import { prefersReducedMotion, Tween } from 'svelte/motion'
   import { urlDrapeau } from './drapeaux.js'
   import { codePays } from './pays.js'
-  import Rinceau from './Rinceau.svelte'
+  import { E } from './habillage.js'
+  import Medaillon from './Medaillon.svelte'
   let { genre, rangs, parId, totaux, dernier, tete, entree, pasEntree = 0, anime = true, points = 0, manque = 0 } = $props()
 
   const W = 1920, H = 1080, LARGE = 620, LIGNE = 236
@@ -23,14 +27,26 @@
   const affiche = $derived(Math.round(points))
   const prochain = $derived(entree ? null : rangs.filter((id) => totaux[id] > affiche).at(-1) ?? null)
   const nom = (id) => parId[id].pays
-  const tient = (mot, max, corps) => Math.min(corps, max / (Math.max(4, mot.length) * 0.56))       // un nom long rétrécit, jamais coupé
+  const regle = document.createElement('canvas').getContext('2d')
+  /** Un nom long rétrécit, jamais coupé : mesuré dans la police de l'édition. */
+  const tient = (mot, max, corps) => { regle.font = `${E.textes.police.graisse} 100px "${E.textes.police.famille}", sans-serif`; return Math.min(corps, (max / Math.max(1, regle.measureText(mot).width)) * 100) }
   const retard = (k) => (n - 1 - k) * pasEntree                          // du dernier au premier
 
-  // ---- la courbe (2026)
-  const C = (t) => { const a = Math.PI * (0.35 + 1.72 * t), rx = 470 - 90 * t, ry = 190 - 40 * t; return [600 + Math.cos(a) * rx, 836 - 620 * t + Math.sin(a) * ry] }
+  // ---- les chemins : un point pour t de 0 (en bas) à 1 (au sommet)
+  const { PI, sin, cos, floor } = Math
+  const droites = (P) => { const L = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), tout = L.reduce((a, b) => a + b, 0); return (t) => { let d = t * tout, i = 0; while (i < L.length - 1 && d > L[i]) d -= L[i++]; const k = Math.min(1, d / L[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k] } }
+  const CHEMINS = {
+    courbe: (t) => { const a = PI * (0.35 + 1.72 * t), rx = 470 - 90 * t, ry = 190 - 40 * t; return [600 + cos(a) * rx, 836 - 620 * t + sin(a) * ry] },
+    collier: (t) => { const x = Math.min(2.999, t * 3), k = floor(x), u = x - k, v = u < 0.9 ? u / 0.9 : 1, w = u < 0.9 ? 0 : (u - 0.9) / 0.1, X = 100 + 940 * (k % 2 ? 1 - v : v); return [X + (k < 2 ? sin(PI * w) * (k % 2 ? -34 : 34) : 0), 800 - 285 * k + 4 * 105 * v * (1 - v) - (k < 2 ? 285 * w : 0)] },
+    pyramide: droites([[1060, 960], [90, 960], [575, 110]]),
+    eventail: (t) => { const a = PI * (1 + t); return [575 + cos(a) * 480, 820 + sin(a) * 640] },
+    spirale: (t) => { const a = PI * 0.6 + 2 * PI * 2.1 * t, d = 455 - 380 * t; return [575 + cos(a) * d, 540 + sin(a) * d] },
+    cadres: droites([[1050, 980], [1050, 110], [95, 110], [95, 980], [900, 980], [900, 260], [245, 260], [245, 830], [750, 830], [750, 410], [395, 410], [395, 620], [575, 620]]),
+  }
+  const C = untrack(() => CHEMINS[genre] ?? CHEMINS.courbe), chemin = $derived(genre in CHEMINS)
   const pts = Array.from({ length: 401 }, (_, q) => C(q / 400)), cumul = [0]
   pts.forEach((p, q) => { if (q) cumul.push(cumul[q - 1] + Math.hypot(p[0] - pts[q - 1][0], p[1] - pts[q - 1][1])) })
-  const trace = 'M' + pts.filter((_, q) => q % 5 === 0).map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L')
+  const trace = 'M' + pts.filter((_, q) => q % 2 === 0).map((p) => p.map((x) => x.toFixed(1)).join(' ')).join('L')
   /** Le point à une part `t` de la longueur (0 : en bas, 1 : au sommet). */
   function sur(t) {
     const but = Math.min(1, Math.max(0, t)) * cumul[400]
@@ -41,6 +57,17 @@
   }
   const rayon = $derived(Math.min(38, (cumul[400] / Math.max(1, n)) * 0.4))
   const place = (p) => sur(1 - p / Math.max(1, n - 1 + ouvre.current))
+
+  const LAMES = ['#ffffff', '#0b55c4', '#e01b3c', '#ffd800', '#0b2a8a', '#12a14b']
+  const forme = $derived({ pyramide: 'M0 -108L104 72H-104Z', cadres: 'M-92 -92H92V92H-92Z' }[genre] ?? 'M100 0A100 100 0 1 1 -100 0A100 100 0 1 1 100 0Z')
+
+  // ---- un niveau par pays : sa place dans la rangée, et sa hauteur d'après ses points
+  const part = $derived(1020 / (n + 1.4 * ouvre.current)), gros = $derived(part * 1.4 * ouvre.current)
+  const X = (k) => 60 + k * part + passe[k] * gros + part / 2                 // les autres
+  const moi = $derived(60 + devant * part + gros / 2)                        // le dernier pays
+  const f1 = (x) => x.toFixed(1)
+  const filets = (x, y, R, i) => Array.from({ length: 5 }, (_, q) => { const x0 = x + (q / 4 - 0.5) * 1.3 * R; return `M${f1(x0)} ${f1(y)}q${f1(R * 0.5)} ${f1(R * 0.7)} 0 ${f1(R * 1.4)}t0 ${f1(R * (1 + ((q + i) % 3) * 0.4))}` }).join('')
+  const dome = (x, y, R) => `M${f1(x - R)} ${f1(y)}C${f1(x - R)} ${f1(y - R * 1.5)} ${f1(x + R)} ${f1(y - R * 1.5)} ${f1(x + R)} ${f1(y)}Z`
 
   // ---- les colonnes (2024)
   const haut = $derived(Math.max(10, tete === null ? 0 : totaux[tete], points))
@@ -55,36 +82,70 @@
   <g transform="translate({x} {y})">
     {#if dernierPays}<circle r={r * 2.1} fill="url(#lueur-or)" />{/if}
     <g clip-path="url(#rond)" transform="scale({r / 100})"><image href={drapeau(id)} x="-134" y="-100" width="268" height="201" preserveAspectRatio="xMidYMid slice" /></g>
-    <circle {r} fill="none" stroke={dernierPays ? 'var(--e-or)' : id === prochain ? '#ffffff' : 'var(--e-texte)'} stroke-width={dernierPays || id === prochain ? 6 : 3.5} />
+    <path d={forme} transform="scale({r / 100})" vector-effect="non-scaling-stroke" fill="none" stroke={dernierPays ? 'var(--e-or)' : id === prochain ? '#ffffff' : 'var(--e-texte)'} stroke-width={dernierPays || id === prochain ? 6 : 3.5} />
   </g>
 {/snippet}
 
-{#if genre === 'courbe'}
-<div class="cadre" role="group" aria-label="Le dernier vote du public" data-remontee="courbe">
+{#if genre !== 'colonne'}
+<div class="cadre {genre}" role="group" aria-label="Le dernier vote du public" data-remontee={genre}>
   <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <defs><clipPath id="rond"><circle r="100" /></clipPath>
+    <defs><clipPath id="rond"><path d={forme} /></clipPath>
       <radialGradient id="lueur-or"><stop offset="0" stop-color="#ffc45a" stop-opacity=".85" /><stop offset="1" stop-color="#ffc45a" stop-opacity="0" /></radialGradient></defs>
-    <g class="lumiere" class:trace={anime && entree} fill="none" stroke-linecap="round" style="--duree: {Math.max(400, n * pasEntree)}ms">
-      <path d={trace} pathLength="1" stroke="#9fd4ff" stroke-opacity=".1" stroke-width="46" /><path d={trace} pathLength="1" stroke="#9fd4ff" stroke-opacity=".22" stroke-width="22" /><path d={trace} pathLength="1" stroke="#fff" stroke-width="8" />
-    </g>
-    {#each rangs as id, k (id)}{@const [x, y] = place(k + passe[k] * ouvre.current)}
-      <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {y}px">{@render rond(id, x, y, rayon, false)}</g>
-    {/each}
-    {#if !entree}{@const [x, y] = place(devant)}<g opacity={ouvre.current}>{@render rond(dernier, x, y, Math.min(62, rayon * 1.65), true)}</g>{/if}
+    {#if chemin}
+      <g class:trace={anime && entree} fill="none" stroke-linecap="round" stroke-linejoin="round" style="--duree: {Math.max(400, n * pasEntree)}ms">
+        {#if genre === 'courbe' || genre === 'pyramide'}<path d={trace} pathLength="1" stroke="#9fd4ff" stroke-opacity=".1" stroke-width="46" /><path d={trace} pathLength="1" stroke="#9fd4ff" stroke-opacity=".22" stroke-width="22" /><path d={trace} pathLength="1" stroke="#fff" stroke-width="8" />
+        {:else if genre === 'collier'}<path d={trace} pathLength="1" stroke="#8a7dff" stroke-width="7" />
+        {:else if genre === 'spirale'}{#each { length: 7 } as _, i (i)}<path d={trace} pathLength="1" transform="rotate({(i - 3) * 2.2} 575 540)" stroke={['#f0382c', '#ff8b4d', '#9fe8bd'][i % 3]} stroke-width="2" />{/each}
+        {:else if genre === 'cadres'}<path d={trace} pathLength="1" stroke="#ff7a14" stroke-width="40" stroke-linecap="butt" stroke-linejoin="miter" /><path d={trace} pathLength="1" stroke="#0a0a0a" stroke-width="24" stroke-linecap="butt" stroke-linejoin="miter" />{/if}
+      </g>
+      {#if genre === 'eventail'}
+        {#each rangs as id, k (id)}{@const [x, y] = place(k + passe[k] * ouvre.current)}<path class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: 575px 980px" d="M575 980L{x} {y}" stroke={LAMES[k % 6]} stroke-width={Math.max(8, rayon * 0.8)} />{/each}
+        {#if !entree}{@const [x, y] = place(devant)}<path d="M575 980L{x} {y}" stroke="var(--e-or)" stroke-width={rayon * 1.5 * ouvre.current} />{/if}<circle cx="575" cy="980" r="46" fill="var(--e-nuit)" stroke="#fff" stroke-width="8" />
+      {/if}
+      {#each rangs as id, k (id)}{@const [x, y] = place(k + passe[k] * ouvre.current)}
+        <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {y}px">{#if genre === 'collier'}<circle cx={x} cy={y} r={rayon * 1.2} fill={k % 2 ? '#ff3a30' : '#0a0616'} stroke={k % 2 ? '#0a0616' : '#ff3a30'} stroke-width={rayon * 0.28} stroke-dasharray="{rayon * 0.3} {rayon * 0.3}" />{/if}{@render rond(id, x, y, rayon, false)}</g>
+      {/each}
+      {#if !entree}{@const [x, y] = place(devant)}<g opacity={ouvre.current}>{@render rond(dernier, x, y, Math.min(62, rayon * 1.65), true)}</g>{/if}
+    {:else if genre === 'meduses'}
+      <!-- la surface : le premier y est déjà ; chacun nage à la hauteur de ses points -->
+      {@const Y = (v) => 900 - (740 * v) / haut}{@const R = Math.min(46, part * 0.47)}
+      <path d="M40 {Y(totaux[tete] ?? haut) - R * 1.5}q65 -22 130 0t130 0t130 0t130 0t130 0t130 0t130 0t130 0" fill="none" stroke="#d8fbff" stroke-width="6" stroke-linecap="round" />
+      {#each rangs as id, k (id)}{@const x = X(k)}{@const y = Y(totaux[id])}
+        <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {y}px"><path d={filets(x, y, R, k)} fill="none" stroke={id === prochain ? '#ffffff' : ['#5fc8ff', '#4fe0c8', '#a99bff'][k % 3]} stroke-width="2.6" stroke-linecap="round" /><clipPath id="d{k}"><path d={dome(x, y, R)} /></clipPath><image href={drapeau(id)} clip-path="url(#d{k})" x={x - R * 1.1} y={y - R * 1.35} width={R * 2.2} height={R * 1.65} preserveAspectRatio="none" /><path d={dome(x, y, R)} fill="none" stroke="#d8fbff" stroke-width={id === prochain ? 5 : 2.5} /></g>
+      {/each}
+      {#if !entree}{@const y = Y(points)}{@const G = Math.max(R * 1.5, 44)}
+        <g opacity={ouvre.current}><circle cx={moi} cy={y - G * 0.5} r={G * 2.3} fill="url(#lueur-or)" /><path d={filets(moi, y, G, 1)} fill="none" stroke="var(--e-or)" stroke-width="4.5" stroke-linecap="round" /><clipPath id="moi"><path d={dome(moi, y, G)} /></clipPath><image href={drapeau(dernier)} clip-path="url(#moi)" x={moi - G * 1.1} y={y - G * 1.35} width={G * 2.2} height={G * 1.65} preserveAspectRatio="none" /><path d={dome(moi, y, G)} fill="none" stroke="var(--e-or)" stroke-width="6" /></g>{/if}
+    {:else if genre === 'onde'}
+      <!-- une seule onde : la barre de chacun, de part et d'autre du milieu -->
+      {@const Y = (v) => 14 + (400 * v) / haut}{@const m = 520}
+      {#if tete !== null}{#each [-1, 1] as c (c)}<path d="M50 {m + c * Y(totaux[tete])}H1090" stroke="var(--e-or)" stroke-width="5" stroke-dasharray="18 14" />{/each}{/if}
+      {#each rangs as id, k (id)}{@const x = X(k)}{@const v = Y(totaux[id])}
+        <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {m}px"><rect x={x - part * 0.34} y={m - v} width={part * 0.68} height={2 * v} fill={id === prochain ? '#ffffff' : ['#ff0a7d', '#1f55ff', '#8a4aff'][k % 3]} /><image href={drapeau(id)} x={x - part * 0.44} y={m - part * 0.33} width={part * 0.88} height={part * 0.66} /></g>
+      {/each}
+      {#if !entree}{@const v = Y(points)}{#each { length: 5 } as _, q (q)}{@const e = v * (0.72 + 0.28 * Math.sin(((q + 0.5) / 5) * PI))}<rect x={moi - gros / 2 + (q * gros) / 5 + gros * 0.02} y={m - e} width={gros * 0.16} height={2 * e} fill="var(--e-or)" />{/each}<image href={drapeau(dernier)} opacity={ouvre.current} x={moi - 48} y={m - 36} width="96" height="72" />{/if}
+    {:else}
+      <!-- des pistes : le ruban de chacun s'allonge vers la ligne d'arrivée -->
+      {@const L = (v) => 60 + (860 * v) / haut}{@const e = 880 / 1020}{@const Y = (x) => 100 + (x - 60) * e}{@const b = part * e}
+      {#if tete !== null}{@const x = L(totaux[tete]) + b * 0.7 + 12}<path d="M{x} 70V1000" stroke="#fff" stroke-width="7" /><path d="M{x} 40l22 22l-22 22l-22 -22Z" fill="#fff" />{/if}
+      {#each rangs as id, k (id)}{@const y = Y(X(k))}{@const x = L(totaux[id])}
+        <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: 60px {y}px">{#each [0, 1, 2] as q (q)}<path d="M40 {y + (q - 1) * b * 0.2}H{x}" stroke={[['#0b55c4', '#ffd800', '#0b55c4'], ['#12a14b', '#ffffff', '#e01b3c'], ['#ffffff', '#0b55c4', '#ffffff'], ['#e01b3c', '#ffffff', '#e01b3c']][k % 4][q]} stroke-width={b * 0.2 + 0.6} />{/each}<image href={drapeau(id)} x={x - b * 0.62} y={y - b * 0.46} width={b * 1.24} height={b * 0.93} />{#if id === prochain}<rect x={x - b * 0.62} y={y - b * 0.46} width={b * 1.24} height={b * 0.93} fill="none" stroke="#fff" stroke-width="5" />{/if}</g>
+      {/each}
+      {#if !entree}{@const y = Y(moi)}{@const x = L(points)}{@const g = gros * e}{#each [0, 1, 2] as q (q)}<path d="M40 {y + (q - 1) * g * 0.27}H{x}" stroke={['var(--e-or)', '#ffffff', 'var(--e-or)'][q]} stroke-width={g * 0.27 + 0.6} />{/each}<image href={drapeau(dernier)} opacity={ouvre.current} x={x - 60} y={y - 45} width="120" height="90" /><rect opacity={ouvre.current} x={x - 60} y={y - 45} width="120" height="90" fill="none" stroke="var(--e-or)" stroke-width="7" />{/if}
+    {/if}
   </svg>
   <div class="place" data-trou="droit"></div>
-  <div class="couronne" data-trou><span class="feuillage"><Rinceau n={22} r={49} graine={3} pousse={anime && entree} /></span>
-    {#if entree}<p class="titre-tele" style="font-size: 9.6vh">Les pays<br />en lice</p>
+  <div class="couronne" data-trou><span class="feuillage"><Medaillon {genre} pousse={anime && entree} /></span>
+    {#if entree}<p class="titre-tele" style="font-size: {tient('Les pays', 430, 104) / 10.8}vh">Les pays<br />en lice</p>
     {:else}
       <img class="drap" src={drapeau(dernier)} alt="" />
-      <p class="titre-tele nom" style="font-size: {tient(nom(dernier), 480, 128) / 10.8}vh">{nom(dernier)}</p>
+      <p class="titre-tele nom" style="font-size: {tient(nom(dernier), genre === 'pyramide' ? 330 : 440, 118) / 10.8}vh">{nom(dernier)}</p>
       <p class="titre-tele nombre points">{affiche}</p>
     {/if}
   </div>
   <div class="dessous" data-trou>
     {#if entree}<p class="suite">Il reste un pays à appeler.</p>
     {:else}
-      <p class="suite titre-tele">{#if manque > 0}encore <span class="or-tele manque">{manque}</span> {manque > 1 ? 'points' : 'point'} pour gagner{:else}<span class="or-tele">en tête !</span>{/if}</p>
+      <p class="suite titre-tele" style="font-size: {tient(`encore ${manque} points pour gagner`, 740, 58) / 10.8}vh">{#if manque > 0}encore <span class="or-tele manque">{manque}</span> {manque > 1 ? 'points' : 'point'} pour gagner{:else}<span class="or-tele">en tête !</span>{/if}</p>
       <p class="reperes"><span>{#if prochain !== null && prochain !== tete}à dépasser : {nom(prochain)}, {totaux[prochain]}{:else}&nbsp;{/if}</span>{#if tete !== null}<span class="or-tele">en tête : {nom(tete)}, {totaux[tete]}</span>{/if}</p>
     {/if}
   </div>
@@ -132,9 +193,12 @@
   .trace path { stroke-dasharray: 1; animation: tracer var(--duree) ease-out both; }
   @keyframes tracer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   .couronne { position: absolute; left: 60.6vw; top: 46.3%; margin-top: -29.4vh; margin-left: 0; display: flex; width: calc(33vw); height: 58.8vh; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .couronne > :not(.feuillage) { position: relative; z-index: 1; }
   .feuillage { position: absolute; left: 50%; top: 0; width: 58.8vh; height: 58.8vh; transform: translateX(-50%); }
   .place { position: absolute; left: 4vw; top: 8vh; width: 50vw; height: 88vh; }
+  .cadres .feuillage, .pistes .feuillage, .eventail .feuillage, .onde .feuillage { scale: 0.9; } .cadres .dessous, .pistes .dessous, .eventail .dessous, .spirale .dessous { top: 81.5vh; }
   .drap { width: 13.6vh; aspect-ratio: 4 / 3; object-fit: cover; border: 0.4vh solid var(--e-texte); }
+  .onde .couronne { --e-texte: #0a0550; --e-accent: #ff0a7d; } .pyramide .couronne { padding-top: 19vh; } .pyramide .drap { width: 10vh; } .pyramide .couronne .nombre { font-size: 19vh; }
   .nom { white-space: nowrap; }
   .nombre { font-variant-numeric: tabular-nums; line-height: 1; }
   .couronne .nombre { color: var(--e-accent); font-size: 23vh; }

@@ -91,7 +91,7 @@
   .bloc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2vh; width: 82vw; height: 84vh; }
   h1 { font-size: clamp(1.5rem, 8vh, 6rem); }
   .milieu { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 2.4vw; align-items: center; }
-  .titre { font-size: clamp(1.1rem, 6.6vh, 4.6rem); }
+  .titre { font-size: calc(clamp(1.1rem, 6.6vh, 4.6rem) * var(--e-serre, 1)); }
   .titre.trois { margin-top: 4vh; }
   .aide { margin-top: 1vh; font-size: clamp(0.85rem, 3.1vh, 2.1rem); line-height: 1.35; color: var(--e-doux,#e4d8d1); }
   .droite-texte { text-align: right; }

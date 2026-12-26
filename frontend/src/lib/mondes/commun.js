@@ -24,10 +24,12 @@ export function peindreMonde(g, W, H, monde) {
     const p = ch.prec, part = borne(ch.part ?? 1)
     const pareils = p && p.sujet?.type === 'calme' && ch.sujet.type === 'calme' && p.vif === ch.vif
     if (!p?.sujet || part >= 1 || pareils) return monde.scene(ch, libre(ch.trous, pareils ? p.trous : null, part))
-    monde.scene({ ...p, h: ch.h }, libre(p.trous ?? [], null, 1))
-    g.save(); g.clip(monde.ouvrir(part)); monde.scene(ch, libre(ch.trous, null, 1)); g.restore()
+    // les textes du nouvel écran sont déjà là : l'ancien leur laisse la place
+    const deux = [...(p.trous ?? []), ...ch.trous], k = libre(ch.trous, null, 1)
+    monde.scene({ ...p, h: ch.h, trous: deux, sort: true }, libre(deux, null, 1))
+    g.save(); g.clip(monde.ouvrir(part)); monde.scene(ch, k); g.restore()
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
-    monde.front(part)
+    monde.front(part, ch, k)
   }
 }
 /** Un drapeau qui couvre un rectangle, ses proportions étirées comme un vrai tissu de scène. */
@@ -83,6 +85,7 @@ export function monde(toile, faire) {
         g.save(); g.clip(forme); g.fillStyle = rgb(C.nuit); g.fillRect(x * W - l, Y, l * 2, H - Y); const large = m.marche ? 1.16 * l : l; m.matiere(ch.sujet.images[i], ch.h, x * W - large / 2, Y, large, H - Y); g.restore()
         m.sommet?.(x * W, Y, l, H - Y, i, ch, forme); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
       }
+      if (ch.sort) o.ombrer(trouver(ch) ?? k, 0.94, C.vif ? C.vif.nuit : m.ombre)
     },
     douze(ch, k) {
       const { feu, s } = ch.sujet, p = s === null ? 0 : sort(s / 0.3), autour = libre([{ x: 0.34, y: 0.1, l: 0.32, h: 0.58 }, ...ch.trous], null, 1)
@@ -92,5 +95,7 @@ export function monde(toile, faire) {
       if (p) { g.save(); g.shadowColor = rgb(C.or[0], 0.8); g.shadowBlur = X(50); g.fillStyle = d; o.ecrire('12', X(640), W / 2, X(420), 1 + 0.06 * (1 - p)); g.restore() } else { g.globalAlpha = 0.06 + 0.4 * feu; g.fillStyle = rgb(C.attente[0]); o.ecrire('12', X(640), W / 2, X(420)); g.globalAlpha = 1 }
     },
   }
-  return peindreMonde(g, W, H, { scene: (ch, k) => scenes[ch.sujet.type](ch, trouver(ch) ?? k), ouvrir: m.ouvrir, front: m.front ?? (() => {}) })
+  return peindreMonde(g, W, H, { scene: (ch, k) => scenes[ch.sujet.type](ch, trouver(ch) ?? k), ouvrir: m.ouvrir, 
+    // la lumière du passage ne couvre jamais un texte
+    front(p, ch, k) { if (!m.front) return; m.front(p); if (ch.trous.length) o.ombrer(trouver(ch) ?? k, 0.94, ch.vif && C.vif ? C.vif.nuit : m.ombre) } })
 }

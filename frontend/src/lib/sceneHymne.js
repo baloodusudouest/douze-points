@@ -9,7 +9,7 @@
 //   - le 12 en cœurs d'or sur l'accord final.
 // 1.28.3 : tout est en place sur le temps fort : les textes entrent en 120 ms au plus ; l'onde de cœurs part du même temps.
 import { MESURE, debutsInvites } from './hymne.js'
-import { C, DEPART, E, enMonde, suivre, suivreServeur } from './habillage.js'
+import { C, DEPART, E, enMonde, sous, suivre } from './habillage.js'
 import { creerPeintre } from './decors.js'
 import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
 
@@ -98,9 +98,13 @@ function texte(g, mot, x, y, taille, { couleur = CREME, align = 'center', alpha 
   g.restore()
 }
 
-export function creerSceneHymne({ donnees, d, drapeaux = new Map(), images = {}, famille = 'Gloock' }) {
-  suivreServeur(donnees.habillage)
-  FAMILLE = E === DEPART ? famille : E.textes.police.famille      // la police déposée par l'hôte ne sert qu'à « Cœurs »
+/** 1.51 : la scène d'une soirée se crée et se dessine dans son habillage à elle, quel que soit celui de l'écran à ce moment. */
+export function creerSceneHymne(o) {
+  // la police déposée par l'hôte ne sert qu'à « Cœurs »
+  const h = o.donnees.habillage ?? null, ici = (f) => sous(h, () => { FAMILLE = E === DEPART ? o.famille ?? 'Gloock' : E.textes.police.famille; return f() }), s = ici(() => creer(o))
+  return { ...s, dessiner: (...a) => ici(() => s.dessiner(...a)) }
+}
+function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
   const { logo = null, apero = null, portraits = new Map(), cartes = new Map() } = images
   const invites = donnees.invites ?? [], temps = MESURE / 4
   const rangDe = new Map()

@@ -142,6 +142,7 @@ export function trainees(toile) {
         g.globalCompositeOperation = 'source-over'
         cercle(x * W, Y + X(18), l / 2 + X(8), X(24), 34, ch.h * 0.3, or, o); cercle(x * W, Y + X(18), l * 0.29, X(13), 18, -ch.h * 0.3, or, o)
       })
+      if (ch.sort) ombrer(k, 0.93)
     },
     douze(ch, k) {
       const { feu, s } = ch.sujet, allume = s === null ? 0 : sort(s / 0.25)

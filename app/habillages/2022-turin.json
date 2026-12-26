@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2022 Turin",
+  "description": "Des rosaces de lignes très fines, dessinées par le son, entre bleu nuit et rouge braise.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "voiles",
+    "passage_forme": "disque",
+    "nuit": "#17142b",
+    "clairiere": "#1a1230",
+    "lumiere": 0.3,
+    "attente": [
+      "#f0382c",
+      "#9fe8bd",
+      "#ff8b4d"
+    ],
+    "passage": [
+      "#f0382c",
+      "#ff8b4d"
+    ],
+    "or": [
+      "#ffc06a",
+      "#fff0d0"
+    ],
+    "fetes": [
+      "#f0382c",
+      "#ff8b4d",
+      "#9fe8bd",
+      "#fff7f0",
+      "#d8402a"
+    ],
+    "rebours": {
+      "fond": "#6a1620",
+      "chiffre": "#fff7f0"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#fff7f0",
+    "texte_doux": "#e6d6d6",
+    "or": "#ffb87a",
+    "accent": "#9fe8bd",
+    "police": {
+      "famille": "Bodoni Moda",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff8b4d",
+      "#8a2a1a"
+    ],
+    [
+      "#9fe8bd",
+      "#1f6a50"
+    ],
+    [
+      "#f0685a",
+      "#6a1424"
+    ],
+    [
+      "#fff0d0",
+      "#a0603a"
+    ],
+    [
+      "#c0b0ff",
+      "#4a3080"
+    ],
+    [
+      "#8ad0e0",
+      "#20506a"
+    ],
+    [
+      "#ffb0a0",
+      "#8a3040"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "battement",
+    "sortie": "fond",
+    "arrondi": 5,
+    "semis": 0.1,
+    "cadre_public": [
+      "#fff7f0",
+      "#9fe8bd",
+      "#fff7f0"
+    ],
+    "cadre_jury": [
+      "#ffe0b0",
+      "#ff8b4d",
+      "#c0301c"
+    ],
+    "encre": "#17142b",
+    "pointilles": "#fff7f0",
+    "lumiere": "#9fe8bd"
+  },
+  "sachet": {
+    "matiere": [
+      "#17142b",
+      "#d8402a",
+      "#3a1526",
+      "#ff8b4d",
+      "#6a1620"
+    ],
+    "reflets": [
+      "#9fe8bd",
+      "#fff7f0",
+      "#ff8b4d"
+    ],
+    "encre": "#fff7f0",
+    "lueur": "#ff8b4d"
+  }
+}

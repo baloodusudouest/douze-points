@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2019 Tel Aviv",
+  "description": "Des triangles de métal doré, cuivré, argenté qui tournent, et des néons blancs dans la nuit bleue.",
+  "sources": [],
+  "motif": {
+    "nom": "triangle",
+    "trace": "M50 2L98 98L2 98Z"
+  },
+  "decoupe": {
+    "nom": "hexagone",
+    "trace": "M50 1L95 24L95 74L50 99L5 74L5 24Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "facettes",
+    "passage_forme": "pavage",
+    "nuit": "#050c22",
+    "clairiere": "#07112e",
+    "lumiere": 0.3,
+    "attente": [
+      "#e9a94c",
+      "#8ea0c8",
+      "#d9793f"
+    ],
+    "passage": [
+      "#cfe0ff",
+      "#d9793f"
+    ],
+    "or": [
+      "#ffcf6a",
+      "#fff0c4"
+    ],
+    "fetes": [
+      "#e9a94c",
+      "#d9793f",
+      "#cfe0ff",
+      "#8ea0c8",
+      "#ffd68a"
+    ],
+    "rebours": {
+      "fond": "#0f2a5e",
+      "chiffre": "#ffe2a0"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#cdd8f0",
+    "or": "#ffcf7a",
+    "accent": "#b9d0ff",
+    "police": {
+      "famille": "Josefin Sans",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#e9a94c",
+      "#7a3f14"
+    ],
+    [
+      "#8ea0c8",
+      "#2a3a6a"
+    ],
+    [
+      "#d9793f",
+      "#6a2414"
+    ],
+    [
+      "#cfe0ff",
+      "#4a6aa8"
+    ],
+    [
+      "#ffd68a",
+      "#a0681a"
+    ],
+    [
+      "#a8b8e0",
+      "#34508a"
+    ],
+    [
+      "#f0a080",
+      "#8a3a24"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 0.6,
+    "semis": 0.2,
+    "cadre_public": [
+      "#ffffff",
+      "#b9c2d6",
+      "#f0f4ff"
+    ],
+    "cadre_jury": [
+      "#ffe9b0",
+      "#e9a94c",
+      "#a8641c"
+    ],
+    "encre": "#050c22",
+    "pointilles": "#ffffff",
+    "lumiere": "#cfe0ff"
+  },
+  "sachet": {
+    "matiere": [
+      "#b9c2d6",
+      "#e9a94c",
+      "#6a7698",
+      "#d9793f",
+      "#8ea0c8"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#ffd68a",
+      "#cfe0ff"
+    ],
+    "encre": "#050c22",
+    "lueur": "#cfe0ff"
+  }
+}

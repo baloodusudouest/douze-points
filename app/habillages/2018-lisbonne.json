@@ -1,0 +1,129 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2018 Lisbonne",
+  "description": "Le fond de l'océan : des méduses, des herbes à pointe lumineuse, des bulles qui montent.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 1C77 1 99 23 99 50C99 77 77 99 50 99C23 99 1 77 1 50C1 23 23 1 50 1Z"
+  },
+  "decoupe": {
+    "nom": "coquillage",
+    "trace": "M50 2C64 2 72 6 78 13C90 17 98 30 97 44C96 60 84 74 70 84L68 98L32 98L30 84C16 74 4 60 3 44C2 30 10 17 22 13C28 6 36 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "filaments",
+    "passage_forme": "bulles",
+    "nuit": "#031a36",
+    "clairiere": "#062a4f",
+    "lumiere": 0.3,
+    "attente": [
+      "#5fc8ff",
+      "#4fe0c8",
+      "#a99bff"
+    ],
+    "passage": [
+      "#4fe0e0",
+      "#5fc8ff"
+    ],
+    "or": [
+      "#ffc24a",
+      "#ffe39a"
+    ],
+    "fetes": [
+      "#5fc8ff",
+      "#ffc24a",
+      "#4fe0e0",
+      "#a99bff",
+      "#ffb27a"
+    ],
+    "rebours": {
+      "fond": "#0b4a7a",
+      "chiffre": "#ffffff"
+    },
+    "vif": null
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#cfeaff",
+    "or": "#ffd05f",
+    "accent": "#7fe8f0",
+    "police": {
+      "famille": "Fredoka",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#5fc8ff",
+      "#0f4f8e"
+    ],
+    [
+      "#ffc24a",
+      "#c06a1a"
+    ],
+    [
+      "#4fe0e0",
+      "#0f6a70"
+    ],
+    [
+      "#ffb27a",
+      "#b04a3a"
+    ],
+    [
+      "#a99bff",
+      "#3f3a9a"
+    ],
+    [
+      "#7fe8c8",
+      "#14705a"
+    ],
+    [
+      "#ff9ab0",
+      "#9a2f5a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "fond",
+    "arrondi": 4,
+    "semis": 0.14,
+    "cadre_public": [
+      "#eaffff",
+      "#8fdcff",
+      "#d8fbff"
+    ],
+    "cadre_jury": [
+      "#fff0c0",
+      "#ffc24a",
+      "#d98a1a"
+    ],
+    "encre": "#062a4f",
+    "pointilles": "#d8fbff",
+    "lumiere": "#5fc8ff"
+  },
+  "sachet": {
+    "matiere": [
+      "#0b4a7a",
+      "#5fc8ff",
+      "#0a3a68",
+      "#8fe6ff",
+      "#0f5a8e"
+    ],
+    "reflets": [
+      "#d8fbff",
+      "#7fe8c8",
+      "#ffffff"
+    ],
+    "encre": "#ffffff",
+    "lueur": "#7fe8f0"
+  }
+}

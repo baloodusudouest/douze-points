@@ -87,7 +87,7 @@
   {#key reste}<p class="titre-tele or-tele compte" role="timer">{reste}</p>{/key}
 </div>
 {:else}
-<div class="cadre" data-trou>
+<div class="cadre" class:dense={ID && j?.duos.length > 4} data-trou>
   <h1 class="titre-tele">Les jumeaux de vote</h1>
 
   {#if erreur}<p class="mt-6" role="alert">{erreur}</p>
@@ -154,6 +154,8 @@
   /* 1.50 : le selfie en entier (jamais rogné : dans un cœur, les visages du bord étaient coupés), à la place des deux cœurs */
   .selfie { position: absolute; inset: 0; display: grid; place-items: center; animation: poser 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .photo-duo { box-sizing: border-box; max-width: 100%; height: var(--c); object-fit: contain; border: 0.45vh solid var(--e-or,#ffc93c); border-radius: 1.6vh; }
+  /* 1.51 : huit duos, dans une police plus large : tout tient encore dans l'écran */
+  .dense { gap: 1.5vh; } .dense h1 { font-size: 7.6vh; } .dense .duo { --c: min(12.6vh, calc(44vw / var(--n))); width: 21vw; } .dense .noms { margin-top: 1vh; font-size: calc(3.3vh * var(--e-serre, 1)); } .dense .tranche { font-size: 2.5vh; } .dense .mosaique { gap: 1.4vh 0.6vw; }
   .debout { font-size: clamp(2rem, 17vh, 12rem); }
   .consigne { font-size: clamp(1rem, 4.4vh, 3rem); }
   .compte { font-size: 20vh; animation: poser 0.35s ease-out both; }

@@ -1,0 +1,134 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2025 Bâle",
+  "description": "Un tunnel de cadres qui avance vers nous, en croix de trame géantes, des couleurs qui se renversent.",
+  "sources": [],
+  "motif": {
+    "nom": "croix",
+    "trace": "M32 2L68 2L68 32L98 32L98 68L68 68L68 98L32 98L32 68L2 68L2 32L32 32Z"
+  },
+  "decoupe": {
+    "nom": "carré",
+    "trace": "M2 2L98 2L98 98L2 98Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.15,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "trame",
+    "passage_forme": "trame",
+    "nuit": "#0a0a0a",
+    "clairiere": "#0a0a0a",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff7a14",
+      "#12cfd0",
+      "#ff4fa0"
+    ],
+    "passage": [
+      "#f0141e",
+      "#ff7a14"
+    ],
+    "or": [
+      "#ffd23a",
+      "#ffffff"
+    ],
+    "fetes": [
+      "#ff7a14",
+      "#f0141e",
+      "#12cfd0",
+      "#ff4fa0",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#f0141e",
+      "chiffre": "#ffffff"
+    },
+    "vif": {
+      "nuit": "#ff8a2a",
+      "clairiere": "#ff8a2a",
+      "texte": "#0a0a0a",
+      "texte_doux": "#1c1006"
+    }
+  },
+  "textes": {
+    "texte": "#ffffff",
+    "texte_doux": "#d8d8d8",
+    "or": "#ffd23a",
+    "accent": "#3ae0e0",
+    "police": {
+      "famille": "Inter Tight",
+      "graisse": 800
+    }
+  },
+  "invites": [
+    [
+      "#ff7a14",
+      "#b0141e"
+    ],
+    [
+      "#12cfd0",
+      "#0a5a7a"
+    ],
+    [
+      "#ff4fa0",
+      "#8a1050"
+    ],
+    [
+      "#ffd23a",
+      "#d0601a"
+    ],
+    [
+      "#ff6a5a",
+      "#9a0a2a"
+    ],
+    [
+      "#5ae0b0",
+      "#0a6a5a"
+    ],
+    [
+      "#ffa0c8",
+      "#a02a70"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "tombe",
+    "arrondi": 0,
+    "semis": 0.35,
+    "cadre_public": [
+      "#12cfd0",
+      "#ffffff",
+      "#12cfd0"
+    ],
+    "cadre_jury": [
+      "#ff7a14",
+      "#ffd23a",
+      "#f0141e"
+    ],
+    "encre": "#0a0a0a",
+    "pointilles": "#ffffff",
+    "lumiere": "#ff7a14"
+  },
+  "sachet": {
+    "matiere": [
+      "#ff7a14",
+      "#f0141e",
+      "#ff4fa0",
+      "#12cfd0",
+      "#ff7a14"
+    ],
+    "reflets": [
+      "#ffffff",
+      "#ffd23a",
+      "#ffffff"
+    ],
+    "encre": "#0a0a0a",
+    "lueur": "#ff7a14"
+  }
+}

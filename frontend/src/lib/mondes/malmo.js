@@ -99,6 +99,7 @@ export function colonnes(toile) {
           g.save(); g.beginPath(); g.rect(x0 + (q * l) / n, H - b * o, l / n + 0.6, b * o); g.clip(); flotter(ch.sujet.images[m], ch.h, x0, H - b, l, b, n, 0.5); g.restore()
         }
       })
+      if (ch.sort) ecarter(ch.trous, 0.95, C.vif ? C.vif.nuit : C.nuit)
     },
     douze(ch) {
       const { feu, s } = ch.sujet, allume = s === null ? 0 : sort(s / 0.3)

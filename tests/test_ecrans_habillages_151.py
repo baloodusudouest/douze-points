@@ -10,7 +10,8 @@ from tests.test_ecrans_141 import COURTS, api, entrer, wav_long  # noqa: F401
 from tests.test_ecrans_148 import MOMENTS, lisible
 from tests.test_ecrans_hymne_128 import lieux, ouvrir_accueil, soiree_finale, wav_de_demo  # noqa: F401
 
-EDITIONS = {"2026-vienne": ("courbe", False), "2024-malmo": ("colonne", True)}
+EDITIONS = {"2026-vienne": ("courbe", False), "2025-bale": ("cadres", True), "2024-malmo": ("colonne", True), "2023-liverpool": ("onde", True), "2022-turin": ("spirale", False),
+            "2021-rotterdam": ("pistes", False), "2020-rotterdam": ("eventail", False), "2019-tel-aviv": ("pyramide", False), "2018-lisbonne": ("meduses", False), "2017-kyiv": ("collier", False)}
 PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte", "Autriche",
         "Royaume-Uni", "Macédoine du Nord", "Azerbaïdjan", "Allemagne", "Pays-Bas", "Belgique", "Chypre", "Lituanie", "Lettonie", "Saint-Marin", "Serbie", "Croatie", "Tchéquie"]
 AUTRES = ["Marie-Capucine", "Octave", "Philémon", "Anne-Bérengère", "Zoé", "Isidore", "Suzanne", "Barnabé", "Léonie", "Gustave"]          # inventés
@@ -128,6 +129,7 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
         p.get_by_role("heading", name="Les jumeaux de vote").wait_for(timeout=15000)
         p.wait_for_timeout(4500)
         vue("19-jumeaux")
+        assert p.evaluate(COUPES, ".cadre .noms, .cadre .tranche, .cadre .invite, .cadre h1") == []
         assert p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--e-nuit')")                  # toujours l'habillage : aucun retour de secours
     finally:
         e.contexte.close()

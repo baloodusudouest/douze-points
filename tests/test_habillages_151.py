@@ -71,5 +71,6 @@ def test_les_textes_se_lisent():
             assert contraste(t["texte"], fond) >= 7 and min(contraste(t[k], fond) for k in ("texte_doux", "or", "accent")) >= 4.5, nom
         if v := decor["vif"]:
             assert min(contraste(v[k], v[f]) for k in ("texte", "texte_doux") for f in ("nuit", "clairiere")) >= 7, nom
-            # le texte sombre des écrans vifs est posé à même les colonnes : lisible sur chacune de leurs couleurs
-            assert min(contraste(v["texte"], c) for c in (*decor["attente"][:2], decor["or"][0])) >= 6, nom
+    # les colonnes de Malmö portent le texte à même leurs couleurs : lisible sur chacune
+    malmo = habillages.FOURNIS["2024-malmo"]["decor"]
+    assert min(contraste(malmo["vif"]["texte"], c) for c in (*malmo["attente"][:2], malmo["or"][0])) >= 6
