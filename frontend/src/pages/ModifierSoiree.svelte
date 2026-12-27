@@ -6,9 +6,10 @@
   // retirer avec confirmation du nombre de notes effacées, monter / descendre dans l'ordre de passage).
   // Après le dévoilement : le titre seul (les images se changent toujours dans leur bloc).
   // Soirée ouverte : une chanson ajoutée rouvre les classements déjà envoyés (bandeau sur les téléphones).
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { api } from '$lib/api.js'
   import { EMISSIONS, titreEvenement } from '$lib/pays.js'
+  import VillePays from '$lib/VillePays.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import ArrowUp from '@lucide/svelte/icons/arrow-up'
   import ArrowDown from '@lucide/svelte/icons/arrow-down'
@@ -21,7 +22,7 @@
 
   const modifiable = $derived(soiree.etat === 'brouillon' || soiree.etat === 'ouverte')
   // les champs du formulaire, partis de la soirée telle qu'elle est à l'ouverture du panneau (copie voulue)
-  let infos = $state({ concours: soiree.concours, ville: soiree.ville || '', annee: soiree.annee, emission: soiree.emission, nom: soiree.nom, date: soiree.date || '', heure: soiree.heure || '' })
+  let infos = $state({ concours: soiree.concours, ville: soiree.ville || '', pays_hote: soiree.pays_hote || '', annee: soiree.annee, emission: soiree.emission, nom: soiree.nom, date: soiree.date || '', heure: soiree.heure || '' })
   let chansons = $state(soiree.chansons.map((c) => ({ ...c })))
   let nouvelle = $state({ pays: '', artiste: '', titre: '', apres: '' })   // apres : '' = à la fin, '0' = en premier
   let aRetirer = $state(null)          // { chanson, notes } en attente de confirmation
@@ -31,6 +32,9 @@
 
   let depart = { date: soiree.date || '', heure: soiree.heure || '' }   // 1.35 : date et heure ne partent que si elles ont changé
   const titreAuto = $derived(titreEvenement({ concours: infos.concours, annee: infos.annee, emission: infos.emission, ville: infos.ville }))
+  // 1.55 : un titre fabriqué suit la ville, l'année et l'émission ; un titre écrit par l'hôte ne bouge pas
+  let auto = titreEvenement({ concours: soiree.concours, annee: soiree.annee, emission: soiree.emission, ville: soiree.ville || '' })
+  $effect.pre(() => { const neuf = titreAuto; if (untrack(() => infos.nom) === auto) infos.nom = neuf; auto = neuf })
 
   async function essayer(action) {
     erreur = ''; message = ''; occupe = true
@@ -97,10 +101,8 @@
           {#each Object.entries(EMISSIONS) as [cle, libelle] (cle)}<option value={cle}>{libelle}</option>{/each}
         </select>
       </label>
-      <label class="grid gap-1 text-secondaire">Ville
-        <input class="saisie" bind:value={infos.ville} maxlength="60" placeholder="Ville du concours" />
-      </label>
-      <label class="grid gap-1 text-secondaire">Année
+      <VillePays bind:ville={infos.ville} bind:pays={infos.pays_hote} classe="grid content-start gap-1 text-secondaire" saisie="saisie" />
+      <label class="grid gap-1 text-secondaire sm:col-span-2">Année
         <input class="saisie" type="number" min="1956" max="2100" bind:value={infos.annee} required />
       </label>
       <label class="grid gap-1 text-secondaire">Date de la soirée

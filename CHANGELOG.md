@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.55.0 — 27 décembre 2026 (la ville choisit le pays hôte)
+- **Demande du propriétaire** : à côté de la ville, le pays hôte (création et « Modifier la soirée »). Taper une ville connue le choisit : 470 villes, les grandes villes de chaque pays d'Europe et toutes celles qui ont reçu l'Eurovision, en français, en anglais ou dans leur langue. Une ville inconnue laisse le choix à l'hôte.
+- Ce pays donne le drapeau entre le nom de la soirée et le logo, et passe avant la liste collée. Une soirée déjà créée le trouve par sa ville, sinon par l'année de l'Eurovision.
+- « Modifier la soirée » : le titre fabriqué suit la ville, l'année et l'émission ; un titre que tu as écrit ne bouge pas.
+- Jamais essayé sur la vraie installation.
+
 ## 1.54.0 — 27 décembre 2026 (qui a mis 12 points, l'hymne ne saute plus, le pays hôte)
 - **Demande du propriétaire** : au dévoilement, sous le total de chaque pays, la photo et le prénom de ceux qui lui ont mis 12 points, jurés (bord or) et public. Le dernier pays les montre à sa victoire, s'il gagne.
 - **Le son de l'hymne ne saute plus.** L'appli ajoutait ou retirait des mesures pour suivre le nombre de pays, et le raccord s'entendait. La musique est maintenant toujours jouée en entier ; ce sont les écrans du défilé qui se partagent ses temps.

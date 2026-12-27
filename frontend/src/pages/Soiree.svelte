@@ -7,6 +7,7 @@
   import { onMount, onDestroy } from 'svelte'
   import { api } from '$lib/api.js'
   import { EMISSIONS, titreEvenement, normaliser } from '$lib/pays.js'
+  import VillePays from '$lib/VillePays.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
@@ -96,7 +97,7 @@
       await lire()
     })
   }
-  let nouvelle = $state({ concours: 'Eurovision', annee: new Date().getFullYear(), emission: 'finale', ville: '', date: '', heure: '' })
+  let nouvelle = $state({ concours: 'Eurovision', annee: new Date().getFullYear(), emission: 'finale', ville: '', pays_hote: '', date: '', heure: '' })
   // Le titre se fabrique tout seul (concours, ville, année, émission) tant que l'hôte n'écrit pas le sien.
   let titreEcrit = $state(null)
   let titre = $derived(titreEcrit ?? titreEvenement(nouvelle))
@@ -393,9 +394,9 @@
           </select>
         </label>
       </div>
-      <label class="champ">Ville où le concours est organisé
-        <input bind:value={nouvelle.ville} maxlength="60" placeholder="Burgas" />
-      </label>
+      <div class="grid items-start gap-3 sm:grid-cols-2">
+        <VillePays bind:ville={nouvelle.ville} bind:pays={nouvelle.pays_hote} libelle="Ville du concours" exemple="Burgas" />
+      </div>
       <!-- 1.35 : date et heure de la soirée, facultatives : reprises dans l'invitation et sur le billet -->
       <div class="grid grid-cols-2 gap-3">
         <label class="champ">Date de la soirée<input type="date" bind:value={nouvelle.date} /></label>

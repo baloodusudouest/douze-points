@@ -9,6 +9,7 @@
 //   - le 12 en cœurs d'or sur l'accord final.
 // 1.28.3 : tout est en place sur le temps fort : les textes entrent en 120 ms au plus ; l'onde de cœurs part du même temps.
 import { MESURE, debutsInvites } from './hymne.js'
+import { NOMS } from './pays.js'
 import { C, DEPART, E, enMonde, sous, suivre } from './habillage.js'
 import { creerPeintre } from './decors.js'
 import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
@@ -160,7 +161,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
     titres.forEach((l, i) => { texte(g, l.mot, 960, y + l.haut / 2, l.taille * (l.petit ? 1 : b), { alpha: a, couleur: l.petit && i === 0 ? ROSE : CREME }); y += l.haut })
   })
   if (hote) {
-    const mot = hote.nom || hote.code, taille = tenir(mot, 160, 1300)
+    const mot = hote.nom || NOMS[hote.code] || hote.code, taille = tenir(mot, 160, 1300)
     moment(d.impact, (t) => ({ couleur: couleurDe(hote), taille: PLEIN, trous: [boite(Math.max(largeur(mot, taille), 400) + 110, 270)], ondes: ondes(t, [d.impact, d.impact + 4 * temps]) }), (g, t) => {
       const a = lin(t, d.impact - 40, d.impact + 80)
       texte(g, mot, 960, 510, taille * battement(t, [d.impact]), { alpha: a })

@@ -168,6 +168,9 @@ def preparer(data: Path) -> None:
         # 1.49 : une soirée test : rien ne part ailleurs, effacée au bout de sept jours
         if "test" not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
             cx.execute("ALTER TABLE soiree ADD COLUMN test INTEGER NOT NULL DEFAULT 0")
+        # 1.55 : le code du pays où le concours est organisé, choisi par l'hôte (NULL : d'après la ville, app/villes.json)
+        if "pays_hote" not in {r["name"] for r in cx.execute("PRAGMA table_info(soiree)")}:
+            cx.execute("ALTER TABLE soiree ADD COLUMN pays_hote TEXT")
         # 1.51 : les habillages collés par l'hôte (Réglages › Habillages)
         cx.execute("CREATE TABLE IF NOT EXISTS habillage(id TEXT PRIMARY KEY, nom TEXT NOT NULL, donnees TEXT NOT NULL, cree_le TEXT NOT NULL)")
         # 1.52 : un habillage à l'essai (1) attend la fin de sa soirée test ; `bilan` : ce que l'hôte veut y changer, par section

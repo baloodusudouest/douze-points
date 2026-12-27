@@ -1009,7 +1009,7 @@ def _habillage(s, cx=None, codes=None) -> dict | None:
 
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
-            "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "etat": s["etat"],
+            "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "pays_hote": code_hote(s), "etat": s["etat"],
             "images": _images(s), "habillage": _habillage(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
 
 
@@ -2075,6 +2075,7 @@ def soiree_creer(corps: dict = Body(...)):
     concours, emission = str(corps.get("concours", "")), str(corps.get("emission", ""))
     nom = " ".join(str(corps.get("nom", "")).split())[:80]
     ville = " ".join(str(corps.get("ville", "")).split())[:60]
+    pays = lire_pays_hote(corps.get("pays_hote"))
     try:
         annee = int(corps.get("annee"))
     except (TypeError, ValueError):
@@ -2089,8 +2090,8 @@ def soiree_creer(corps: dict = Body(...)):
         concours = connu["nom"]
         nom = nom or titre_evenement(concours, annee, emission, ville)[:80]      # sans titre écrit : il est fabriqué
         soiree_id = cx.execute(
-            "INSERT INTO soiree(concours, annee, emission, date, heure, nom, ville, jeton_invite, cree_le) VALUES(?,?,?,?,?,?,?,?,?)",
-            (concours, annee, emission, date_soiree, heure, nom, ville or None,
+            "INSERT INTO soiree(concours, annee, emission, date, heure, nom, ville, pays_hote, jeton_invite, cree_le) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (concours, annee, emission, date_soiree, heure, nom, ville or None, pays,
              secrets.token_urlsafe(18), maintenant())).lastrowid
         journal(cx, "soiree_creee", str(soiree_id))
     return {"id": soiree_id}
@@ -2354,7 +2355,7 @@ def soiree_modifier(soiree_id: int, corps: dict = Body(...)):
     ensuite le titre seul. Titre vide : refait d'après le concours, la ville, l'année et l'émission."""
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
-        autres = {"concours", "annee", "emission", "ville", "date", "heure"} & set(corps)
+        autres = {"concours", "annee", "emission", "ville", "pays_hote", "date", "heure"} & set(corps)
         if autres and s["etat"] not in MODIFIABLE:
             raise HTTPException(409, "Le dévoilement a commencé : seul le titre se modifie encore.")
         concours, annee, emission, ville = s["concours"], s["annee"], s["emission"], s["ville"] or ""
@@ -2376,19 +2377,20 @@ def soiree_modifier(soiree_id: int, corps: dict = Body(...)):
                 raise HTTPException(422, "Émission inconnue.")
         if "ville" in corps:
             ville = " ".join(str(corps["ville"] or "").split())[:60]
+        pays = lire_pays_hote(corps["pays_hote"]) if "pays_hote" in corps else s["pays_hote"]
         date_soiree = _date_soiree(corps["date"]) if "date" in corps else s["date"]
         heure = _heure_soiree(corps["heure"]) if "heure" in corps else s["heure"]
         nom = s["nom"]
         if "nom" in corps:
             nom = " ".join(str(corps["nom"] or "").split())[:80] or titre_evenement(concours, annee, emission, ville)[:80]
-        cx.execute("UPDATE soiree SET concours=?, annee=?, emission=?, ville=?, nom=?, date=?, heure=? WHERE id=?",
-                   (concours, annee, emission, ville or None, nom, date_soiree, heure, soiree_id))
+        cx.execute("UPDATE soiree SET concours=?, annee=?, emission=?, ville=?, pays_hote=?, nom=?, date=?, heure=? WHERE id=?",
+                   (concours, annee, emission, ville or None, pays, nom, date_soiree, heure, soiree_id))
         neuves = {"nom": nom, "date": date_soiree, "heure": heure}
         changes = [k for k in SOIREE_ANNULABLE if neuves[k] != s[k]]
-        reste = (concours, annee, emission, ville) != (s["concours"], s["annee"], s["emission"], s["ville"] or "")
+        reste = (concours, annee, emission, ville, pays) != (s["concours"], s["annee"], s["emission"], s["ville"] or "", s["pays_hote"])
         if reste or not changes:
             journal(cx, "soiree_modifiee", str(soiree_id),
-                    {"champs": sorted(set(corps) & {"concours", "annee", "emission", "ville"})})
+                    {"champs": sorted(set(corps) & {"concours", "annee", "emission", "ville", "pays_hote"})})
     if changes:                                         # après la transaction : la ligne ne précède jamais le geste
         _noter("soiree", f"Soirée « {nom} » modifiée : {', '.join(SOIREE_ANNULABLE[k] for k in changes)}.",
                avant={"soiree": soiree_id, **{k: s[k] for k in changes}},
@@ -3398,8 +3400,8 @@ def _creer_test(soiree_id: int, habillage: str | None = None) -> int:
             if source and source.is_file():
                 copies[sorte] = source
         neuf = cx.execute(
-            "INSERT INTO soiree(concours, annee, emission, nom, ville, jeton_invite, cree_le, logo_plaque, appli_emission, habillage, habillage_fige, test) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"],
+            "INSERT INTO soiree(concours, annee, emission, nom, ville, pays_hote, jeton_invite, cree_le, logo_plaque, appli_emission, habillage, habillage_fige, test) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"], s["pays_hote"],
                                             secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"], s["habillage"],
                                             s["habillage_fige"] if (s["habillage"] or "").startswith("perso-") else None)).lastrowid
         cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, statut) "
@@ -5285,7 +5287,7 @@ def _visite() -> dict:
     paires = [{"cle": f"{min(x['invites'])}-{max(x['invites'])}", "invites": [{"id": k, "prenom": prenoms[k]} for k in x["invites"]], "reciproques": x["reciproques"],
                "tranche": x["tranche"], "photos": 0, "photo": None} for x in duos(jumeaux(notes))]
     chez_moi, pays = {"lat": 46.0, "lon": 2.0, "precision": "ville"}, _pays_de_la_soiree(chansons)
-    return {"soiree": {"id": visite.SOIREE, "nom": "Finale de démonstration", "concours": "Eurovision", "annee": 2027, "emission": "finale", "ville": "", "etat": "ouverte",
+    return {"soiree": {"id": visite.SOIREE, "nom": "Finale de démonstration", "concours": "Eurovision", "annee": 2027, "emission": "finale", "ville": "", "pays_hote": "AT", "etat": "ouverte",
                        "images": images, "habillage": None, "test": True, "lien": "visite", "chansons": chansons, "participants": gens},
             "devoilement": d,
             "jumeaux": {"duos": paires, "sans_jumeau": [], "photos": {"actives": False, "possibles": True, "total": 0, "dans_immich": 0, "erreur": ""}, "album": {}},
@@ -5870,35 +5872,60 @@ def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
 BIG5 = ("DE", "ES", "FR", "IT", "GB")
 
 
-# 1.54.0 : où le concours a eu lieu (code, nom), pour les listes collées sans « Hôte ». Une année absente : pas de drapeau d'hôte.
-HOTES = {2010: ("NO", "Norvège"), 2011: ("DE", "Allemagne"), 2012: ("AZ", "Azerbaïdjan"), 2013: ("SE", "Suède"), 2014: ("DK", "Danemark"),
-         2015: ("AT", "Autriche"), 2016: ("SE", "Suède"), 2017: ("UA", "Ukraine"), 2018: ("PT", "Portugal"), 2019: ("IL", "Israël"),
-         2021: ("NL", "Pays-Bas"), 2022: ("IT", "Italie"), 2023: ("GB", "Royaume-Uni"), 2024: ("SE", "Suède"), 2025: ("CH", "Suisse"),
-         2026: ("AT", "Autriche"), 2027: ("BG", "Bulgarie")}
+# Le pays hôte (1.54, 1.55) : celui que l'hôte a choisi, sinon celui de la ville (app/villes.json), sinon l'année de l'Eurovision (HOTES).
+VILLES: dict[str, list[list[str]]] = json.loads((Path(__file__).parent / "villes.json").read_text(encoding="utf-8"))
+HOTES = {2010: "NO", 2011: "DE", 2012: "AZ", 2013: "SE", 2014: "DK", 2015: "AT", 2016: "SE", 2017: "UA", 2018: "PT", 2019: "IL",
+         2021: "NL", 2022: "IT", 2023: "GB", 2024: "SE", 2025: "CH", 2026: "AT", 2027: "BG"}
+LETTRES = str.maketrans({"ø": "o", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "æ": "ae", "œ": "oe", "ı": "i", "-": " ", ".": " "})
 
 
-def statuts_devines(pays: list[dict], concours: str, annee: int = 0) -> list[dict]:
+def cle_ville(nom: str) -> str:
+    """« Saint-Étienne », « saint etienne » : la même ville (même règle que l'interface, frontend/src/lib/villes.js)."""
+    return " ".join(cle_pays(nom).translate(LETTRES).split())
+
+
+PAYS_DES_VILLES = {cle_ville(f): code for code, villes in VILLES.items() for formes in villes for f in formes}
+
+
+@app.get("/api/villes")
+def villes_lire():
+    """1.55 : les villes connues (toutes leurs écritures) par pays : l'écran choisit le pays pendant qu'on tape la ville."""
+    return VILLES
+
+
+def lire_pays_hote(valeur) -> str | None:
+    """Un code de pays reçu de l'écran ; vide : d'après la ville."""
+    code = str(valeur or "").strip().upper()
+    if code and code not in CODES_PAYS.values():
+        raise HTTPException(422, "Pays inconnu.")
+    return code or None
+
+
+def code_hote(s) -> str:
+    c = cle_pays(s["concours"] or "")
+    return (s["pays_hote"] or PAYS_DES_VILLES.get(cle_ville(s["ville"] or ""))
+            or ("eurovision" in c and not re.search("junior|asia|asie", c) and HOTES.get(int(s["annee"] or 0))) or "")
+
+
+def statuts_devines(pays: list[dict], concours: str, hote: str = "") -> list[dict]:
     """1.28 : une liste collée avant la 1.28 n'a pas de statut ; pour l'Eurovision (pas le Junior), les cinq grands
     sont connus d'avance. Une liste qui a au moins un statut les garde.
-    1.54.0 : le pays hôte se connaît par l'année (HOTES), sauf si la liste en donne un."""
+    1.55 : `hote` (code_hote) l'emporte sur la liste ; vide : la liste seule."""
     c = cle_pays(concours or "")
-    if "eurovision" not in c or "junior" in c:
-        return pays
-    if not any(p.get("statut") for p in pays):
+    if "eurovision" in c and "junior" not in c and not any(p.get("statut") for p in pays):
         pays = [{**p, "statut": "big5" if p["code"] in BIG5 else ""} for p in pays]
-    hote = HOTES.get(int(annee or 0), ("", ""))[0]
-    if hote and not any(p.get("statut") == "hote" for p in pays):
-        pays = [{**p, "statut": "hote"} if p["code"] == hote else p for p in pays]
+    if hote:
+        pays = [{**p, "statut": "hote" if p["code"] == hote else ("big5" if p["code"] in BIG5 else "") if p.get("statut") == "hote" else p.get("statut", "")}
+                for p in pays]
     return pays
 
 
-def pays_hote(pays: list[dict], concours: str, annee: int) -> dict | None:
-    """1.54.0 : le pays hôte à montrer avant le logo quand il ne chante pas ce soir (demi-finale) ; None : il est dans la liste, ou inconnu."""
-    c = cle_pays(concours or "")
-    if "eurovision" not in c or "junior" in c or any(p.get("statut") == "hote" for p in pays) or int(annee or 0) not in HOTES:
+def pays_hote(pays: list[dict], hote: str) -> dict | None:
+    """1.54 : le pays hôte à montrer avant le logo quand il ne chante pas ce soir (demi-finale) ; None : il est dans la liste, ou inconnu.
+    L'écran met son nom (lib/pays.js)."""
+    if not hote or any(p.get("statut") == "hote" for p in pays):
         return None
-    code, nom = HOTES[int(annee)]
-    return {"code": code, "nom": nom, "statut": "hote", "couleurs": lumieres.drapeau(code)["couleurs"]}
+    return {"code": hote, "nom": "", "statut": "hote", "couleurs": lumieres.drapeau(hote)["couleurs"]}
 
 
 def _medias_ouverture() -> dict:
@@ -5943,9 +5970,9 @@ def _donnees_ouverture(soiree_id: int) -> dict:
                 "lieu": lieux.get(str(r["carnet_id"])) if r["carnet_id"] else None,
                 "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait"} for r in lignes]
     groupes, sans = grouper_lieux(invites, chez_moi)
-    pays = statuts_devines(_pays_de_la_soiree(chansons), s["concours"], s["annee"])
+    pays = statuts_devines(_pays_de_la_soiree(chansons), s["concours"], code_hote(s))
     d = {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
-         "pays": pays, "hote": pays_hote(pays, s["concours"], s["annee"]),
+         "pays": pays, "hote": pays_hote(pays, code_hote(s)),
          # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",

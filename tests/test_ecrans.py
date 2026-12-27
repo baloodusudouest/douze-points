@@ -265,7 +265,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     regie.verifier("pc-0-connexion")
     p.get_by_role("link", name="Soirée").click()
     p.get_by_role("combobox").first.select_option("Concours de démonstration")
-    p.get_by_label("Ville où le concours est organisé").fill("Villeneuve")
+    p.get_by_label("Ville du concours").fill("Villeneuve")
     titre = p.get_by_label("Titre de l'évènement")
     assert titre.input_value() == f"Concours de démonstration Villeneuve {__import__('datetime').date.today().year}, finale"
     titre.fill("Finale de démonstration")                        # l'hôte peut écrire le sien
@@ -439,7 +439,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     retour.click()
     p.get_by_role("list", name="Soirées").get_by_role("button", name="Finale de démonstration").wait_for()
     p.get_by_role("button", name="Nouvelle soirée").click()
-    p.get_by_label("Ville où le concours est organisé").fill("Villeneuve")
+    p.get_by_label("Ville du concours").fill("Villeneuve")
     p.get_by_role("button", name="Créer la soirée").click()
     p.get_by_role("heading", name="Chansons").wait_for()            # créée, elle s'ouvre : c'est sa préparation
     p.get_by_role("button", name="Toutes les soirées").click()
