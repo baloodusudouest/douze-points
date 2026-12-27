@@ -80,6 +80,7 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
         vue("01-se-prepare")
         assert geste("continuer").status_code == 200
         p.get_by_alt_text("QR code du lien des invités").wait_for(timeout=6000)
+        p.locator("[data-case]").first.wait_for()               # l'écran a lu la salle : l'invité qui vient ensuite est une arrivée
         s.noter(PRENOMS[0], {1: 14})
         p.locator("[data-sachet]").wait_for(timeout=6000)
         for ms, n in ((1000, "03-sachets"), (2100, "04-ouverture"), (2100, "05-dos"), (2600, "06-carte")):

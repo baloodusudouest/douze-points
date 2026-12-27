@@ -10,6 +10,11 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    # 1.53 : six machines à la fois (une heure et plus d'affilée, sinon) ; le partage est dans tests/conftest.py
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,4 +34,6 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tools/controle_boutons.py                  # 1.33 : un seul composant de bouton, tailles de texte de l'échelle
       - run: python -m pyflakes app/*.py
-      - run: python -m pytest -q -rs
+      - run: python -m pytest -q -rs --durations=8
+        env:
+          PARTIE: ${{ matrix.partie }}/6

@@ -1,4 +1,6 @@
 """Outils communs aux tests : une appli sur un dossier vide, et une soirée inventée (personnes inventées)."""
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -94,3 +96,24 @@ class Soiree:
 @pytest.fixture()
 def soiree(client):
     return Soiree(client)
+
+
+# 1.53 : sur GitHub, les tests se partagent entre plusieurs machines (PARTIE = « 2/6 », tests.yml) ; sans PARTIE, tout se joue.
+def pytest_collection_modifyitems(config, items):
+    """Les soirées entières des habillages, de loin les plus longues, une à une sur les quatre premières machines ; les autres
+    fichiers, entiers, d'abord sur les suivantes."""
+    partie = os.environ.get("PARTIE")
+    if not partie:
+        return
+    ici, sur = (int(x) for x in partie.split("/"))
+    longs, tour, places = 0, [*range(5, sur + 1), *range(1, sur + 1)], {}
+    gardes, laisses = [], []
+    for i in items:
+        nom = i.path.name
+        if nom == "test_ecrans_habillages_151.py":
+            place, longs = longs % 4 + 1, longs + 1
+        else:
+            place = places.setdefault(nom, tour[len(places) % len(tour)] if nom.startswith("test_ecrans") else sur)
+        (gardes if place == ici else laisses).append(i)
+    items[:] = gardes
+    config.hook.pytest_deselected(items=laisses)

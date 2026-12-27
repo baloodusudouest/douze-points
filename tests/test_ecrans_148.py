@@ -61,6 +61,7 @@ def test_la_soiree_en_coeurs(serveur, navigateur, api):
         p.get_by_alt_text("QR code du lien des invités").wait_for(timeout=6000)
         lisible(p)
         e.verifier("148-02-accueil")
+        p.locator("[data-case]").first.wait_for()               # l'écran a lu la salle : l'invité qui vient ensuite est une arrivée
         s.noter(PRENOMS[0], {1: 14})
         p.locator("[data-sachet]").wait_for(timeout=6000)
         p.wait_for_timeout(1000)
