@@ -17,10 +17,29 @@
   const A4 = 210 * (96 / 25.4)                       // la largeur de la page, en px
   let echelle = $derived(largeur ? Math.min(1, largeur / A4) : 1)
 
+  /** 1.56.1 (capture du propriétaire du 27/12/2026) : un dessin sur fond uni qui va jusqu'au bord du fichier paraît coupé, et les coins
+   * arrondis le rognent : la couleur du fond à prolonger autour, ou null. */
+  function fondAProlonger(img) {
+    const L = 240, H = Math.max(8, Math.round((L * img.naturalHeight) / img.naturalWidth))
+    const c = Object.assign(document.createElement('canvas'), { width: L, height: H }), g = c.getContext('2d')
+    g.drawImage(img, 0, 0, L, H)
+    const q = g.getImageData(0, 0, L, H).data, bord = []
+    for (let x = 0; x < L; x++) for (const y of [0, H - 1]) bord.push((y * L + x) * 4)
+    for (let y = 1; y < H - 1; y++) for (const x of [0, L - 1]) bord.push((y * L + x) * 4)
+    if (bord.some((i) => q[i + 3] < 250)) return null                       // détouré : `lisible` s'en occupe
+    const paquets = new Map()
+    for (const i of bord) { const k = [q[i] >> 4, q[i + 1] >> 4, q[i + 2] >> 4].join(); paquets.set(k, [...(paquets.get(k) ?? []), i]) }
+    const plus = [...paquets.values()].sort((a, b) => b.length - a.length)[0]
+    const [r, v, b] = [0, 1, 2].map((k) => Math.round(plus.reduce((s, i) => s + q[i + k], 0) / plus.length))
+    const pareils = bord.filter((i) => Math.abs(q[i] - r) + Math.abs(q[i + 1] - v) + Math.abs(q[i + 2] - b) < 60).length / bord.length
+    return pareils > 0.6 && pareils < 0.997 ? `rgb(${r} ${v} ${b})` : null    // fond uni, mais le dessin touche le bord
+  }
   /** Un logo clair et détouré, fait pour un fond sombre, disparaîtrait sur le papier : il reçoit une plaque sombre. */
   function lisible(img) {
     const voir = () => {
       try {
+        const fond = fondAProlonger(img)
+        if (fond) { img.style.background = fond; img.dataset.marge = 'oui'; return }
         const c = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }), g = c.getContext('2d')
         g.drawImage(img, 0, 0, 40, 40)
         const q = g.getImageData(0, 0, 40, 40).data
@@ -77,10 +96,11 @@
     color-scheme: light; zoom: var(--echelle); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   header { display: flex; flex-shrink: 0; gap: 6mm; align-items: flex-start; justify-content: space-between; margin-bottom: 2mm; }
   .gauche { display: grid; flex: 1; min-width: 0; gap: 3mm; }
-  .banniere { display: block; justify-self: start; max-width: 100%; max-height: 24mm; border-radius: 2mm; }
+  .banniere { display: block; justify-self: start; max-width: 100%; max-height: 24mm; border-radius: 2mm; object-fit: contain; }
   .titre { display: flex; min-width: 0; gap: 4mm; align-items: center; }
   .logo { flex-shrink: 0; max-width: 42mm; max-height: 23mm; border-radius: 1mm; }
   .poster { flex-shrink: 0; max-width: 46mm; max-height: 50mm; border-radius: 2mm; }
+  img:global([data-marge]) { padding: 2.2mm; }
   img:global([data-plaque]) { padding: 1.5mm; background: #1b1035; }
   .qui { flex: 1; min-width: 0; }
   h1 { overflow: hidden; font-size: 6mm; font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; }

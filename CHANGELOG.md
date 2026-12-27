@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 1.56.1 — 27 décembre 2026 (la bannière entière sur la grille papier)
+- **Demande du propriétaire** : sur la grille papier, une image dont le dessin va jusqu'au bord du fichier paraissait coupée. Elle reçoit une marge de la couleur de son fond : un peu plus petite, mais entière.
+
 ## 1.56.0 — 27 décembre 2026 (la grille papier sur une page, l'invitation joue avec les titres)
 - **Demande du propriétaire (proposition A)** : la grille à imprimer tient sur une page A4 par invité, avec la bannière, le logo et le poster de la soirée. Pour chaque chanson : la note, le rang, un commentaire. Les points et « Mon classement » disparaissent : l'appli calcule les points quand tu recopies la grille.
 - Jusqu'à 42 chansons par page ; une image absente laisse sa place ; un logo blanc reçoit une plaque sombre. L'adresse et la date ne s'impriment plus. L'écran montre la vraie page.
