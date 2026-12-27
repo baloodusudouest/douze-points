@@ -110,7 +110,8 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
   const rangDe = new Map()
   for (const c of d.cartons) for (const p of c.pays) rangDe.set(p.code, rangDe.size + 1)
   const total = rangDe.size
-  const hote = (donnees.pays ?? []).find((p) => p.statut === 'hote' && drapeaux.get(p.code)) ?? null
+  // 1.53.2 : en demi-finale, le pays hôte n'est pas dans la liste : le serveur le donne à part
+  const hote = [...(donnees.pays ?? []).filter((p) => p.statut === 'hote'), donnees.hote].find((p) => p && drapeaux.get(p.code)) ?? null
   const mesureur = document.createElement('canvas').getContext('2d')
   // tout est mesuré en 1920 × 1080, puis mis à l'échelle
   const largeur = (mot, taille, fonte = '') => { mesureur.font = police(taille, fonte); return mesureur.measureText(mot).width }
@@ -200,7 +201,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
     // 1.40 : tous les qualifiés d'office sur un seul écran : une rangée jusqu'à trois, deux au-delà ; ils se posent l'un après
     // l'autre sur les temps (les demi-temps si l'écran est court), tous là à la moitié de l'écran
     const nb = c.pays.length, rangees = nb <= 3 ? 1 : 2, parRangee = Math.ceil(nb / rangees)
-    const pas = (nb - 1) * temps <= (c.mesures * MESURE) / 2 ? temps : temps / 2
+    const pas = nb - 1 <= c.temps / 2 ? temps : temps / 2
     const cases = c.pays.map((p, k) => {
       const r = Math.floor(k / parRangee), dans = Math.min(parRangee, nb - r * parRangee), l = 1920 / dans, h = 1080 / rangees
       const nom = p.nom || p.code, taille = tenir(nom, rangees === 1 ? 96 : 76, l * 0.62), sous = [p.artiste, p.titre ? `« ${p.titre} »` : ''].filter(Boolean)

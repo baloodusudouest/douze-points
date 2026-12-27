@@ -215,12 +215,13 @@
   let voisins = $derived.by(() => {
     if (!fiche) return { notees: 0, rang: 1 }
     const autres = chansons.filter((c) => c.id !== fiche.id && notes[c.id]).map((c) => ({ c, note: notes[c.id].valeur }))
+    const mot = (x) => (notes[x.c.id].commentaire ? 1 : 0)      // 1.53.2 : à note égale, celle dont tu as dit quelque chose
     const haut = autres.filter((x) => x.note > valeur), bas = autres.filter((x) => x.note < valeur)
     return {
       notees: autres.length, rang: haut.length + 1,
-      dessus: haut.sort((a, b) => a.note - b.note || a.c.ordre - b.c.ordre)[0] ?? null,
-      dessous: bas.sort((a, b) => b.note - a.note || a.c.ordre - b.c.ordre)[0] ?? null,
-      egale: autres.find((x) => x.note === valeur) ?? null,
+      dessus: haut.sort((a, b) => a.note - b.note || mot(b) - mot(a) || a.c.ordre - b.c.ordre)[0] ?? null,
+      dessous: bas.sort((a, b) => b.note - a.note || mot(b) - mot(a) || a.c.ordre - b.c.ordre)[0] ?? null,
+      egale: autres.filter((x) => x.note === valeur).sort((a, b) => mot(b) - mot(a))[0] ?? null,
       plusHaut: Math.max(0, haut.length - 1), plusBas: Math.max(0, bas.length - 1),
     }
   })
@@ -511,7 +512,8 @@
     <span class="min-w-0 flex-1"><span class="block truncate font-medium">{x.c.pays}</span>
       {#if x.c.titre}<span class="block truncate text-petit text-muted-foreground">{x.c.titre}</span>{/if}
       <!-- 1.50 (demande du propriétaire du 25/12/2026) : ce que tu en avais dit, pour comparer -->
-      {#if notes[x.c.id]?.commentaire}<span class="mot text-petit" data-mot>« {notes[x.c.id].commentaire} »</span>{/if}</span>
+      {#if notes[x.c.id]?.commentaire}<span class="mot text-petit" data-mot>« {notes[x.c.id].commentaire} »</span>
+      {:else}<span class="block text-petit text-muted-foreground" data-sans-mot>Tu n'as rien écrit</span>{/if}</span>
     <span class="chiffre text-intertitre">{note(x.note)}</span>
   </div>
 {/snippet}
@@ -547,7 +549,7 @@
         <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{fiche.pays}</span></span>
         <span class="chiffre" style="font-size: 3.6rem; line-height: 1">{note(valeur)}</span>
       </div>
-      {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que <Drapeau pays={voisins.egale.c.pays} code={voisins.egale.c.code_pays} />{voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}</p>{/if}
+      {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que <Drapeau pays={voisins.egale.c.pays} code={voisins.egale.c.code_pays} />{voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}{#if notes[voisins.egale.c.id].commentaire}<span class="mot" data-mot>« {notes[voisins.egale.c.id].commentaire} »</span>{/if}</p>{/if}
       {#if voisins.dessous}{@render voisine(voisins.dessous)}{/if}
       <p class="mt-1 text-center text-petit text-muted-foreground">{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
       <div class="mt-4 flex items-center gap-3">
@@ -612,8 +614,8 @@
   .carte-note { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0; border-radius: 1.1rem; padding: 0.8rem 1rem;
     background: color-mix(in oklab, var(--primary) 22%, var(--background)); border: 2px solid var(--primary);
     box-shadow: 0 0 1.8rem color-mix(in oklab, var(--primary) 25%, transparent); }
-  .mot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 0.1rem; line-height: 1.3; font-style: italic; color: #e4d8d1; overflow-wrap: anywhere; }
-  @media (max-height: 700px) { .mot { -webkit-line-clamp: 1; line-clamp: 1; } .carte-note { padding-block: 0.3rem; } }      /* petit téléphone : les boutons restent à l'écran */
+  .mot { display: block; max-height: 2.6em; overflow: hidden; margin-top: 0.1rem; line-height: 1.3; font-style: italic; color: #e4d8d1; overflow-wrap: anywhere; }
+  @media (max-height: 700px) { .mot { max-height: 1.3em; } .carte-note { padding-block: 0.3rem; } }      /* petit téléphone : les boutons restent à l'écran */
   .voisine { display: flex; align-items: center; gap: 0.7rem; min-height: 3.4rem; margin: 0.3rem 0; border-radius: 0.9rem; padding: 0.4rem 0.9rem;
     background: var(--card); border: 1px solid var(--border); }
   :global(.nu-invite-prenom) { width: 100%; min-height: 4rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); font-size: 1.15rem; font-weight: 500; }

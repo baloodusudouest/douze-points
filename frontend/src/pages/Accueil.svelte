@@ -67,7 +67,7 @@
   })
   // 1.46 : « Passer » sur le téléphone : l'ouverture se ferme, la suite est donnée par la phase
   $effect(() => { if (phase && phase !== 'ouverture' && ouverture && ouvertureTele?.etape === 'fini') ouverture = null })
-  $effect(() => { if (!tele && !phase) { sons.generique(modeEmploi ? 'mode_emploi' : null); return () => sons.generique(null) } })      // « Jouer sur cet appareil »
+  $effect(() => { if (!tele && !phase) { sons.consignes(modeEmploi ? 'mode_emploi' : null); return () => sons.consignes(null) } })      // « Jouer sur cet appareil »
   $effect(() => { if (phase) modeEmploi = phase === 'mode_emploi' && !courant })
   $effect(() => { if (phase && !['accueil', 'depart'].includes(phase)) sons.arreter('attente') })
   const NOMS_ETAPES = { generique: 'générique', carte: 'carte et faisceaux', zooms: 'les invités', convergence: 'chez nous', douze: 'le 12' }

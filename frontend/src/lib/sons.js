@@ -27,7 +27,8 @@ export const LIBELLES = {
 // n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix du propriétaire, « un son que je dépose »)
 // 1.40 : le jury a son son (un seul pour le top 5) ; sans fichier de l'hôte, c'est « Douze points » (le leur ou celui de l'appli)
 const REPLI = { jury: 'douze' }
-const BOUCLES = new Set(['attente', 'tambour', 'carte'])
+const BOUCLES = new Set(['attente', 'tambour', 'carte', 'consignes'])
+const fichierDe = (nom) => (nom === 'consignes' ? 'attente' : nom)      // 1.53.2 : la même musique, une autre boucle
 export const SANS_FABRIQUE = new Set(['carte', 'hymne', 'devoilement'])
 const CLE_MUET = 'douze-points:muet'
 const ECART = 0.09              // secondes entre deux sons d'une rafale
@@ -508,17 +509,18 @@ export function ecouterSon(nom) {
 // `montee` (s) : la boucle arrive en fondu (1.41 : la musique d'attente après le podium)
 export function boucle(nom, { depuis = 0, montee = 0 } = {}) {
   if (silence) return
-  trace(nom)
-  if (!BOUCLES.has(nom) && nom !== 'hymne') return      // 1.50 : l'hymne tourne aussi pendant le mode d'emploi (`generique`)
+  trace(fichierDe(nom))
+  if (!BOUCLES.has(nom)) return
   voulues.add(nom)
   if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom, depuis, montee)
 }
 
-/** 1.50 (demande du propriétaire du 25/12/2026) : la musique du générique, reprise du début pendant « Comment ça marche » et
- * « Place à l'émission », en boucle. L'émission s'ouvre : elle s'efface en 6 s (le son du PC ne doit pas couvrir la télé). */
-export function generique(phase) {
-  if (phase === 'mode_emploi' || phase === 'bascule') { if (!voulues.has('hymne')) boucle('hymne', { montee: 0.6 }) }
-  else if (voulues.has('hymne')) arreter('hymne', { fondu: phase === 'emission' ? 6 : 0.6 })
+/** 1.53.2 (demande du propriétaire du 27/12/2026) : la musique d'attente pendant « Comment ça marche » et « Place à l'émission »
+ * (la 1.50 y reprenait celle du générique). L'émission s'ouvre : elle s'efface en 6 s (le son du PC ne doit pas couvrir la télé).
+ * Une boucle à part : l'écran du QR code, qui se ferme au même moment, arrête la sienne sans toucher à celle-ci. */
+export function consignes(phase) {
+  if (phase === 'mode_emploi' || phase === 'bascule') { if (!voulues.has('consignes')) boucle('consignes', { montee: 0.6 }) }
+  else if (voulues.has('consignes')) arreter('consignes', { fondu: phase === 'emission' ? 6 : 0.6 })
 }
 
 /** Rend où en était le fichier (s), pour le reprendre là plus tard (`depuis`) ; null si la boucle ne jouait pas. */
@@ -625,7 +627,7 @@ function arreterBoucle(nom, fondu = 0.25) {
 
 function demarrerBoucle(nom, depuis = 0, montee = 0) {
   if (!actifs || !ctx || ctx.state !== 'running') return
-  const b = construireBoucle(nom, ctx.currentTime + 0.02, false, depuis, montee)
+  const b = construireBoucle(fichierDe(nom), ctx.currentTime + 0.02, false, depuis, montee)
   if (b) boucles.set(nom, b)
 }
 

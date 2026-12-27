@@ -1,4 +1,4 @@
-"""1.50 à l'écran : le mot des voisines sur l'écran de notation, le générique pendant le mode d'emploi puis « Place à l'émission »."""
+"""1.50 à l'écran : le mot des voisines sur l'écran de notation, la musique d'attente pendant le mode d'emploi puis « Place à l'émission »."""
 from __future__ import annotations
 
 from app import main
@@ -10,14 +10,14 @@ LONG = "Le refrain reste en tête, la tenue est incroyable, mais le début traî
 
 
 
-def test_le_mot_des_voisines_puis_le_generique(serveur, navigateur, api, monkeypatch):
+def test_le_mot_des_voisines_puis_la_musique_d_attente(serveur, navigateur, api, monkeypatch):
     monkeypatch.setattr(main, "MODE_EMPLOI_S", 5.0)
     s = Soiree(api, n=5, ouvrir=False)
     geste = lambda a: api.post(f"/api/soirees/{s.id}/deroule", json={"action": a}).status_code      # noqa: E731
     e = Ecran(navigateur, {"width": 1280, "height": 720})
     e.contexte.add_init_script(FAUX_AUDIO)
     p = e.page
-    demandes = lambda: p.evaluate("window.__DOUZE_POINTS_SONS").count("hymne")                       # noqa: E731
+    demandes = lambda: p.evaluate("window.__DOUZE_POINTS_SONS").count("attente")                     # noqa: E731
     try:
         entrer(p, serveur + "/#/tele")
         p.locator("[data-allumer]").click()
@@ -39,6 +39,29 @@ def test_le_mot_des_voisines_puis_le_generique(serveur, navigateur, api, monkeyp
             t.wait_for_timeout(1500)
             f.verifier(f"150-notation-{hauteur}")
             assert fiche.evaluate("(n) => n.scrollHeight - n.clientHeight") <= 0            # tout tient, boutons compris
+            if hauteur == 844:                                   # 1.53.2 : tout au doigt : même note, à note égale, et sans mot
+                def poser(pays, valeur, mot=None):
+                    t.get_by_role("button", name=pays).click()
+                    t.get_by_label("Note sur 20").fill(valeur)
+                    if mot:
+                        t.get_by_label("Un mot sur cette chanson").fill(mot)
+                    t.get_by_role("button", name="Retour à la liste").click()
+                    fiche.wait_for(state="detached")
+                t.reload()
+                poser("Pays 3", "15")
+                poser("Pays 4", "15", "Quelle énergie")
+                poser("Pays 5", "10")
+                t.get_by_role("button", name="Pays 2").click()
+                note = t.get_by_label("Note sur 20")
+                note.fill("14")
+                assert "Quelle énergie" in fiche.locator(".voisine").first.inner_text()           # la voisine dont on a dit quelque chose
+                assert LONG[:20] in fiche.locator(".voisine").nth(1).inner_text()
+                f.verifier("1532-voisines")
+                note.fill("15")
+                assert "Quelle énergie" in fiche.inner_text()                                     # la même note
+                note.fill("11")
+                assert "rien écrit" in fiche.locator(".voisine").nth(1).inner_text()
+                assert fiche.evaluate("(n) => n.scrollHeight - n.clientHeight") <= 0
             f.contexte.close()
         for x in PRENOMS[1:]:
             s.noter(x, {1: 12})

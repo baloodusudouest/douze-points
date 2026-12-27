@@ -3,8 +3,9 @@
 // « carte postale » autour du prénom, puis la photo de l'apéro « tous ensemble »), le 12.
 // Repères mesurés sur le fichier du 19/12/2026 (1:39,6, environ 141 BPM) : énergie, basses, attaques.
 // Le défilé garde chaque pays dans sa mesure ; les Big 5 et le pays hôte sont ensemble sur un seul écran, à la fin
-// (1.40, planDefile). S'il manque des mesures (ou sans Big 5 : Intervision), la musique s'allonge en répétant des mesures du défilé. Moins de pays : la musique se raccourcit
-// en retirant des mesures. Les raccords tombent sur les mesures, avec un fondu de quelques millisecondes.
+// (1.40, planDefile).
+// 1.53.2 (demande du propriétaire du 27/12/2026 : « le son saute ») : la musique n'est plus jamais coupée ni rallongée. Le défilé
+// garde ses 88 temps ; ce sont les écrans qui se les partagent, chacun commence sur un temps (planDefile).
 
 export const HYMNE_BASE = Object.freeze({
   duree: 99600,
@@ -16,12 +17,7 @@ export const HYMNE_BASE = Object.freeze({
   competition: 13928,                                 // « En compétition ce soir »
   drop: 17358,                                        // début du défilé (écran)
   finDefile: 54692,
-  // les raccords de la musique restent sur les mesures mesurées dans le fichier (drop à 17,72 s) : couper ailleurs
-  // s'entendrait ; seuls les écrans suivent le calage
-  coupe: { drop: 17720, finDefile: 55130 },
   mesures: 22,                                        // mesures du défilé
-  relance: 10,                                        // première mesure de la relance (34,7 s)
-  outro: 18,                                          // première des quatre mesures de fin de défilé (48,3 s)
   invites: { titre: 54692, cartes: 61375, finCartes: 81675, ensemble: 84925, fin: 93292 },
   // 1.28.3 : la partie des invités est un peu plus rapide (environ 142 BPM) : 12 mesures de 62,06 à 82,29 s
   mesuresInvites: 12,
@@ -32,7 +28,6 @@ export const HYMNE_BASE = Object.freeze({
 /** 1.31 : les repères joués : ceux de l'appli, ou ceux calés par l'hôte (Réglages › Calage de l'hymne). */
 export const HYMNE = structuredClone(HYMNE_BASE)
 export let MESURE = (HYMNE.finDefile - HYMNE.drop) / HYMNE.mesures       // 1697 ms : une mesure à l'écran
-export const MESURE_AUDIO = (HYMNE.coupe.finDefile - HYMNE.coupe.drop) / HYMNE.mesures   // 1700,5 ms : dans le fichier
 
 /** Les repères des écrans qu'on peut caler (ms), avec leur place dans HYMNE. */
 export const CALABLES = ['cesoir', 'titre', 'impact', 'montee', 'competition', 'drop', 'finDefile', 'cartes', 'finCartes', 'ensemble', 'noir', 'accord', 'sting']
@@ -44,7 +39,7 @@ export function reperesDeBase() {
            ensemble: b.invites.ensemble, noir: b.noir, accord: b.accord, sting: b.sting }
 }
 /** 1.31 : applique des repères calés (objet à plat, ou null : ceux de l'appli). Les valeurs absentes ou fausses gardent
- * celles de l'appli ; les raccords de la musique (`coupe`, mesures du fichier) ne bougent jamais. */
+ * celles de l'appli. */
 export function appliquerReperes(r) {
   Object.assign(HYMNE, structuredClone(HYMNE_BASE))
   const v = (k) => (r && Number.isFinite(r[k]) && r[k] >= 0 && r[k] <= HYMNE_BASE.duree ? Math.round(r[k]) : null)
@@ -58,59 +53,33 @@ export function appliquerReperes(r) {
   if (!(HYMNE.invites.finCartes > HYMNE.invites.cartes)) { HYMNE.invites.cartes = HYMNE_BASE.invites.cartes; HYMNE.invites.finCartes = HYMNE_BASE.invites.finCartes }
   MESURE = (HYMNE.finDefile - HYMNE.drop) / HYMNE.mesures
 }
-export const FONDU_RACCORD = 0.012                                       // s, à chaque raccord de mesures
-const RETRAIT_MAX = 16                                                   // 6 pays au moins
-
 /** 1.40 : l'écran commun des Big 5 et du pays hôte dure de 2 à 4 mesures (3,4 à 6,8 s au tempo de l'hymne). */
 export const GROUPE_MIN = 2, GROUPE_MAX = 4
 
-/** Les cartons du défilé : [{ pays: [p], groupe, mesures }], et le nombre de mesures ajoutées (+) ou retirées (−).
- * 1.40 (demande du propriétaire du 23/12/2026) : un pays par mesure, puis tous les Big 5 et le pays hôte sur un seul
- * écran, qui prend les mesures laissées par les pays d'avant (moins de pays avant : il dure plus longtemps), sans
- * dépasser une mesure par pays montré. */
+/** Les cartons du défilé : [{ pays: [p], groupe, debut, temps }], en temps de la musique (quatre par mesure, 88 en tout).
+ * 1.40 (demande du propriétaire du 23/12/2026) : un pays par mesure, puis tous les Big 5 et le pays hôte sur un seul écran, qui
+ * prend les mesures laissées par les pays d'avant. 1.53.2 : plus ou moins de pays que de mesures : les écrans raccourcissent ou
+ * durent, toujours sur un temps ; la musique reste entière. */
 export function planDefile(pays) {
   const M = HYMNE.mesures
   const speciaux = pays.filter((p) => p.statut === 'big5' || p.statut === 'hote')
   const m = speciaux.length
-  const cartons = (m >= 2 ? pays.filter((p) => !speciaux.includes(p)) : pays).map((p) => ({ pays: [p], groupe: false, mesures: 1 }))
-  if (m >= 2) {
-    const mesures = Math.max(GROUPE_MIN, Math.min(GROUPE_MAX, m, M - cartons.length))
-    cartons.push({ pays: speciaux, groupe: true, mesures })
-  }
-  const total = cartons.reduce((n, c) => n + c.mesures, 0)
-  return { cartons, delta: Math.max(-RETRAIT_MAX, total - M) }
+  const cartons = (m >= 2 ? pays.filter((p) => !speciaux.includes(p)) : pays).map((p) => ({ pays: [p], groupe: false, part: 1 }))
+  if (m >= 2) cartons.push({ pays: speciaux, groupe: true, part: Math.max(GROUPE_MIN, Math.min(GROUPE_MAX, m, M - cartons.length)) })
+  const total = cartons.reduce((n, c) => n + c.part, 0), temps = M * 4
+  let fait = 0
+  for (const c of cartons) { c.debut = Math.round((fait * temps) / total); fait += c.part; c.temps = Math.round((fait * temps) / total) - c.debut; delete c.part }
+  return { cartons }
 }
 
-/** Les morceaux du fichier (ms, dans l'ordre) qui font la musique adaptée à `delta` mesures. */
-export function morceaux(delta) {
-  const B = (k) => Math.round(HYMNE.coupe.drop + k * MESURE_AUDIO)
-  if (!delta) return [[0, HYMNE.duree]]
-  if (delta < 0) {
-    const r = Math.min(RETRAIT_MAX, -delta)
-    const r1 = Math.min(8, r), r2 = r - r1                       // d'abord la relance, puis la première vague
-    const m = []
-    if (r2) m.push([0, B(2)], [B(2 + r2), B(HYMNE.relance)])
-    else m.push([0, B(HYMNE.relance)])
-    m.push([B(HYMNE.relance + r1), HYMNE.duree])
-    return m
-  }
-  // allonger : répéter la relance (par phrases de 8 mesures au plus) juste avant les mesures de fin du défilé
-  const m = [[0, B(HYMNE.outro)]]
-  let reste = delta
-  while (reste > 0) { const k = Math.min(8, reste); m.push([B(HYMNE.relance), B(HYMNE.relance + k)]); reste -= k }
-  m.push([B(HYMNE.outro), HYMNE.duree])
-  return m
-}
-
-/** Le déroulé, une fois la musique adaptée : temps (ms) de chaque carton du défilé et des repères qui suivent. */
+/** Le déroulé : temps (ms) de chaque carton du défilé et des repères qui suivent. */
 export function deroule(pays, decalage = 0, reperes = undefined) {
   if (reperes !== undefined) appliquerReperes(reperes)
   const plan = planDefile(pays)
-  const d = plan.delta * MESURE_AUDIO                       // la musique s'allonge ou se raccourcit de mesures du fichier
-  const apres = (t) => t + d + decalage
+  const apres = (t) => t + decalage
   return {
     ...plan,
-    duree: HYMNE.duree + d,
+    duree: HYMNE.duree,
     decalage,
     coups: HYMNE.coups.map((t) => t + decalage),
     titre: HYMNE.titre + decalage,
@@ -118,11 +87,11 @@ export function deroule(pays, decalage = 0, reperes = undefined) {
     montee: HYMNE.montee + decalage,
     competition: HYMNE.competition + decalage,
     drop: HYMNE.drop + decalage,
-    cartonsA: plan.cartons.map((_, i) => HYMNE.drop + decalage + plan.cartons.slice(0, i).reduce((n, c) => n + c.mesures, 0) * MESURE),
+    cartonsA: plan.cartons.map((c) => HYMNE.drop + decalage + (c.debut * MESURE) / 4),
     finDefile: apres(HYMNE.finDefile),
     invites: Object.fromEntries(Object.entries(HYMNE.invites).map(([k, v]) => [k, apres(v)])),
     noir: apres(HYMNE.noir), accord: apres(HYMNE.accord), sting: apres(HYMNE.sting),
-    fin: HYMNE.duree + d,
+    fin: HYMNE.duree,
     // repères du film et de la télécommande (s) : invités, tous ensemble, le 12
     reperes: { zooms: apres(HYMNE.invites.titre) / 1000, convergence: apres(HYMNE.invites.ensemble) / 1000,
                plongee: apres(HYMNE.noir) / 1000 },
@@ -152,32 +121,4 @@ export function partieA(d, t) {
   if (t < d.invites.ensemble) return 'invites'
   if (t < d.noir) return 'ensemble'
   return 'final'
-}
-
-/** Assembler la musique adaptée (canaux Float32Array) à partir des canaux du fichier, avec un court fondu à chaque
- * raccord. Rend { canaux, taux }. */
-export function assembler(canaux, taux, liste) {
-  const f = Math.round(FONDU_RACCORD * taux)
-  const n = canaux[0].length
-  const tranches = liste.map(([a, b]) => [Math.min(n, Math.round((a / 1000) * taux)), Math.min(n, Math.round((b / 1000) * taux))])
-    .filter(([a, b]) => b - a > 2 * f)                                   // fichier plus court : les morceaux absents sautent
-  const total = tranches.reduce((s, [a, b]) => s + (b - a), 0) - f * (tranches.length - 1)
-  const sortie = canaux.map(() => new Float32Array(Math.max(1, total)))
-  let pos = 0
-  tranches.forEach(([a, b], k) => {
-    const long = b - a
-    for (let c = 0; c < canaux.length; c++) {
-      const src = canaux[c], dst = sortie[c]
-      for (let i = 0; i < long; i++) {
-        const j = pos + i
-        if (j >= dst.length) break
-        let v = src[a + i]
-        if (k > 0 && i < f) v *= i / f                                    // fondu d'entrée du morceau
-        if (k < tranches.length - 1 && i >= long - f) v *= (long - i) / f  // fondu de sortie
-        dst[j] += v
-      }
-    }
-    pos += long - f
-  })
-  return { canaux: sortie, taux }
 }

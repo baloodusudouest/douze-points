@@ -88,7 +88,7 @@ def test_la_soiree_en_coeurs(serveur, navigateur, api):
         p.wait_for_timeout(2600)
         lisible(p)
         e.verifier("148-09-mode-d-emploi")
-        assert p.evaluate("window.__DOUZE_POINTS_SONS.at(-1)") == "hymne"          # 1.50 : le générique, de nouveau
+        assert p.evaluate("window.__DOUZE_POINTS_SONS.at(-1)") == "attente"        # 1.53.2 : la musique d'attente, plus celle du générique
         assert geste("passer").status_code == 200
         p.locator("[data-emission]").wait_for(timeout=6000)
         lisible(p)

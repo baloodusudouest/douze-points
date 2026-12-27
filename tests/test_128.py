@@ -29,6 +29,21 @@ def test_128_statut_garde_et_big5_devines(avec_carnet):
     assert main.statuts_devines([{"code": "FR", "statut": ""}], "Junior Eurovision")[0]["statut"] == ""
 
 
+def test_1532_pays_hote_connu_par_l_annee():
+    p = lambda *codes: [{"code": c, "statut": ""} for c in codes]                                        # noqa: E731
+    def lu(pays, annee, concours="Eurovision"):
+        r = main.statuts_devines(pays, concours, annee)
+        h = main.pays_hote(r, concours, annee)
+        return {x["code"]: x["statut"] for x in r}, h and h["code"]
+    assert lu(p("SE", "AT", "FR"), 2026) == ({"SE": "", "AT": "hote", "FR": "big5"}, None)
+    assert lu(p("SE", "GB", "FR"), 2023) == ({"SE": "", "GB": "hote", "FR": "big5"}, None)                # un des cinq grands qui reçoit
+    assert lu(p("SE", "EE"), 2026) == ({"SE": "", "EE": ""}, "AT")                                        # demi-finale : l'hôte n'y chante pas
+    assert lu([{"code": "SE", "statut": "hote"}, {"code": "AT", "statut": ""}], 2026) == ({"SE": "hote", "AT": ""}, None)     # la liste a raison
+    assert lu([{"code": "FR", "statut": "big5"}, {"code": "AT", "statut": ""}], 2026) == ({"FR": "big5", "AT": "hote"}, None)
+    assert lu(p("SE", "AT"), 2020) == ({"SE": "", "AT": ""}, None)
+    assert lu(p("SE", "AT"), 2026, "Eurovision Junior") == ({"SE": "", "AT": ""}, None) and lu(p("AT"), 2026, "Intervision") == ({"AT": ""}, None)
+
+
 def test_128_reglages_et_donnees(avec_carnet):
     c = avec_carnet
     sid = soiree_avec(c)

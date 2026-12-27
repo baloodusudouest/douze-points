@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.53.2 — 27 décembre 2026 (l'hymne ne saute plus, le pays hôte, la musique d'attente)
+- **Le son de l'hymne ne saute plus.** L'appli ajoutait ou retirait des mesures pour suivre le nombre de pays, et le raccord s'entendait. La musique est maintenant toujours jouée en entier ; ce sont les écrans du défilé qui se partagent ses temps.
+- **Le drapeau du pays hôte** passe entre le nom de la soirée et le logo, même si la liste collée ne dit pas qui reçoit : l'appli le connaît par l'année (2010 à 2027). En demi-finale aussi. Il rejoint les Big 5 sur leur écran commun.
+- **« Comment ça marche » et « Place à l'émission »** : la musique d'attente, plus celle du générique.
+- **Notation, sur le téléphone** : le commentaire s'affiche aussi pour une chanson de même note ; à note égale, c'est celle dont tu as dit quelque chose qui est montrée ; sinon « Tu n'as rien écrit ».
+- Les vidéos d'ouverture déjà préparées sont à refaire (le PC s'en charge).
+- Jamais essayé sur la vraie installation.
+
 ## 1.53.1 — 27 décembre 2026 (tes photos dans « Voir animé »)
 - **Demande du propriétaire** : dans « Voir animé », les photos entourent chaque prénom de l'hymne, comme pendant une soirée. Ce sont les photos Immich du tag choisi dans les Réglages, tirées au hasard, puisque les invités sont inventés. Sans tag, sans photo ou sans Immich, elles sont dessinées et une ligne dit pourquoi.
 - « Tous ensemble » montre une photo d'apéro dessinée. L'écran des invités dure plus longtemps.

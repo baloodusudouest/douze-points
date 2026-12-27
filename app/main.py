@@ -5289,7 +5289,7 @@ def _visite() -> dict:
                        "images": images, "habillage": None, "test": True, "lien": "visite", "chansons": chansons, "participants": gens},
             "devoilement": d,
             "jumeaux": {"duos": paires, "sans_jumeau": [], "photos": {"actives": False, "possibles": True, "total": 0, "dans_immich": 0, "erreur": ""}, "album": {}},
-            "ouverture": {**_medias_ouverture(), "soiree_id": visite.SOIREE, "nom": "Finale de démonstration", "essai": True, "notre_pays": notre_pays() or "FR", "pays": pays,
+            "ouverture": {**_medias_ouverture(), "soiree_id": visite.SOIREE, "nom": "Finale de démonstration", "essai": True, "notre_pays": notre_pays() or "FR", "pays": pays, "hote": None,
                           "logo": "", "apero": "", "logo_plaque": "", "titre_lignes": ["Finale", "de démonstration"],
                           "invites": [{**g, "lieu": None, "portrait": ""} for g in gens], "groupes": [], "sans_lieu": [], "chez_moi": chez_moi,
                           # la visite montre l'hymne, sans son ni vidéo : c'est lui qui porte l'habillage
@@ -5870,15 +5870,35 @@ def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
 BIG5 = ("DE", "ES", "FR", "IT", "GB")
 
 
-def statuts_devines(pays: list[dict], concours: str) -> list[dict]:
+# 1.53.2 : où le concours a eu lieu (code, nom), pour les listes collées sans « Hôte ». Une année absente : pas de drapeau d'hôte.
+HOTES = {2010: ("NO", "Norvège"), 2011: ("DE", "Allemagne"), 2012: ("AZ", "Azerbaïdjan"), 2013: ("SE", "Suède"), 2014: ("DK", "Danemark"),
+         2015: ("AT", "Autriche"), 2016: ("SE", "Suède"), 2017: ("UA", "Ukraine"), 2018: ("PT", "Portugal"), 2019: ("IL", "Israël"),
+         2021: ("NL", "Pays-Bas"), 2022: ("IT", "Italie"), 2023: ("GB", "Royaume-Uni"), 2024: ("SE", "Suède"), 2025: ("CH", "Suisse"),
+         2026: ("AT", "Autriche"), 2027: ("BG", "Bulgarie")}
+
+
+def statuts_devines(pays: list[dict], concours: str, annee: int = 0) -> list[dict]:
     """1.28 : une liste collée avant la 1.28 n'a pas de statut ; pour l'Eurovision (pas le Junior), les cinq grands
-    sont connus d'avance (le pays hôte, lui, ne se devine pas). Une liste qui a au moins un statut reste telle quelle."""
-    if any(p.get("statut") for p in pays):
-        return pays
+    sont connus d'avance. Une liste qui a au moins un statut les garde.
+    1.53.2 : le pays hôte se connaît par l'année (HOTES), sauf si la liste en donne un."""
     c = cle_pays(concours or "")
-    if "eurovision" in c and "junior" not in c:
-        return [{**p, "statut": "big5" if p["code"] in BIG5 else ""} for p in pays]
+    if "eurovision" not in c or "junior" in c:
+        return pays
+    if not any(p.get("statut") for p in pays):
+        pays = [{**p, "statut": "big5" if p["code"] in BIG5 else ""} for p in pays]
+    hote = HOTES.get(int(annee or 0), ("", ""))[0]
+    if hote and not any(p.get("statut") == "hote" for p in pays):
+        pays = [{**p, "statut": "hote"} if p["code"] == hote else p for p in pays]
     return pays
+
+
+def pays_hote(pays: list[dict], concours: str, annee: int) -> dict | None:
+    """1.53.2 : le pays hôte à montrer avant le logo quand il ne chante pas ce soir (demi-finale) ; None : il est dans la liste, ou inconnu."""
+    c = cle_pays(concours or "")
+    if "eurovision" not in c or "junior" in c or any(p.get("statut") == "hote" for p in pays) or int(annee or 0) not in HOTES:
+        return None
+    code, nom = HOTES[int(annee)]
+    return {"code": code, "nom": nom, "statut": "hote", "couleurs": lumieres.drapeau(code)["couleurs"]}
 
 
 def _medias_ouverture() -> dict:
@@ -5923,8 +5943,9 @@ def _donnees_ouverture(soiree_id: int) -> dict:
                 "lieu": lieux.get(str(r["carnet_id"])) if r["carnet_id"] else None,
                 "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait"} for r in lignes]
     groupes, sans = grouper_lieux(invites, chez_moi)
+    pays = statuts_devines(_pays_de_la_soiree(chansons), s["concours"], s["annee"])
     d = {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
-         "pays": statuts_devines(_pays_de_la_soiree(chansons), s["concours"]),
+         "pays": pays, "hote": pays_hote(pays, s["concours"], s["annee"]),
          # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
@@ -6089,7 +6110,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 10,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs ; 1.48.2 : photo apéro entière, allées entre les drapeaux
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 11,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs ; 1.48.2 : photo apéro entière, allées entre les drapeaux ; 1.53.2 : musique jamais coupée, pays hôte connu par l'année
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),
@@ -6097,6 +6118,8 @@ def empreinte_film(d: dict) -> str:
         "apero": d.get("apero", ""), "statuts": [p.get("statut", "") for p in d["pays"]],
         "artistes": [p.get("artiste", "") for p in d["pays"]],
     }
+    if d.get("hote"):
+        contenu["hote"] = d["hote"]["code"]
     if d.get("habillage"):          # 1.51 : rien de plus pour « Cœurs » : les films déjà tournés restent bons
         contenu["habillage"] = d["habillage"]
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]

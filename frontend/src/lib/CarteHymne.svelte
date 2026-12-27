@@ -1,11 +1,10 @@
 <script>
   // 1.28 (demandes du propriétaire du 19/12/2026) : l'hymne d'ouverture, en direct. La musique (son « hymne » de l'hôte,
-  // adaptée au nombre de pays : lib/hymne.js) passe par le contexte audio des sons (volume et muet des Réglages) ; l'image
+  // jouée en entier : lib/hymne.js) passe par le contexte audio des sons (volume et muet des Réglages) ; l'image
   // suit l'horloge audio (lib/sceneHymne.js, aussi utilisé par le film). Sans son possible (aperçu muet, Web Audio
   // absent ou fichier illisible), l'image suit l'horloge de la page.
   import { onMount, onDestroy } from 'svelte'
   import * as sons from './sons.js'
-  import { morceaux, assembler } from './hymne.js'
   import { chargerHymne } from './chargerHymne.js'
   import { creerSceneHymne } from './sceneHymne.js'
   import { regler } from './dessinCarte.js'
@@ -78,11 +77,7 @@
     ctx = sons.contexte()
     if (ctx && tout.brut) {
       try {
-        const brut = await ctx.decodeAudioData(tout.brut.slice(0))
-        const canaux = Array.from({ length: brut.numberOfChannels }, (_, c) => brut.getChannelData(c))
-        const fait = assembler(canaux, brut.sampleRate, morceaux(d.delta))
-        tampon = ctx.createBuffer(fait.canaux.length, fait.canaux[0].length, brut.sampleRate)
-        fait.canaux.forEach((c, i) => tampon.copyToChannel(c, i))
+        tampon = await ctx.decodeAudioData(tout.brut.slice(0))      // 1.53.2 : le fichier tel quel, jamais coupé
         if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 800))])
         avecSon = true
       } catch { tampon = null }

@@ -7,7 +7,6 @@
 //   - rien ici ne dépend d'une minuterie : un onglet à l'arrière-plan tourne à pleine vitesse (pas de carte en ligne).
 import { police } from './habillage.js'
 import { Muxer, ArrayBufferTarget } from 'webm-muxer'
-import { morceaux, assembler } from './hymne.js'
 import { chargerHymne } from './chargerHymne.js'
 import { creerSceneHymne } from './sceneHymne.js'
 import { lireWebm, passage } from './webm.js'
@@ -75,12 +74,12 @@ async function encoder({ scene, config, reglage, a, b, cles, continuer, surImage
   } finally { try { if (encodeur.state !== 'closed') encodeur.close() } catch { /* rien */ } }
 }
 
-/** La musique adaptée au nombre de pays, encodée : { prive, blocs }, ou null (navigateur sans Opus). */
+/** La musique, encodée : { prive, blocs }, ou null (navigateur sans Opus). */
 async function encoderSon(brut, d, duree) {
   if (typeof AudioEncoder === 'undefined' || !(await AudioEncoder.isConfigSupported(OPUS)).supported) return null
   const Hors = window.OfflineAudioContext || window.webkitOfflineAudioContext
   const lu = await new Hors(2, 1, 48000).decodeAudioData(brut.slice(0))
-  const son = assembler([lu.getChannelData(0), lu.getChannelData(Math.min(1, lu.numberOfChannels - 1))], 48000, morceaux(d.delta)).canaux
+  const son = [lu.getChannelData(0), lu.getChannelData(Math.min(1, lu.numberOfChannels - 1))]
   const blocs = []
   let prive = null, erreur = null
   const encodeur = new AudioEncoder({

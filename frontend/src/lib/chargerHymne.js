@@ -1,5 +1,5 @@
-// 1.28 : tout ce que l'hymne d'ouverture doit avoir avant de commencer (direct et film) : le déroulé (musique adaptée au
-// nombre de pays), les drapeaux en grand, le logo et la photo de l'apéro de la soirée, les portraits des invités et
+// 1.28 : tout ce que l'hymne d'ouverture doit avoir avant de commencer (direct et film) : le déroulé (écrans partagés
+// entre les pays), les drapeaux en grand, le logo et la photo de l'apéro de la soirée, les portraits des invités et
 // leurs photos « carte postale » (Immich, par le serveur), et le fichier de l'hymne.
 import { api } from './api.js'
 import { deroule } from './hymne.js'
@@ -48,7 +48,7 @@ export async function chargerHymne(donnees, { delai = 6000, leger = false } = {}
     : Promise.resolve({ cartes: {}, message: '' })
   const brut = leger || donnees.essai && donnees.soiree_id < 0 ? null : fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
   const [drapeaux, logo, apero, portraits, c, famille] = await Promise.all([
-    leger ? new Map() : chargerDrapeaux((donnees.pays ?? []).map((p) => p.code), { largeur: 960, hauteur: 720 }).catch(() => new Map()),
+    leger ? new Map() : chargerDrapeaux([...new Set([...(donnees.pays ?? []), ...(donnees.hote ? [donnees.hote] : [])].map((p) => p.code))], { largeur: 960, hauteur: 720 }).catch(() => new Map()),
     image(donnees.logo, delai), image(donnees.apero, delai),
     chargerPortraits(donnees.invites ?? [], delai), cartesUrls, chargerPolice(donnees),
   ])

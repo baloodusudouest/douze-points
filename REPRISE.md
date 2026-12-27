@@ -1,6 +1,6 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 27/12/2026, version 1.53.1.
+À lire en premier. Mis à jour le 27/12/2026, version 1.53.2.
 
 > **État (27/12/2026) — 1.53.0** : la visite (« Voir animé »). `lib/VisiteHabillage.svelte` (régie) met dans un cadre `#/tele?visite=1` (`pages/Visite.svelte`) : les vrais écrans, `tele='visite'` (muet, lecture seule, mais tout se joue). `lib/api.js` : `visiter(v)` fait répondre `lib/visite.js` à la place du serveur, `image(chemin)` pour les images. `SCENES` : l'ordre et les temps ; **un nouvel écran de la télé s'ajoute là**, et dans `PREUVES` (`tests/test_ecrans_visite_153.py`). Données : `GET /api/visite` (`app/visite.py`, `_visite` dans `main.py`), calculées par les mêmes fonctions qu'une vraie soirée ; `tests/test_visite_153.py` compare les formes. Régie et cadre se parlent par `postMessage` (même origine). `CarteHymne.allerA(partie)`. Styles fournis retirés (`tests/donnees/` en garde deux pour les tests ; `natif` et `nuance` servent encore aux habillages collés). `habillages.ia(d)` : clé `ia` facultative. Mondes `malmo13.js` (« papillons »), `bakou.js` (« flammes »), `dusseldorf.js` (« battements »), `oslo.js` (« spheres ») ; remontées `vol`, `brasier`, `bulles` (un niveau par pays), `battement` (un chemin). `GET /api/visite/cartes` (1.53.1) : photos du tag `hymne_tag`, sans personne. Contrôles GitHub partagés entre six machines : `PARTIE` (`tests/conftest.py`, `tests.yml`) ; un test long qui s'ajoute se place là.
 
