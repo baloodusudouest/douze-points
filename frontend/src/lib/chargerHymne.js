@@ -43,7 +43,7 @@ function image(src, delai = 6000) {
 export async function chargerHymne(donnees, { delai = 6000, leger = false } = {}) {
   const d = deroule(donnees.pays ?? [], donnees.hymne?.decalage_ms ?? 0, donnees.hymne?.reperes ?? null)   // 1.31 : repères calés
   // 1.39 : `leger` : de quoi redessiner « tous ensemble » seulement (ni cartes postales, ni drapeaux, ni musique)
-  const cartesUrls = donnees.soiree_id > 0 && !leger
+  const cartesUrls = (donnees.soiree_id > 0 || donnees.soiree_id < 0) && !leger
     ? api.get(`/api/soirees/${donnees.soiree_id}/ouverture/cartes`).catch(() => ({ cartes: {}, message: 'Photos indisponibles.' }))
     : Promise.resolve({ cartes: {}, message: '' })
   const brut = leger || donnees.essai && donnees.soiree_id < 0 ? null : fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)

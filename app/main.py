@@ -5302,6 +5302,32 @@ def visite_lire():
     return _visite()
 
 
+@app.get("/api/visite/cartes")
+def visite_cartes():
+    """1.53.1 (demande du propriétaire du 27/12/2026) : les photos autour des prénoms, dans « Voir animé » : de vraies photos du tag des
+    réglages, tirées au hasard et partagées entre les invités inventés. Sans photo, l'écran en dessine ; `message` dit pourquoi."""
+    tag_nom, vide = str(_reglage_auto("hymne_tag") or "").strip(), lambda m: JSONResponse({"cartes": {}, "message": m}, headers=AUCUN_CACHE)
+    if not tag_nom:
+        return vide("Aucun tag réglé (Réglages › Ouverture).")
+    if not immich.regle(cfg()):
+        return vide("Immich n'est pas relié.")
+    try:
+        tag = immich.tag_id(cfg(), tag_nom)
+        if not tag:
+            return vide(f"Le tag « {tag_nom} » n'existe pas dans Immich.")
+        ids = immich.au_hasard(cfg(), None, tag, CARTES_PAR_INVITE * len(visite.INVITES))
+    except (immich.ImmichErreur, httpx.HTTPError) as e:
+        logging.getLogger("douze-points").info("Photos de la visite : %s", type(e).__name__)
+        return vide("Immich ne répond pas.")
+    if not ids:
+        return vide(f"Aucune photo avec le tag « {tag_nom} ».")
+    for a in ids:
+        _autoriser_vignette(a)
+    n = len(visite.INVITES)                # peu de photos : chacun en a, quitte à revoir la même chez un autre
+    parts = [[ids[(i * CARTES_PAR_INVITE + j) % len(ids)] for j in range(min(CARTES_PAR_INVITE, len(ids)))] for i in range(n)]
+    return JSONResponse({"cartes": {str(i + 1): [f"/api/ouverture/vignettes/{a}" for a in p] for i, p in enumerate(parts)}, "message": ""}, headers=AUCUN_CACHE)
+
+
 @app.post("/api/habillages/prompt")
 def habillage_prompt(corps: dict = Body(...)):
     """Le texte à coller dans une IA qui cherche sur le web. L'appli, elle, n'appelle ni YouTube ni une IA."""

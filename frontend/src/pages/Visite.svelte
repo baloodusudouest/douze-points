@@ -13,20 +13,27 @@
     const { n } = visite.etat()
     if (n !== dit) dire({ ecran: (dit = n), fois })
   }
+  // les vraies photos du tag (1.53.1), demandées dès l'ouverture et gardées : elles sont là quand l'hymne commence
+  let gardees = []
+  const cartes = api.get('/api/visite/cartes').catch(() => ({ cartes: {}, message: 'Photos indisponibles.' })).then((r) => {
+    gardees = Object.values(r.cartes).flat().map((src) => Object.assign(new Image(), { src }))
+    if (r.message) dire({ note: r.message })
+    return r
+  })
   async function recevoir(e) {
     const m = e.data?.visite
     if (e.origin !== location.origin || e.source !== window.parent || !m) return
     fois = m.fois ?? 0
     if ('habillage' in m) voulu = m.ecran ?? 0
     if ('habillage' in m) {
-      try { visite = creerVisite(await api.get('/api/visite'), m.habillage); if (voulu) visite.aller(voulu); visiter(visite); tour++; annoncer() } catch (x) { erreur = x.message }
+      try { visite = creerVisite(await api.get('/api/visite'), m.habillage, undefined, cartes); if (voulu) visite.aller(voulu); visiter(visite); tour++; annoncer() } catch (x) { erreur = x.message }
     } else if (!visite && Number.isInteger(m.aller)) voulu = m.aller
     else if (Number.isInteger(m.aller)) { visite.aller(m.aller); dit = -1; tour++; annoncer() }
   }
   onMount(() => {
     dire({ pret: true })
     const id = setInterval(annoncer, 250)
-    return () => clearInterval(id)
+    return () => { clearInterval(id); gardees = [] }
   })
 </script>
 

@@ -15,7 +15,7 @@ export const SCENES = [
   { cle: 'arrivees', nom: 'Plusieurs arrivées, plusieurs cartes', s: 17, ecran: 'accueil', phase: 'accueil', arrives: Infinity },
   { cle: 'depart', nom: 'Tout le monde est là', s: 8, ecran: 'accueil', phase: 'depart', arrives: Infinity },
   ...[['titre', "L'hymne : ce soir", 14], ['defile', "L'hymne : le défilé des pays", 9], ['groupe', "L'hymne : les grands pays", 3.6],
-    ['invites', "L'hymne : les invités", 11], ['ensemble', "L'hymne : tous ensemble", 7], ['douze', "L'hymne : le 12", 6]]
+    ['invites', "L'hymne : les invités", 20], ['ensemble', "L'hymne : tous ensemble", 7], ['douze', "L'hymne : le 12", 6]]
     .map(([vers, nom, s]) => ({ cle: `hymne-${vers}`, nom, s, ecran: 'accueil', phase: 'ouverture', arrives: Infinity, vers })),
   { cle: 'mode-emploi', nom: "Mode d'emploi", s: 9, ecran: 'accueil', phase: 'mode_emploi', arrives: Infinity },
   { cle: 'emission', nom: "Place à l'émission", s: 5, ecran: 'emission', phase: 'bascule' },
@@ -43,6 +43,9 @@ const fond = (k, l = 100) => `<defs><linearGradient id="f" x2="1" y2="1"><stop s
 /** Le portrait d'un invité inventé (dessiné, personne de réel) ; le selfie d'un duo. */
 export const portrait = (k) => svg(fond(k) + buste(k))
 export const selfie = (a, b) => svg(fond(a + 1, 150) + buste(a, 2) + buste(b, 48), 150)
+/** Quatre photos dessinées, pour un invité dont aucune vraie photo ne vient ; et la photo de l'apéro. */
+const dessinees = (k) => [selfie(k, k + 1), svg(fond(k + 2, 75) + buste(k, -12), 75), svg(fond(k + 3, 150) + buste(k, 25), 150), selfie(k + 3, k)]
+const apero = () => svg(fond(2, 150) + buste(4, -14) + buste(1, 64) + buste(0, 24) + buste(3, 44) + buste(2, 4), 150)
 /** Un carré qui a l'air d'un QR code et n'en est pas un : rien à scanner pendant la visite. */
 export function fauxQr() {
   let d = '', g = 7
@@ -53,8 +56,9 @@ export function fauxQr() {
 }
 
 /** La visite : `donnees` (GET /api/visite), `habillage` ({ id, donnees } ou null), `maintenant` (ms, remplacé dans les tests).
+ * `cartes` : la promesse des vraies photos du tag ({ cartes }, GET /api/visite/cartes).
  * `lire(chemin)` rend ce que le serveur aurait répondu, ou undefined : cette adresse n'est pas de la visite. */
-export function creerVisite(donnees, habillage = null, maintenant = () => performance.now()) {
+export function creerVisite(donnees, habillage = null, maintenant = () => performance.now(), cartes = Promise.resolve({ cartes: {} })) {
   const { soiree, devoilement, jumeaux, ouverture } = donnees, racine = `/api/soirees/${soiree.id}`, debuts = devoilement.bords.debuts
   const porte = habillage?.donnees ? { ...habillage, pays: ouverture.pays.map((p) => p.code) } : null
   let n = 0, depuis = maintenant(), avance = 0, attendu = false          // attendu : le temps part à la première lecture du dévoilement
@@ -96,6 +100,7 @@ export function creerVisite(donnees, habillage = null, maintenant = () => perfor
     const c = chemin.split('?')[0]
     if (c === '/api/tele') return tele()
     if (!c.startsWith(racine)) return undefined
+    if (c === `${racine}/ouverture/cartes`) return cartes.then((r) => ({ message: '', cartes: Object.fromEntries(soiree.participants.map((g) => [g.id, r.cartes?.[g.id]?.length ? r.cartes[g.id] : dessinees(g.id)])) }))
     return structuredClone({ '': () => ({ ...soiree, participants: gens() }), '/ouverture': () => ({ ...ouverture, habillage: porte }), '/devoilement': devoile, '/jumeaux': duos }[c.slice(racine.length)]?.() ?? null)
   }
   const image = (chemin) => {
@@ -106,5 +111,6 @@ export function creerVisite(donnees, habillage = null, maintenant = () => perfor
     return sorte === 'invites' ? portrait(+id) : null
   }
   for (const g of ouverture.invites) g.portrait = portrait(g.id)
+  ouverture.apero = apero()
   return { lire, image, etat, aller }
 }

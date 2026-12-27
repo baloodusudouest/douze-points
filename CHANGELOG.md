@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.53.1 — 27 décembre 2026 (tes photos dans « Voir animé »)
+- **Demande du propriétaire** : dans « Voir animé », les photos entourent chaque prénom de l'hymne, comme pendant une soirée. Ce sont les photos Immich du tag choisi dans les Réglages, tirées au hasard, puisque les invités sont inventés. Sans tag, sans photo ou sans Immich, elles sont dessinées et une ligne dit pourquoi.
+- « Tous ensemble » montre une photo d'apéro dessinée. L'écran des invités dure plus longtemps.
+- Jamais essayé sur la vraie installation : le tirage dans le vrai Immich.
+
 ## 1.53.0 — 27 décembre 2026 (« Voir animé » montre tout, et les éditions 2010 à 2013)
 - **Demande du propriétaire** : Réglages, « Voir animé » joue tous les vrais écrans de la télé : l'accueil, les arrivées et leurs cartes, le générique, le mode d'emploi, les attentes, la fin des votes, le jury, le public, le compte à rebours, la remontée, le vainqueur, le podium, notre pays, les jumeaux. Tout s'enchaîne seul en quatre minutes, sans le son ; une liste mène à l'écran voulu, et « Plein écran » l'agrandit. Les invités, leurs portraits et leurs votes sont inventés : aucune soirée ni la télé ne sont touchées. Un habillage collé se regarde pareil avant de le garder.
 - **Demande du propriétaire** : « Cœurs », l'habillage principal, vient en premier, puis l'Eurovision de la plus récente à la plus ancienne ; ceux que tu as ajoutés sont à la fin.

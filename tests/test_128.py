@@ -58,8 +58,8 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
             return httpx.Response(200, json=[{"id": "t-1", "name": "12points", "value": "12points"}])
         if req.url.path == "/api/search/random":
             corps = json.loads(req.content)
-            assert corps["tagIds"] == ["t-1"] and corps["size"] == immich.TIRAGE and corps["withPeople"] is True
-            p = corps["personIds"][0]
+            assert corps["tagIds"] == ["t-1"] and corps["size"] in (immich.TIRAGE, 40) and corps["withPeople"] is True
+            p = corps.get("personIds", ["tous"])[0]
             return httpx.Response(200, json=[{"id": f"{p}-photo-{i}"} for i in range(3)])
         if req.url.path.startswith("/api/assets/") and req.url.path.endswith("/thumbnail"):
             return httpx.Response(200, content=b"\xff\xd8jpeg", headers={"content-type": "image/jpeg"})
@@ -74,6 +74,10 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
     v = c.get(url)
     assert v.status_code == 200 and v.headers["content-type"] == "image/jpeg"
     assert c.get("/api/ouverture/vignettes/une-photo-pas-tiree").status_code == 404     # seulement les photos tirées
+    # 1.53.1 : « Voir animé » : les photos du tag, sans personne, partagées entre les dix invités inventés
+    v = c.get("/api/visite/cartes").json()
+    assert v["message"] == "" and len(v["cartes"]) == 10 and all(len(set(x)) == 3 and "tous-photo-" in x[0] for x in v["cartes"].values())
+    assert c.get(v["cartes"]["7"][0]).status_code == 200
     # pas de tag réglé : aucune photo, sans appeler Immich
     c.put("/api/reglages", json={"hymne_tag": ""})
     n = len(appels)
@@ -81,6 +85,7 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
     assert len(appels) == n
     c.put("/api/reglages", json={"hymne_tag": "inconnu"})
     assert "n'existe pas" in c.get(f"/api/soirees/{sid}/ouverture/cartes").json()["message"]
+    assert c.get("/api/visite/cartes").json() == {"cartes": {}, "message": "Le tag « inconnu » n'existe pas dans Immich."}
     c.put("/api/reglages", json={"hymne_tag": "12points"})
     connecter(c)
 

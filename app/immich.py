@@ -131,12 +131,13 @@ def tag_id(cfg, nom: str) -> str | None:
     return str(t["id"]) if t else None
 
 
-def au_hasard(cfg, personne: str, tag: str, n: int) -> list[str]:
+def au_hasard(cfg, personne: str | None, tag: str, n: int) -> list[str]:
     """1.28 : jusqu'à `n` photos tirées au hasard où Immich reconnaît `personne` et qui portent le tag. 1.30 (demande
     du propriétaire du 19/12/2026) : les photos où la personne est seule d'abord, puis celles des plus petits groupes, pour
-    en avoir toujours `n` (Immich ne compte que les visages reconnus et nommés ou non : `people` de la photo)."""
+    en avoir toujours `n` (Immich ne compte que les visages reconnus et nommés ou non : `people` de la photo).
+    1.53.1 : sans `personne`, toutes les photos du tag (« Voir animé », où les invités sont inventés)."""
     r = _json(_appel(cfg, "POST", "/api/search/random",
-                     json={"personIds": [personne], "tagIds": [tag], "type": "IMAGE", "size": max(n, TIRAGE),
+                     json={**({"personIds": [personne]} if personne else {}), "tagIds": [tag], "type": "IMAGE", "size": max(n, TIRAGE),
                            "withPeople": True}), 200) or []
     photos = [a for a in r if isinstance(a, dict) and a.get("id")]
     def nombre(a):

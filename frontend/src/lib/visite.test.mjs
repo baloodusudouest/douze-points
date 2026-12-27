@@ -47,3 +47,9 @@ test('les images sont dessinées ici ; le reste va au serveur', () => {
   for (const c of ['qr.svg', 'invites/2/portrait', 'photos/1']) assert.match(v.image(`/api/soirees/-1/${c}`), /^data:image\/svg/)
   assert.equal(v.image('/api/soirees/4/qr.svg'), '/api/soirees/4/qr.svg'); assert.equal(v.lire('/api/reglages'), undefined)
 })
+
+test('les vraies photos du tag, et des dessins pour qui n’en a pas', async () => {
+  const v = creerVisite(donnees(), null, () => 0, Promise.resolve({ cartes: { 1: ['/api/ouverture/vignettes/a'] } }))
+  const { cartes } = await v.lire('/api/soirees/-1/ouverture/cartes')
+  assert.deepEqual(cartes[1], ['/api/ouverture/vignettes/a']); assert.equal(cartes[2].length, 4); assert.match(cartes[2][0], /^data:image/)
+})

@@ -5,7 +5,7 @@
   import { Button } from './components/ui/button/index.js'
   let { habillage } = $props()               // { id, nom, donnees } ; sans données : Cœurs
   const L = 1280, H = 720
-  let cadre = $state(null), scene = $state(null), largeur = $state(0), n = $state(0)
+  let cadre = $state(null), scene = $state(null), largeur = $state(0), n = $state(0), note = $state('')
   let fois = 0
   const echelle = $derived(largeur / L)
   const envoyer = (m) => cadre?.contentWindow?.postMessage({ visite: m }, location.origin)
@@ -14,6 +14,7 @@
     const m = e.data?.visite
     if (e.origin !== location.origin || e.source !== cadre?.contentWindow || !m) return
     if (m.pret) donner()
+    if (m.note) note = m.note
     if (Number.isInteger(m.ecran) && m.fois === fois) n = m.ecran          // une réponse partie avant la dernière demande ne compte pas
   }
   const aller = (k) => { n = k; envoyer({ aller: k, fois: ++fois }) }
@@ -36,7 +37,8 @@
       </select></label>
     {#if typeof document !== 'undefined' && document.fullscreenEnabled}<Button variant="outline" size="sm" onclick={enGrand}>Plein écran</Button>{/if}
   </div>
-  <p class="text-petit text-muted-foreground">Les vrais écrans, sans le son, avec des invités et des votes inventés. Tout s'enchaîne seul en quatre minutes.</p>
+  <p class="text-petit text-muted-foreground">Les vrais écrans, sans le son, avec des invités et des votes inventés. Autour des prénoms, dans l'hymne : tes photos du tag des Réglages, au hasard. Tout s'enchaîne seul en quatre minutes.</p>
+  {#if note}<p class="text-petit text-muted-foreground" role="status" data-visite-note>Photos dessinées à la place des tiennes : {note}</p>{/if}
 </div>
 
 <style>
