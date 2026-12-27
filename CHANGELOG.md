@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.56.0 — 27 décembre 2026 (la grille papier sur une page, l'invitation joue avec les titres)
+- **Demande du propriétaire (proposition A)** : la grille à imprimer tient sur une page A4 par invité, avec la bannière, le logo et le poster de la soirée. Pour chaque chanson : la note, le rang, un commentaire. Les points et « Mon classement » disparaissent : l'appli calcule les points quand tu recopies la grille.
+- Jusqu'à 42 chansons par page ; une image absente laisse sa place ; un logo blanc reçoit une plaque sombre. L'adresse et la date ne s'impriment plus. L'écran montre la vraie page.
+- **Demande du propriétaire** : l'invitation fait des clins d'œil aux titres des chansons de la soirée. L'IA du PC les glisse dans ses phrases ; un message tout prêt en cite deux ou trois, et « Autre version » en prend d'autres. Il faut au moins trois titres dans la liste.
+- Jamais essayé sur la vraie imprimante, ni depuis l'iPhone, ni avec la vraie IA du PC.
+
 ## 1.55.0 — 27 décembre 2026 (la ville choisit le pays hôte)
 - **Demande du propriétaire** : à côté de la ville, le pays hôte (création et « Modifier la soirée »). Taper une ville connue le choisit : 470 villes, les grandes villes de chaque pays d'Europe et toutes celles qui ont reçu l'Eurovision, en français, en anglais ou dans leur langue. Une ville inconnue laisse le choix à l'hôte.
 - Ce pays donne le drapeau entre le nom de la soirée et le logo, et passe avant la liste collée. Une soirée déjà créée le trouve par sa ville, sinon par l'année de l'Eurovision.

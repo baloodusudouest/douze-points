@@ -11,12 +11,15 @@ Règles :
 - Pas de date dans la soirée : « [DATE] » reste dans le texte, à remplir.
 - 1.35 : une heure connue suit la date (« le vendredi 14 mai 2027 à 20 h 30 ») ; sans heure, la date seule. Une accroche
   de l'IA qui ne redit pas l'heure est rejetée.
+- 1.56 (demande du propriétaire du 27/12/2026) : des clins d'œil aux titres des chansons de la soirée. L'IA reçoit les titres (ni les
+  artistes ni les pays) et en glisse dans ses phrases ; un message tout prêt en cite deux ou trois (CLINS), d'autres à chaque version.
 - Jamais de blocage : budget total d'environ 30 s ; IA absente, éteinte, lente ou qui répond mal, le message tout prêt
   prend la suite."""
 from __future__ import annotations
 
 import re
 import asyncio
+import random
 import time
 from datetime import date
 from typing import Awaitable, Callable
@@ -136,6 +139,63 @@ MODELES: dict[str, list[str]] = {
 }
 NOMBRE_MODELES = len(MODELES["Chaleureux"])
 
+# 1.56 : le clin d'œil d'un message tout prêt, dix par ton : {a}, {b} et {c} sont des titres de la soirée. Les phrases marchent avec
+# n'importe quel titre, dans n'importe quelle langue.
+CLINS: dict[str, list[str]] = {
+    "Chaleureux": [
+        "De « {a} » à « {b} », il y aura bien un refrain pour chacun de vous.",
+        "On chantera « {a} » trop fort, « {b} » un peu faux, et ce sera parfait.",
+        "Si « {a} » vous donne des frissons et « {b} » des fourmis dans les jambes, vous serez au bon endroit.",
+        "Gardez-moi une place à côté de vous pour « {a} », et un mouchoir pour « {b} ».",
+        "Qui dansera sur « {a} » ? Qui défendra « {b} » jusqu'au bout ? On a hâte de le savoir.",
+        "Un peu de « {a} », beaucoup de « {b} », et vous tous autour : la recette est simple.",
+        "« {a} », « {b} », « {c} »… On connaîtra tout par cœur avant la fin de la soirée.",
+        "Le premier qui fredonne « {a} » a droit au meilleur coussin ; les fans de « {b} » se serreront.",
+        "« {a} » pour commencer, « {b} » pour s'émouvoir, « {c} » pour ne plus vouloir rentrer.",
+        "Il y aura ceux qui préfèrent « {a} » et ceux qui préfèrent « {b} » : on vous aime tous pareil.",
+    ],
+    "Drôle": [
+        "Mot de passe à l'entrée : « {a} ». Réponse attendue : « {b} ». Tout autre propos sera jugé suspect.",
+        "Si on vous demande vos projets, répondez « {a} », puis « {b} », et partez sans vous retourner.",
+        "Aucune excuse ne sera acceptée, pas même « {a} ». « {b} », à la rigueur, avec un mot du médecin.",
+        "Toute personne qui chantera « {a} » sous la douche avant la soirée sera disqualifiée. Pour « {b} », on ferme les yeux.",
+        "« {a} » : cri de guerre, plat du jour ou état d'esprit ? Débat après « {b} ».",
+        "Nos avocats nous demandent de préciser que « {a} » n'engage que ses auteurs, et que « {b} » n'est pas remboursé.",
+        "En cas de panique, criez « {a} ». Si la panique persiste, essayez « {b} ». En dernier recours : « {c} ».",
+        "Le canapé sera divisé en deux camps : « {a} » à gauche, « {b} » à droite. Les partisans de « {c} » dormiront par terre.",
+        "Règle du jeu : à chaque « {a} », on applaudit ; à chaque « {b} », on se tait ; à chaque « {c} », on ressert.",
+        "Votre horoscope : « {a} » en amour, « {b} » au travail, « {c} » côté santé.",
+    ],
+    "Court": [
+        "Mot de passe : « {a} ».", "« {a} » ou « {b} » ? À vous de juger.", "Dress code : « {a} ».", "Plutôt « {a} » que « {b} » ? On verra.",
+        "Au programme : « {a} », « {b} », et vous.", "Thème de la soirée : « {a} ».", "Révisez « {a} » et « {b} ».", "Team « {a} » ou team « {b} » ?",
+        "« {a} », dit-on.", "Venez pour « {a} », restez pour « {b} ».",
+    ],
+    "Chic": [
+        "De « {a} » à « {b} », le programme promet quelques élégances.",
+        "Un « {a} » murmuré à l'entrée tiendra lieu de carton d'invitation.",
+        "Nous ouvrirons le bal avec « {a} » et prendrons congé sur « {b} », s'il plaît aux dieux du direct.",
+        "On dit « {a} » bouleversant et « {b} » irrésistible ; votre oreille en décidera.",
+        "Vos préférences entre « {a} » et « {b} » resteront, naturellement, strictement confidentielles.",
+        "« {a} », « {b} », « {c} » : autant de prétextes à lever son verre.",
+        "La maison conseille « {a} » en ouverture, « {b} » en accompagnement et « {c} » en digestif.",
+        "Il sera de bon ton d'avoir un avis sur « {a} », et du dernier chic d'en changer après « {b} ».",
+        "Entre « {a} » et « {b} », nos conversations ne manqueront pas de relief.",
+        "Le protocole prévoit un silence recueilli pour « {a} » et des applaudissements nourris pour « {b} ».",
+    ],
+}
+TITRE_CITE = 34          # un titre plus long alourdirait la phrase d'un message tout prêt
+
+
+def clin(contexte: dict, ton: str, version: int) -> str:
+    """Le clin d'œil n° `version`, avec des titres tirés d'après la soirée, le ton et la version : le même à chaque lecture, d'autres titres
+    à « Autre version ». Moins de trois titres : rien."""
+    titres = [t for t in contexte.get("titres") or [] if len(t) <= TITRE_CITE]
+    if len(titres) < 3:
+        return ""
+    a, b, c = random.Random(f"{contexte['titre']}|{ton}|{version}").sample(titres, 3)
+    return CLINS[ton][version % len(CLINS[ton])].format(a=a, b=b, c=c)
+
 
 def _nettoyer(texte: str) -> str:
     """Pas de ligne vide en trop quand le bloc « qui » est vide, et pas d'espace en bout de ligne."""
@@ -147,8 +207,27 @@ def modele(contexte: dict, ton: str, version: int) -> str:
     """Le message tout prêt n° `version` (de 0 à 9, en boucle) du ton demandé, rempli."""
     ton = ton if ton in TONS else TONS[0]
     gabarit = MODELES[ton][version % NOMBRE_MODELES]
-    return _majuscule(_nettoyer(gabarit.format(titre=contexte["titre"], quand=quand(contexte), qui=contexte["qui"],
+    if phrase := clin(contexte, ton, version):
+        gabarit = gabarit.replace("\n\n", "\n\n{clin}\n\n", 1)
+    return _majuscule(_nettoyer(gabarit.format(titre=contexte["titre"], quand=quand(contexte), qui=contexte["qui"], clin=phrase,
                                                lien=contexte["lien"] or "[LIEN]")))
+
+
+def titres_de(chansons: list[dict], prenoms: list[str]) -> list[str]:
+    """1.56 : les titres qu'on peut citer, sans doublon : ni vide, ni adresse, ni prénom d'un invité (un message ne le nomme que dans le bloc
+    « qui est quoi »)."""
+    sortie = []
+    for c in chansons:
+        t = _donnee(str(c.get("titre") or "")).strip("«»\"“” ")[:80]
+        if t and re.search(r"\w", t) and not re.search(r"[\[\]{}]", t) and t.casefold() not in {x.casefold() for x in sortie} \
+                and not ADRESSE.search(t) and not any(_mot(p).search(t) for p in prenoms):
+            sortie.append(t)
+    return sortie
+
+
+def cites(texte: str, titres: list[str]) -> int:
+    """Combien de titres sont dans le texte."""
+    return sum(1 for t in titres if _mot(t).search(texte))
 
 
 def _majuscule(texte: str) -> str:
@@ -160,14 +239,15 @@ def quand(contexte: dict) -> str:
     return f"{jour} à {contexte['heure']}" if contexte.get("heure") else jour
 
 
-def contexte_de(soiree, participants: list[dict], lien: str) -> dict:
-    """Ce dont le message a besoin : jamais autre chose que le nom de la soirée, sa date, son heure, les prénoms et le lien."""
+def contexte_de(soiree, participants: list[dict], lien: str, chansons: list[dict] | None = None) -> dict:
+    """Ce dont le message a besoin : jamais autre chose que le nom de la soirée, sa date, son heure, les prénoms, le lien et (1.56) les
+    titres des chansons."""
     # un invité écarté, ou retiré de la liste (actif = 0), n'est ni cité ni invité
     attendus = [p for p in participants if p.get("etat") != "ecarte" and p.get("actif", 1)]
     jury = [p["prenom"] for p in attendus if p["jury"]]
     public = [p["prenom"] for p in attendus if not p["jury"]]
     return {"titre": soiree["nom"], "date": date_en_clair(soiree["date"]), "heure": heure_en_clair(soiree["heure"]), "jury": jury, "public": public,
-            "qui": qui(jury, public), "lien": lien}
+            "qui": qui(jury, public), "lien": lien, "titres": titres_de(chansons or [], jury + public)}
 
 
 # ---------------------------------------------------------------- l'IA du PC
@@ -215,10 +295,19 @@ def consigne(contexte: dict, ton: str) -> str:
         f"Date : {_donnee(contexte['date'])}\n" if contexte["date"] else "Date : inconnue (écris exactement [DATE] à sa place)\n")
     if contexte.get("heure"):
         donnees += f"Heure : {contexte['heure']} (l'accroche doit dire « à {contexte['heure']} » après la date)\n"
+    titres = contexte.get("titres") or []
+    jeu = ""
+    if titres:
+        donnees += "Titres des chansons de la soirée : " + " | ".join(titres[:40]) + "\n"
+        jeu = ("Fais des clins d'œil aux chansons : glisse deux à quatre de ces titres DANS tes phrases, comme si c'étaient des mots ordinaires, "
+               "en jouant sur leur sens. Choisis ceux qui s'y prêtent, écris-les exactement comme dans la liste (jamais traduits), et surtout "
+               "n'en fais pas une liste et n'annonce pas que ce sont des titres. Exemple, avec les titres « Feu de joie », « Minuit » et « Ne pars "
+               "pas » : « On allume un Feu de joie devant la télé, et Ne pars pas avant Minuit ! »\n")
     return (
         "Écris UNE accroche d'invitation à une soirée de notation de chansons, regardée à la télé entre amis.\n"
         f"Ton : {CONSIGNES_TON[ton]}.\n"
         f"<donnees>\n{donnees}</donnees>\n"
+        f"{jeu}"
         "Le message est envoyé dans un groupe de conversation : il s'adresse à tout le monde à la fois.\n"
         "Écris l'accroche, puis sur une ligne seule le repère [QUI] (il sera remplacé par la liste de ceux qui sont au jury et "
         "de ceux qui sont dans le public), puis une courte phrase qui invite à ouvrir le lien, avec sur une ligne seule le "
@@ -289,6 +378,7 @@ async def composer(contexte: dict, ton: str, version: int, ia: Callable[[str, fl
     if ia is not None:
         debut = time.monotonic()
         raison = "L'IA du PC n'a pas donné de texte utilisable."
+        sans_clin = ""
         for essai in range(ESSAIS):
             reste = BUDGET - (time.monotonic() - debut)
             if reste <= 0 or (essai and reste < min(RESTE_MINI, BUDGET)):
@@ -305,9 +395,15 @@ async def composer(contexte: dict, ton: str, version: int, ia: Callable[[str, fl
             except Exception:                      # PC éteint, modèle absent…
                 raison = "L'IA du PC ne répond pas."
                 break
+            # 1.56 : un premier texte sans aucun clin d'œil est redemandé une fois, s'il reste du temps
+            if not essai and contexte.get("titres") and not cites(brut, contexte["titres"]) and _assembler(brut, contexte):
+                sans_clin = brut
+                continue
             motifs: list[str] = []
             texte = _assembler(brut, contexte, motifs)
             if texte:
                 return {"texte": texte, "source": "ia", "raison": ""}
             raison = "L'IA a oublié l'heure." if motifs else "L'IA du PC n'a pas donné de texte utilisable."
+        if sans_clin:                              # la seconde demande n'a rien donné : le premier texte était bon
+            return {"texte": _assembler(sans_clin, contexte), "source": "ia", "raison": ""}
     return {"texte": modele(contexte, ton, version), "source": "modele", "raison": raison}

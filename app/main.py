@@ -2230,9 +2230,9 @@ async def invitation_composer(soiree_id: int, corps: dict = Body(default={})):
         raise HTTPException(422, "Version illisible.")
     with lecture(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
-        gens = _participants(cx, soiree_id)
+        gens, chansons = _participants(cx, soiree_id), _chansons(cx, soiree_id)
     lien = f"{adresse()}/invite/{s['jeton_invite']}" if adresse() else ""
-    contexte = invitation.contexte_de(s, gens, lien)
+    contexte = invitation.contexte_de(s, gens, lien, chansons)
     ia = _ia_du_pc()
     r = await invitation.composer(contexte, ton, version, ia)
     return {**r, "ton": ton, "ia_reglee": ia is not None, "modeles": invitation.NOMBRE_MODELES, "lien": lien,

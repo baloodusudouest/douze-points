@@ -1,100 +1,118 @@
 <script>
-  // La grille papier de secours (1.3) : une page par invité attendu (son prénom en tête) et une page vierge.
-  // Chansons dans l'ordre de passage, une case pour la note sur 20 et une pour le mot, puis les dix lignes du
-  // classement (12, 10, 8… 1). Si l'appli tombe, la soirée continue sur papier ; sinon, l'hôte recopie une grille
-  // remplie avec « Saisir sa grille » (écran Soirée), au nom de l'invité.
+  // La grille papier de secours (1.3) : une page par invité attendu (son prénom en tête) et une page vierge. Si l'appli tombe, la
+  // soirée continue sur papier ; sinon, l'hôte recopie une grille remplie avec « Saisir sa grille » (écran Soirée), au nom de l'invité.
+  // 1.56 (choix du propriétaire du 27/12/2026, proposition A) : tout sur une page A4, avec la bannière, le logo et le poster ; la note,
+  // le rang et un commentaire. Plus de points à écrire : l'appli les calcule quand la grille est recopiée. Les lignes se partagent la
+  // hauteur qui reste ; une image absente laisse sa place. L'aperçu est la vraie page, réduite à la largeur de l'écran.
   import { normaliser } from '$lib/pays.js'
+  import { tenir } from '$lib/tenir.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Drapeau from '$lib/Drapeau.svelte'
   let { soiree, onferme } = $props()
 
-  const BAREME = [12, 10, 8, 7, 6, 5, 4, 3, 2, 1]
   let chansons = $derived(soiree.chansons.map(normaliser))
-  let notres = $derived(chansons.filter((c) => c.hors_points))        // 1.12 : notre pays, sans points
   let pages = $derived([...soiree.participants.map((p) => p.prenom), ''])
+  const image = (sorte) => (soiree.images?.[sorte] ? `/api/soirees/${soiree.id}/image/${sorte}?v=${soiree.images[sorte]}` : null)
+  let largeur = $state(0)
+  const A4 = 210 * (96 / 25.4)                       // la largeur de la page, en px
+  let echelle = $derived(largeur ? Math.min(1, largeur / A4) : 1)
+
+  /** Un logo clair et détouré, fait pour un fond sombre, disparaîtrait sur le papier : il reçoit une plaque sombre. */
+  function lisible(img) {
+    const voir = () => {
+      try {
+        const c = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }), g = c.getContext('2d')
+        g.drawImage(img, 0, 0, 40, 40)
+        const q = g.getImageData(0, 0, 40, 40).data
+        let clair = 0, vus = 0
+        for (let i = 0; i < q.length; i += 4) if (q[i + 3] > 128) { vus++; if (0.3 * q[i] + 0.59 * q[i + 1] + 0.11 * q[i + 2] > 200) clair++ }
+        if (vus && vus < 1500 && clair / vus > 0.5) img.dataset.plaque = 'oui'
+      } catch { /* image illisible : telle quelle */ }
+    }
+    if (img.complete && img.naturalWidth) voir(); else img.addEventListener('load', voir, { once: true })
+  }
 </script>
 
-<div class="grille-papier">
+<div class="grille-papier" bind:clientWidth={largeur}>
   <div class="mb-4 flex flex-wrap items-center gap-2 print:hidden">
     <Button variant="outline" onclick={onferme}>Retour</Button>
-    <p class="mr-auto text-secondaire text-muted-foreground">{pages.length - 1} grille{pages.length > 2 ? 's' : ''} au prénom des invités attendus, et une vierge.</p>
+    <p class="mr-auto text-secondaire text-muted-foreground">{pages.length - 1} grille{pages.length > 2 ? 's' : ''} au prénom des invités attendus, et une vierge. Une page A4 chacune.</p>
     <Button onclick={() => window.print()}>Imprimer</Button>
   </div>
 
-  {#each pages as prenom, k}
-    <section class="page" class:suite={k > 0} aria-label={prenom ? `Grille de ${prenom}` : 'Grille vierge'}>
-      <header class="entete">
-        <div>
-          <h1>{soiree.nom}</h1>
+  {#each pages as prenom}
+    <section class="page" class:serree={chansons.length > 28} class:longue={chansons.length > 42} style="--echelle: {echelle}" aria-label={prenom ? `Grille de ${prenom}` : 'Grille vierge'}>
+      <header>
+        <div class="gauche">
+          {#if image('banniere')}<img class="banniere" src={image('banniere')} alt="" use:lisible />{/if}
+          <div class="titre">
+            {#if image('logo')}<img class="logo" src={image('logo')} alt="" use:lisible />{/if}
+            <div class="qui">
+              <h1 use:tenir>{soiree.nom}</h1>
+              <p class="prenom">Prénom <span class="ecrit" use:tenir>{prenom}</span></p>
+            </div>
+          </div>
         </div>
-        <p class="prenom">Prénom : <span class="ecrit">{prenom}</span></p>
+        {#if image('poster')}<img class="poster" src={image('poster')} alt="" use:lisible />{/if}
       </header>
 
-      <table class="notes">
-        <colgroup><col class="c-n" /><col class="c-chanson" /><col class="c-note" /><col class="c-rang" /><col /></colgroup>
-        <thead><tr><th class="n">N°</th><th class="g">Chanson</th><th class="note">Note /20</th><th class="rang">Rang</th><th class="g">Mon mot</th></tr></thead>
-        <tbody>
-          {#each chansons as c (c.id)}
-            <tr>
-              <td class="n">{c.ordre}</td>
-              <td class="g"><Drapeau pays={c.pays} code={c.code_pays} /><strong>{c.pays}</strong>
-                {#if c.artiste || c.titre}<span class="sous">{c.artiste}{c.titre ? ', ' + c.titre : ''}</span>{/if}</td>
-              <td class="note"><span class="case"></span></td>
-              <td class="rang"><span class="case"></span></td>
-              <td class="mot"></td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-
-      <p class="aide">Rang : ton ordre de préférence parmi toutes les chansons (1 pour ta préférée). Le mot a le plus de place.</p>
-      <h2>Mon classement</h2>
-      <p class="aide">Range tes dix chansons préférées : c'est ce classement qui donne les points.{#if notres.length} Comme au concours, {notres.map((c) => c.pays).join(', ')} ne reçoit pas de points : ne l'écris pas ici.{/if}</p>
-      <table class="classement">
-        <tbody>
-          {#each BAREME as pts}
-            <tr><td class="pts">{pts}</td><td class="g">points</td><td class="ligne-vide"></td></tr>
-          {/each}
-        </tbody>
-      </table>
+      <div class="liste" role="table" aria-label="Chansons">
+        <div class="tete" role="row"><span></span><span></span><span></span><b role="columnheader">Note / 20</b><b role="columnheader">Rang</b><b class="g" role="columnheader">Commentaire</b></div>
+        {#each chansons as c (c.id)}
+          <div class="chanson" role="row">
+            <span class="n">{c.ordre}</span>
+            <span class="drapeau"><Drapeau pays={c.pays} code={c.code_pays} seul /></span>
+            <span class="texte"><strong use:tenir>{c.pays}</strong>{#if c.artiste || c.titre}<span class="sous" use:tenir>{c.artiste}{c.titre ? (c.artiste ? ', ' : '') + c.titre : ''}</span>{/if}</span>
+            <span class="case"></span><span class="case"></span><span class="mot"></span>
+          </div>
+        {/each}
+      </div>
+      <p class="aide">Note : de 0 à 20. Rang : 1 pour ta préférée, {chansons.length} pour la dernière.</p>
     </section>
   {/each}
 </div>
 
 <style>
-  .page { margin-bottom: 2rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); padding: 1.25rem; }
-  .entete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-  .entete h1 { font-size: 1.4rem; font-weight: 300; letter-spacing: -0.02em; }
-  .entete p { font-size: 0.85rem; color: var(--muted-foreground); }
-  .prenom { font-size: 1rem !important; color: var(--foreground) !important; }
-  .ecrit { display: inline-block; min-width: 10rem; border-bottom: 1px solid currentColor; padding: 0 0.3rem; font-weight: 600; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-  .notes { table-layout: fixed; }
-  .c-n { width: 2.2rem; } .c-chanson { width: 26%; } .c-note { width: 4.2rem; } .c-rang { width: 3.6rem; }
-  th, td { border: 1px solid var(--border); padding: 0.3rem 0.45rem; vertical-align: middle; }
-  th { font-weight: 500; color: var(--muted-foreground); text-align: center; }
-  .g { text-align: left; }
-  .n { width: 2.2rem; text-align: center; color: var(--muted-foreground); }
-  .note, .rang { text-align: center; }
-  .case { display: inline-block; width: 2.4rem; height: 1.5rem; border: 1px solid var(--muted-foreground); border-radius: 0.3rem; }
-  .mot { height: 2.6rem; }
-  .sous { display: block; font-size: 0.72rem; color: var(--muted-foreground); }
-  h2 { margin-top: 1.1rem; font-size: 1.05rem; font-weight: 600; }
-  .aide { margin-bottom: 0.4rem; font-size: 0.78rem; color: var(--muted-foreground); }
-  .classement { max-width: 32rem; }
-  .pts { width: 2.6rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .classement .g { width: 4rem; color: var(--muted-foreground); }
-  .ligne-vide { height: 1.75rem; }
+  .page { display: flex; flex-direction: column; box-sizing: border-box; width: 210mm; height: 296.5mm; margin: 0 auto 8mm; padding: 8mm 10mm 5mm; border-radius: 2mm; background: #fff; color: #111;
+    color-scheme: light; zoom: var(--echelle); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  header { display: flex; flex-shrink: 0; gap: 6mm; align-items: flex-start; justify-content: space-between; margin-bottom: 2mm; }
+  .gauche { display: grid; flex: 1; min-width: 0; gap: 3mm; }
+  .banniere { display: block; justify-self: start; max-width: 100%; max-height: 24mm; border-radius: 2mm; }
+  .titre { display: flex; min-width: 0; gap: 4mm; align-items: center; }
+  .logo { flex-shrink: 0; max-width: 42mm; max-height: 23mm; border-radius: 1mm; }
+  .poster { flex-shrink: 0; max-width: 46mm; max-height: 50mm; border-radius: 2mm; }
+  img:global([data-plaque]) { padding: 1.5mm; background: #1b1035; }
+  .qui { flex: 1; min-width: 0; }
+  h1 { overflow: hidden; font-size: 6mm; font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; }
+  .prenom { display: flex; align-items: flex-end; gap: 2mm; margin-top: 3mm; color: #555; font-size: 3.4mm; line-height: 1.6; }
+  .ecrit { box-sizing: border-box; flex: 1; max-width: 78mm; min-width: 0; height: 7.5mm; overflow: hidden; border-bottom: 0.35mm solid #111; padding: 0 2mm; color: #111; font-size: 5mm; font-weight: 700; line-height: 7mm; white-space: nowrap; }
 
-  /* À l'impression : noir sur blanc, une page par invité */
+  /* les lignes se partagent la hauteur qui reste, jusqu'à 13 mm chacune */
+  .liste { display: flex; flex: 1; flex-direction: column; }
+  .tete, .chanson { display: grid; grid-template-columns: 5mm 7mm 60mm 15mm 13mm minmax(0, 1fr); column-gap: 2mm; align-items: center; }
+  .tete { flex-shrink: 0; height: 6mm; font-size: 3mm; text-align: center; }
+  .tete b { font-weight: 600; } .tete .g { text-align: left; }
+  .chanson { flex: 1 1 0; min-height: 5.1mm; max-height: 13mm; break-inside: avoid; border-top: 0.2mm solid #c4c4c4; }
+  .n { color: #777; font-size: 3.2mm; text-align: right; }
+  .drapeau { font-size: 4.9mm; line-height: 1; }
+  .texte { display: grid; min-width: 0; line-height: 1.15; }
+  .texte strong { overflow: hidden; font-size: 3.9mm; font-weight: 700; white-space: nowrap; }
+  .sous { overflow: hidden; color: #555; font-size: 2.6mm; white-space: nowrap; }
+  .case { height: calc(100% - 1.4mm); max-height: 9mm; border: 0.35mm solid #444; border-radius: 1.4mm; }
+  .mot { height: 100%; border-left: 0.2mm solid #c4c4c4; }
+  /* plus de 28 chansons (une demi-finale chargée) : le pays et la chanson sur une seule ligne ; plus de 42 : deux pages */
+  .serree .texte { grid-template-columns: auto minmax(0, 1fr); column-gap: 1.5mm; align-items: baseline; }
+  .serree .texte strong { max-width: 34mm; font-size: 3.5mm; }
+  .serree .drapeau { font-size: 4.2mm; }
+  .serree .case { height: calc(100% - 0.9mm); }
+  .longue { height: auto; } .longue .chanson { flex: none; height: 6mm; }
+  .aide { flex-shrink: 0; margin-top: 1.5mm; color: #444; font-size: 3mm; text-align: center; }
+
+  /* À l'impression : la page entière, sans l'adresse ni la date que le navigateur ajoute dans les marges */
+  @page grille { size: A4 portrait; margin: 0; }
   @media print {
-    .page { border: 0; border-radius: 0; background: none; padding: 0; margin: 0; color: #000; }
-    .page.suite { break-before: page; }
-    th, td { border-color: #888; }
-    th, .n, .sous, .aide, .classement .g, .entete p { color: #444; }
-    .prenom { color: #000 !important; }
-    .case { border-color: #555; }
-    tr { break-inside: avoid; }
-    :global(.drapeau-image) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    :global(*:has(.grille-papier)) { margin: 0 !important; padding: 0 !important; min-height: 0 !important; max-width: none !important; }
+    .page { page: grille; zoom: 1; margin: 0; border-radius: 0; break-after: page; }
+    .page:last-child { break-after: auto; }
   }
 </style>
