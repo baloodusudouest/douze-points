@@ -5870,7 +5870,7 @@ def _pays_de_la_soiree(chansons: list[dict]) -> list[dict]:
 BIG5 = ("DE", "ES", "FR", "IT", "GB")
 
 
-# 1.53.2 : où le concours a eu lieu (code, nom), pour les listes collées sans « Hôte ». Une année absente : pas de drapeau d'hôte.
+# 1.54.0 : où le concours a eu lieu (code, nom), pour les listes collées sans « Hôte ». Une année absente : pas de drapeau d'hôte.
 HOTES = {2010: ("NO", "Norvège"), 2011: ("DE", "Allemagne"), 2012: ("AZ", "Azerbaïdjan"), 2013: ("SE", "Suède"), 2014: ("DK", "Danemark"),
          2015: ("AT", "Autriche"), 2016: ("SE", "Suède"), 2017: ("UA", "Ukraine"), 2018: ("PT", "Portugal"), 2019: ("IL", "Israël"),
          2021: ("NL", "Pays-Bas"), 2022: ("IT", "Italie"), 2023: ("GB", "Royaume-Uni"), 2024: ("SE", "Suède"), 2025: ("CH", "Suisse"),
@@ -5880,7 +5880,7 @@ HOTES = {2010: ("NO", "Norvège"), 2011: ("DE", "Allemagne"), 2012: ("AZ", "Azer
 def statuts_devines(pays: list[dict], concours: str, annee: int = 0) -> list[dict]:
     """1.28 : une liste collée avant la 1.28 n'a pas de statut ; pour l'Eurovision (pas le Junior), les cinq grands
     sont connus d'avance. Une liste qui a au moins un statut les garde.
-    1.53.2 : le pays hôte se connaît par l'année (HOTES), sauf si la liste en donne un."""
+    1.54.0 : le pays hôte se connaît par l'année (HOTES), sauf si la liste en donne un."""
     c = cle_pays(concours or "")
     if "eurovision" not in c or "junior" in c:
         return pays
@@ -5893,7 +5893,7 @@ def statuts_devines(pays: list[dict], concours: str, annee: int = 0) -> list[dic
 
 
 def pays_hote(pays: list[dict], concours: str, annee: int) -> dict | None:
-    """1.53.2 : le pays hôte à montrer avant le logo quand il ne chante pas ce soir (demi-finale) ; None : il est dans la liste, ou inconnu."""
+    """1.54.0 : le pays hôte à montrer avant le logo quand il ne chante pas ce soir (demi-finale) ; None : il est dans la liste, ou inconnu."""
     c = cle_pays(concours or "")
     if "eurovision" not in c or "junior" in c or any(p.get("statut") == "hote" for p in pays) or int(annee or 0) not in HOTES:
         return None
@@ -6110,7 +6110,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 11,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs ; 1.48.2 : photo apéro entière, allées entre les drapeaux ; 1.53.2 : musique jamais coupée, pays hôte connu par l'année
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 11,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs ; 1.48.2 : photo apéro entière, allées entre les drapeaux ; 1.54.0 : musique jamais coupée, pays hôte connu par l'année
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),

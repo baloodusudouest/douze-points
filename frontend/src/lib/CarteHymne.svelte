@@ -77,7 +77,7 @@
     ctx = sons.contexte()
     if (ctx && tout.brut) {
       try {
-        tampon = await ctx.decodeAudioData(tout.brut.slice(0))      // 1.53.2 : le fichier tel quel, jamais coupé
+        tampon = await ctx.decodeAudioData(tout.brut.slice(0))      // 1.54.0 : le fichier tel quel, jamais coupé
         if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 800))])
         avecSon = true
       } catch { tampon = null }

@@ -39,7 +39,7 @@ def test_le_mot_des_voisines_puis_la_musique_d_attente(serveur, navigateur, api,
             t.wait_for_timeout(1500)
             f.verifier(f"150-notation-{hauteur}")
             assert fiche.evaluate("(n) => n.scrollHeight - n.clientHeight") <= 0            # tout tient, boutons compris
-            if hauteur == 844:                                   # 1.53.2 : tout au doigt : même note, à note égale, et sans mot
+            if hauteur == 844:                                   # 1.54.0 : tout au doigt : même note, à note égale, et sans mot
                 def poser(pays, valeur, mot=None):
                     t.get_by_role("button", name=pays).click()
                     t.get_by_label("Note sur 20").fill(valeur)
@@ -56,7 +56,7 @@ def test_le_mot_des_voisines_puis_la_musique_d_attente(serveur, navigateur, api,
                 note.fill("14")
                 assert "Quelle énergie" in fiche.locator(".voisine").first.inner_text()           # la voisine dont on a dit quelque chose
                 assert LONG[:20] in fiche.locator(".voisine").nth(1).inner_text()
-                f.verifier("1532-voisines")
+                f.verifier("1540-voisines")
                 note.fill("15")
                 assert "Quelle énergie" in fiche.inner_text()                                     # la même note
                 note.fill("11")

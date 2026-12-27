@@ -28,7 +28,7 @@ export const LIBELLES = {
 // 1.40 : le jury a son son (un seul pour le top 5) ; sans fichier de l'hôte, c'est « Douze points » (le leur ou celui de l'appli)
 const REPLI = { jury: 'douze' }
 const BOUCLES = new Set(['attente', 'tambour', 'carte', 'consignes'])
-const fichierDe = (nom) => (nom === 'consignes' ? 'attente' : nom)      // 1.53.2 : la même musique, une autre boucle
+const fichierDe = (nom) => (nom === 'consignes' ? 'attente' : nom)      // 1.54.0 : la même musique, une autre boucle
 export const SANS_FABRIQUE = new Set(['carte', 'hymne', 'devoilement'])
 const CLE_MUET = 'douze-points:muet'
 const ECART = 0.09              // secondes entre deux sons d'une rafale
@@ -515,7 +515,7 @@ export function boucle(nom, { depuis = 0, montee = 0 } = {}) {
   if (!boucles.has(nom) && peutJouer(false)) demarrerBoucle(nom, depuis, montee)
 }
 
-/** 1.53.2 (demande du propriétaire du 27/12/2026) : la musique d'attente pendant « Comment ça marche » et « Place à l'émission »
+/** 1.54.0 (demande du propriétaire du 27/12/2026) : la musique d'attente pendant « Comment ça marche » et « Place à l'émission »
  * (la 1.50 y reprenait celle du générique). L'émission s'ouvre : elle s'efface en 6 s (le son du PC ne doit pas couvrir la télé).
  * Une boucle à part : l'écran du QR code, qui se ferme au même moment, arrête la sienne sans toucher à celle-ci. */
 export function consignes(phase) {

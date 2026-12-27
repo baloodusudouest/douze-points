@@ -110,7 +110,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
   const rangDe = new Map()
   for (const c of d.cartons) for (const p of c.pays) rangDe.set(p.code, rangDe.size + 1)
   const total = rangDe.size
-  // 1.53.2 : en demi-finale, le pays hôte n'est pas dans la liste : le serveur le donne à part
+  // 1.54.0 : en demi-finale, le pays hôte n'est pas dans la liste : le serveur le donne à part
   const hote = [...(donnees.pays ?? []).filter((p) => p.statut === 'hote'), donnees.hote].find((p) => p && drapeaux.get(p.code)) ?? null
   const mesureur = document.createElement('canvas').getContext('2d')
   // tout est mesuré en 1920 × 1080, puis mis à l'échelle

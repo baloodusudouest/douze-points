@@ -15,6 +15,7 @@
   import Compteur from '$lib/Compteur.svelte'
   import EcranJumeaux from './EcranJumeaux.svelte'
   import DernierVote from '$lib/DernierVote.svelte'
+  import Donneurs from '$lib/Donneurs.svelte'
   import CompteRebours from '$lib/CompteRebours.svelte'
   import StopVote from '$lib/StopVote.svelte'
   import Fond from '$lib/Fond.svelte'
@@ -74,6 +75,9 @@
   let courant = $derived(pas > 0 && !fini ? etapes[pas - 1] : null)
   let chansons = $derived(d ? Object.fromEntries(d.chansons.map((c) => [c.id, c])) : {})
   let avecJury = $derived(!!d?.marche.jures.length)
+  // 1.54.0 : ceux qui ont mis 12 points au pays appelé, jurés d'abord
+  let donneurs = $derived(courant?.phase === 'public'
+    ? d.invites.filter((i) => i.points.some((p) => p.chanson === courant.chanson && p.points === 12)).sort((a, b) => b.jury - a.jury) : [])
 
   // Le tableau : pendant le jeu, les totaux des pas déjà joués ; à la fin, le classement du serveur (égalités départagées).
   // Points reçus jusqu'à un pas donné, séparés jury / public (en mode « jury puis public »)
@@ -404,7 +408,7 @@
           <CompteRebours fond={surFond} coeurs={surFond && auto?.musique_ms != null && !auto.pause} debut={compteDebut} duree={COMPTE_MS} onfin={finCompte} />
         {:else}
         <div class:remontee={!grand} class:pleine={grand} class="pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total} coeurs={grand} bind:jauge
+          <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total} coeurs={grand} {donneurs} soireeId={soiree} bind:jauge
                        ordre={d.classement.map((l) => l.chanson)} gagnant={d.classement[0]?.chanson} anime={animerDernier}
                        entreeMs={d.revelation.entree_ms} remonteeMs={d.revelation.remontee_ms} onfini={finRevelation}
                        ondepasse={() => { if (!enMusique()) sons.jouer('depasse') }} />
@@ -523,11 +527,12 @@
             {:else if grand && courant.phase === 'public'}
               {@const c = chansons[courant.chanson]}
               <!-- 1.48 : le pays, son total, et d'où il vient -->
-              <div class="w-full min-w-0 pays-public" in:fade={{ duration: 200 }}>
+              <div class="w-full min-w-0 pays-public" class:avec-donneurs={donneurs.length > 0} class:nombreux={donneurs.length > 5} in:fade={{ duration: 200 }}>
                 <p class="titre-tele nom-pays" style="--l: {Math.max(8, c.pays.length)}">{c.pays}</p>
                 {#if c.artiste || c.titre}<p class="truncate artiste">{c.artiste}{c.titre ? ' – ' + c.titre : ''}</p>{/if}
                 <p class="titre-tele nombre"><Compteur valeur={courant.avant + courant.total} depart={courant.avant} retard={450} duree={1000} /></p>
                 <p class="addition-tele" aria-label="{courant.avant} points du jury, plus {courant.total} du public">{#if avecJury}<span style="color: var(--jury)">{courant.avant} du jury</span> +{' '}{/if}<span class="or-tele">{courant.total} du public</span></p>
+                {#key courant.chanson}<Donneurs gens={donneurs} soireeId={soiree} />{/key}
                 {#if auto?.actif && !tele}<p class="artiste" role="timer">{enPause ? 'En pause' : `${avantDernier ? 'Le dernier vote du public' : 'Pays suivant'} dans ${Math.max(1, Math.ceil((resteMs ?? 0) / 1000))} s`}</p>{/if}
               </div>
             {:else if courant.phase}
@@ -672,6 +677,8 @@
   .nom-pays { white-space: nowrap; font-size: min(12vh, calc(58vw / var(--l))); }
   .artiste { font-size: clamp(0.85rem, 2.8vh, 1.7rem); color: var(--e-doux,#e4d8d1); }
   .pays-public .nombre { font-size: 29vh; line-height: 1.08; font-variant-numeric: tabular-nums; }
+  .pays-public.avec-donneurs .nombre { font-size: 22vh; line-height: 1; }
+  .pays-public.nombreux .nombre { font-size: 18vh; }
   .addition-tele { font-size: clamp(0.95rem, 3.6vh, 2.3rem); }
   .fin-soiree { position: absolute; inset: 0; }
   .fin-soiree .notre { position: absolute; left: 50%; top: 50%; width: 60vw; transform: translate(-50%, -50%); text-align: center; }

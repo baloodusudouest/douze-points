@@ -1,6 +1,7 @@
 # Journal des versions
 
-## 1.53.2 — 27 décembre 2026 (l'hymne ne saute plus, le pays hôte, la musique d'attente)
+## 1.54.0 — 27 décembre 2026 (qui a mis 12 points, l'hymne ne saute plus, le pays hôte)
+- **Demande du propriétaire** : au dévoilement, sous le total de chaque pays, la photo et le prénom de ceux qui lui ont mis 12 points, jurés (bord or) et public. Le dernier pays les montre à sa victoire, s'il gagne.
 - **Le son de l'hymne ne saute plus.** L'appli ajoutait ou retirait des mesures pour suivre le nombre de pays, et le raccord s'entendait. La musique est maintenant toujours jouée en entier ; ce sont les écrans du défilé qui se partagent ses temps.
 - **Le drapeau du pays hôte** passe entre le nom de la soirée et le logo, même si la liste collée ne dit pas qui reçoit : l'appli le connaît par l'année (2010 à 2027). En demi-finale aussi. Il rejoint les Big 5 sur leur écran commun.
 - **« Comment ça marche » et « Place à l'émission »** : la musique d'attente, plus celle du générique.

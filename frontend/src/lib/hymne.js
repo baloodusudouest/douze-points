@@ -4,7 +4,7 @@
 // Repères mesurés sur le fichier du 19/12/2026 (1:39,6, environ 141 BPM) : énergie, basses, attaques.
 // Le défilé garde chaque pays dans sa mesure ; les Big 5 et le pays hôte sont ensemble sur un seul écran, à la fin
 // (1.40, planDefile).
-// 1.53.2 (demande du propriétaire du 27/12/2026 : « le son saute ») : la musique n'est plus jamais coupée ni rallongée. Le défilé
+// 1.54.0 (demande du propriétaire du 27/12/2026 : « le son saute ») : la musique n'est plus jamais coupée ni rallongée. Le défilé
 // garde ses 88 temps ; ce sont les écrans qui se les partagent, chacun commence sur un temps (planDefile).
 
 export const HYMNE_BASE = Object.freeze({
@@ -58,7 +58,7 @@ export const GROUPE_MIN = 2, GROUPE_MAX = 4
 
 /** Les cartons du défilé : [{ pays: [p], groupe, debut, temps }], en temps de la musique (quatre par mesure, 88 en tout).
  * 1.40 (demande du propriétaire du 23/12/2026) : un pays par mesure, puis tous les Big 5 et le pays hôte sur un seul écran, qui
- * prend les mesures laissées par les pays d'avant. 1.53.2 : plus ou moins de pays que de mesures : les écrans raccourcissent ou
+ * prend les mesures laissées par les pays d'avant. 1.54.0 : plus ou moins de pays que de mesures : les écrans raccourcissent ou
  * durent, toujours sur un temps ; la musique reste entière. */
 export function planDefile(pays) {
   const M = HYMNE.mesures

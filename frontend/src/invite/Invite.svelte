@@ -215,7 +215,7 @@
   let voisins = $derived.by(() => {
     if (!fiche) return { notees: 0, rang: 1 }
     const autres = chansons.filter((c) => c.id !== fiche.id && notes[c.id]).map((c) => ({ c, note: notes[c.id].valeur }))
-    const mot = (x) => (notes[x.c.id].commentaire ? 1 : 0)      // 1.53.2 : à note égale, celle dont tu as dit quelque chose
+    const mot = (x) => (notes[x.c.id].commentaire ? 1 : 0)      // 1.54.0 : à note égale, celle dont tu as dit quelque chose
     const haut = autres.filter((x) => x.note > valeur), bas = autres.filter((x) => x.note < valeur)
     return {
       notees: autres.length, rang: haut.length + 1,

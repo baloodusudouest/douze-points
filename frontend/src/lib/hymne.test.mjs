@@ -11,7 +11,7 @@ test('22 écrans : une mesure chacun', () => {
   assert.equal(p.cartons.length, 22); assert.ok(p.cartons.every((c) => c.temps === 4))
 })
 
-test('1.53.2 : la musique reste entière quel que soit le nombre de pays ; les écrans se partagent ses temps', () => {
+test('1.54.0 : la musique reste entière quel que soit le nombre de pays ; les écrans se partagent ses temps', () => {
   for (let n = 1; n <= 43; n++) for (const speciaux of [[], [0], [0, 1, 2, 3, n - 1].filter((x, i, t) => x < n && x >= 0 && t.indexOf(x) === i)]) {
     const p = planDefile(pays(n, speciaux)), d = deroule(pays(n, speciaux))
     assert.equal(p.cartons.reduce((x, c) => x + c.temps, 0), TEMPS, `${n} pays`)

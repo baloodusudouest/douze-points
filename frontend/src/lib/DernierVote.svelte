@@ -14,6 +14,7 @@
   // Les calculs sont dans lib/dernier.js (testés seuls).
   import { GH, rangeesDe } from './coeurs.js'
   import Remontee from './Remontee.svelte'
+  import Donneurs from './Donneurs.svelte'
   import { remontee } from './decors.js'
   import Drapeau from '$lib/Drapeau.svelte'
   import { onDestroy } from 'svelte'
@@ -31,7 +32,7 @@
   // suivent ainsi l'animation, même accélérée : aucun minuteur à part).
   let { chansons, totaux, dernier, gain, ordre, gagnant = null, anime = true, compact = false, entreeMs = 0, remonteeMs = 0,
         onfini = () => {}, ondepasse = () => {},
-        rythme = RYTHME, coeurs = false, jauge = $bindable(null) } = $props()
+        rythme = RYTHME, coeurs = false, donneurs = [], soireeId = 0, jauge = $bindable(null) } = $props()
 
   const parId = $derived(Object.fromEntries(chansons.map((c) => [c.id, c])))
   const autres = $derived(chansons.filter((c) => c.id !== dernier).map((c) => totaux[c.id]))
@@ -154,6 +155,8 @@
       <p class="titre-tele vainqueur" style="font-size: min(20vh, 10vw, {(118 / Math.max(8, parId[vainqueur].pays.length)).toFixed(2)}vw)">{parId[vainqueur].pays}</p>
       <p class="suite or-tele">remporte la soirée avec {totaux[vainqueur]} points</p>
       {#if vainqueur === dernier && ecart > 0}<p class="suite">+ {ecart} {ecart > 1 ? 'points' : 'point'} d'avance</p>{:else if egalite}<p class="suite">à égalité de points</p>{/if}
+      <!-- 1.54.0 : le dernier pays n'a pas eu l'écran des autres : s'il gagne, ceux qui lui ont mis 12 sont ici, sous son total -->
+      {#if vainqueur === dernier}<Donneurs gens={donneurs} {soireeId} retard={600} large={60} />{/if}
     {:else}
       <p class="titre-tele pays" style={taille(parId[dernier].pays)}>{parId[dernier].pays}</p>
       <p class="titre-tele nombre points">{points}</p>

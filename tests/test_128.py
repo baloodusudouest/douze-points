@@ -29,7 +29,7 @@ def test_128_statut_garde_et_big5_devines(avec_carnet):
     assert main.statuts_devines([{"code": "FR", "statut": ""}], "Junior Eurovision")[0]["statut"] == ""
 
 
-def test_1532_pays_hote_connu_par_l_annee():
+def test_1540_pays_hote_connu_par_l_annee():
     p = lambda *codes: [{"code": c, "statut": ""} for c in codes]                                        # noqa: E731
     def lu(pays, annee, concours="Eurovision"):
         r = main.statuts_devines(pays, concours, annee)
