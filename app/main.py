@@ -3968,6 +3968,38 @@ def externe_soirees(request: Request):
                                     "FROM journal_soiree WHERE soiree_id=s.id) ORDER BY s.id")]
 
 
+@app.get("/externe/calendrier")
+def externe_calendrier(request: Request):
+    """1.57, pour Registre (demande du propriétaire du 28/12/2026) : les soirées datées, à venir et passées, pour
+    information. Jamais une soirée test. Registre ne garde rien : une soirée supprimée ici disparaît là-bas. Une fois le
+    dévoilement commencé, seuls ceux qui sont venus (téléphone, grille papier ou classement envoyé) ; avant, tous les
+    attendus. Ni note, ni vote, ni lien d'invité."""
+    _porte_externe(request)
+    with lecture(cfg().data) as cx:
+        soirees_ = cx.execute("SELECT id, nom, concours, annee, emission, date, heure, etat, devoilee_le FROM soiree "
+                              "WHERE test=0 AND (date IS NOT NULL OR devoilee_le IS NOT NULL) "
+                              "ORDER BY COALESCE(date, devoilee_le), id").fetchall()
+        gens = cx.execute("SELECT p.soiree_id, p.etat, p.arrive_le, p.papier, i.prenom, i.personne_id, i.carnet_id "
+                          "FROM participation p JOIN invite i ON i.id=p.invite_id WHERE p.etat != 'ecarte' "
+                          "ORDER BY i.prenom COLLATE NOCASE, p.id").fetchall()
+    par_carnet = {}
+    if carnet.regle(cfg()) and any(g["carnet_id"] and not g["personne_id"] for g in gens):
+        try:
+            par_carnet = {p["carnet_id"]: p.get("personne_id") or "" for p in carnet.personnes(cfg())}
+        except Exception:  # noqa: BLE001 — carnet arrêté : le prénom part seul
+            par_carnet = {}
+    invites: dict[int, list] = defaultdict(list)
+    commencees = {s["id"] for s in soirees_ if s["etat"] in ("devoilement", "devoilee", "archivee")}
+    for g in gens:
+        if g["soiree_id"] in commencees and not (g["arrive_le"] or g["papier"] or g["etat"] == "envoye"):
+            continue
+        invites[g["soiree_id"]].append({"prenom": g["prenom"],
+                                        "personne_id": g["personne_id"] or par_carnet.get(g["carnet_id"] or "") or ""})
+    return {"soirees": [{"id": s["id"], "nom": s["nom"], "concours": s["concours"], "annee": s["annee"],
+                         "emission": s["emission"], "date": (s["date"] or s["devoilee_le"])[:10], "heure": s["heure"] or "",
+                         "etat": s["etat"], "invites": invites[s["id"]]} for s in soirees_]}
+
+
 def _journal_lu(soiree_id: int, version: int | None):
     with lecture(cfg().data) as cx:
         if version is None:

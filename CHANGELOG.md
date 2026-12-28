@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.57.0 — 28 décembre 2026 (les soirées s'inscrivent dans Registre)
+- **Demande du propriétaire** : Registre montre les soirées, pour information, dans ses séjours. Nouvelle lecture `GET /externe/calendrier` (jeton commun, porte fermée sans lui) : les soirées datées, à venir et passées, avec leur nom, leur heure et les prénoms des invités. Avant la soirée, tous les attendus ; une fois le dévoilement commencé, ceux qui sont venus.
+- Jamais une soirée test, ni une note, ni un vote, ni un lien d'invité. Une soirée supprimée ici disparaît de Registre.
+- Rien ne change à l'écran de Douze points. Demande Registre 0.15.0.
+- Jamais essayé sur la vraie installation.
+
 ## 1.56.1 — 27 décembre 2026 (la bannière entière sur la grille papier)
 - **Demande du propriétaire** : sur la grille papier, une image dont le dessin va jusqu'au bord du fichier paraissait coupée. Elle reçoit une marge de la couleur de son fond : un peu plus petite, mais entière.
 
