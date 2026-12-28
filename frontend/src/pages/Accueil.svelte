@@ -28,7 +28,7 @@
   // télécommande. 1.21 : `ouvertureTele` : l'état de l'ouverture lu par l'écran télé dans /api/tele (sauts et
   // « Rejouer l'ouverture » de la télécommande)
   let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null, deroule = null } = $props()
-  if (untrack(() => !tele)) poserDouze(untrack(() => soiree.douze))
+  $effect.pre(() => { if (!tele) poserDouze(soiree.douze) })
   if (untrack(() => !tele)) suivreServeur(untrack(() => soiree.habillage))        // 1.51 : ouvert depuis la régie
   // 1.46 : sur l'écran télé, le serveur mène la soirée (app/deroule.py) : `deroule.phase` dit quand partent le générique et le
   // mode d'emploi ; cet écran ne décide plus de rien. Sans `deroule` (« Jouer sur cet appareil ») : comme avant.

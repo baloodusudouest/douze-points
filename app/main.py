@@ -1010,7 +1010,7 @@ def _habillage(s, cx=None, codes=None) -> dict | None:
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
             "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "pays_hote": code_hote(s), "etat": s["etat"],
-            "images": _images(s), "habillage": _habillage(s), "douze": douze_de(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
+            "images": _images(s), "habillage": _habillage(s), "douze": douze_a_l_ecran(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
 
 
 def _format_image(contenu: bytes):
@@ -4138,7 +4138,7 @@ def invite_etat(jeton: str, request: Request):
         s = _porte(cx, jeton)
         etat = {"nom": s["nom"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
                 "etat": s["etat"], "pas_note": PAS_NOTE, "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s),
-                "douze": douze_de(s),                                                        # 1.60 : le « 12 » de la ville
+                "douze": douze_a_l_ecran(s),                                                        # 1.60 : le « 12 » de la ville
                 "decor": (s["habillage"] or "") in CLINS or douze_de(s) is not None}      # 1.58 : l'icône « Pourquoi ce décor ? »
         if s["etat"] == "brouillon":
             return etat
@@ -4857,7 +4857,7 @@ def _tele_etat(onglet: str = "") -> dict:
     if soiree_id is not None:
         with lecture(cfg().data) as cx:
             r = cx.execute("SELECT * FROM soiree WHERE id=?", (soiree_id,)).fetchone()
-            habillage, douze = (_habillage(r, cx), douze_de(r)) if r else (None, None)
+            habillage, douze = (_habillage(r, cx), douze_a_l_ecran(r)) if r else (None, None)
         etat_soiree = r["etat"] if r else None
     maintenant_s = horloge_tele()
     with t["verrou"]:
@@ -6092,6 +6092,12 @@ def douze_de(s) -> dict | None:
         ici = next((i for i in DOUZE if grand and i.startswith(f"{annee}-")), None) if not s["pays_hote"] or s["pays_hote"] == HOTES.get(annee) else None
         ici = ici or _DOUZE_PAYS.get(code_hote(s))
     return {"id": ici, "ville": DOUZE[ici]["ville"]} if ici else None
+
+
+def douze_a_l_ecran(s) -> dict | None:
+    """Demande du propriétaire (29/12/2026) : avant le démarrage, le « 12 » classique ; celui de la ville une fois la soirée démarrée. Le
+    générique, tourné d'avance, prend `douze_de`."""
+    return douze_de(s) if s["etat"] != "brouillon" else None
 
 
 def statuts_devines(pays: list[dict], concours: str, hote: str = "") -> list[dict]:

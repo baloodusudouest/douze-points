@@ -44,6 +44,12 @@ def test_le_douze_est_donne_a_chaque_ecran(client):
         cx.execute("UPDATE soiree SET ville='Nice' WHERE id=?", (s.id,))
     o = client.get(f"/api/soirees/{s.id}/ouverture").json()
     assert o["douze"] is None and o["empreinte"] != e                              # le film est à refaire
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET ville='', etat='brouillon' WHERE id=?", (s.id,))
+    assert client.get(f"/api/soirees/{s.id}").json()["douze"] is None and client.get(s.url("etat")).json()["douze"] is None     # pas démarrée
+    assert client.get(f"/api/soirees/{s.id}/ouverture").json()["douze"] == lu                                                   # le film, lui, l'a déjà
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET ville='Nice', etat='ouverte' WHERE id=?", (s.id,))
     s.tout_le_monde()
     assert client.post(f"/api/soirees/{s.id}/devoiler", json={}).status_code == 200
     assert client.get(f"/api/soirees/{s.id}/devoilement").json()["douze"] is None

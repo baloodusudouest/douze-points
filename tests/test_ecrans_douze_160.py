@@ -86,7 +86,8 @@ def test_a_la_tele_et_sur_les_telephones(serveur, navigateur, api, lieux, nom, a
             f.verifier(f"160-decor-{nom}-{taille['width']}")
             if taille is TELEPHONE:
                 poser(sid, etat="brouillon")
-                t.locator("[data-pas-commencee] img[data-douze]").wait_for(timeout=9000)
+                t.locator("[data-pas-commencee] svg").wait_for(timeout=9000)                       # avant le début : le « 12 » classique
+                assert t.locator("[data-douze]").count() == 0
                 t.wait_for_timeout(1200)
                 f.verifier(f"160-attente-{nom}")
                 poser(sid, etat="ouverte")

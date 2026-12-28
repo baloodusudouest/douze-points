@@ -7,9 +7,9 @@
   let { class: classe = '', eteint = false, sobre = false, net = false } = $props()
 </script>
 
-{#if douze.id}
+{#if douze.id && !eteint}
   <img src={srcDouze(douze.id, !net)} alt="Douze points" class={classe} data-douze={douze.id}
-       style="height: 1em; width: {net ? 1.66 : 1.4}em; max-width: none; object-fit: contain; {eteint ? 'filter: grayscale(1) brightness(0.32)' : ''}" />
+       style="height: 1em; width: {net ? 1.66 : 1.4}em; max-width: none; object-fit: contain" />
 {:else}
 <svg viewBox="0 0 120 100" class={classe} style="height: 1em; width: 1.2em; overflow: visible" role="img" aria-label="Douze points">
   <defs>

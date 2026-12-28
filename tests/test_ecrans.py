@@ -370,6 +370,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     # démarrer : le 12 éteint et son bouton, les projecteurs, puis l'écran d'accueil sous la scène
     jouer_ici(p, "accueil")
     p.get_by_role("button", name="Pas encore").wait_for()
+    assert p.locator("[data-douze]").count() == 0                                  # 1.60 : pas démarrée : le « 12 » classique
     regie.verifier("pc-4-eteint")
     assert httpx.get(lien.replace("/invite/", "/invite/") + "/api/etat").json()["etat"] == "brouillon"     # rien n'est ouvert avant le bouton
     p.get_by_role("button", name="Démarrer la soirée").click()

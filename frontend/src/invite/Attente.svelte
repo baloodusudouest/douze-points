@@ -10,7 +10,7 @@
   <div class="scene">
     <Trame nom="attente" cle="veille" />
     <div class="relative max-w-[86vw] text-center" role="status">
-      <p data-trou class="flex justify-center" style="font-size: clamp(7rem, 26vh, 14rem); line-height: 1"><Logo sobre net /></p>
+      <p data-trou class="flex justify-center" style="font-size: clamp(7rem, 26vh, 14rem); line-height: 1"><Logo sobre /></p>
       <p data-trou class="mt-8 text-titre font-light">La soirée n'est pas encore commencée</p>
       <p data-trou class="mt-2 text-intertitre">Un peu de patience…</p>
     </div>
