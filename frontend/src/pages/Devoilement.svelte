@@ -168,16 +168,13 @@
     const ms = lu.auto.musique_ms
     if (ms === null || ms === undefined) return
     if (!(attenteRevenue && lu.pas >= fin)) sons.suivreMusique(ms)      // la musique d'attente a pris la suite : on ne relance rien
-    attenteApresPodium(lu.pas, ms)
+    if (lu.pas < fin && attenteRevenue) { attenteRevenue = false; sons.arreter('attente') }
   }
-  // après le podium, la musique d'attente revient en douceur quand le dernier accord s'éteint, et reste sur les jumeaux
+  // 1.59.1 (demande du propriétaire du 28/12/2026) : le triomphe reste tant que le podium est à l'écran ; la musique d'attente ne revient
+  // qu'avec « Et notre pays ? », ou les jumeaux si notre pays ne chante pas (avant : 2,5 s avant la fin du morceau, sur le podium)
   let attenteRevenue = false
-  function attenteApresPodium(n, ms) {
-    if (n >= fin && ms / 1000 >= sons.dureeMusique() - 2.5) revenirAttente()
-    else if (n < fin && attenteRevenue) { attenteRevenue = false; sons.arreter('attente') }
-  }
   function revenirAttente(couper = false) {
-    if (couper) sons.taireMusique(2)             // les jumeaux arrivent : une musique plus longue que le podium s'efface
+    if (couper) sons.taireMusique(2)             // l'écran suivant arrive : une musique plus longue que le podium s'efface
     if (attenteRevenue || apercu) return
     attenteRevenue = true
     sons.boucle('attente', { montee: 2 })
@@ -381,7 +378,7 @@
   let vueNotre = $state(false)
   let attenteNotre
   const aNotre = () => !!d?.notre_pays?.length
-  function voirNotre() { if (aNotre()) vueNotre = true }
+  function voirNotre() { if (!aNotre()) return; vueNotre = true; if (enDirect) revenirAttente(true) }
   $effect(() => {
     clearTimeout(attenteNotre)
     if (!fini) { vueNotre = false; return }

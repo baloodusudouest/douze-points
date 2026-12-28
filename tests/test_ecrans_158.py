@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from app import main
-from tests.conftest import PRENOMS, Soiree
+from tests.conftest import PRENOMS, Soiree, connecter
 from tests.test_ecrans import Ecran, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_141 import api  # noqa: F401
 
@@ -43,5 +43,35 @@ def test_l_icone_du_decor_sur_le_telephone(serveur, navigateur, api):
             with main.base(main.cfg().data) as cx:
                 cx.execute("UPDATE soiree SET habillage='perso-x' WHERE id=?", (s.id,))
             t.locator("[data-clins]").wait_for(state="detached", timeout=9000)
+        finally:
+            f.contexte.close()
+
+
+def test_lien_ouvert_avant_la_soiree(serveur, navigateur, api):
+    """1.59.1 : avant le début, le « 12 » parmi les cœurs et un mot pour patienter, rien d'autre ; la page s'ouvre toute seule ensuite."""
+    connecter(api)
+    sid, nom = api.post("/api/soirees", json={"concours": "Eurovision", "annee": 2027, "emission": "finale", "nom": "Finale secrète"}).json()["id"], "Finale secrète"
+    assert api.put(f"/api/soirees/{sid}/chansons", json={"texte": "Pays 1\tArtiste 1\tTitre 1"}).status_code == 200
+    gens = [x["id"] for x in api.get("/api/invites").json()] or [api.post("/api/invites", json={"prenom": PRENOMS[0]}).json()["id"]]
+    assert api.put(f"/api/soirees/{sid}/attendus", json={"invites": gens}).status_code == 200
+    jeton = api.get(f"/api/soirees/{sid}").json()["jeton_invite"]
+    for largeur, hauteur in ((390, 844), (844, 390), (1280, 800)):
+        f = Ecran(navigateur, {"width": largeur, "height": hauteur}, tactile=largeur < 1000)
+        t = f.page
+        try:
+            t.goto(f"{serveur}/invite/{jeton}")
+            attente = t.locator("[data-pas-commencee]")
+            texte = attente.get_by_text("La soirée n'est pas encore commencée")
+            texte.wait_for()
+            assert attente.get_by_text("Un peu de patience…").is_visible() and attente.locator("canvas").count() == 1
+            assert t.locator("main > :not([data-pas-commencee])").count() == 0 and nom not in t.locator("main").inner_text()
+            r = attente.get_by_role("status").bounding_box()
+            assert r["x"] >= 0 and r["y"] >= 0 and r["x"] + r["width"] <= largeur and r["y"] + r["height"] <= hauteur
+            t.wait_for_timeout(1000)
+            f.verifier(f"1591-avant-{largeur}")
+            if largeur == 1280:
+                assert api.post(f"/api/soirees/{sid}/ouvrir").status_code == 200
+                t.get_by_role("heading", name=nom).wait_for(timeout=9000)
+                assert attente.count() == 0
         finally:
             f.contexte.close()

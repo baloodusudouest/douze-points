@@ -7,7 +7,7 @@
   const sortes = [
     { cle: 'logo', nom: 'Logo', ou: "À la place du « 12 » : écran d'accueil, affiche à partager, écrans d'attente, départ du dévoilement." },
     { cle: 'banniere', nom: 'Bannière', ou: 'En haut du téléphone des invités, sur toute la largeur.' },
-    { cle: 'poster', nom: 'Poster', ou: "Sur l'écran d'accueil et l'affiche, à côté du QR code, et sur l'écran « Ça commence bientôt »." },
+    { cle: 'poster', nom: 'Poster', ou: "Sur l'écran d'accueil et l'affiche, à côté du QR code." },
     // 1.9 : la photo apéro (prise ou choisie sur le téléphone de l'hôte) : elle remplace le logo, part dans l'album Immich
     { cle: 'apero', nom: 'Photo apéro', ou: "Remplace le logo : écran d'accueil, liste des soirées, fiche, une du magazine de Gazette. Part aussi dans l'album Immich de la soirée.", photo: true },
   ]

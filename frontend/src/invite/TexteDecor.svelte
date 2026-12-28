@@ -16,3 +16,4 @@
     <div class="rounded-xl border bg-background px-4 py-3"><dt class="font-medium">{c.quand}</dt><dd class="mt-0.5 text-secondaire text-muted-foreground">{c.quoi}</dd></div>
   {/each}
 </dl>
+{#if d.suite}<p class="mt-3 text-secondaire text-muted-foreground" data-suite>La suite s'écrira ici après le dévoilement.</p>{/if}

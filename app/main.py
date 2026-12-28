@@ -2795,6 +2795,12 @@ def _devoilement(cx, s) -> dict:
 LUMIERES = lumieres.Lumieres()            # remplacé dans les tests (faux Home Assistant)
 
 
+def _avec_pilote(sc: dict | None, habillage: dict | None) -> dict | None:
+    """1.59.1 (demande du propriétaire du 28/12/2026) : avec un décor en photo et en 3D, l'écran ne remplit plus la pièce de couleur :
+    Home Assistant prend toutes les lampes, sans la synchro Hue. Champ en plus ; un ancien fichier de Home Assistant l'ignore."""
+    return {**sc, "pilote": "ha"} if sc and habillages.a_scene(habillage) else sc
+
+
 def _signaler_lumieres(s, d: dict) -> None:
     if not _reglage_auto("lumieres_salon"):
         return
@@ -2802,7 +2808,7 @@ def _signaler_lumieres(s, d: dict) -> None:
     if not url:
         return
     try:
-        LUMIERES.signaler(s["id"], lumieres.scene(d, code_de, int(COMPTE_REBOURS * 1000), horloge()), url)
+        LUMIERES.signaler(s["id"], _avec_pilote(lumieres.scene(d, code_de, int(COMPTE_REBOURS * 1000), horloge()), d.get("habillage")), url)
     except Exception:                       # les lumières ne doivent jamais casser le dévoilement
         logging.getLogger("douze_points").exception("Lumières du salon : scène non calculée")
 
@@ -2835,7 +2841,10 @@ def _preparer_lumieres(cle: int) -> None:
         base_url = adresse()
     except Exception:                       # noqa: BLE001 — Anneau injoignable : pas de retour, le délai suffit
         base_url = ""
-    LUMIERES.preparer(cle, f"{base_url.rstrip('/')}/ha/lumieres-pretes/{jeton}" if base_url else "", url)
+    with lecture(cfg().data) as cx:
+        s = cx.execute("SELECT * FROM soiree WHERE id=?", (abs(cle),)).fetchone()
+        pilote = "ha" if s and habillages.a_scene(habillages.resolu(s)) else ""
+    LUMIERES.preparer(cle, f"{base_url.rstrip('/')}/ha/lumieres-pretes/{jeton}" if base_url else "", url, pilote)
 
 
 def _finir_lumieres(cle: int) -> None:
@@ -4148,6 +4157,8 @@ def invite_etat(jeton: str, request: Request):
 # 1.58 (demande du propriétaire du 28/12/2026) : sur le téléphone de chaque invité, ce que le décor de la télé doit à la ville qui a reçu
 # l'Eurovision (depuis 2010), et les clins d'œil à repérer. Textes de l'appli (app/clins.json), par habillage fourni ; '' : « Cœurs ».
 CLINS: dict[str, dict] = json.loads((Path(__file__).parent / "clins.json").read_text(encoding="utf-8"))
+CLINS_DU_DEVOILEMENT = {"Le 12", "Fin des votes", "Les votes du public", "Le compte à rebours", "La remontée", "Le vainqueur", "Le podium",
+                        "Toute la soirée"}
 
 
 @app.get("/invite/{jeton}/api/decor")
@@ -4158,15 +4169,10 @@ def invite_decor(jeton: str):
     if not clins:                              # un habillage collé : l'appli n'en sait rien
         raise HTTPException(404, "Pas d'explication pour ce décor.")
     nom = (habillages.resolu(s) or {}).get("donnees", {}).get("nom") or "Cœurs"
-    return {"id": s["habillage"] or "", "nom": nom, **clins}
-
-
-@app.get("/invite/{jeton}/api/decors")
-def invite_decors(jeton: str):
-    """1.58 : toutes les villes depuis 2010, pour l'onglet « Le décor » d'après la révélation (textes de l'appli seulement)."""
-    with lecture(cfg().data) as cx:
-        _porte(cx, jeton)
-    return [{"id": k, **v} for k, v in sorted(CLINS.items(), key=lambda x: -(x[1].get("annee") or 0)) if k]
+    # 1.59.1 (demande du propriétaire du 28/12/2026) : rien sur les effets du dévoilement tant qu'il n'est pas fini
+    caches = s["etat"] not in FINIES
+    montres = [c for c in clins["clins"] if not (caches and c["quand"] in CLINS_DU_DEVOILEMENT)]
+    return {"id": s["habillage"] or "", "nom": nom, **clins, "clins": montres, "suite": len(montres) < len(clins["clins"])}
 
 
 def _ouverte(s) -> None:
@@ -6299,6 +6305,8 @@ def empreinte_film(d: dict) -> str:
         contenu["arrivees"] = d["arrivees"]
     if d.get("habillage"):          # 1.51 : rien de plus pour « Cœurs » : les films déjà tournés restent bons
         contenu["habillage"] = d["habillage"]
+        if d["habillage"] and habillages.a_scene(d["habillage"]):          # 1.59.1 : drapeaux nets, Big 5 et pays hôte à trois par voiture
+            contenu["volume"] = 2
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
 

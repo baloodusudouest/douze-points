@@ -44,15 +44,17 @@ export function teintesDe(c) {
   const s = Object.values(n).sort((a, b) => b[0] - a[0]), a = s[0] ?? [0, 255, 255, 255], b = s.find((q) => Math.abs(q[1] - a[1]) + Math.abs(q[2] - a[2]) + Math.abs(q[3] - a[3]) > 130) ?? [0, 255, 255, 255]
   return [a, b].map((q) => { const k = Math.min(2.6, 215 / Math.max(q[1], q[2], q[3], 1)); return `rgb(${q.slice(1).map((x) => Math.min(255, Math.round(x * k))).join(',')})` })
 }
+/** 1.59.1 (remarque du propriétaire) : les drapeaux, dessinés en grand : à 200 × 150, croix, aigles et étoiles bavaient sur les voiles et les voitures. */
+const DR = [800, 600]
 const sansDrapeau = () => { const c = toile(200, 150), g = c.getContext('2d'); g.fillStyle = '#e5559f'; g.fillRect(0, 0, 200, 150); return c }
 
 /** Les images d'une soirée : `D` (donnees.js), `portraits` : Map id → image (null : pas de photo), `qr` : image ou null. */
 export async function images(D, { portraits = new Map(), qr = null, drapeaux = null } = {}) {
   const codes = [...new Set([...D.pays.map((p) => p.code), 'dk', 'se'])],          // le Danemark et la Suède : des bateaux et des trains du décor
-    lus = drapeaux ?? await chargerDrapeaux(codes.filter(Boolean), { largeur: 200, hauteur: 150 }).catch(() => new Map()), dr = {}, te = {}
+    lus = drapeaux ?? await chargerDrapeaux(codes.filter(Boolean), { largeur: DR[0], hauteur: DR[1] }).catch(() => new Map()), dr = {}, te = {}
   for (const c of codes) {
     let i = lus.get(c) ?? sansDrapeau()
-    if (i.width !== 200 || i.height !== 150) { const q = toile(200, 150); q.getContext('2d').drawImage(i, 0, 0, 200, 150); i = q }
+    if (i.width !== DR[0] || i.height !== DR[1]) { const q = toile(...DR), g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, ...DR); i = q }
     dr[c] = i; te[c] = teintesDe(i)
   }
   const gens = D.gens.map((v, k) => portraits.get(v.id) || portraits.get(String(v.id)) || initiale(v.prenom, k))
@@ -87,7 +89,14 @@ export async function creerSpectacle(nom, { largeur = 1280, samples = 4, sans = 
       if (u >= 0 && u < 0.7) n.passage(u)
     },
     /** Prépare une scène à l'avance (matières, programmes), sans rien montrer. */
-    async chauffer(m) { const s = n.scene(m); await n.R.compileAsync?.(s.S, n.cam) },
+    async chauffer(m, souffler = async () => {}) {
+      const s = n.scene(m), vues = new Set()
+      await souffler()
+      await n.R.compileAsync?.(s.S, n.cam)
+      // 1.59.1 : les images partent aussi sur la carte graphique, une à la fois : sinon elles partaient toutes à la première image de la scène
+      s.S.traverse((o) => { for (const q of [].concat(o.material ?? [])) for (const v of [...Object.values(q), ...Object.values(q.uniforms ?? {}).map((e) => e?.value)]) if (v?.isTexture && !v.isRenderTargetTexture && v.image) vues.add(v) })
+      for (const v of vues) { if (perdu || n.sc[m] !== s) return; n.R.initTexture(v); await souffler() }
+    },
     detruire: () => n.detruire(),
   }
 }

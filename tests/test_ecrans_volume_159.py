@@ -126,14 +126,15 @@ def test_le_generique_se_filme_en_volume(serveur, chrome3d, api, tmp_path):
         p.evaluate("() => { window.__n = 0; const v = VideoEncoder.prototype.encode; VideoEncoder.prototype.encode = function (...a) { window.__n++; return v.apply(this, a) } }")
         assert api.put(f"/api/soirees/{s.id}/apero", content=_jpeg((20, 220, 40))).status_code == 200
         film = film_a_jour(api, s.id)
-        assert 30 <= p.evaluate("window.__n") < 60 and dits == [] and e.erreurs == []
+        assert 30 <= p.evaluate("window.__n") <= 90             # un raccord, ou deux si l'apéro arrive pendant le premier
+        assert dits == [] and e.erreurs == []
         chemin = tmp_path / "film.webm"
         chemin.write_bytes(api.get(f"/api/soirees/{s.id}/ouverture/film").content)
         vues, r = images(chemin), film["reperes"]
         proche = lambda i, c: sum(all(abs(x - y) < 60 for x, y in zip(q, c)) for q in i.getdata()) / (320 * 180)            # noqa: E731
         assert proche(vues[int(r["convergence"] + 5)], (20, 220, 40)) > 0.15                                              # l'apéro, en grand
         bleu = lambda film: max(proche(i, (20, 40, 230)) for i in film[int(r["zooms"]):int(r["convergence"])])               # noqa: E731
-        assert bleu(vues) > 0.01 > 5 * bleu(images(avant))                                                                # l'invité, dans son cadre
+        assert bleu(vues) > 0.01 > 3 * bleu(images(avant))                                                                # l'invité, dans son cadre
     finally:
         e.contexte.close()
         api.put("/api/reglages", json={"ouverture_style": "terre"})

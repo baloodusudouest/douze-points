@@ -133,18 +133,16 @@ def test_3_les_quatre_onglets(serveur, navigateur, soiree, taille):
         t.get_by_role("heading", name="Tes notes").wait_for()
         t.get_by_role("region", name="Les notes de Aglaé").get_by_role("button", name="Pays 2 ").click()
         t.get_by_role("region", name="Les notes de Pays 2").wait_for()
-        # le décor, puis une autre ville
+        # le décor de la soirée
         nav.get_by_role("button", name="Le décor").click()
         decor = t.get_by_role("region", name="Le décor")
         decor.get_by_role("heading", name="Les clins d'œil à repérer").wait_for()
-        ville = t.locator("[data-ville='2014-copenhague']")
-        ville.locator("summary").click()
-        assert "Copenhague" in ville.inner_text() and "D'où vient l'idée" in ville.inner_text() and large()
+        assert t.locator("[data-ville], [data-suite]").count() == 0 and "La remontée" in decor.inner_text() and large()   # 1.59.1 : cette année seulement
         t.evaluate("scrollTo(0, 0)")
         f.verifier(f"158-decor-{l}")
-        t.evaluate("scrollTo(0, 1e6)")                                               # la dernière ville n'est pas sous les onglets
+        t.evaluate("scrollTo(0, 1e6)")                                               # la fin du texte n'est pas sous les onglets
         t.wait_for_timeout(200)
-        assert t.locator("[data-ville]").last.bounding_box()["y"] + 44 <= nav.bounding_box()["y"]
+        assert (lambda b: b["y"] + b["height"])(decor.locator("dl > div").last.bounding_box()) <= nav.bounding_box()["y"]
         nav.get_by_role("button", name="La soirée").click()
         t.get_by_role("list", name="Podium de la soirée").wait_for()
     finally:

@@ -32,6 +32,11 @@ NATIFS = {d["decor"]["nom"]: k for k, d in FOURNIS.items() if "scene" not in d["
 VIFS = {n for n, k in NATIFS.items() if FOURNIS[k]["decor"]["vif"]}
 
 
+def a_scene(d: dict | None) -> bool:
+    """1.59.1 : un habillage résolu qui se joue en photo et en 3D ; l'écran n'y est plus un aplat de couleur (les lampes le savent)."""
+    return bool(((d or {}).get("donnees", d or {}).get("decor") or {}).get("scene"))
+
+
 def colles(cx) -> dict[str, dict]:
     sortie = {}
     for r in cx.execute("SELECT id, donnees FROM habillage ORDER BY cree_le DESC, id"):

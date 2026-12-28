@@ -182,6 +182,20 @@ def test_143_l_essai_avec_les_lumieres(client, soiree, ha, temps):
     assert client.post(racine, json={"lumieres": True}).status_code == 409
 
 
+def test_1591_decor_en_photo_home_assistant_tient_toutes_les_lampes(client, soiree, ha, temps):
+    """Un décor en photo et en 3D ne remplit pas l'écran : chaque scène, de la préparation au vainqueur, dit « pilote »: « ha »."""
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET habillage='2014-copenhague-photo' WHERE id=?", (soiree.id,))
+    jury_puis_public(client, soiree)
+    for p in (0, 1, 2, 13, 14):
+        action(client, soiree, "aller", pas=p)
+        lu(client, soiree)
+    client.post(f"/api/soirees/{soiree.id}/terminer")
+    r = recu(ha)
+    assert {x["phase"] for x in r} == {"preparation", "attente", "classement", "suspense", "vainqueur", "fin"} and r[0]["phase"] == "preparation"
+    assert all(x["pilote"] == "ha" for x in r if x["phase"] != "fin") and all(x["contrat"] == 2 for x in r)
+
+
 # ---------------------------------------------------------------- l'envoi, avec un faux Home Assistant
 
 def test_un_envoi_par_changement_et_aucun_doublon(client, soiree, ha, temps):

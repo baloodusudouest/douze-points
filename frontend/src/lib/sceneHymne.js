@@ -10,7 +10,7 @@
 // 1.28.3 : tout est en place sur le temps fort : les textes entrent en 120 ms au plus ; l'onde de cœurs part du même temps.
 import { MESURE, debutsInvites } from './hymne.js'
 import { NOMS } from './pays.js'
-import { M } from './spectacles/index.js'
+import { allure, M, voituresDe } from './spectacles/donnees.js'
 import { C, DEPART, E, enMonde, sous, suivre } from './habillage.js'
 import { creerPeintre } from './decors.js'
 import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
@@ -372,12 +372,13 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
       contenirSurPlaque(x, logo, 960, 540, 860 * e, 560 * e, donnees.logo_plaque || 'rgba(8,8,24,.62)', 34); x.restore()
     } }))
     pose(d.competition, (t) => ({ m: M.fond, t: s(t, d.montee), ecrire: (x, tx) => { tx.T('En compétition', 960, 480, 190, { p: s(t, d.competition) / 0.3 }); tx.T(`${total} pays ce soir`, 960, 640, 76, { p: (s(t, d.competition) - 0.15) / 0.3, c: GOLD }) } }))
-    // le défilé : un pays par mesure ; ceux de l'écran commun se partagent la leur
+    // le défilé : un pays par mesure ; les Big 5 et le pays hôte, à trois au plus par voiture
     let k0 = 0
+    const voitures = voituresDe(d.cartons)
     d.cartons.forEach((c, j) => {
-      const a = d.cartonsA[j], b = d.cartonsA[j + 1] ?? d.finDefile, k = k0, n = c.pays.length
+      const a = d.cartonsA[j], b = d.cartonsA[j + 1] ?? d.finDefile, k = k0, n = voitures[j].length, mesures = (b - a) / n / 1697
       k0 += n
-      pose(a, (t) => ({ m: M.defile, t: (k + Math.min(n - 0.001, lin(t, a, b) * n)) * 1.697 }))
+      pose(a, (t) => ({ m: M.defile, t: (() => { const e = Math.min(n - 0.001, lin(t, a, b) * n), i = Math.floor(e); return (k + i + Math.min(0.999, allure(e - i, mesures))) * 1.697 })() }))
     })
     const v = d.invites, debuts = invites.length ? debutsInvites(d, invites.length) : []
     pose(d.finDefile, (t) => ({ m: M.fond, t: s(t, d.finDefile), ecrire: (x, tx) => { const a = s(t, v.titre); tx.T('Les invités', 960, 480, 210, { p: a / 0.3 }); tx.T(`${invites.length} à la maison ce soir`, 960, 650, 70, { p: (a - 0.2) / 0.3, c: GOLD }) } }))

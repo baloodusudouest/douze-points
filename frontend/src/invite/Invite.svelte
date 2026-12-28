@@ -17,6 +17,7 @@
   import Podium from './Podium.svelte'
   import VraisVotes from './VraisVotes.svelte'
   import Affinites from '$lib/Affinites.svelte'
+  import Attente from './Attente.svelte'
   import Photo from './Photo.svelte'
   import Clins from './Clins.svelte'
   import Jumeaux from './Jumeaux.svelte'
@@ -283,7 +284,7 @@
   async function modifier() { if (await ecrire('POST', 'modifier')) await lire() }
 </script>
 
-<Ouverture />
+{#if e && e.etat !== 'brouillon'}<Ouverture />{/if}
 <svelte:window onkeydown={(ev) => { if (ev.key === 'Escape' && feuille !== null) feuille = null }} />
 
 <main class="mx-auto min-h-dvh max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
@@ -296,6 +297,9 @@
     <div class="grid min-h-[80dvh] place-items-center text-center">
       <div><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} plaque={e?.images?.logo_plaque} /></p><p class="mt-4 text-secondaire text-muted-foreground" role="status">{erreur || 'Ouverture…'}</p></div>
     </div>
+
+  {:else if e.etat === 'brouillon'}
+    <Attente />
 
   {:else}
     {#if image('banniere')}<img src={image('banniere')} alt="" class="mx-auto mb-3 block h-auto max-h-36 w-auto max-w-full rounded-xl object-contain" />{/if}
@@ -321,12 +325,7 @@
       </div>
     {/if}
 
-    {#if e.etat === 'brouillon'}
-      <div class="mt-16 text-center"><p class="flex justify-center text-[clamp(4rem,12vw,8rem)]"><Embleme src={image('logo')} plaque={e?.images?.logo_plaque} /></p><p class="mt-6 text-intertitre font-light">Ça commence bientôt.</p>
-        <p class="mt-2 text-secondaire text-muted-foreground">Garde cette page : elle s'ouvrira toute seule quand la soirée commencera.</p>
-        {#if image('poster')}<img src={image('poster')} alt="Poster de l'évènement" class="mx-auto mt-6 max-h-[45dvh] rounded-xl object-contain" />{/if}</div>
-
-    {:else if e.etat === 'devoilement'}
+    {#if e.etat === 'devoilement'}
       <Spectacle {appel} regie={estHote ? regie : null} />
 
     {:else if e.etat === 'devoilee'}

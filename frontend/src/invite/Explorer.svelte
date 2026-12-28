@@ -1,7 +1,7 @@
 <script>
   // 1.58 (propositions A du 28/12/2026) : une fois le dévoilement fini, les invités explorent la soirée par quatre onglets : « La soirée »
   // (l'écran d'avant, donné par `children`), « Les pays » (toutes les notes et tous les mots sur un pays), « Les invités » (tout ce qu'un
-  // invité a noté) et « Le décor » (l'explication de la télé, puis les autres villes depuis 2010). On passe d'un pays à un invité d'un toucher.
+  // invité a noté) et « Le décor » (l'explication de la télé, pour l'année de la soirée seulement). On passe d'un pays à un invité d'un toucher.
   import { tick } from 'svelte'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
@@ -15,7 +15,7 @@
   let vue = $state('soiree')
   let gens = $state(null), erreur = $state('')
   let pays = $state(null), invite = $state(null)
-  let clins = $state(null), autres = $state(null), erreurDecor = $state('')
+  let clins = $state(null), erreurDecor = $state('')
 
   // le classement de la soirée, puis notre pays (sans points)
   let rangs = $derived([...resultats.classement.map((l) => ({ id: l.chanson, rang: l.rang, total: l.total })),
@@ -39,7 +39,7 @@
   }
   async function chargerDecor() {
     erreurDecor = ''
-    try { clins = await appel('GET', 'decor'); autres ??= await appel('GET', 'decors') }
+    try { clins = await appel('GET', 'decor') }
     catch { if (!clins) erreurDecor = "L'explication ne se charge pas. Réessaie dans un instant." }
   }
   function aller(cle) {
@@ -71,15 +71,6 @@
   <section aria-label="Le décor" data-explorer="decor">
     {#if clins}
       <TexteDecor d={clins} />
-      {#if autres?.some((v) => v.id !== clins.id)}
-        <h2 class="mt-8 text-intertitre font-semibold">Les autres villes depuis 2010</h2>
-        <div class="mt-3 grid gap-1">
-          {#each autres.filter((v) => v.id !== clins.id) as v (v.id)}
-            <details class="rounded-xl border bg-card px-4" data-ville={v.id}><summary class="flex min-h-11 cursor-pointer items-center gap-3"><span class="flex-1">{v.ville}</span><span class="text-muted-foreground">{v.annee}</span></summary>
-              <div class="pb-4"><TexteDecor d={v} titre={false} /></div></details>
-          {/each}
-        </div>
-      {/if}
     {:else}<p class="py-10 text-center text-secondaire text-muted-foreground" role="status">{erreurDecor || 'Lecture…'}</p>{/if}
   </section>
 

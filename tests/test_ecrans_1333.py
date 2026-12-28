@@ -210,29 +210,3 @@ def test_en_direct_meme_titre_meme_plaque(serveur, navigateur, api, lieux):
     finally:
         api.put("/api/reglages", json={"ouverture_style": "terre"})
         api.delete("/api/sons/hymne")
-
-
-@pytest.mark.parametrize("taille", [PC, TELEPHONE], ids=["pc", "iphone"])
-def test_page_des_invites_logo_noir_sur_plaque(serveur, navigateur, api, lieux, taille):
-    """La page « Ça commence bientôt » (iPhone) et la vue de l'hôte (PC) : le logo noir est sur sa plaque, sans débordement."""
-    connecter(api)
-    sid = soiree_copenhague(api, logo_png((0, 0, 0, 255)), ouverte=False)
-    jeton = api.get(f"/api/soirees/{sid}").json()["jeton_invite"]
-    ecran = Ecran(navigateur, taille, tactile=taille is TELEPHONE)
-    ecran.contexte.add_init_script(FAUX_AUDIO)
-    p = ecran.page
-    try:
-        p.goto(serveur + f"/invite/{jeton}")
-        p.get_by_role("button", name="Passer l'ouverture").click()
-        p.get_by_text("Ça commence bientôt.").wait_for()
-        plaque = p.locator("[data-logo-plaque]")
-        plaque.wait_for(timeout=5000)
-        fond = plaque.evaluate("e => getComputedStyle(e).backgroundColor")
-        r, v, b = (int(x) for x in fond[fond.index("(") + 1:-1].split(",")[:3])
-        assert min(r, v, b) > 180                                       # plaque claire sous un logo noir
-        assert plaque.locator("img").evaluate("i => i.decode().then(() => i.naturalWidth > 0)")
-        boite = plaque.bounding_box()
-        assert boite["x"] >= 0 and boite["x"] + boite["width"] <= taille["width"]
-        ecran.verifier("invite1333")
-    finally:
-        ecran.contexte.close()

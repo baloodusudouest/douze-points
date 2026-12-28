@@ -28,7 +28,8 @@
         const tour = (ms) => {
           if (fini) return
           boucle = requestAnimationFrame(tour)
-          if (calme && ms - vu < 400) return
+          // 1.59.1 : trente images par seconde, régulières, et la carte graphique garde de quoi envoyer l'image à la télé
+          if (ms - vu < (calme ? 400 : lent ? 30 : 0)) return
           vu = ms
           const q = quand() ?? derniere
           if (!q) return
@@ -43,7 +44,7 @@
         }
         // les scènes suivantes se préparent pendant la première : pas d'arrêt sur image au moment où elles arrivent
         boucle = requestAnimationFrame(tour)
-        for (const s of lent ? scenes : []) { await new Promise((ok) => setTimeout(ok, 700)); if (fini) return; await m.chauffer(s).catch(() => {}) }
+        for (const s of lent ? scenes : []) { await new Promise((ok) => setTimeout(ok, 700)); if (fini) return; await m.chauffer(s, () => new Promise((ok) => setTimeout(ok, 40))).catch(() => {}) }
       } catch (e) { if (!fini) casse(e.message) }
     })()
     // trop lent : une image plus petite, puis l'écran habituel
@@ -51,9 +52,10 @@
       if (!lent || calmeOuCache() || d > 2000) { mesures = []; return }
       mesures.push(d)
       if (mesures.length < 45) return
-      const s = mesures.sort((a, b) => a - b)[22]
+      const tri = mesures.sort((a, b) => a - b), s = tri[22]
       mesures = []
-      if (s > 42 && m.largeur > 720) m.taille(m.largeur > 960 ? 960 : 720)
+      // une image sur huit en retard se voit déjà à la télé
+      if ((s > 42 || tri[39] > 58) && m.largeur > 720) m.taille(m.largeur > 960 ? 960 : 720)
       else if (s > 140) { fini = true; casse('trop lent sur cet ordinateur') }
     }
     const calmeOuCache = () => document.hidden || prefersReducedMotion.current

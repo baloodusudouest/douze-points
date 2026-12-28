@@ -34,11 +34,3 @@ def test_toutes_les_notes_seulement_une_fois_le_devoilement_fini(client):
     assert b["notes"] == [{"chanson": s.chansons[2], "note": 4.25, "points": 12, "commentaire": ""}]
     assert set(a) == {"id", "prenom", "jury", "notes"}                 # rien d'autre sur la personne
     assert client.get("/invite/inconnu/api/notes").status_code == 404
-
-
-def test_les_autres_villes(client):
-    s = Soiree(client, n=3)
-    client.cookies.clear()
-    villes = client.get(s.url("decors")).json()
-    assert len(villes) == len(main.CLINS) - 1 and villes[0]["annee"] == 2027 and villes[-1]["id"] == "2010-oslo"
-    assert client.get("/invite/inconnu/api/decors").status_code == 404

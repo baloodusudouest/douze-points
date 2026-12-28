@@ -1,10 +1,18 @@
 # Journal des versions
 
-## 1.59.1 — 28 décembre 2026 (la photo prise à l'arrivée est dans le générique)
+## 1.59.1 — 28 décembre 2026 (retours de la soirée test : photo d'arrivée, attente, Big 5, drapeaux, lampes)
 - **Corrigé (remarque du propriétaire)** : le générique est tourné dès le lancement, avant les arrivées ; il gardait donc l'ancien portrait d'un invité qui se prend en photo en entrant. L'appli voit maintenant que le film est à refaire, et le PC le fait pendant le mode d'emploi : seulement le passage des invités et « tous ensemble », le reste est repris tel quel. Avec tous les habillages.
 - S'il n'a pas fini à temps, le générique se joue en direct, avec les bonnes photos ; le film se termine ensuite, pour l'album Immich.
 - Avec un habillage en 3D, le tournage s'arrête aussi pendant l'arrivée d'un invité.
-- Jamais essayé sur la vraie installation : le temps que met le PC pour refaire ce passage en 3D.
+- **Lien ouvert avant le début** : l'invité voit l'écran d'attente de la télé, le « 12 » parmi les cœurs, « La soirée n'est pas encore commencée. Un peu de patience… », et rien d'autre. La page s'ouvre toute seule ensuite.
+- **Onglet « Le décor »** : seulement l'année de la soirée. Tant que le dévoilement n'est pas fini, l'icône ne raconte pas ses effets (compte à rebours, remontée, vainqueur, podium…).
+- **Podium** : la musique du triomphe reste ; la musique d'attente ne revient qu'avec « Et notre pays ? », ou les jumeaux si notre pays ne chante pas.
+- **Décors 3D, défilé** : les Big 5 et le pays hôte sont ensemble, à trois au plus par voiture ou par voile, donc une ou deux pour tous, avec un nom sous chaque drapeau.
+- **Décors 3D, drapeaux nets** : dessinés en 800 × 600 au lieu de 200 × 150 (croix, aigles, étoiles) sur les voitures, les voiles et les voies.
+- **Décors 3D, fluidité** : trente images par seconde régulières, images chargées d'avance une à une sur la carte graphique, et définition baissée dès qu'une image sur huit est en retard.
+- **Décors 3D, lampes** : chaque scène dit à Home Assistant `"pilote": "ha"` ; il tient alors toutes les lampes du salon, sans la synchro Hue (fichier `douze_points_lumieres.yaml` 3.3 ; un fichier plus ancien ignore ce champ).
+- Les films des deux décors 3D sont à refaire (drapeaux, défilé) : le PC s'en charge.
+- Jamais essayé sur la vraie installation : la fluidité, le temps que met le PC pour refaire un film en 3D, et les lampes.
 
 ## 1.59.0 — 28 décembre 2026 (deux soirées en photo et en 3D : le train de nuit, une nuit à Nyhavn)
 - **Demande du propriétaire** : des habillages réalistes, avec les photos du lieu derrière et tout ce qui bouge en 3D devant. Deux pour commencer, à choisir dans la soirée comme les autres : « 2024 Malmö, le train de nuit » et « 2014 Copenhague, une nuit à Nyhavn ». Les deux anciens restent.

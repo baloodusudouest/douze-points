@@ -36,3 +36,19 @@ def test_le_telephone_lit_l_explication_du_decor(client):
     assert client.get(s.url("etat")).json()["decor"] is False         # un habillage collé : l'icône ne se montre pas
     assert client.get(s.url("decor")).status_code == 404
     assert client.get("/invite/inconnu/api/decor").status_code == 404
+
+
+def test_rien_sur_le_devoilement_avant_qu_il_ait_lieu(client):
+    """1.59.1 : l'icône ne raconte les effets du dévoilement qu'une fois qu'il est fini."""
+    tous = {c["quand"] for v in main.CLINS.values() for c in v["clins"]}
+    assert main.CLINS_DU_DEVOILEMENT <= tous
+    s = Soiree(client, n=3)
+    for h in main.CLINS:
+        vus = {}
+        for etat in ("ouverte", "devoilement", "devoilee"):
+            with main.base(main.cfg().data) as cx:
+                cx.execute("UPDATE soiree SET habillage=?, etat=? WHERE id=?", (h or None, etat, s.id))
+            d = client.get(s.url("decor")).json()
+            vus[etat] = {c["quand"] for c in d["clins"]}
+            assert d["suite"] is (etat != "devoilee"), h
+        assert vus["ouverte"] == vus["devoilement"] == vus["devoilee"] - main.CLINS_DU_DEVOILEMENT and vus["ouverte"], h

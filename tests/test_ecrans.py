@@ -363,12 +363,8 @@ def test_une_soiree_entiere(serveur, navigateur):
     invite.contexte.add_init_script(FAUX_AUDIO)
     t = invite.page
     t.goto(lien)
-    t.get_by_role("button", name="Passer l'ouverture").click()   # un toucher la passe
-    t.get_by_text("Ça commence bientôt.").wait_for()
-    for texte in ("Logo de l'évènement", "Poster de l'évènement"):
-        t.get_by_alt_text(texte).wait_for()
-        assert t.get_by_alt_text(texte).evaluate("i => i.decode().then(() => i.naturalWidth > 0)")
-    assert t.locator("img[src*='/image/banniere']").evaluate("i => i.decode().then(() => i.naturalWidth > 0)")
+    t.get_by_text("La soirée n'est pas encore commencée").wait_for()               # 1.59.1 : l'écran d'attente, rien de la soirée
+    assert t.locator("main img").count() == 0
     invite.verifier("tel-1-bientot")
 
     # démarrer : le 12 éteint et son bouton, les projecteurs, puis l'écran d'accueil sous la scène

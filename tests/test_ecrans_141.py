@@ -65,7 +65,9 @@ def test_141_la_musique_mene_la_tele(serveur, navigateur, api):
         p.get_by_role("timer", name="La révélation dans").first.wait_for(timeout=8000)
         p.locator(".grande .vainqueur").wait_for(timeout=15000)
         p.locator(".fin-soiree .m1").wait_for(timeout=5000)
+        p.wait_for_timeout(1500)
         demandes = sons_demandes(p)
+        assert demandes[-1] != "attente", demandes                           # 1.59.1 : le triomphe reste pendant le podium
         assert demandes.count("feutre") == 1, demandes                      # 1.42.1 : le trait et « euh… le salon »
         assert demandes.count("devoilement") == 1, demandes                 # une seule musique, jamais recalée
         assert demandes.count("cloche") >= 3                                # une par pays du public (pas le dernier)

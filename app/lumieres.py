@@ -12,7 +12,8 @@ l'interrupteur « Lumières du salon » (`lumieres_salon`) est oui :
      "jury": true                                              (classement, pendant les points du jury)
      "pays": {"code": "SE", "couleurs": [[0, 106, 167], [254, 204, 0]], "sens": "horizontal"}
                                      (classement : le pays qui reçoit les points du public ; vainqueur : le gagnant)
-     "suspense": {"debut_ts": 1796400123.4, "compte_ms": 6000}}
+     "suspense": {"debut_ts": 1796400123.4, "compte_ms": 6000},
+     "pilote": "ha"}                 (1.59.1 : décor en photo et en 3D ; toutes les lampes à Home Assistant, sans la synchro)
 
 - `preparation` : Home Assistant garde l'état du salon, règle l'espace Hue et la synchro, puis appelle `retour` (une seule
   fois) : le dévoilement part. Sans réponse, il part quand même (main.ATTENTE_LUMIERES).
@@ -152,10 +153,10 @@ class Lumieres:
             self._reveil.notify()
             return charge
 
-    def preparer(self, soiree_id: int, retour: str, url: str) -> dict | None:
+    def preparer(self, soiree_id: int, retour: str, url: str, pilote: str = "") -> dict | None:
         """1.43 : un dévoilement va commencer : Home Assistant met les lampes en place, puis appelle `retour`."""
         self.oublier(soiree_id)
-        return self.signaler(soiree_id, {"phase": "preparation", **({"retour": retour} if retour else {})}, url)
+        return self.signaler(soiree_id, {"phase": "preparation", **({"retour": retour} if retour else {}), **({"pilote": pilote} if pilote else {})}, url)
 
     def finir(self, soiree_id: int, url: str) -> dict | None:
         """1.43 : le dévoilement est fini (ou l'essai fermé) : le salon revient à son état d'avant. Une seule fois, et

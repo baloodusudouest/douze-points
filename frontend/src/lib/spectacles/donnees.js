@@ -25,13 +25,28 @@ export function deDevoilement(d, codeDe) {
 }
 /** Le mot des lettres en volume : au plus douze signes que l'on sait dessiner. */
 export const motDe = (titres) => { const m = (titres.filter(Boolean).at(-1) || 'FINALE').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').trim(); return m && m.length <= 14 ? m : 'CE SOIR' }
+/** 1.59.1 (demande du propriétaire du 28/12/2026) : le défilé, voiture par voiture ; les Big 5 et le pays hôte montent ensemble, à trois au
+ * plus par voiture (ou par bateau) : une ou deux pour tous. Rend, par carton, la liste de ses voitures : des rangs de pays. */
+export function voituresDe(cartons) {
+  let i = 0
+  return cartons.map((c) => {
+    const ids = c.pays.map(() => i++), n = Math.ceil(ids.length / 3)
+    return Array.from({ length: n }, (_, k) => ids.slice(Math.ceil((k * ids.length) / n), Math.ceil(((k + 1) * ids.length) / n)))
+  })
+}
+/** L'heure d'une voiture qui reste `mesures` mesures : elle arrive et repart à son allure, et ralentit entre les deux. Rend 0 à 1. */
+export function allure(u, mesures) {
+  if (!(mesures > 1)) return u
+  const e = u * mesures, a = 0.4, z = 0.3
+  return e < a ? e : e > mesures - z ? 1 - (mesures - e) : a + ((e - a) / (mesures - a - z)) * (1 - a - z)
+}
 /** L'ouverture (`GET …/ouverture`) : le défilé dans l'ordre des cartons, le pays hôte, les invités. */
 export function deOuverture(donnees, cartons) {
   const tous = cartons.flatMap((c) => c.pays), pays = tous.map((p, k) => lignePays(p, k)), h = [...(donnees.pays ?? []).filter((p) => p.statut === 'hote'), donnees.hote].find(Boolean)
   let hote = h ? pays.findIndex((p) => p.code === h.code) : -1
   if (h && hote < 0) hote = pays.push(lignePays(h, pays.length)) - 1
   const titre = (donnees.titre_lignes ?? []).filter(Boolean), lignes = titre.length > 1 ? titre : [donnees.nom || '']
-  return { ...VIDE, pays, defile: tous.map((_, i) => i), hote, classement: pays.map((_, i) => i), titre: lignes, mot: titre.length > 1 ? motDe(titre) : 'FINALE',
+  return { ...VIDE, pays, defile: voituresDe(cartons).flat(), hote, classement: pays.map((_, i) => i), titre: lignes, mot: titre.length > 1 ? motDe(titre) : 'FINALE',
     gens: (donnees.invites ?? []).map((v) => ({ id: v.id, prenom: v.prenom || '', jury: v.jury })) }
 }
 /** Les invités qui arrivent (le sachet) ; sans personne : les écrans d'attente. */
