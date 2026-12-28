@@ -1,0 +1,430 @@
+{
+ "": {
+  "ville": "",
+  "annee": "",
+  "hote": "« Cœurs » est l'habillage maison : il n'appartient à aucune ville, il parle du concours lui-même.",
+  "lien": "Depuis 2004, le mot Eurovision s'écrit avec un cœur, et chaque pays hôte y glisse son drapeau. Ici, tout l'écran est fait de ce cœur.",
+  "clins": [
+   {
+    "quand": "Les arrivées",
+    "quoi": "Un cœur vide t'attend à l'écran : ta photo vient s'y poser."
+   },
+   {
+    "quand": "Les drapeaux",
+    "quoi": "Des milliers de cœurs changent de couleur, comme le drapeau dans le logo du concours."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Les cœurs dessinent la note la plus attendue de la soirée, le fameux « douze points »."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays grandit, rangée de cœurs après rangée de cœurs."
+   }
+  ]
+ },
+ "2010-oslo": {
+  "ville": "Oslo",
+  "annee": 2010,
+  "hote": "La Norvège reçoit après la victoire d'Alexander Rybak en 2009, avec « Fairytale ». La finale se joue à côté d'Oslo ; l'Allemande Lena gagne avec « Satellite ».",
+  "lien": "Le slogan était « Share the Moment », partager le moment. L'image de l'année : des sphères de toutes tailles, comme une foule qui se rassemble.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Les petites billes se regroupent autour des grosses perles, puis se dispersent : ce sont les invités qui se retrouvent."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "À chaque seconde, la foule de billes s'écarte, puis revient."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Chaque pays est une pile de perles : plus il a de points, plus elle monte."
+   }
+  ]
+ },
+ "2011-dusseldorf": {
+  "ville": "Düsseldorf",
+  "annee": 2011,
+  "hote": "L'Allemagne reçoit après la victoire de Lena en 2010. La scène est installée dans un stade de football ; l'Azerbaïdjan gagne avec Ell et Nikki, « Running Scared ».",
+  "lien": "Le slogan était « Feel Your Heart Beat! », sens ton cœur battre. L'image de l'année : un cœur fait de rayons de lumière.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Un grand cœur est tracé comme par une lampe, sur une photo à longue pose. Il bat pour de vrai : deux coups, puis il se repose."
+   },
+   {
+    "quand": "Les couleurs",
+    "quoi": "Du rouge, du jaune et du noir : le drapeau allemand n'est jamais loin."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "Le cœur bat une fois par seconde autour du chiffre."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Les pays suivent le contour lumineux du cœur."
+   }
+  ]
+ },
+ "2012-bakou": {
+  "ville": "Bakou",
+  "annee": 2012,
+  "hote": "L'Azerbaïdjan reçoit après la victoire d'Ell et Nikki en 2011. Une salle neuve est construite au bord de la mer Caspienne ; la Suédoise Loreen gagne avec « Euphoria ».",
+  "lien": "Le slogan était « Light Your Fire! », allume ton feu. On surnomme l'Azerbaïdjan « le pays du feu » : près de Bakou, du gaz brûle à même la colline.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Les flammes montent du bas de l'écran, comme si elles sortaient du sol."
+   },
+   {
+    "quand": "Les drapeaux",
+    "quoi": "L'air chaud les fait onduler, comme au-dessus d'un brasier."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Chaque pays est une flamme ; ses points l'alimentent. Trois tours en forme de flammes dominent d'ailleurs la vraie ville."
+   }
+  ]
+ },
+ "2013-malmo": {
+  "ville": "Malmö",
+  "annee": 2013,
+  "hote": "La Suède reçoit après la victoire de Loreen en 2012, et choisit Malmö. Le Danemark, juste en face, gagne avec Emmelie de Forest et « Only Teardrops ».",
+  "lien": "Le slogan était « We Are One », nous ne faisons qu'un. L'image de l'année : un papillon, pour dire qu'un petit battement d'ailes peut mettre le monde en mouvement.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Aucun papillon n'a les mêmes ailes : des pays tous différents, une seule espèce."
+   },
+   {
+    "quand": "Le mouvement",
+    "quoi": "Une aile bat, et la poussière de tout l'écran se met à tourner : c'est l'effet papillon."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "Un grand papillon ouvre ses ailes à chaque seconde."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays s'envole et dépasse les autres."
+   }
+  ]
+ },
+ "2014-copenhague": {
+  "ville": "Copenhague",
+  "annee": 2014,
+  "hote": "Le Danemark reçoit après la victoire d'Emmelie de Forest en 2013. La scène est montée dans un ancien chantier naval ; l'Autriche gagne avec Conchita Wurst, « Rise Like a Phoenix ».",
+  "lien": "Le slogan était « #JoinUs », rejoignez-nous. L'image de l'année : une pierre précieuse taillée, aux mille facettes.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "L'écran entier est une pierre vue de face. Ses facettes s'allument chacune leur tour, comme les pays qu'on appelle."
+   },
+   {
+    "quand": "Les drapeaux",
+    "quoi": "Ils sont taillés dans la pierre."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "La pierre tourne d'un cran par seconde."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Un rayon rebondit à l'intérieur, d'un pays à l'autre."
+   }
+  ]
+ },
+ "2015-vienne": {
+  "ville": "Vienne",
+  "annee": 2015,
+  "hote": "L'Autriche reçoit après la victoire de Conchita Wurst en 2014. C'est la 60e édition ; l'Australie est invitée pour la première fois, et le Suédois Måns Zelmerlöw gagne avec « Heroes ».",
+  "lien": "Le slogan était « Building Bridges », construire des ponts : entre les pays, et entre l'est et l'ouest, dont Vienne est depuis longtemps un carrefour. L'image de l'année : une vague de sphères.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Deux rubans de boules passent au-dessus et au-dessous des textes et se rejoignent aux bords : ce sont les ponts."
+   },
+   {
+    "quand": "Les couleurs",
+    "quoi": "Tout l'arc-en-ciel y est, d'un bord à l'autre."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays traverse une arche ; le premier est tout en haut du pont."
+   }
+  ]
+ },
+ "2016-stockholm": {
+  "ville": "Stockholm",
+  "annee": 2016,
+  "hote": "La Suède reçoit après la victoire de Måns Zelmerlöw en 2015. La salle est une immense boule blanche, le Globe ; l'Ukrainienne Jamala gagne avec « 1944 ».",
+  "lien": "Le slogan était « Come Together », se rassembler. L'image de l'année : un pissenlit, dont chaque graine peut s'envoler et prendre racine ailleurs.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Les graines arrivent de tous les bords et se posent sur un globe qui tourne : c'est aussi un clin d'œil à la salle ronde de Stockholm."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Une graine par pays ; sa tige pousse avec ses points."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Le pissenlit est soufflé, ses graines deviennent de l'or."
+   }
+  ]
+ },
+ "2017-kyiv": {
+  "ville": "Kyiv",
+  "annee": 2017,
+  "hote": "L'Ukraine reçoit après la victoire de Jamala en 2016. Le Portugais Salvador Sobral gagne avec « Amar pelos dois » : la première victoire de son pays.",
+  "lien": "Le slogan était « Celebrate Diversity », fêter la diversité. L'image de l'année : le namysto, un collier de perles traditionnel ukrainien où aucune perle ne ressemble à sa voisine.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Les colliers se balancent ; chaque perle a son propre motif, rouge et noir, comme les broderies ukrainiennes."
+   },
+   {
+    "quand": "Les drapeaux",
+    "quoi": "Ils sont brodés en perles."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "Les perles du collier tombent une à une."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays s'enfile, perle après perle."
+   }
+  ]
+ },
+ "2018-lisbonne": {
+  "ville": "Lisbonne",
+  "annee": 2018,
+  "hote": "Le Portugal reçoit pour la première fois, après la victoire de Salvador Sobral en 2017. L'Israélienne Netta gagne avec « Toy ».",
+  "lien": "Le slogan était « All Aboard! », tous à bord. Lisbonne est un port de navigateurs, et la salle se trouve au bord du fleuve : l'image de l'année venait de l'océan.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Ces dessins étranges sont du plancton, la vie minuscule de l'océan. Chaque être a sa forme, comme chaque pays."
+   },
+   {
+    "quand": "Les drapeaux",
+    "quoi": "On les regarde à travers l'eau, ils ondulent."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "La coquille pousse une épine de plus à chaque seconde."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Chaque pays est une méduse ; il faut atteindre la surface."
+   }
+  ]
+ },
+ "2019-tel-aviv": {
+  "ville": "Tel-Aviv",
+  "annee": 2019,
+  "hote": "Israël reçoit après la victoire de Netta en 2018. Le Néerlandais Duncan Laurence gagne avec « Arcade ».",
+  "lien": "Le slogan était « Dare to Dream », oser rêver. L'image de l'année : trois triangles qui, réunis, forment une étoile.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Des triangles d'or, de cuivre et d'argent tournent dans une nuit bleue."
+   },
+   {
+    "quand": "Les néons",
+    "quoi": "Ils évoquent les nuits de Tel-Aviv, qui se dit « la ville qui ne s'arrête jamais »."
+   },
+   {
+    "quand": "Les drapeaux",
+    "quoi": "La lumière y passe d'un triangle à l'autre."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Une pyramide à gravir, marche après marche."
+   }
+  ]
+ },
+ "2020-rotterdam": {
+  "ville": "Rotterdam",
+  "annee": 2020,
+  "hote": "Les Pays-Bas devaient recevoir après la victoire de Duncan Laurence en 2019. L'édition a été annulée à cause de l'épidémie de Covid-19 : la seule fois de l'histoire du concours. Aucun vainqueur.",
+  "lien": "Le slogan était « Open Up », s'ouvrir. L'image prévue réunissait les couleurs des drapeaux, dans l'ordre d'arrivée des pays au concours.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Un éventail aux couleurs des drapeaux s'ouvre et se referme : la soirée qui n'a jamais pu s'ouvrir."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "L'éventail se referme en une seconde."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Il s'ouvre enfin, une lame par pays."
+   }
+  ]
+ },
+ "2021-rotterdam": {
+  "ville": "Rotterdam",
+  "annee": 2021,
+  "hote": "Rotterdam reçoit enfin, un an après l'annulation. Les Italiens de Måneskin gagnent avec « Zitti e buoni ».",
+  "lien": "Le slogan « Open Up » est resté. L'image de l'année reliait la ville hôte aux capitales des pays participants : Rotterdam est le plus grand port d'Europe, tout le monde y arrive.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Chaque pays de ta soirée est un éclat à deux couleurs de son drapeau, dans la vraie direction de sa capitale vue de Rotterdam. Plus il est long, plus elle est loin."
+   },
+   {
+    "quand": "La lueur",
+    "quoi": "Elle part d'une capitale et file vers Rotterdam."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Chaque pays court sur sa piste vers la ligne d'arrivée."
+   }
+  ]
+ },
+ "2022-turin": {
+  "ville": "Turin",
+  "annee": 2022,
+  "hote": "L'Italie reçoit après la victoire de Måneskin en 2021. Les Ukrainiens de Kalush Orchestra gagnent avec « Stefania ».",
+  "lien": "Le slogan était « The Sound of Beauty », le son de la beauté. L'image de l'année mêlait deux idées : les figures qu'un son dessine dans du sable, et la symétrie des jardins à l'italienne.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "C'est un jardin italien vu du ciel. Ses haies suivent les dessins qu'un son fait apparaître dans le sable."
+   },
+   {
+    "quand": "Le soleil",
+    "quoi": "Il brûle au centre, et chaque note y fait une onde."
+   },
+   {
+    "quand": "Les drapeaux",
+    "quoi": "Un son vient d'y tomber, comme une goutte dans l'eau."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays suit une spirale vers le soleil."
+   }
+  ]
+ },
+ "2023-liverpool": {
+  "ville": "Liverpool",
+  "annee": 2023,
+  "hote": "L'Ukraine avait gagné en 2022, mais la guerre empêchait d'y organiser le concours. Le Royaume-Uni, deuxième, l'a reçu à sa place, dans la ville des Beatles. La Suédoise Loreen gagne avec « Tattoo ».",
+  "lien": "Le slogan était « United by Music », unis par la musique ; il est resté depuis. L'image de l'année : des cœurs qui battent ensemble, au rythme d'une onde sonore.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Les barres sont une onde sonore, comme sur l'écran d'un studio d'enregistrement."
+   },
+   {
+    "quand": "Les couleurs",
+    "quoi": "Du rose, du bleu et du jaune : le bleu et le jaune sont ceux de l'Ukraine."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "Un battement par seconde, puis la ligne redevient presque plate."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Chaque pays est une barre de la même onde : plus il a de points, plus le son est fort."
+   }
+  ]
+ },
+ "2024-malmo": {
+  "ville": "Malmö",
+  "annee": 2024,
+  "hote": "La Suède reçoit après la victoire de Loreen en 2023. C'est la troisième fois pour Malmö ; Nemo gagne pour la Suisse avec « The Code ».",
+  "lien": "L'image de l'année s'inspirait de deux choses : les aurores boréales du ciel nordique, et les barres lumineuses d'un égaliseur de musique.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "Les colonnes de couleur glissent comme une aurore, et montent comme un égaliseur : les deux à la fois."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "À chaque seconde, le rideau de lumière se lève, puis retombe colonne par colonne."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Une colonne par pays ; la dernière grandit vers la ligne du premier."
+   }
+  ]
+ },
+ "2025-bale": {
+  "ville": "Bâle",
+  "annee": 2025,
+  "hote": "La Suisse reçoit après la victoire de Nemo en 2024. Elle avait déjà reçu le tout premier concours, à Lugano, en 1956. L'Autrichien JJ gagne avec « Wasted Love ».",
+  "lien": "La Suisse souhaitait la bienvenue à la maison, « Welcome Home ». L'image de l'année : un cœur répété sur une grille, comme les affiches qui ont rendu célèbre le graphisme suisse.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "De grandes nappes de couleur comme des encres vives, dont les bords se défont en petits points."
+   },
+   {
+    "quand": "Les points de trame",
+    "quoi": "Regarde de près : ce sont de petites croix, un clin d'œil au drapeau suisse."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "La couleur se renverse à chaque seconde, comme un passage d'encre."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Des cadres à franchir, l'un après l'autre."
+   }
+  ]
+ },
+ "2026-vienne": {
+  "ville": "Vienne",
+  "annee": 2026,
+  "hote": "L'Autriche reçoit après la victoire de JJ en 2025. C'est la 70e édition ; la Bulgare Dara gagne avec « Bangaranga ».",
+  "lien": "La scène s'inspirait de la Sécession viennoise, l'Art nouveau de la ville vers 1900, avec trois idées : la feuille, la ligne courbe et la construction.",
+  "clins": [
+   {
+    "quand": "La feuille",
+    "quoi": "Les bandes de couleur sont des feuillets empilés, comme les tranches d'un livre, et une grande feuille blanche traverse l'écran."
+   },
+   {
+    "quand": "La ligne courbe",
+    "quoi": "C'est le grand arc de lumière."
+   },
+   {
+    "quand": "La construction",
+    "quoi": "Des traits d'or dessinent un bâtiment, comme le croquis d'un architecte, puis s'effacent."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays suit la courbe jusqu'en haut."
+   }
+  ]
+ },
+ "2027-burgas": {
+  "ville": "Burgas",
+  "annee": 2027,
+  "hote": "La Bulgarie reçoit pour la première fois, après la victoire de Dara en 2026.",
+  "lien": "Burgas est au bord de la mer Noire. La scène, « First Light », s'inspire du lever du soleil sur cette côte, avec des vagues de lumière.",
+  "clins": [
+   {
+    "quand": "Le décor",
+    "quoi": "De larges lames déferlent de deux coins vers une mer sombre : c'est la houle de la mer Noire."
+   },
+   {
+    "quand": "Les couleurs",
+    "quoi": "Du rose d'un côté : la Bulgarie est célèbre pour ses roses, dont on tire l'huile des parfums. Du vert de l'autre, une des couleurs de son drapeau."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "La couleur change de rive à chaque seconde."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays monte le long d'une vague."
+   }
+  ]
+ }
+}

@@ -12,7 +12,7 @@
   let { chansons, cran = 0.5, presents = 0, attendus = 0, leger = false } = $props()
 
   // la chanson notée en exemple, et cinq autres déjà notées (notes au pas de la soirée)
-  const liste = $derived(chansons.length >= 6 ? chansons : [...chansons, ...REPLI].slice(0, 6))
+  const liste = $derived(chansons.length >= 6 ? chansons : [...chansons, ...REPLI.filter((r) => !chansons.some((c) => c.pays === r.pays))].slice(0, 6))       // 1.58 : jamais deux fois le même pays (l'écran plantait)
   const REPLI = [{ pays: 'France', code_pays: 'fr', titre: 'Chanson' }, { pays: 'Suède', code_pays: 'se', titre: 'Chanson' },
     { pays: 'Italie', code_pays: 'it', titre: 'Chanson' }, { pays: 'Espagne', code_pays: 'es', titre: 'Chanson' },
     { pays: 'Grèce', code_pays: 'gr', titre: 'Chanson' }, { pays: 'Malte', code_pays: 'mt', titre: 'Chanson' }]
@@ -42,7 +42,7 @@
 
 <div class="mode" class:ton-vif={aVif()} role="region" aria-label="Mode d'emploi">
   <Trame dessin={() => ({ vif: true })} cle="mode-emploi" {leger} nom="mode-emploi" />
-  <div class="bloc" data-trou="droit">
+  <div class="bloc" data-trou>
   <h1 class="titre-tele">{attendus && presents >= attendus ? 'Comment ça marche' : 'Comment noter'}</h1>
   <div class="milieu">
     <div class="explication droite-texte">

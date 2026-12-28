@@ -13,11 +13,11 @@ export const SCENES = [
   { cle: 'accueil', nom: 'Accueil et QR code', s: 6, ecran: 'accueil', phase: 'accueil', arrives: 0 },
   { cle: 'arrivee', nom: 'Une arrivée et sa carte', s: 17, ecran: 'accueil', phase: 'accueil', arrives: 1 },
   { cle: 'arrivees', nom: 'Plusieurs arrivées, plusieurs cartes', s: 17, ecran: 'accueil', phase: 'accueil', arrives: Infinity },
+  { cle: 'mode-emploi', nom: "Mode d'emploi", s: 9, ecran: 'accueil', phase: 'mode_emploi', arrives: Infinity },
   { cle: 'depart', nom: 'Tout le monde est là', s: 8, ecran: 'accueil', phase: 'depart', arrives: Infinity },
   ...[['titre', "L'hymne : ce soir", 14], ['defile', "L'hymne : le défilé des pays", 9], ['groupe', "L'hymne : les grands pays", 3.6],
     ['invites', "L'hymne : les invités", 20], ['ensemble', "L'hymne : tous ensemble", 7], ['douze', "L'hymne : le 12", 6]]
     .map(([vers, nom, s]) => ({ cle: `hymne-${vers}`, nom, s, ecran: 'accueil', phase: 'ouverture', arrives: Infinity, vers })),
-  { cle: 'mode-emploi', nom: "Mode d'emploi", s: 9, ecran: 'accueil', phase: 'mode_emploi', arrives: Infinity },
   { cle: 'emission', nom: "Place à l'émission", s: 5, ecran: 'emission', phase: 'bascule' },
   { cle: 'attente', nom: 'Le dévoilement se prépare', s: 5, ecran: 'preparation', phase: 'preparation_devoilement' },
   { cle: 'stop', nom: 'Fin des votes', s: 9, ecran: 'devoilement', de: 0 },

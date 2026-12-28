@@ -141,16 +141,20 @@ function houle(i, t, k = 1, s = 0) {
 }
 
 /** La place laissée aux textes : 0 au milieu d'une clairière, 1 dehors. `trous` : [{ x, y, l, h, droit }] en parts de l'écran ;
- * `droit` : un rectangle serré (un tableau), sinon une forme douce qui déborde un peu. */
+ * `droit` : un rectangle (un tableau) ; `serre` : une ligne de texte, au plus près ; `rond` ; `o` : de 0 (rien) à 1 ; sinon une forme douce qui déborde un peu. */
 export function ecartement(i, trous) {
   let k = 1
   for (const t of trous) {
+    let d = 1
     const X = Math.abs(U[i] - t.x - t.l / 2) * 1920, Y = Math.abs(V[i] - t.y - t.h / 2) * 1080, l = t.l * 960, m = t.h * 540
-    if (t.droit) k = Math.min(k, doux(Math.hypot(Math.max(X - l, 0), Math.max(Y - m, 0)), 4, 70))
+    if (t.serre) { const b = Math.max(m, 30); if (X - l < 54 && Y - b < 54) d = doux(Math.hypot(Math.max(X - l, 0), Math.max(Y - b, 0)), 12, 54) }        // 1.58 : au plus près d'une ligne de texte
+    else if (t.rond) { if (X - l < 50 && Y - m < 50) d = doux((Math.hypot(X / l, Y / m) - 1) * Math.min(l, m), 2, 44) }          // un cœur, un médaillon
+    else if (t.droit) d = doux(Math.hypot(Math.max(X - l, 0), Math.max(Y - m, 0)), 4, 50)
     else {
       const a = l * 1.1 + 30, b = m * 1.16 + 34, n = ((X / a) ** 2.7 + (Y / b) ** 2.7) ** (1 / 2.7)
-      k = Math.min(k, doux((n - 1) * Math.min(a, b + 90), -8, 150))
+      d = doux((n - 1) * Math.min(a, b + 90), -8, 150)
     }
+    k = Math.min(k, 1 - (t.o ?? 1) * (1 - d))
   }
   return k
 }

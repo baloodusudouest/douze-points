@@ -685,6 +685,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     regie.verifier("pc-9-devoilee")
     t.get_by_role("heading", name="Le classement de la soirée").wait_for(timeout=10000)
     t.get_by_role("list", name="Ton podium").wait_for()
+    t.get_by_role("navigation", name="Explorer la soirée").get_by_role("button", name="Les pays").click()     # 1.58
     t.get_by_text("Très scénique").first.wait_for()
     invite.verifier("tel-9-resultats")
 

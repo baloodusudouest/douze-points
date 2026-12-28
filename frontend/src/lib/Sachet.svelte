@@ -32,7 +32,7 @@
   let { cartes = [], modele = 'photo', titre = '', qr = null, logo = null, plaque = '', cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
 
   const DUREE = 13000                      // la vidéo de référence dure 13,05 s
-  const POSE = 0.866                       // la carte touche sa case à 86,6 % (11,26 s)
+  const POSE = 0.86                       // la carte touche sa case à 86,6 % (11,26 s)
   const DECALAGE = 90                      // ms entre deux cartes d'un même sachet
   let qrCasse = $state(false)
   let logoCasse = $state(false)
@@ -69,7 +69,8 @@
 
   onMount(() => {
     sons.jouer('ouverture', forcerSon ? { force: true } : {})
-    minuteries.push(setTimeout(() => onpose(cartes.map((c) => c.id)), DUREE * POSE + DECALAGE * (n - 1)))
+    // 1.58 : chaque place se remplit quand SA carte s'y pose (avant : toutes avec la dernière, les premières photos clignotaient)
+    cartes.forEach((c, j) => minuteries.push(setTimeout(() => onpose([c.id]), DUREE * POSE + DECALAGE * j)))
     minuteries.push(setTimeout(() => onfini(), DUREE + DECALAGE * (n - 1)))
   })
   onDestroy(() => minuteries.forEach(clearTimeout))

@@ -20,9 +20,9 @@ def api(serveur):
 
 def test_la_soiree_en_cinq_etapes(serveur, navigateur, api, monkeypatch):
     monkeypatch.setattr(main, "DEPART_S", 20.0)        # plus long que le sachet du dernier invité
-    monkeypatch.setattr(main, "_hymne_manquant", lambda: True)            # pas de générique ici : du décompte au mode d'emploi
+    monkeypatch.setattr(main, "_hymne_manquant", lambda: True)            # pas de générique ici : du décompte à l'émission
     s = Soiree(api, n=6, ouvrir=False)
-    monkeypatch.setattr(main, "MODE_EMPLOI_S", 5.0)
+    monkeypatch.setattr(main, "MODE_EMPLOI_S", 28.0)      # 1.58 : il commence pendant le sachet (arrivés par leur note, sans carte)
     pc, tel = Ecran(navigateur, TELE), Ecran(navigateur, TELEPHONE, tactile=True)
     try:
         for e in (pc, tel):
@@ -44,10 +44,17 @@ def test_la_soiree_en_cinq_etapes(serveur, navigateur, api, monkeypatch):
         assert PRENOMS[3] in geste("commencer-sans").inner_text()
         tel.verifier("146-2-on-attend")
         s.noter(PRENOMS[3], {1: 9})
-        t.locator("[data-depart]").wait_for(timeout=45000)                # après le sachet, le décompte à la télé
-        pc.verifier("146-3-decompte-tele")
-        t.get_by_role("region", name="Mode d'emploi").wait_for(timeout=25000)
+        t.get_by_role("region", name="Mode d'emploi").wait_for(timeout=45000)      # après le sachet, le mode d'emploi
         assert t.locator("[data-depart]").count() == 0
+        tel.verifier("146-25-mode-d-emploi")
+        t.locator("[data-depart]").wait_for(timeout=45000)                # puis le décompte à la télé
+        assert t.get_by_role("region", name="Mode d'emploi").count() == 0
+        pc.verifier("146-3-decompte-tele")
+        geste("attendre").click()
+        t.get_by_text("le générique va commencer").wait_for(timeout=6000)
+        tel.verifier("146-26-le-generique-attend")
+        assert geste("attendre").count() == 0
+        geste("maintenant").click()
         t.locator("[data-emission]").wait_for(timeout=12000)
         assert geste("devoiler").is_disabled()
         geste("devoiler-sans-demande").click()

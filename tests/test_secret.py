@@ -9,7 +9,7 @@ import json
 from app import main
 from tests.conftest import PRENOMS
 
-LECTURES = ("etat", "resultats")
+LECTURES = ("etat", "resultats", "notes")
 MARQUES = [f"Avis de {p}" for p in PRENOMS]
 
 
@@ -75,7 +75,8 @@ def test_toutes_les_adresses_invite_sont_couvertes():
     # api/devoilement rend le dévoilement au pas près : fouillé à part (tests/test_devoilement_telephones.py)
     # 1.19 : api/portrait/{id} ne rend qu'une image (photo de « Qui es-tu ? », choix du propriétaire du 05/12/2026 ;
     # tests/test_arrivee_119.py)
-    assert lues == {"api/" + adresse for adresse in LECTURES} | {"image/{sorte}", "api/devoilement",
+    # 1.58 : api/decor et api/decors ne rendent que des textes de l'appli (app/clins.json ; tests/test_clins_158.py)
+    assert lues == {"api/" + adresse for adresse in LECTURES} | {"image/{sorte}", "api/devoilement", "api/decor", "api/decors",
                                                                  "api/portrait/{participation_id}"}
     ecritures = {r.path.rsplit("/", 1)[1] for r in main.app.routes
                  if getattr(r, "path", "").startswith("/invite/") and "GET" not in getattr(r, "methods", ())}

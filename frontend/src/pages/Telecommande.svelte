@@ -47,7 +47,7 @@
   // 1.47 : revenir en arrière, avec un second geste (la version vue au moment du choix : jamais deux pas d'un coup)
   let deroule = $state(null)
   let reculer = $state('')
-  const NOMS_PHASES = { programmation: 'Programmation', preparation: 'Lancement', accueil: 'Accueil', ouverture: 'Générique', mode_emploi: "Mode d'emploi", emission: 'Émission', preparation_devoilement: 'Dévoilement, du début', jumeaux: 'Jumeaux de vote' }
+  const NOMS_PHASES = { programmation: 'Programmation', preparation: 'Lancement', accueil: 'Accueil', ouverture: 'Générique', mode_emploi: "Mode d'emploi", depart: 'Départ du générique', emission: 'Émission', preparation_devoilement: 'Dévoilement, du début', jumeaux: 'Jumeaux de vote' }
   let efface = $derived(['devoilement', 'jumeaux'].includes(deroule?.phase))
   const confirmerRecul = async () => { await geste({ action: 'reculer', debut: reculer === 'debut', vu: deroule.version }); reculer = '' }
   const pas = (action) => faire(async () => { await api.post(`/api/soirees/${pilotee}/pas`, { action }) })

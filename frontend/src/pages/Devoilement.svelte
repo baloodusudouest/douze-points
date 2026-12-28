@@ -426,7 +426,7 @@
         {:else}
           <ol aria-label="Podium">
             {#each tableau.slice(0, 3) as l, k (l.chanson)}
-              <li class="marche m{k + 1}" style="left: {MARCHES[k].x * 100}%; bottom: {(1 - MARCHES[k].haut) * 100 + 1.5}%; animation-delay: {MARCHES[k].dans + 0.3}s" data-trou="droit">
+              <li class="marche m{k + 1}" style="left: {MARCHES[k].x * 100}%; bottom: {(1 - MARCHES[k].haut) * 100 + 1.5}%; animation-delay: {MARCHES[k].dans + 0.3}s" data-trou>
                 <span class="titre-tele pays" use:tenir>{l.c.pays}</span><span class="points" class:or-tele={k === 0}>{l.total} points</span>
               </li>
             {/each}

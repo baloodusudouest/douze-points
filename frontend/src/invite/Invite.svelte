@@ -18,7 +18,10 @@
   import VraisVotes from './VraisVotes.svelte'
   import Affinites from '$lib/Affinites.svelte'
   import Photo from './Photo.svelte'
+  import Clins from './Clins.svelte'
   import Jumeaux from './Jumeaux.svelte'
+  import Explorer from './Explorer.svelte'
+  import Precedent from './Precedent.svelte'
   import SaisieGrille from './SaisieGrille.svelte'
   import QuiEsTu from './QuiEsTu.svelte'
   let { jeton } = $props()
@@ -206,10 +209,17 @@
     if (touche) {
       await ecrire('PUT', 'note', { chanson_id: c.id, valeur, commentaire })
       if (erreur) return
+      faites = [...faites.filter((x) => x !== c.id), c.id]
     }
     const voisine = pas && chansons[chansons.findIndex((x) => x.id === c.id) + pas]
     if (voisine) ouvrir(voisine); else fiche = null
   }
+  // 1.58 : le pays noté juste avant, rappelé en haut de l'écran de note ; page rechargée : la dernière chanson notée avant celle-ci
+  let faites = $state([])
+  let precedent = $derived(fiche ? parId[faites.findLast((x) => x !== fiche.id && notes[x])
+    ?? chansons.findLast((c) => c.ordre < fiche.ordre && notes[c.id])?.id] ?? null : null)
+  async function corriger(c) { await enregistrer(0); if (!erreur) ouvrir(c) }
+  let explorer = $state(null)
   let rangFiche = $derived(fiche ? chansons.findIndex((x) => x.id === fiche.id) : -1)
   // 1.9 : les voisines de la note en cours parmi les chansons déjà notées (juste au-dessus, juste en dessous)
   let voisins = $derived.by(() => {
@@ -294,6 +304,7 @@
         <h1 class="text-grand font-light tracking-tight">{e.nom}</h1>
         <p class="text-secondaire text-muted-foreground">{e.concours} {e.annee}, {EMISSIONS[e.emission].toLowerCase()}{e.moi ? ` · ${e.moi.prenom}` : ''}{photos && e.photos.soiree ? ` · ${e.photos.soiree} photo${e.photos.soiree > 1 ? 's' : ''}` : ''}</p>
       </div>
+      {#if e.decor && !saisie && e.etat !== 'devoilee'}<Clins {jeton} />{/if}
       {#if photos}<Photo {jeton} {tel} onenvoye={photoRecue} />{/if}
     </header>
     {#if erreur}<p class="mb-3 rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="alert">{erreur}</p>{/if}
@@ -320,6 +331,8 @@
 
     {:else if e.etat === 'devoilee'}
       {#if resultats}
+        <!-- 1.58 : le reste de la soirée s'explore par les onglets du bas -->
+        <Explorer bind:this={explorer} {appel} {resultats} {parId} moi={e.moi?.id ?? null} decor={!!e.decor}>
         {@const monPodium = resultats.invites.find((i) => i.id === e.moi?.id)?.points.slice(-3).reverse() || []}
         {#if e.moi && !estHote && !saisie && resultats.jumeaux}
           <!-- 1.6.2 : le jumeau toujours, même sans Immich ; « Immortaliser » seulement si les photos sont actives -->
@@ -340,10 +353,10 @@
         <ol class="mt-3 grid gap-1">
           {#each resultats.classement as l (l.chanson)}
             {@const c = parId[l.chanson]}
-            <li class="flex min-h-11 items-center gap-3 rounded-lg px-3 {l.rang === 1 ? 'bg-primary text-primary-foreground' : 'bg-card'}">
-              <span class="w-6 text-right text-secondaire opacity-70">{l.rang}</span><span><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
+            <li><BoutonNu class="nu-invite-rang {l.rang === 1 ? 'bg-primary text-primary-foreground' : 'bg-card'}" onclick={() => explorer?.voirPays(l.chanson)}>
+              <span class="w-6 text-right text-secondaire opacity-70">{l.rang}</span><span class="min-w-0 truncate"><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span>
               <span class="chiffre ml-auto text-intertitre">{l.total}</span>
-            </li>
+            </BoutonNu></li>
           {/each}
         </ol>
         {#if resultats.affinites}
@@ -351,17 +364,7 @@
           <Affinites compact affinites={resultats.affinites} chansons={parId}
                      prenoms={Object.fromEntries(resultats.invites.map((i) => [i.id, i.prenom]))} />
         {/if}
-        {#each resultats.invites as inv (inv.id)}
-          <h3 class="mt-6 font-semibold">{inv.prenom}</h3>
-          <ul class="mt-2 grid gap-1 text-secondaire">
-            {#each [...inv.points].reverse() as p}
-              {@const c = parId[p.chanson]}
-              <li class="flex gap-2"><span class="chiffre w-7 text-right text-courant text-primary">{p.points}</span>
-                <span class="min-w-0"><span><Drapeau pays={c.pays} code={c.code_pays} />{c.pays}</span> <span class="text-muted-foreground">{note(p.note)}/20</span>
-                  {#if p.commentaire}<br /><span class="text-muted-foreground">« {p.commentaire} »</span>{/if}</span></li>
-            {/each}
-          </ul>
-        {/each}
+        </Explorer>
       {:else}<p class="text-secondaire text-muted-foreground">Lecture des résultats…</p>{/if}
 
     {:else if !e.moi}
@@ -510,7 +513,7 @@
   <div class="voisine">
     <span class="text-grand leading-none"><Drapeau pays={x.c.pays} code={x.c.code_pays} seul /></span>
     <span class="min-w-0 flex-1"><span class="block truncate font-medium">{x.c.pays}</span>
-      {#if x.c.titre}<span class="block truncate text-petit text-muted-foreground">{x.c.titre}</span>{/if}
+      {#if x.c.titre}<span class={["reste block truncate text-petit text-muted-foreground", precedent && "serre"]}>{x.c.titre}</span>{/if}
       <!-- 1.50 (demande du propriétaire du 25/12/2026) : ce que tu en avais dit, pour comparer -->
       {#if notes[x.c.id]?.commentaire}<span class="mot text-petit" data-mot>« {notes[x.c.id].commentaire} »</span>
       {:else}<span class="block text-petit text-muted-foreground" data-sans-mot>Tu n'as rien écrit</span>{/if}</span>
@@ -536,13 +539,14 @@
 
 {#if fiche}
   <div class="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-background px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
+    {#if precedent}<Precedent chanson={precedent} valeur={notes[precedent.id].valeur} commentaire={notes[precedent.id].commentaire} corriger={() => corriger(precedent)} />{/if}
     <p class="text-secondaire text-muted-foreground">Chanson {fiche.ordre} sur {chansons.length}</p>
     <h2 class="text-titre font-light tracking-tight"><Drapeau pays={fiche.pays} code={fiche.code_pays} />{fiche.pays}</h2>
     <p class="text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
 
     <!-- 1.9 (choix du propriétaire, visuel 6b) : la chanson en grande carte, entre ses voisines déjà notées -->
     <div class="my-auto">
-      <p class="mb-1 text-center text-petit text-muted-foreground">{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
+      <p class={["reste mb-1 text-center text-petit text-muted-foreground", precedent && "serre"]}>{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
       {#if voisins.dessus}{@render voisine(voisins.dessus)}{/if}
       <div class="carte-note" aria-live="polite">
         <span class="text-titre leading-none"><Drapeau pays={fiche.pays} code={fiche.code_pays} seul /></span>
@@ -551,7 +555,7 @@
       </div>
       {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que <Drapeau pays={voisins.egale.c.pays} code={voisins.egale.c.code_pays} />{voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}{#if notes[voisins.egale.c.id].commentaire}<span class="mot" data-mot>« {notes[voisins.egale.c.id].commentaire} »</span>{/if}</p>{/if}
       {#if voisins.dessous}{@render voisine(voisins.dessous)}{/if}
-      <p class="mt-1 text-center text-petit text-muted-foreground">{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
+      <p class={["reste mt-1 text-center text-petit text-muted-foreground", precedent && "serre"]}>{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
       <div class="mt-4 flex items-center gap-3">
         <BoutonNu class="nu-invite-demi" aria-label="Un cran de moins" onclick={() => pas(-1)}>−</BoutonNu>
         <input type="range" min="0" max="20" step={cran} bind:value={valeur} style="--rempli: {valeur * 5}%" oninput={() => { touche = true; aConfirmer = false }} aria-label="Note sur 20" class="curseur flex-1" />
@@ -615,12 +619,14 @@
     background: color-mix(in oklab, var(--primary) 22%, var(--background)); border: 2px solid var(--primary);
     box-shadow: 0 0 1.8rem color-mix(in oklab, var(--primary) 25%, transparent); }
   .mot { display: block; max-height: 2.6em; overflow: hidden; margin-top: 0.1rem; line-height: 1.3; font-style: italic; color: #e4d8d1; overflow-wrap: anywhere; }
-  @media (max-height: 700px) { .mot { max-height: 1.3em; } .carte-note { padding-block: 0.3rem; } }      /* petit téléphone : les boutons restent à l'écran */
+  @media (max-height: 700px) { .mot { max-height: 1.3em; } .carte-note { padding-block: 0.3rem; } .reste.serre { display: none; } }      /* petit téléphone : les boutons restent à l'écran */
   .voisine { display: flex; align-items: center; gap: 0.7rem; min-height: 3.4rem; margin: 0.3rem 0; border-radius: 0.9rem; padding: 0.4rem 0.9rem;
     background: var(--card); border: 1px solid var(--border); }
   :global(.nu-invite-prenom) { width: 100%; min-height: 4rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); font-size: 1.15rem; font-weight: 500; }
   :global(.nu-invite-prenom):disabled { opacity: 0.4; cursor: default; }
   :global(.nu-invite-chanson) { display: flex; width: 100%; min-height: 3.75rem; align-items: center; gap: 0.75rem; border-radius: 0.9rem; border: 1px solid var(--border); background: var(--card); padding: 0.4rem 0.9rem; }
+  :global(.nu-invite-rang) { display: flex; width: 100%; min-height: 2.75rem; align-items: center; gap: 0.75rem; border-radius: 0.5rem; padding-inline: 0.75rem; text-align: left; }
+  :global(.nu-invite-rang):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   :global(.nu-invite-chanson.en-cours) { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
   .rang { display: flex; align-items: center; gap: 0.6rem; border-bottom: 1px solid var(--border); background: var(--background); }
   .rang.dixieme { border-bottom: 2px solid var(--primary); }

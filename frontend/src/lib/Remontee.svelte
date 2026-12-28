@@ -197,7 +197,7 @@
       {#if !entree}{@const y = Y(moi)}{@const x = L(points)}{@const g = gros * e}{#each [0, 1, 2] as q (q)}<path d="M40 {y + (q - 1) * g * 0.27}H{x}" stroke={['var(--e-or)', nuance('#ffffff'), 'var(--e-or)'][q]} stroke-width={g * 0.27 + 0.6} />{/each}<image href={drapeau(dernier)} opacity={ouvre.current} x={x - 60} y={y - 45} width="120" height="90" /><rect opacity={ouvre.current} x={x - 60} y={y - 45} width="120" height="90" fill="none" stroke="var(--e-or)" stroke-width="7" />{/if}
     {/if}
   </svg>
-  <div class="place" data-trou="droit"></div>
+  <div class="place" data-trou="voile"></div>
   <div class="couronne" data-trou><span class="feuillage"><Medaillon {genre} pousse={anime && entree} /></span>
     {#if entree}<p class="titre-tele" style="font-size: {tient('Les pays', 430, 104) / 10.8}vh">Les pays<br />en lice</p>
     {:else}

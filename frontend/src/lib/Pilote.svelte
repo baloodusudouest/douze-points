@@ -60,6 +60,7 @@
   onDestroy(() => clearInterval(minuterie))
 
   const liste = (noms) => (noms.length < 2 ? noms.join('') : noms.slice(0, -1).join(', ') + ' et ' + noms.at(-1))
+  let filmDit = $derived(d?.film?.etat === 'montage' ? 'Le PC a fini le film, le NAS y colle le générique.' : `Le film se prépare (${d?.film?.pourcent ?? 0} %).`)
   let secondes = $derived(Math.ceil((d?.reste_ms ?? 0) / 1000))
   // partie 2 : la réponse de Home Assistant (null : pas relié, tout se fait à la main)
   let salon = $derived(d?.salon?.etat ?? null)
@@ -126,13 +127,13 @@
       <Button size="lg" variant={salon === 'attente' ? 'outline' : 'default'} class="w-full" disabled={occupe} onclick={() => geste('continuer')} data-geste="continuer">C'est sur la télé</Button>
     {:else if phase === 'accueil' || phase === 'depart'}
       {#if phase === 'depart'}
-        <p class="phrase">Tout le monde est là. Le générique part dans <strong class="tabular-nums">{secondes} s</strong>.</p>
+        <p class="phrase">{#if d.attendre}Le générique attend ton signal.{:else}Le générique part dans <strong class="tabular-nums">{secondes} s</strong>.{/if}{d.film ? ` ${filmDit}` : ''}</p>
         <div class="deux">
           <Button size="lg" disabled={occupe} onclick={() => geste('maintenant')} data-geste="maintenant">Maintenant</Button>
-          <Button size="lg" variant="outline" disabled={occupe} onclick={() => geste('attendre')} data-geste="attendre">Attendre</Button>
+          {#if !d.attendre}<Button size="lg" variant="outline" disabled={occupe} onclick={() => geste('attendre')} data-geste="attendre">Attendre</Button>{/if}
         </div>
       {:else if d.absents.length}
-        <p class="phrase">On attend {liste(d.absents)}. Le générique part seul quand tout le monde est là.</p>
+        <p class="phrase">On attend {liste(d.absents)}. Le mode d'emploi, puis le générique, partent seuls quand tout le monde est là.</p>
         {#if confirmer === 'maintenant'}
           <p class="phrase">Ils pourront encore rejoindre la soirée après.</p>
           <div class="deux">
@@ -143,15 +144,15 @@
           <Button size="lg" variant="outline" class="h-auto w-full whitespace-normal" disabled={occupe || !d.ecran} onclick={() => (confirmer = 'maintenant')} data-geste="commencer-sans">Commencer sans {liste(d.absents)}</Button>
         {/if}
       {:else}
-        <p class="phrase">Tout le monde est là{d.attendre ? '. Le générique attend ton signal.' : ' : le générique part dès que l\'écran de la télé est allumé.'}</p>
-        <Button size="lg" class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('maintenant')} data-geste="maintenant">Lancer le générique</Button>
+        <p class="phrase">Tout le monde est là{d.attendre ? '. La suite attend ton signal.' : d.ecran ? ' : le mode d\'emploi arrive.' : ' : la suite part dès que l\'écran de la télé est allumé.'}</p>
+        <Button size="lg" class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('maintenant')} data-geste="maintenant">Continuer</Button>
       {/if}
     {:else if phase === 'ouverture'}
       <p class="phrase">Le générique et la présentation des invités passent à la télé.</p>
-      <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer au mode d'emploi</Button>
-    {:else if phase === 'mode_emploi'}
-      <p class="phrase">Mode d'emploi à la télé, encore <strong class="tabular-nums">{secondes} s</strong>.</p>
       <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer à l'émission</Button>
+    {:else if phase === 'mode_emploi'}
+      <p class="phrase">Mode d'emploi à la télé{#if secondes > 0}, encore <strong class="tabular-nums">{secondes} s</strong>{/if}.{d.film ? ` ${filmDit}` : ''}</p>
+      <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer au générique</Button>
     {:else if phase === 'bascule'}
       <p class="phrase">La télé passe sur {d.appli} dans <strong class="tabular-nums">{secondes} s</strong>. Il te restera à choisir {aChoisir}.</p>
       <div class="deux">

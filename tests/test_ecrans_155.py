@@ -77,7 +77,8 @@ def test_le_drapeau_de_l_hote_avant_le_logo(serveur, navigateur, api, nom, liste
         p.get_by_alt_text("QR code du lien des invités").wait_for(timeout=9000)
         api.post(f"/api/soirees/{test}/test/arriver")
         p.wait_for_timeout(2500)
-        geste({"action": "maintenant"})
+        for a in ("maintenant", "passer", "maintenant"):                    # 1.58 : mode d'emploi, décompte, générique
+            geste({"action": a})
         p.locator("[data-hymne]:not([data-hymne='chargement'])").wait_for(state="attached", timeout=60000)
         p.wait_for_timeout(1500)
         e.verifier(f"155-hote-{nom}")

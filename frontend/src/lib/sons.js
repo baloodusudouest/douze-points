@@ -519,7 +519,8 @@ export function boucle(nom, { depuis = 0, montee = 0 } = {}) {
  * (la 1.50 y reprenait celle du générique). L'émission s'ouvre : elle s'efface en 6 s (le son du PC ne doit pas couvrir la télé).
  * Une boucle à part : l'écran du QR code, qui se ferme au même moment, arrête la sienne sans toucher à celle-ci. */
 export function consignes(phase) {
-  if (phase === 'mode_emploi' || phase === 'bascule') { if (!voulues.has('consignes')) boucle('consignes', { montee: 0.6 }) }
+  if (phase === 'mode_emploi' || phase === 'depart' || phase === 'bascule')      // 1.58 : le décompte suit le mode d'emploi, sur la même musique
+    { if (!voulues.has('consignes')) boucle('consignes', { montee: 0.6 }) }
   else if (voulues.has('consignes')) arreter('consignes', { fondu: phase === 'emission' ? 6 : 0.6 })
 }
 

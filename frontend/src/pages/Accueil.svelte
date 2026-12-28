@@ -68,14 +68,15 @@
   // 1.46 : « Passer » sur le téléphone : l'ouverture se ferme, la suite est donnée par la phase
   $effect(() => { if (phase && phase !== 'ouverture' && ouverture && ouvertureTele?.etape === 'fini') ouverture = null })
   $effect(() => { if (!tele && !phase) { sons.consignes(modeEmploi ? 'mode_emploi' : null); return () => sons.consignes(null) } })      // « Jouer sur cet appareil »
-  $effect(() => { if (phase) modeEmploi = phase === 'mode_emploi' && !courant })
-  $effect(() => { if (phase && !['accueil', 'depart'].includes(phase)) sons.arreter('attente') })
+  $effect(() => { if (phase && phase !== 'accueil') sons.arreter('attente') })
   const NOMS_ETAPES = { generique: 'générique', carte: 'carte et faisceaux', zooms: 'les invités', convergence: 'chez nous', douze: 'le 12' }
 
   // 1.9 : quand tous les invités attendus ont choisi leur prénom, le mode d'emploi s'affiche (30 s par défaut,
   // Réglages › Dévoilement), une fois par soirée sur cet écran ; un bouton le remontre quand l'hôte veut (un absent
   // ne le bloque pas).
   let modeEmploi = $state(false)
+  // 1.58 : sur la télé, jamais par-dessus une carte d'arrivée
+  $effect(() => { if (phase) modeEmploi = phase === 'mode_emploi' && salleLue && !courant && !lancement && !file.length })
   let presents = $state(0), attendus = $state(0)
   let chansons = $state([])          // pour les exemples du mode d'emploi
   let reglages = $state({ carte_arrivee: 'photo' })
@@ -106,8 +107,17 @@
   // l'or monte du bas de l'écran pendant le décompte (`debutDepart` : recalé sur le serveur à chaque lecture)
   let finDepart = 0
   $effect(() => { if (phase === 'depart') finDepart = Date.now() + (deroule.reste_ms ?? 0) })
+  // 1.58 (remarque du propriétaire du 27/12/2026) : quand le dernier invité arrive, l'étape pouvait changer avant que cet écran ait lu la
+  // salle : les photos du sachet n'avaient nulle part où voler. On lit donc la salle d'abord, et l'accueil reste jusqu'à la fin du dernier sachet.
+  let salleLue = $state(false)
+  const suite = $derived(phase === 'mode_emploi' || phase === 'depart')
+  $effect(() => {
+    if (!suite) { salleLue = false; return }
+    untrack(() => surveiller().finally(() => (salleLue = true)))
+  })
+  let toutLeMonde = $derived(phase === 'depart' && salleLue && !courant && !lancement && !file.length)
   function decor() {
-    if (phase !== 'depart' || courant) return {}
+    if (!toutLeMonde) return {}
     const n = 1 - Math.max(0, finDepart - Date.now()) / 30000
     const or = (i, h) => adoucir(monte(i, h, n), -0.02, 0.02)
     return { couleur: (i, h) => { const a = ATTENTE(i, h), b = DORE(i, h), k = or(i, h); return a.map((x, c) => x + (b[c] - x) * k) },
@@ -118,7 +128,7 @@
   let pose = $state([])
   let cases = $state({})
   let cibles = $state({})
-  let minutePose
+  let minutePose, minuteCibles
   // centre de chaque case par rapport au centre de l'écran, sa largeur et son inclinaison (pour le vol de la carte)
   function mesurer(cartes) {
     const sortie = {}
@@ -132,7 +142,7 @@
   }
   function poser(ids) {
     colles = new Set([...colles, ...ids])
-    pose = ids
+    pose = [...pose, ...ids]
     clearTimeout(minutePose)
     minutePose = setTimeout(() => (pose = []), 1200)
   }
@@ -140,13 +150,13 @@
   // douceur, là où elle en était, quand on revient sur cet écran (plusieurs sachets de suite : elle attend le dernier)
   let reprise = null                // où en était la musique (s) ; null : rien à reprendre
   function musiqueAttente(tous = false) {
-    // 1.46 : sur la télé, la musique tient jusqu'au générique (décompte compris)
-    if (phase ? !['accueil', 'depart'].includes(phase) : tous) { sons.arreter('attente'); reprise = null; return }
+    // 1.46 : sur la télé, la musique tient tant qu'on est à l'accueil ; 1.58 : ensuite, celle du mode d'emploi (sons.consignes)
+    if (phase ? phase !== 'accueil' : tous) { sons.arreter('attente'); reprise = null; return }
     if (courant || lancement || file.length || ouverture) { reprise = sons.arreter('attente', { fondu: 0.5 }) ?? reprise; return }
     sons.boucle('attente', reprise === null ? {} : { depuis: reprise, montee: 1.5 })
     reprise = null
   }
-  let lancement = false
+  let lancement = $state(false)
   async function suivant() {
     const cartes = file[0]
     file = file.slice(1)
@@ -156,6 +166,12 @@
       await tick()                                     // les cases existent : on sait où faire voler les cartes
       cibles = mesurer(cartes)
       courant = { n: ++numero, cartes }
+      // 1.58 : le serveur attend la fin des cartes avant le mode d'emploi (durées de lib/Sachet.svelte)
+      if (tele === 'ecran') api.post(`/api/soirees/${soiree.id}/deroule/sachet`, { ms: 13000 + 90 * (cartes.length - 1) + 400 }).catch(() => {})
+      // 1.58 : juste avant l'envol (10 s), les places sont relevées de nouveau : une image chargée entre-temps a pu les déplacer
+      const n = numero
+      clearTimeout(minuteCibles)
+      minuteCibles = setTimeout(() => { if (courant?.n === n) cibles = { ...cibles, ...mesurer(cartes) } }, 9400)
       lancement = false
     } else {
       courant = null
@@ -174,8 +190,9 @@
     }
     const attendait = !courant && !lancement && !file.length
     file = groupes
-    // 1.46 : un retardataire pendant le générique ou le mode d'emploi ne coupe rien (Ultron)
-    if (attendait && !(phase && !['accueil', 'depart'].includes(phase))) suivant()
+    // 1.46 : un retardataire pendant le générique ne coupe rien (Ultron) ; 1.58 : ni le mode d'emploi ou le décompte déjà à l'écran
+    if (attendait && (!phase || phase === 'accueil' || (suite && !salleLue))) suivant()
+    else if (phase && phase !== 'accueil' && !(suite && !salleLue)) { colles = new Set([...colles, ...arrives.map((g) => g.id)]); file = attendait ? [] : file }
   }
   function sonsDesArrivees(gens) {
     const la = gens.filter((g) => g.arrive)      // 1.19 : arrivé = photo choisie, une note, la grille papier ou envoyé (serveur)
@@ -219,7 +236,7 @@
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)
   })
-  onDestroy(() => { if (!tele) adopter('', null); clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); sons.arreter('attente') })
+  onDestroy(() => { if (!tele) adopter('', null); clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); clearTimeout(minuteCibles); sons.arreter('attente') })
 
   const qr = adresse(`/api/soirees/${soiree.id}/qr.svg`)
   const image = (sorte) => (soiree.images[sorte] ? `/api/soirees/${soiree.id}/image/${sorte}?v=${soiree.images[sorte]}` : null)
@@ -317,14 +334,14 @@
 <svelte:window bind:innerHeight={hauteur} />
 
 <div class="fixed inset-0 z-30 flex flex-col bg-[var(--e-nuit,#0b0a09)]">
-  <Trame leger={tele !== 'ecran' && tele !== 'visite'} nom="accueil" cle={phase === 'depart' && !courant ? 'depart' : 'accueil'} dessin={decor} />
+  <Trame leger={tele !== 'ecran' && tele !== 'visite'} nom="accueil" cle={toutLeMonde ? 'depart' : 'accueil'} dessin={decor} />
   {#if !tele}<div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>{/if}
-{#if phase === 'depart' && !courant}
+{#if toutLeMonde}
   <!-- 1.46 : tout le monde est là : le temps de s'asseoir. 1.48 : l'or monte dans les cœurs jusqu'au générique -->
   <div class="relative grid min-h-0 flex-1 place-items-center" role="status" data-depart>
     <div class="depart" data-trou>
       <p class="titre-tele">Tout le monde est là</p>
-      <p class="suite">Installez-vous, le générique part dans <strong class="or-tele tabular-nums">{Math.ceil((deroule.reste_ms ?? 0) / 1000)} s</strong></p>
+      <p class="suite">{#if deroule.reste_ms == null}Installez-vous, le générique va commencer{:else}Installez-vous, le générique part dans <strong class="or-tele tabular-nums">{Math.ceil(deroule.reste_ms / 1000)} s</strong>{/if}</p>
       <div class="tous">{#each gensAlbum as g (g.id)}<span><PhotoCoeur src={portrait(g)} prenom={g.prenom} jury={g.jury} /></span>{/each}</div>
     </div>
   </div>

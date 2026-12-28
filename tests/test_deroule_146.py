@@ -65,6 +65,11 @@ def test_une_soiree_entiere(client, temps):
     assert d["phase"] == "accueil" and d["arrives"] == 3 and d["absents"] == [PRENOMS[3]]     # on attend le dernier
     arriver(s, PRENOMS[3])
     lire(client, "pc")
+    assert etat(s)["phase"] == "mode_emploi" and etat(s)["reste_ms"] == 30000      # 1.58 : le mode d'emploi d'abord
+    attendre(s, temps, 29)
+    assert etat(s)["phase"] == "mode_emploi"
+    attendre(s, temps, 1)
+    lire(client, "pc")
     assert etat(s)["phase"] == "depart" and etat(s)["reste_ms"] == 30000
     attendre(s, temps, 29)
     assert etat(s)["phase"] == "depart"
@@ -72,11 +77,7 @@ def test_une_soiree_entiere(client, temps):
     e = lire(client, "pc")
     assert e["deroule"]["phase"] == "ouverture" and e["ouverture"]["etape"] == "generique" and e["ecran"] == "accueil"
     client.post(f"/api/soirees/{s.id}/ouverture/etape", json={"etape": "fini", "version": e["ouverture"]["version"]})
-    assert lire(client, "pc")["deroule"]["phase"] == "mode_emploi"
-    attendre(s, temps, 29)
-    assert etat(s)["phase"] == "mode_emploi"
-    attendre(s, temps, 1)
-    e = lire(client, "pc")
+    e = lire(client, "pc")                                       # le générique fini : la télé, tout de suite
     assert e["ecran"] == "emission" and e["deroule"]["etape"] == "emission"
     geste(s, "devoiler", 409)                                    # personne n'a encore envoyé
     tout_envoyer(s)
@@ -107,10 +108,15 @@ def test_attendre_puis_maintenant_et_commencer_sans(client, temps):
     allumer(s)
     commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
     arriver(s, *PRENOMS)
-    lire(client, "pc")
     assert geste(s, "attendre")["phase"] == "accueil"
     attendre(s, temps, 120)
     assert etat(s)["phase"] == "accueil"                         # « Attendre » : il ne repart pas seul
+    assert geste(s, "maintenant")["phase"] == "mode_emploi"
+    assert geste(s, "passer")["phase"] == "depart"
+    d = geste(s, "attendre")
+    assert d["phase"] == "depart" and d["attendre"] and d["reste_ms"] is None
+    attendre(s, temps, 120)
+    assert etat(s)["phase"] == "depart"                          # le décompte aussi peut attendre, sans revenir en arrière
     assert geste(s, "maintenant")["phase"] == "ouverture"
     assert geste(s, "aller", cible="accueil")["phase"] == "accueil"
 
@@ -121,7 +127,10 @@ def test_commencer_sans_l_absent_ne_l_ecarte_pas(client, temps):
     commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
     arriver(s, *PRENOMS[:3])
     geste(s, "maintenant", 409)
-    assert geste(s, "maintenant", sans=True)["phase"] == "ouverture"
+    assert geste(s, "maintenant", sans=True)["phase"] == "mode_emploi"
+    attendre(s, temps, 31)
+    assert etat(s)["phase"] == "depart"                          # l'absent ne fait pas revenir à l'accueil
+    assert geste(s, "maintenant")["phase"] == "ouverture"
     assert all(p["etat"] != "ecarte" for p in client.get(f"/api/soirees/{s.id}").json()["participants"])
     arriver(s, PRENOMS[3])                                       # il arrive pendant le générique : il peut noter
 
@@ -161,8 +170,8 @@ def test_le_serveur_redemarre_en_pleine_soiree(client, temps):
     commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
     arriver(s, *PRENOMS)
     lire(client, "pc")
-    geste(s, "maintenant")
     geste(s, "passer")
+    geste(s, "maintenant")
     geste(s, "passer")
     avant = lire(client, "pc")
     main.ETAT.pop("tele")                                        # la mémoire est perdue, la base reste
@@ -174,13 +183,66 @@ def test_le_serveur_redemarre_en_pleine_soiree(client, temps):
     assert etat(s)["phase"] == "emission"                        # ni générique ni mode d'emploi rejoués
 
 
-def test_sans_hymne_le_mode_d_emploi_tout_de_suite(client, temps, monkeypatch):
+def test_sans_hymne_l_emission_apres_le_mode_d_emploi(client, temps, monkeypatch):
     monkeypatch.setattr(main, "_hymne_manquant", lambda: True)
     s = Soiree(client, n=3)
     allumer(s)
     commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
     arriver(s, *PRENOMS)
     assert geste(s, "maintenant")["phase"] == "mode_emploi"
+    geste(s, "passer")
+    assert geste(s, "maintenant")["phase"] == "emission"
+
+
+def test_un_invite_ajoute_pendant_le_mode_d_emploi(client, temps):
+    s = Soiree(client, n=3)
+    allumer(s)
+    commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
+    arriver(s, *PRENOMS)
+    lire(client, "pc")
+    assert etat(s)["phase"] == "mode_emploi"
+    nouveau = client.post("/api/invites", json={"prenom": "Edmond"}).json()["id"]
+    ids = [i["id"] for i in client.get("/api/invites").json() if i["prenom"] in PRENOMS]
+    assert client.put(f"/api/soirees/{s.id}/attendus", json={"invites": [*ids, nouveau]}).status_code == 200
+    attendre(s, temps, 5)
+    assert etat(s)["phase"] == "accueil" and etat(s)["absents"] == ["Edmond"]
+
+
+def test_le_mode_d_emploi_attend_le_film_mais_pas_sans_fin(client, temps, monkeypatch):
+    s = Soiree(client, n=3)
+    allumer(s)
+    commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
+    arriver(s, *PRENOMS)
+    monkeypatch.setattr(main, "_film_se_prepare", lambda _i: {"etat": "tournage", "pourcent": 40})
+    lire(client, "pc")
+    attendre(s, temps, 45)
+    assert etat(s)["phase"] == "mode_emploi" and etat(s)["film"]["pourcent"] == 40 and etat(s)["reste_ms"] == 0
+    monkeypatch.setattr(main, "_film_se_prepare", lambda _i: None)
+    attendre(s, temps, 1)
+    assert etat(s)["phase"] == "depart"                          # prêt : on enchaîne aussitôt
+    geste(s, "reculer")
+    monkeypatch.setattr(main, "_film_se_prepare", lambda _i: {"etat": "montage", "pourcent": 100})
+    attendre(s, temps, 59)
+    assert etat(s)["phase"] == "mode_emploi"
+    attendre(s, temps, 1)
+    assert etat(s)["phase"] == "depart"                          # trente secondes de plus, jamais davantage
+
+
+def test_l_accueil_attend_la_fin_des_cartes(client, temps):
+    s = Soiree(client, n=3)
+    allumer(s)
+    commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
+    arriver(s, *PRENOMS)
+    adresse = f"/api/soirees/{s.id}/deroule/sachet"
+    assert client.post(adresse, json={"ms": 13360}).status_code == 200                   # la télé montre leurs cartes
+    attendre(s, temps, 13)
+    assert etat(s)["phase"] == "accueil"
+    attendre(s, temps, 1)
+    assert etat(s)["phase"] == "mode_emploi"
+    assert main._sachets_en_cours(s.id, [main.maintenant()])                             # arrivé à l'instant : la télé ne l'a pas encore vu
+    assert not main._sachets_en_cours(s.id, ["2026-12-28T10:00:00+01:00"]) and not main._sachets_en_cours(s.id, [])
+    assert client.post(adresse, json={"ms": "x"}).status_code == 422
+    assert main.ECRAN_PERMIS["POST"].fullmatch(adresse)                                  # l'écran ouvert par le PC a le droit de le dire
 
 
 def test_l_etat_de_la_soiree_a_toujours_raison():
@@ -230,6 +292,7 @@ def test_le_salon_suit_toute_la_soiree(client, temps, salon):
     arriver(s, *PRENOMS)
     geste(s, "maintenant")
     geste(s, "passer")
+    geste(s, "maintenant")
     assert geste(s, "passer")["phase"] == "bascule"
     attendre(s, temps, 9)
     assert etat(s)["phase"] == "bascule" and len(salon.ordres()) == 1
@@ -254,6 +317,7 @@ def test_rester_ici_puis_passer_a_la_tele(client, temps, salon):
     geste(s, "aller", cible="accueil")
     geste(s, "maintenant", sans=True)
     geste(s, "passer")
+    geste(s, "maintenant")
     geste(s, "passer")
     assert geste(s, "rester")["phase"] == "emission"
     attendre(s, temps, 60)

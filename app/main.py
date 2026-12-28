@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, lumieres, maison, pc, resultat, visite
+from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, lumieres, maison, montage, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -60,7 +60,7 @@ ECRAN_PERMIS = {
     "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/generique|ouverture/a-tourner"
                       r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
-    "POST": re.compile(r"/api/(tele|soirees/\d+/(ouverture/(etape|film(/tournage)?)|(regard|terminer|pas)))"),
+    "POST": re.compile(r"/api/(tele|soirees/\d+/(ouverture/(etape|film(/tournage)?)|(regard|terminer|pas|deroule/sachet)))"),
 }
 
 
@@ -3361,8 +3361,7 @@ def soiree_supprimer(soiree_id: int, corps: dict = Body(default={})):
             (cfg().data / "images" / s[sorte]).unlink(missing_ok=True)
     # 1.6 : les photos encore en attente sont effacées ; celles déjà dans Immich y restent
     shutil.rmtree(cfg().data / "photos" / str(soiree_id), ignore_errors=True)
-    for x in _fichiers_film(soiree_id):          # 1.22 : le film de l'ouverture
-        x.unlink(missing_ok=True)
+    _effacer_films(soiree_id)                    # 1.22 : le film de l'ouverture ; 1.58 : ceux des autres habillages aussi
     return {"ok": True}
 
 
@@ -3883,7 +3882,7 @@ def _envoyer_film(soiree_id: int) -> None:
     with base(c.data) as cx:
         fi = cx.execute("SELECT * FROM film_immich WHERE soiree_id=?", (soiree_id,)).fetchone()
         s = _soiree(cx, soiree_id)
-    chemin, _ = _fichiers_film(soiree_id)
+    chemin = (_fichiers_entier if _etat_entier(soiree_id) else _fichiers_film)(soiree_id)[0]        # 1.58 : avec le générique, si le film entier est prêt
     asset = fi["immich_id"]
     if not asset:
         if not chemin.is_file():
@@ -4129,7 +4128,8 @@ def invite_etat(jeton: str, request: Request):
     with lecture(cfg().data) as cx:          # 1.8 : relu toutes les 3 s par chaque téléphone
         s = _porte(cx, jeton)
         etat = {"nom": s["nom"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
-                "etat": s["etat"], "pas_note": PAS_NOTE, "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s)}
+                "etat": s["etat"], "pas_note": PAS_NOTE, "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s),
+                "decor": (s["habillage"] or "") in CLINS}      # 1.58 : l'icône « Pourquoi ce décor ? »
         if s["etat"] == "brouillon":
             return etat
         brutes = _chansons(cx, s["id"])
@@ -4143,6 +4143,30 @@ def invite_etat(jeton: str, request: Request):
                             for g in _participants(cx, s["id"]) if g["etat"] != "ecarte" and not g["papier"]],
                 "moi": _ma_copie(cx, s, p, chansons) if p else None,
                 "photos": _photos_compte(cx, s["id"], p["id"] if p else None)}
+
+
+# 1.58 (demande du propriétaire du 28/12/2026) : sur le téléphone de chaque invité, ce que le décor de la télé doit à la ville qui a reçu
+# l'Eurovision (depuis 2010), et les clins d'œil à repérer. Textes de l'appli (app/clins.json), par habillage fourni ; '' : « Cœurs ».
+CLINS: dict[str, dict] = json.loads((Path(__file__).parent / "clins.json").read_text(encoding="utf-8"))
+
+
+@app.get("/invite/{jeton}/api/decor")
+def invite_decor(jeton: str):
+    with lecture(cfg().data) as cx:
+        s = _porte(cx, jeton)
+    clins = CLINS.get(s["habillage"] or "")
+    if not clins:                              # un habillage collé : l'appli n'en sait rien
+        raise HTTPException(404, "Pas d'explication pour ce décor.")
+    nom = (habillages.resolu(s) or {}).get("donnees", {}).get("nom") or "Cœurs"
+    return {"id": s["habillage"] or "", "nom": nom, **clins}
+
+
+@app.get("/invite/{jeton}/api/decors")
+def invite_decors(jeton: str):
+    """1.58 : toutes les villes depuis 2010, pour l'onglet « Le décor » d'après la révélation (textes de l'appli seulement)."""
+    with lecture(cfg().data) as cx:
+        _porte(cx, jeton)
+    return [{"id": k, **v} for k, v in sorted(CLINS.items(), key=lambda x: -(x[1].get("annee") or 0)) if k]
 
 
 def _ouverte(s) -> None:
@@ -4339,6 +4363,25 @@ def invite_resultats(jeton: str, request: Request):
                                                  for c in f["chansons"]],
                 "comparaison": f["comparaison"], "affinites": f["affinites"],
                 "jumeaux": {"miens": miens, "a_jumeau": bool(p and p["id"] in j["par_invite"])}}
+
+
+@app.get("/invite/{jeton}/api/notes")
+def invite_notes(jeton: str):
+    """1.58 (demande du propriétaire du 28/12/2026) : toutes les notes et tous les mots de chacun, pas seulement ses dix pays à
+    points, pour les explorer sur les téléphones. Fermé tant que le dévoilement n'est pas fini, comme `resultats`."""
+    with lecture(cfg().data) as cx:
+        s = _porte(cx, jeton)
+        if s["etat"] != "devoilee":
+            raise HTTPException(409, "Les notes ne sont pas encore dévoilées.")
+        gens: dict[int, dict] = {}
+        for r in cx.execute("SELECT p.id, i.prenom, p.jury, n.chanson_id, n.valeur, n.commentaire, coalesce(pt.points, 0) points "
+                            "FROM participation p JOIN invite i ON i.id=p.invite_id JOIN note n ON n.participation_id=p.id "
+                            "LEFT JOIN points pt ON pt.participation_id=p.id AND pt.chanson_id=n.chanson_id "
+                            "WHERE p.soiree_id=? ORDER BY i.prenom COLLATE NOCASE, n.valeur DESC, points DESC, n.chanson_id", (s["id"],)):
+            g = gens.setdefault(r["id"], {"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]), "notes": []})
+            g["notes"].append({"chanson": r["chanson_id"], "note": r["valeur"] / ECHELLE, "points": r["points"],
+                               "commentaire": r["commentaire"] or ""})
+        return list(gens.values())
 
 
 # ================================================================ 1.6 : jumeaux de vote et photos de la soirée
@@ -4951,6 +4994,7 @@ def _signaler_soiree(soiree_id: int, lumieres_salon: bool = True) -> None:
 # appui ou une deuxième télécommande en retard est refusé (409), jamais joué deux fois.
 
 DEPART_S = 30.0            # tout le monde est là : le temps de s'asseoir avant le générique (choix du propriétaire)
+MODE_PLUS_S = 30.0         # 1.58 : le mode d'emploi attend le film qui se finit, ce temps-là au plus (choix du propriétaire, 28/12/2026)
 DEROULE_VERROU = threading.RLock()
 ACTIONS_DEROULE = ("lancer", "continuer", "attendre", "maintenant", "passer", "devoiler", "annuler", "partir", "fin", "aller",
                    "rester", "tele", "relancer", "reculer", "etape")
@@ -5202,11 +5246,33 @@ def _rappeler(a: datetime | None = None) -> int:
     return envoyes
 
 
+JOUR_H = 11
+
+
+def _annoncer_jour(a: datetime | None = None) -> int:
+    """1.58 (demande du propriétaire du 28/12/2026) : le jour d'une soirée, à 11 h, « jour » part à Home Assistant, une seule fois par date :
+    Comptoir ouvre alors sa carte des invités. NAS éteint à 11 h : dès qu'il revient, dans la journée."""
+    a = a or datetime.now()
+    if a.hour < JOUR_H:
+        return 0
+    jour, dits = a.date().isoformat(), 0
+    with lecture(cfg().data) as cx:
+        lignes = cx.execute("SELECT id FROM soiree WHERE etat IN ('brouillon', 'ouverte') AND test=0 AND date=? AND coalesce(jour_dit, '')<>?",
+                            (jour, jour)).fetchall()
+    for s in lignes:
+        if _maison_dire("jour"):
+            with base(cfg().data) as cx:
+                cx.execute("UPDATE soiree SET jour_dit=? WHERE id=?", (jour, s["id"]))
+            dits += 1
+    return dits
+
+
 async def _boucle_rappels() -> None:
     while True:
         await asyncio.sleep(60)
         try:
             await asyncio.to_thread(_rappeler)
+            await asyncio.to_thread(_annoncer_jour)
         except Exception as e:  # noqa: BLE001 — jamais un rappel n'arrête l'appli
             logging.getLogger("douze-points").warning("Rappel : %s", type(e).__name__)
 
@@ -5541,6 +5607,7 @@ def _deroule_ligne(soiree_id: int) -> dict:
         r = cx.execute("SELECT * FROM deroule WHERE soiree_id=?", (soiree_id,)).fetchone()
         gens = [g for g in _participants(cx, soiree_id) if g["etat"] != "ecarte"]
         chansons = cx.execute("SELECT COUNT(*) FROM chanson WHERE soiree_id=?", (soiree_id,)).fetchone()[0]
+        cartes = [r["carte_le"] for r in cx.execute("SELECT carte_le FROM participation WHERE soiree_id=? AND etat != 'ecarte' AND carte_le IS NOT NULL", (soiree_id,))]
     finie = bool(s["cloturee_le"])
     if r:
         d = {"phase": r["phase"], "version": r["version"], "depuis": r["depuis"], "attendre": bool(r["attendre"]),
@@ -5551,7 +5618,7 @@ def _deroule_ligne(soiree_id: int) -> dict:
     phase = deroule.recaler(d["phase"], s["etat"], finie)
     if phase != d["phase"]:
         d.update(phase=phase, depuis=horloge())
-    return {**d, "etat": s["etat"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "gens": gens, "chansons": chansons, "logo": bool(s["logo"]), "test": bool(s["test"]),
+    return {**d, "etat": s["etat"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "cartes": cartes, "gens": gens, "chansons": chansons, "logo": bool(s["logo"]), "test": bool(s["test"]),
             "appli": s["appli_emission"] or APPLIS_EMISSION[0]}
 
 
@@ -5583,10 +5650,42 @@ def _manquants(gens: list[dict]) -> list[dict]:
 
 
 def _entrer_ouverture(soiree_id: int, sans: bool) -> None:
-    """Le serveur lance l'ouverture, l'écran la joue. Sans fichier d'hymne : tout de suite le mode d'emploi."""
+    """Le serveur lance l'ouverture, l'écran la joue. Sans fichier d'hymne : tout de suite la suite (1.58 : l'émission)."""
     _deroule_poser(soiree_id, "ouverture", sans=sans)
     if not ouverture_lancer(soiree_id, {"rejouer": True})["lancer"]:
-        _deroule_poser(soiree_id, "mode_emploi", sans=sans)
+        _deroule_poser(soiree_id, _apres_ouverture(), sans=sans)
+
+
+def _apres_ouverture() -> str:
+    """« On passe à la télé » si Home Assistant peut ouvrir l'émission ; sinon l'émission, à la main."""
+    return "bascule" if _reglage_auto("ha_webhook") else "emission"
+
+
+def _entrer_mode_emploi(soiree_id: int, sans: bool) -> None:
+    """1.58 : « Comment ça marche » ; en fond, le film de l'ouverture se met à jour s'il ne l'est pas."""
+    _deroule_poser(soiree_id, "mode_emploi", sans=sans)
+    _film_en_fond(soiree_id)
+
+
+CARTE_LUE_S = 4.5          # 1.58 : la télé lit la salle toutes les trois secondes : le temps de voir la dernière arrivée
+
+
+def _sachets_en_cours(soiree_id: int, cartes: list[str]) -> bool:
+    """Une carte d'arrivée est à l'écran (la télé le dit), ou vient d'arriver et la télé ne l'a pas encore lue."""
+    if ETAT.get("sachets", {}).get(soiree_id, 0.0) > horloge():
+        return True
+    try:
+        derniere = max((datetime.fromisoformat(c).timestamp() for c in cartes), default=0.0)
+    except (TypeError, ValueError):
+        return False
+    return 0 <= time.time() - derniere < CARTE_LUE_S
+
+
+@app.post("/api/soirees/{soiree_id}/deroule/sachet")
+def deroule_sachet(soiree_id: int, corps: dict = Body(...)):
+    """1.58 : l'écran de la télé ouvre un sachet d'arrivées qui dure `ms` : le mode d'emploi attendra sa fin."""
+    ETAT.setdefault("sachets", {})[soiree_id] = horloge() + _nombre(corps.get("ms"), "Durée", 60000) / 1000
+    return {"ok": True}
 
 
 def _deroule_avancer(soiree_id: int) -> None:
@@ -5599,11 +5698,14 @@ def _deroule_avancer(soiree_id: int) -> None:
         suite = deroule.suivante(
             d["phase"], horloge() - d["depuis"], tous_la=bool(d["gens"]) and all(g["arrive"] for g in d["gens"]),
             attendre=d["attendre"], ecran=_ecran_present(soiree_id), ouverture_finie=_ouverture(soiree_id)["etape"] == "fini",
-            depart_s=DEPART_S, mode_s=MODE_EMPLOI_S,
+            depart_s=DEPART_S, mode_s=MODE_EMPLOI_S, sans=d["sans"], plus_s=MODE_PLUS_S,
+            sachets=d["phase"] == "accueil" and _sachets_en_cours(soiree_id, d["cartes"]), film=d["phase"] == "mode_emploi" and _film_se_prepare(soiree_id),
             pret=(_salon_etat(soiree_id) or {}).get("etat") == "pret",
             bascule_s=BASCULE_S if _reglage_auto("ha_webhook") else None)
         if suite == "ouverture":
             _entrer_ouverture(soiree_id, d["sans"])
+        elif suite == "mode_emploi":
+            _entrer_mode_emploi(soiree_id, d["sans"])
         elif suite == "devoilement":           # l'écran et les lampes sont prêts : le dévoilement part seul
             try:
                 _partir(soiree_id, d)
@@ -5650,6 +5752,9 @@ def _reculer(soiree_id: int, d: dict, cible: str | None) -> None:
         _pc().annuler()
     if cible == "ouverture":
         _entrer_ouverture(soiree_id, d["sans"])
+    elif cible in ("mode_emploi", "depart"):   # 1.58 : revenir au décompte attend un geste, sinon il repartirait aussitôt
+        _deroule_poser(soiree_id, cible, attendre=cible == "depart", prendre=True,
+                       sans=d["sans"] or d["forcee"] or not all(g["arrive"] for g in d["gens"]))
     else:
         _deroule_poser(soiree_id, cible, attendre=cible == "accueil",
                        sans=cible not in ("programmation", "preparation", "accueil") and (d["sans"] or d["forcee"]), prendre=True)
@@ -5674,6 +5779,8 @@ def _deroule_public(soiree_id: int) -> dict:
     d = _deroule_ligne(soiree_id)
     ecoule = max(0.0, horloge() - d["depuis"])
     duree = {"depart": DEPART_S, "bascule": BASCULE_S, "mode_emploi": MODE_EMPLOI_S}.get(d["phase"])
+    if d["phase"] == "depart" and d["attendre"]:
+        duree = None                           # « Attendre » : plus de décompte, le générique part au bouton
     manquants, t = _manquants(d["gens"]), _tele()
     return {"phase": d["phase"], "etape": deroule.PHASES[d["phase"]][0], "version": d["version"], "attendre": d["attendre"],
             "reste_ms": None if duree is None else int(max(0.0, duree - ecoule) * 1000),
@@ -5681,6 +5788,7 @@ def _deroule_public(soiree_id: int) -> dict:
             "absents": [g["prenom"] for g in d["gens"] if not g["arrive"]],
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
+            "film": _film_se_prepare(soiree_id) if d["phase"] in ("accueil", "mode_emploi", "depart") else None,
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
@@ -5743,6 +5851,7 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             _deroule_poser(soiree_id, "preparation", prendre=True)
             _pc_recopier()
             _salon_demander(soiree_id, "lancement")
+            _film_en_fond(soiree_id)               # 1.58 : pendant que les invités arrivent
             with base(cfg().data) as cx:
                 journal(cx, "soiree_lancee", str(soiree_id))
         elif action == "continuer":
@@ -5753,26 +5862,27 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             _pc_recopier()
             _salon_demander(soiree_id, "lancement" if phase == "preparation" else "preparation")
         elif action == "attendre":
-            exiger("accueil", "depart")
-            _deroule_poser(soiree_id, "accueil", attendre=True)
+            exiger("accueil", "depart")            # 1.58 : pendant le décompte, on y reste, sans décompte
+            _deroule_poser(soiree_id, phase, attendre=True, sans=d["sans"])
         elif action == "maintenant":
             exiger("accueil", "depart")
             absents = sum(1 for g in d["gens"] if not g["arrive"])
-            if absents and not corps.get("sans"):
+            if absents and not corps.get("sans") and not d["sans"]:
                 raise HTTPException(409, "Il manque encore quelqu'un.")
             if not _ecran_present(soiree_id):
                 raise HTTPException(409, "Aucun écran télé allumé sur cette soirée : personne ne verrait le générique.")
-            if absents:
+            if absents and not d["sans"]:
                 with base(cfg().data) as cx:
                     journal(cx, "commencee_sans", str(soiree_id), {"absents": absents})
-            _entrer_ouverture(soiree_id, bool(absents))
+            # 1.58 : depuis l'accueil, d'abord le mode d'emploi ; depuis le décompte, le générique
+            (_entrer_ouverture if phase == "depart" else _entrer_mode_emploi)(soiree_id, bool(absents) or d["sans"])
         elif action == "passer":
             exiger("ouverture", "mode_emploi")
             if phase == "ouverture":
                 o = _ouverture(soiree_id)
                 with o["verrou"]:
                     o.update(etape="fini")
-            suite = "mode_emploi" if phase == "ouverture" else "bascule" if _reglage_auto("ha_webhook") else "emission"
+            suite = "depart" if phase == "mode_emploi" else _apres_ouverture()
             _deroule_poser(soiree_id, suite, sans=d["sans"])
         elif action == "rester":               # « Rester ici » : la télé garde l'écran, le bouton « Passer à la télé » reste
             exiger("bascule")
@@ -6012,6 +6122,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["empreinte"] = empreinte_film(d)
     d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro
+    _rappeler_film(soiree_id, d["empreinte"], s["habillage"] or "")          # 1.58
     d["film"] = _etat_film(soiree_id, d["empreinte"], d["empreinte_base"])
     d["film"]["raccord"] = d["film"]["raccord"] and d["ouverture_style"] == "hymne"
     return d
@@ -6169,7 +6280,7 @@ def empreinte_film(d: dict) -> str:
         "invites": [(g["id"], g["prenom"], g["jury"]) for g in d["invites"]],
         "groupes": [(gr["lieu"], gr["invites"]) for gr in d["groupes"]],
         "sans": d["sans_lieu"], "chez_moi": d["chez_moi"], "notre": d["notre_pays"],
-        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 11,   # 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs ; 1.48.2 : photo apéro entière, allées entre les drapeaux ; 1.54.0 : musique jamais coupée, pays hôte connu par l'année
+        "son": d.get("son_carte_version", 0), "tuiles": d.get("tuiles", ""), "format": 12,   # 1.58 : le décor au plus près des textes ; 1.24 : vue de la France ; 1.24.2 : faisceaux élargis ; 1.25 : tour à 360° ; 1.26 : minute pile ; 1.27 : Terre la nuit ; 1.40 : Big 5 et hôte sur un écran ; 1.45 : le 12 parmi les cœurs ; 1.48 : tout en cœurs ; 1.48.2 : photo apéro entière, allées entre les drapeaux ; 1.54.0 : musique jamais coupée, pays hôte connu par l'année
         "fond": d.get("fond_carte", "dessin"), "zooms": bool(d.get("zooms_maisons")),
         # 1.28 : l'hymne (fichier, recalage), le nom, le logo, l'apéro et les statuts changent le film
         "style": d.get("ouverture_style", "terre"), "hymne": d.get("hymne", {}), "nom": d.get("nom", ""),
@@ -6202,18 +6313,198 @@ def _fichiers_film(soiree_id: int):
 def _etat_film(soiree_id: int, empreinte: str, base_film: str = "") -> dict:
     f, m = _fichiers_film(soiree_id)
     if not f.is_file() or not m.is_file():
-        return {"present": False, "a_jour": False, "raccord": False}
+        return {"present": False, "a_jour": False, "raccord": False, "entier": None}
     try:
         meta = json.loads(m.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"present": False, "a_jour": False, "raccord": False}
+        return {"present": False, "a_jour": False, "raccord": False, "entier": None}
     a_jour = meta.get("empreinte") == empreinte
     # 1.39 : seul le passage de la photo apéro est à refaire (un film d'avant la 1.39 n'a pas de `base` : fait sans photo
     # apéro, son empreinte est justement la base)
     raccord = bool(base_film) and not a_jour and base_film in (meta.get("base"), meta.get("empreinte"))
     return {"present": True, "a_jour": a_jour, "raccord": raccord, "duree": meta.get("duree", 0),
             "reperes": meta.get("reperes", {}), "fait_le": meta.get("fait_le", ""), "taille": f.stat().st_size,
-            "incompletes": meta.get("incompletes", 0), "version": int(f.stat().st_mtime)}
+            "incompletes": meta.get("incompletes", 0), "version": int(f.stat().st_mtime),
+            "entier": _etat_entier(soiree_id) if a_jour else None}      # 1.58 : le générique et l'ouverture en un seul film
+
+
+# 1.58 (demandes du propriétaire du 28/12/2026) : un seul film, le générique déposé puis l'ouverture (app/montage.py), et un film
+# gardé par habillage : en changer, puis revenir, ne refait rien. Les trois derniers restent, tous effacés avec la soirée.
+FILMS_GARDES = 3
+MONTAGE_VERROU = threading.Lock()              # un seul travail de ffmpeg à la fois
+FILMS_VERROU = threading.Lock()                # les échanges de fichiers entre habillages
+
+
+def _fichiers_entier(soiree_id: int):
+    d = _dossier_films()
+    return d / f"ouverture-{soiree_id}-entier.webm", d / f"ouverture-{soiree_id}-entier.json"
+
+
+def _version_fichier(f) -> str:
+    st = f.stat()
+    return f"{st.st_mtime_ns}-{st.st_size}"
+
+
+def _etat_entier(soiree_id: int) -> dict | None:
+    """Le film entier, seulement s'il est fait du générique et de l'ouverture d'aujourd'hui."""
+    f, m = _fichiers_entier(soiree_id)
+    film, g = _fichiers_film(soiree_id)[0], _fichier_video("generique")
+    try:
+        if not g or not f.is_file():
+            return None
+        meta = json.loads(m.read_text(encoding="utf-8"))
+        if meta.get("film") != _version_fichier(film) or meta.get("generique") != _version_fichier(g):
+            return None
+        return {"version": int(f.stat().st_mtime), "decalage": float(meta["decalage"]), "duree": float(meta["duree"]), "taille": f.stat().st_size}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _montages() -> dict:
+    return ETAT.setdefault("montages", {})
+
+
+def _generique_pret(generique, f: dict):
+    """Le générique au format du film (gardé tant que le générique ne change pas)."""
+    dossier = cfg().data / "montage"
+    dossier.mkdir(parents=True, exist_ok=True)
+    pret = dossier / f"generique-{_version_fichier(generique)}-{f['codec']}-{f['largeur']}x{f['hauteur']}-{f['fps']}.webm"
+    if not pret.is_file():
+        montage.mettre_au_format(generique, pret, f)
+    for x in dossier.glob("generique-*.webm"):          # un ancien générique
+        if not x.name.startswith(f"generique-{_version_fichier(generique)}-"):
+            x.unlink(missing_ok=True)
+    return pret
+
+
+def _monter(soiree_id: int) -> None:
+    generique, (film, _) = _fichier_video("generique"), _fichiers_film(soiree_id)
+    if not generique or not film.is_file() or _etat_entier(soiree_id):
+        return
+    entier, meta = _fichiers_entier(soiree_id)
+    with MONTAGE_VERROU:
+        versions = {"film": _version_fichier(film), "generique": _version_fichier(generique)}
+        meta.unlink(missing_ok=True)                    # pendant l'échange, l'écran joue les deux l'un après l'autre
+        r = montage.coller(_generique_pret(generique, montage.decrire(film)), film, entier)
+        meta.write_text(json.dumps({**versions, **r}), encoding="utf-8")
+
+
+def _monter_en_fond(soiree_id: int) -> None:
+    """Colle le générique et l'ouverture, hors de la requête. Un échec se note dans le journal du conteneur : l'écran s'en passe."""
+    if not _fichier_video("generique") or not _fichiers_film(soiree_id)[0].is_file():
+        return
+    marque = secrets.token_hex(4)
+    _montages()[soiree_id] = marque
+
+    def travail():
+        try:
+            _monter(soiree_id)
+        except (montage.MontageErreur, OSError, HTTPException, KeyError) as e:           # KeyError : l'appli s'arrête
+            if "cfg" not in ETAT:
+                return
+            logging.getLogger("douze-points").warning("Film entier non monté (soirée %s) : %s", soiree_id, e)
+        finally:
+            if _montages().get(soiree_id) == marque:
+                _montages().pop(soiree_id, None)
+    threading.Thread(target=travail, daemon=True).start()
+
+
+def _preparer_generique() -> None:
+    """Un générique vient d'être déposé : le mettre tout de suite au format habituel du film (le plus long du travail)."""
+    def travail():
+        try:
+            with MONTAGE_VERROU:
+                if "cfg" in ETAT and (g := _fichier_video("generique")):
+                    _generique_pret(g, {"codec": "vp9", "largeur": 1920, "hauteur": 1080, "fps": 30})
+        except (montage.MontageErreur, OSError) as e:
+            logging.getLogger("douze-points").warning("Générique non préparé : %s", e)
+    threading.Thread(target=travail, daemon=True).start()
+
+
+def _film_en_fond(soiree_id: int) -> None:
+    """Au lancement et au mode d'emploi : le film de l'ouverture se met à jour s'il ne l'est pas (un écran du PC le tourne), puis
+    le générique s'y colle. Lire les lieux peut attendre carnet : jamais dans la requête."""
+    def travail():
+        try:
+            film = _donnees_ouverture(soiree_id)["film"]
+            if film["a_jour"]:
+                if not film["entier"]:
+                    _monter_en_fond(soiree_id)
+                return
+            with base(cfg().data) as cx:
+                demande = _soiree(cx, soiree_id)["film_demande"]
+                t = _tournages()
+                with t["verrou"]:
+                    epuisee = bool(demande) and _suivi(t, soiree_id, demande)["essais"] >= TOURNAGE_ESSAIS
+                if not demande or epuisee:
+                    _demander_film(cx, soiree_id)
+        except (HTTPException, sqlite3.Error, KeyError) as e:
+            logging.getLogger("douze-points").info("Film de l'ouverture : %s", type(e).__name__)
+    threading.Thread(target=travail, daemon=True).start()
+
+
+def _film_se_prepare(soiree_id: int) -> dict | None:
+    """Ce qui se prépare en ce moment pour cette soirée : { etat: tournage | montage, pourcent }. Une demande que personne ne tourne
+    (aucun PC capable) n'est jamais attendue."""
+    if soiree_id in _montages():
+        return {"etat": "montage", "pourcent": 100}
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT film_demande FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+    if not r or not r["film_demande"]:
+        return None
+    t = _tournages()
+    with t["verrou"]:
+        p = _suivi(t, soiree_id, r["film_demande"])
+        return {"etat": "tournage", "pourcent": int(p["pourcent"])} if _pris(p) else None
+
+
+def _archives_film(soiree_id: int) -> list:
+    """Les films des autres habillages, le plus récent d'abord : (vidéo, fiche, ce que dit la fiche)."""
+    sortie = []
+    for m in _dossier_films().glob(f"ouverture-{soiree_id}--*.json"):
+        try:
+            meta = json.loads(m.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            meta = {}
+        if m.with_suffix(".webm").is_file():
+            sortie.append((m.with_suffix(".webm"), m, meta))
+    return sorted(sortie, key=lambda x: str(x[2].get("fait_le", "")), reverse=True)
+
+
+def _ranger_film(soiree_id: int, habillage: str) -> None:
+    """Avant qu'un film de l'habillage `habillage` prenne la place : celui d'un autre habillage est mis de côté."""
+    f, m = _fichiers_film(soiree_id)
+    if not f.is_file() or not m.is_file():
+        return
+    try:
+        meta = json.loads(m.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if "habillage" in meta and meta["habillage"] != habillage and re.fullmatch(r"[0-9a-f]{20}", str(meta.get("empreinte"))):
+        cote = f.with_name(f"ouverture-{soiree_id}--{meta['empreinte']}.webm")
+        f.replace(cote)
+        m.replace(cote.with_suffix(".json"))
+
+
+def _elaguer_films(soiree_id: int, habillage: str) -> None:
+    garder = 0
+    for f, m, meta in _archives_film(soiree_id):
+        garder += meta.get("habillage") != habillage
+        if meta.get("habillage") == habillage or garder >= FILMS_GARDES:
+            f.unlink(missing_ok=True)
+            m.unlink(missing_ok=True)
+
+
+def _rappeler_film(soiree_id: int, empreinte: str, habillage: str) -> None:
+    """Revenir à un habillage déjà tourné : son film reprend sa place, sans rien refaire."""
+    with FILMS_VERROU:
+        f, m = _fichiers_film(soiree_id)
+        cote = f.with_name(f"ouverture-{soiree_id}--{empreinte}.webm")
+        if not cote.is_file() or not cote.with_suffix(".json").is_file():
+            return
+        _ranger_film(soiree_id, habillage)
+        cote.replace(f)
+        cote.with_suffix(".json").replace(m)
 
 
 def _nombre(texte: str, nom: str, maxi: float) -> float:
@@ -6232,7 +6523,7 @@ async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", du
     """Le film tourné par le navigateur du PC (WebM, en flux, 400 Mo au plus), avec l'empreinte des données qui ont
     servi au tournage, sa durée (s) et ses repères (s depuis le début : zooms, convergence, plongee)."""
     with lecture(cfg().data) as cx:
-        _soiree(cx, soiree_id)
+        habillage = _soiree(cx, soiree_id)["habillage"] or ""
     if not re.fullmatch(r"[0-9a-f]{20}", empreinte or ""):
         raise HTTPException(422, "Empreinte invalide.")
     if base_film and not re.fullmatch(r"[0-9a-f]{20}", base_film):
@@ -6262,29 +6553,37 @@ async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", du
                 sortie.write(morceau)
         if _type_video(debut + b"\0" * 8) != "webm":
             raise HTTPException(415, "Le film doit être une vidéo WebM.")
-        temporaire.replace(f)
+        with FILMS_VERROU:                     # 1.58 : un film gardé par habillage
+            _ranger_film(soiree_id, habillage)
+            temporaire.replace(f)
+            _elaguer_films(soiree_id, habillage)
     finally:
         temporaire.unlink(missing_ok=True)
-    m.write_text(json.dumps({"empreinte": empreinte, "base": base_film, "duree": round(d, 3), "reperes": r, "fait_le": maintenant(),
+    m.write_text(json.dumps({"habillage": habillage, "empreinte": empreinte, "base": base_film, "duree": round(d, 3), "reperes": r, "fait_le": maintenant(),
                              "incompletes": max(0, int(incompletes))}, ensure_ascii=False), encoding="utf-8")
     with base(cfg().data) as cx:
         journal(cx, "film_ouverture", str(soiree_id), {"taille": taille, "duree": round(d, 1)})
+    _monter_en_fond(soiree_id)                 # 1.58 : avant de rendre la demande : le mode d'emploi attend les deux d'affilée
     await asyncio.to_thread(_demande_servie, soiree_id)
     return _etat_film(soiree_id, empreinte)
 
 
 @app.get("/api/soirees/{soiree_id}/ouverture/film")
-def film_lire(soiree_id: int):
-    f, _ = _fichiers_film(soiree_id)
+def film_lire(soiree_id: int, entier: bool = False):
+    f, _ = _fichiers_entier(soiree_id) if entier else _fichiers_film(soiree_id)
     if not f.is_file():
         raise HTTPException(404, "Pas de film de l'ouverture.")
     return FileResponse(f, media_type="video/webm", headers={"Cache-Control": "private, no-cache"})
 
 
+def _effacer_films(soiree_id: int) -> None:
+    for x in (*_fichiers_film(soiree_id), *_fichiers_entier(soiree_id), *_dossier_films().glob(f"ouverture-{soiree_id}--*")):
+        x.unlink(missing_ok=True)
+
+
 @app.delete("/api/soirees/{soiree_id}/ouverture/film")
 def film_retirer(soiree_id: int):
-    for x in _fichiers_film(soiree_id):
-        x.unlink(missing_ok=True)
+    _effacer_films(soiree_id)
     with base(cfg().data) as cx:
         journal(cx, "film_retire", str(soiree_id))
     return {"present": False, "a_jour": False}
@@ -6488,6 +6787,7 @@ async def video_deposer(nom: str, request: Request):
         temporaire.unlink(missing_ok=True)
     with base(cfg().data) as cx:
         journal(cx, "video_deposee", nom, {"format": ext, "taille": taille})
+    _preparer_generique()                      # 1.58
     return {"nom": nom, "fichier": True, "taille": taille, "format": ext}
 
 

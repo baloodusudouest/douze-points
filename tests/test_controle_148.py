@@ -159,3 +159,25 @@ def test_pas_de_rappel_soiree_lancee_ou_sans_home_assistant(client, maison):
     client.put("/api/reglages", json={"ha_webhook": "http://ha.exemple/api/webhook/essai"})
     client.post(f"/api/soirees/{s.id}/ouvrir")
     assert main._rappeler(a) == 0
+
+
+def test_le_jour_de_la_soiree_se_dit_a_onze_heures(client, maison):
+    """1.58 : « jour » à 11 h, une fois par date, avec ou sans heure de soirée ; rattrapé dans la journée ; jamais pour une soirée test."""
+    s = Soiree(client, n=3, ouvrir=False)
+    client.put(f"/api/soirees/{s.id}", json={"date": "2027-05-15"})
+    assert main._annoncer_jour(datetime(2027, 5, 15, 10, 59)) == 0
+    assert main._annoncer_jour(datetime(2027, 5, 14, 12, 0)) == 0
+    assert main._annoncer_jour(datetime(2027, 5, 15, 11, 0)) == 1
+    m = maison.ordres[-1]
+    assert (m["type"], m["contrat"], m["salon"]) == ("douze_points", 3, "jour") and "retour" not in m
+    assert main._annoncer_jour(datetime(2027, 5, 15, 11, 1)) == 0
+    client.put(f"/api/soirees/{s.id}", json={"date": "2027-05-16"})              # soirée déplacée : on le redit
+    assert main._annoncer_jour(datetime(2027, 5, 16, 18, 30)) == 1
+    client.put(f"/api/soirees/{s.id}", json={"date": "2027-05-17"})
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET test=1 WHERE id=?", (s.id,))
+    assert main._annoncer_jour(datetime(2027, 5, 17, 12, 0)) == 0
+    client.put("/api/reglages", json={"ha_webhook": None})
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET test=0 WHERE id=?", (s.id,))
+    assert main._annoncer_jour(datetime(2027, 5, 17, 12, 0)) == 0                # pas de Home Assistant : rien n'est noté comme dit

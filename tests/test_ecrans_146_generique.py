@@ -27,6 +27,12 @@ def test_le_generique_mene_par_le_serveur(serveur, navigateur, api):
         p.wait_for_timeout(4000)
         assert phase() == "accueil" and p.locator("[data-ouverture]").count() == 0      # l'écran ne décide plus tout seul
         assert geste("maintenant") == 200
+        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=9000)             # 1.58 : le mode d'emploi, puis le décompte
+        p.wait_for_timeout(1500)
+        e.verifier("146-10-mode-d-emploi")
+        assert geste("passer") == 200
+        p.locator("[data-depart]").wait_for(timeout=6000)
+        assert geste("maintenant") == 200
         p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=10000)
         assert phase() == "ouverture"
         p.goto("about:blank")
@@ -35,12 +41,7 @@ def test_le_generique_mene_par_le_serveur(serveur, navigateur, api):
         p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=12000)    # reprise du début, pas d'écran figé
         p.wait_for_timeout(1500)
         assert geste("passer") == 200
-        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=6000)
-        assert p.locator("[data-ouverture]").count() == 0
-        p.wait_for_timeout(1500)
-        assert phase() == "mode_emploi"
-        e.verifier("146-10-mode-d-emploi")
-        assert geste("passer") == 200
         p.locator("[data-emission]").wait_for(timeout=6000)
+        assert p.locator("[data-ouverture]").count() == 0 and phase() == "emission"
     finally:
         e.contexte.close()

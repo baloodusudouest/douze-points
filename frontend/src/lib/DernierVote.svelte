@@ -147,7 +147,7 @@
   {#if prochain !== null}
     <p class="repere carte prochain" style="bottom: {100 * (Math.min(rang(totaux[prochain]), rang(ligne) - 1) + 0.5) / GH}%"><span class="mot">à dépasser</span><Drapeau pays={parId[prochain].pays} code={parId[prochain].code_pays} seul /><span class="nom">{parId[prochain].pays}</span><b class="points">{totaux[prochain]}</b></p>
   {/if}
-  <div class="milieu carte dernier-pays" class:gagne={termine} class:monte={!entree && !termine} data-trou="droit">
+  <div class="milieu carte dernier-pays" class:gagne={termine} class:monte={!entree && !termine} data-trou>
     {#if entree}
       <p class="titre-tele pays" style={taille('Les pays en lice')}>Les pays en lice</p>
       <p class="suite">Il reste un pays à appeler.</p>

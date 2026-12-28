@@ -15,22 +15,31 @@ from tests.test_ecrans_hymne_128 import lieux, ouvrir_accueil, soiree_finale, wa
 
 PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte"]
 # les textes de la télé restent lisibles : jamais un cœur dessous. Part des points clairs du décor dans la place d'un texte
-SOUS_LE_TEXTE = """() => { const c = document.querySelector('canvas[data-coeurs]'), r0 = c.getBoundingClientRect(), g = c.getContext('2d')
-  return [...document.querySelectorAll('[data-trou]')].map((e) => { const r = e.getBoundingClientRect(), k = c.width / r0.width
-    const l = Math.max(1, Math.floor(r.width * k * 0.9)), h = Math.max(1, Math.floor(r.height * k * 0.9)), x = Math.floor((r.left - r0.left + r.width * 0.05) * k), y = Math.floor((r.top - r0.top + r.height * 0.05) * k)
-    const d = g.getImageData(x, y, l, h).data; let n = 0
-    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 260) n++
-    return [e.textContent.trim().slice(0, 25), n / (d.length / 4)] }) }"""
+# 1.58 : le décor passe au ras des lignes : on regarde juste sous chaque ligne de texte, sauf dans une boîte opaque (un téléphone, une carte)
+SOUS_LE_TEXTE = """() => { const c = document.querySelector('canvas[data-coeurs]'), r0 = c.getBoundingClientRect(), g = c.getContext('2d'), k = c.width / r0.width, sortie = []
+  const opaque = (e, h) => { for (; e && e !== h.parentElement; e = e.parentElement) { const f = getComputedStyle(e).backgroundColor, a = f.startsWith('rgba') ? parseFloat(f.slice(f.lastIndexOf(',') + 1)) : f === 'transparent' ? 0 : 1; if (a >= 0.85) return true } return false }
+  const visible = (e) => { let o = 1; for (; e; e = e.parentElement) o *= getComputedStyle(e).opacity; return o > 0.5 }                 // pas encore apparu : rien à dégager
+  for (const e of document.querySelectorAll('[data-trou]')) { let vu = 0
+    for (const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); w.nextNode();) { if (!w.currentNode.data.trim() || opaque(w.currentNode.parentElement, e) || !visible(w.currentNode.parentElement)) continue
+      const q = document.createRange(); q.selectNodeContents(w.currentNode)
+      for (const r of q.getClientRects()) { if (r.width < 6 || r.height < 6) continue
+        const x = Math.max(0, Math.floor((r.left - r0.left) * k)), y = Math.max(0, Math.floor((r.top - r0.top + r.height * 0.12) * k)), l = Math.min(c.width - x, Math.floor(r.width * k)), h = Math.min(c.height - y, Math.floor(r.height * 0.76 * k))
+        if (l < 1 || h < 1) continue
+        const d = g.getImageData(x, y, l, h).data; let n = 0
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 260) n++
+        sortie.push([w.currentNode.data.trim().slice(0, 25), n / (d.length / 4)]); vu++ } }
+    if (!vu) sortie.push([e.textContent.trim().slice(0, 25), 0]) }
+  return sortie }"""
 
 
 def lisible(p):
-    p.wait_for_timeout(1300)
-    for _ in range(4):                       # sur une machine lente, le passage d'un écran à l'autre peut durer encore : le texte doit se dégager
+    p.wait_for_timeout(900)
+    for _ in range(12):                       # sur une machine lente, le passage d'un écran à l'autre peut durer encore : le texte doit se dégager
         vus = p.evaluate(SOUS_LE_TEXTE)
         if vus and all(part < 0.03 for _, part in vus):
             break
         p.wait_for_timeout(400)
-    assert vus and all(part < 0.03 for _, part in vus), vus
+    assert vus and all(part < 0.03 for _, part in vus), [x for x in vus if x[1] >= 0.03]
 
 
 def test_la_soiree_en_coeurs(serveur, navigateur, api):
@@ -78,17 +87,17 @@ def test_la_soiree_en_coeurs(serveur, navigateur, api):
         e.verifier("148-07-un-arrive")
         for x in PRENOMS[1:]:
             s.noter(x, {1: 12})
-        p.locator("[data-depart]").wait_for(timeout=60000)
+        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=60000)              # 1.58 : après les cartes, le mode d'emploi
+        p.wait_for_timeout(2600)
+        lisible(p)
+        e.verifier("148-09-mode-d-emploi")
+        assert "attente" in p.evaluate("window.__DOUZE_POINTS_SONS")        # 1.54.0 : la musique d'attente, plus celle du générique
+        geste("passer")                                                                   # refusé s'il vient de finir seul
+        p.locator("[data-depart]").wait_for(timeout=20000)
         lisible(p)
         e.verifier("148-08-tout-le-monde")
         assert geste("maintenant").status_code == 200
         p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=40000)      # un sachet encore en route passe avant
-        assert geste("passer").status_code == 200
-        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=6000)
-        p.wait_for_timeout(2600)
-        lisible(p)
-        e.verifier("148-09-mode-d-emploi")
-        assert p.evaluate("window.__DOUZE_POINTS_SONS.at(-1)") == "attente"        # 1.54.0 : la musique d'attente, plus celle du générique
         assert geste("passer").status_code == 200
         p.locator("[data-emission]").wait_for(timeout=6000)
         lisible(p)

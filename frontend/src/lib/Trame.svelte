@@ -15,12 +15,59 @@
   let toile = $state(null)
   let change = 0, avant = null, cleVue
 
+  // 1.58 (demande du propriétaire du 28/12/2026) : le décor ne s'efface que derrière ce qui est écrit. Dans un `data-trou`, chaque ligne de
+  // texte et chaque image donne sa place à elle ; une boîte opaque (un téléphone, une carte) se cache toute seule : rien derrière.
+  // `data-trou="droit"` reste un seul rectangle (un tableau), comme un `data-trou` sans rien dedans.
+  // Un texte encore invisible ne prend pas de place ; elle s'ouvre à mesure qu'il apparaît (`o`, son opacité ; un prénom à demi transparent a toute sa place). Un cœur, un médaillon : `rond`.
+  const vus = new WeakMap(), styles = new WeakMap()
+  const style = (e) => { let s = styles.get(e); if (!s) styles.set(e, (s = getComputedStyle(e))); return s }          // un style se tient à jour seul
+  function genre(e) {                     // 'boite' : opaque ; 'image' ou 'rond' : à contourner ; '' : on regarde dedans
+    if (vus.has(e)) return vus.get(e)
+    const c = style(e), f = c.backgroundColor, a = f.startsWith('rgba') ? parseFloat(f.slice(f.lastIndexOf(',') + 1)) : f === 'transparent' ? 0 : / \/ /.test(f) ? parseFloat(f.slice(f.indexOf('/') + 1)) : 1
+    const g = /^SVG$/i.test(e.tagName) || c.clipPath !== 'none' ? 'rond' : /^(IMG|CANVAS|VIDEO)$/i.test(e.tagName) ? 'image' : a < 0.85 ? '' : 'boite'
+    vus.set(e, g)
+    return g
+  }
+  function lignes(e, cadre) {
+    const u = 1080 / (cadre.height || 1), boites = [], ronds = [], portee = document.createRange()
+    const voir = (n, o) => {
+      if (n.nodeType === 3) {
+        if (!n.data.trim()) return
+        portee.selectNodeContents(n)
+        for (const r of portee.getClientRects()) boites.push({ g: r.left, d: r.right, h: r.top + r.height * 0.08, b: r.bottom - r.height * 0.08, o })
+      } else if (n.nodeType === 1) {
+        o *= style(n).opacity
+        if (o < 0.04 || style(n).visibility === 'hidden') return
+        const g = genre(n)
+        if (g === 'boite') return
+        if (g) { const r = n.getBoundingClientRect(); (g === 'rond' ? ronds : boites).push({ g: r.left, d: r.right, h: r.top, b: r.bottom, o, rond: g === 'rond' }); return }
+        for (const x of n.childNodes) voir(x, o)
+      }
+    }
+    if (genre(e) !== 'boite') for (const x of e.childNodes) voir(x, +style(e).opacity)
+    // les morceaux d'une même ligne n'en font qu'un, et deux lignes qui se suivent ne laissent pas de jour entre elles
+    const l = []
+    for (const r of boites.filter((r) => r.d - r.g > 4 && r.b - r.h > 4).sort((a, b) => a.h - b.h || a.g - b.g)) {
+      const m = l.find((q) => Math.min(q.b, r.b) - Math.max(q.h, r.h) > 0.6 * Math.min(q.b - q.h, r.b - r.h) && Math.max(q.g, r.g) - Math.min(q.d, r.d) < 60 / u)
+      if (m) { m.g = Math.min(m.g, r.g); m.d = Math.max(m.d, r.d); m.h = Math.min(m.h, r.h); m.b = Math.max(m.b, r.b); m.o = Math.max(m.o, r.o) } else l.push({ ...r })
+    }
+    const ponts = []
+    for (const a of l) for (const b of l) {
+      const vide = b.h - a.b, g = Math.max(a.g, b.g), d = Math.min(a.d, b.d)
+      if (a !== b && vide > 0 && vide * u < 56 && d > g) ponts.push({ g, d, h: a.b, b: b.h, o: Math.min(a.o, b.o) })
+    }
+    return [...l, ...ponts, ...ronds]
+  }
   function lireTrous(parent, cadre) {
-    const L = cadre.width || 1, H = cadre.height || 1
-    return [...parent.querySelectorAll('[data-trou]')].map((e) => {
-      const r = e.getBoundingClientRect()
-      return r.width && r.height ? { x: (r.left - cadre.left) / L, y: (r.top - cadre.top) / H, l: r.width / L, h: r.height / H, droit: e.dataset.trou === 'droit' } : null
-    }).filter(Boolean)
+    const L = cadre.width || 1, H = cadre.height || 1, part = (r, plus) => ({ x: (r.g - cadre.left) / L, y: (r.h - cadre.top) / H, l: (r.d - r.g) / L, h: (r.b - r.h) / H, droit: true, ...plus })
+    return [...parent.querySelectorAll('[data-trou]')].flatMap((e) => {
+      const r = e.getBoundingClientRect(), tout = { g: r.left, d: r.right, h: r.top, b: r.bottom }
+      if (!r.width || !r.height) return []
+      if (e.dataset.trou === 'droit') return [part(tout)]
+      if (e.dataset.trou === 'voile') return [part(tout, { o: 0.45 })]                     // un dessin posé sur le décor : il pâlit, sans disparaître
+      const l = lignes(e, cadre)
+      return l.length || e.childElementCount || e.textContent.trim() ? l.map((q) => part(q, { serre: !q.rond, rond: q.rond, o: Math.min(1, q.o * 2.2) })) : [part(tout, { droit: false })]
+    })
   }
   $effect(() => {
     if (!toile) return

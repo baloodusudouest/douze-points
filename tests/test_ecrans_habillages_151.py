@@ -95,16 +95,17 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
         vue("08-accueil")
         for x in AUTRES[4:]:
             s.noter(x, {1: 12})
-        p.locator("[data-depart]").wait_for(timeout=60000)
-        lisible(p)
-        vue("09-depart")
-        assert geste("maintenant").status_code == 200
-        p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=40000)
-        assert geste("passer").status_code == 200
-        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=6000)
+        # 1.58 : tout le monde est là : le mode d'emploi, puis le départ et le générique, puis l'émission
+        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=60000)
         p.wait_for_timeout(2600)
         clair()
-        vue("10-mode-d-emploi")
+        vue("09-mode-d-emploi")
+        assert geste("passer").status_code == 200
+        p.locator("[data-depart]").wait_for(timeout=9000)
+        lisible(p)
+        vue("10-depart")
+        assert geste("maintenant").status_code == 200
+        p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=40000)
         assert geste("passer").status_code == 200
         p.locator("[data-emission]").wait_for(timeout=6000)
         n = len(s.chansons)

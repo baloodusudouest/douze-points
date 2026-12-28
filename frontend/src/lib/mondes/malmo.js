@@ -26,11 +26,12 @@ export function colonnes(toile) {
     g.globalCompositeOperation = 'source-over'
   }
   /** Derrière un texte, les colonnes baissent la lumière : le rideau s'ouvre, colonne par colonne. */
-  function ecarter(trous, force, teinte = C.nuit, marge = 0.05) {
+  function ecarter(trous, force, teinte = C.nuit, large = 0.05) {
     for (let c = 0; c < N; c++) for (const t of trous) {
-      const u = (c + 0.5) / N, loin = Math.max(0, Math.abs(u - t.x - t.l / 2) - t.l / 2), a = force * (1 - lisse((loin - 0.012) / 0.05))
+      const marge = t.serre || t.rond ? 0.034 : large
+      const u = (c + 0.5) / N, loin = Math.max(0, Math.abs(u - t.x - t.l / 2) - t.l / 2), a = force * (t.o ?? 1) * (1 - lisse((loin - 0.012) / (t.serre || t.rond ? 0.025 : 0.05)))
       if (a < 0.02) continue
-      const y0 = (t.y - marge) * H, y1 = (t.y + t.h + marge) * H, f = borne(0.09 / (t.h + 2 * marge)), d = g.createLinearGradient(0, y0, 0, y1)
+      const y0 = (t.y - marge) * H, y1 = (t.y + t.h + marge) * H, f = borne((t.serre || t.rond ? 0.8 * marge : 0.09) / (t.h + 2 * marge)), d = g.createLinearGradient(0, y0, 0, y1)
       d.addColorStop(0, rgb(teinte, 0)); d.addColorStop(f, rgb(teinte, a)); d.addColorStop(1 - f, rgb(teinte, a)); d.addColorStop(1, rgb(teinte, 0))
       g.fillStyle = d; g.fillRect(c * L, y0, L + 0.6, y1 - y0)
     }

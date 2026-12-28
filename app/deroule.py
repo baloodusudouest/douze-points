@@ -11,9 +11,9 @@ PHASES = {
     "programmation": ("programmation", None),
     "preparation": ("lancement", "preparation"),
     "accueil": ("lancement", "accueil"),
-    "depart": ("lancement", "accueil"),              # tout le monde est là : le décompte avant le générique
+    "mode_emploi": ("lancement", "accueil"),         # 1.58 : tout le monde est là : « Comment ça marche », pendant que le film se finit
+    "depart": ("lancement", "accueil"),              # le décompte avant le générique
     "ouverture": ("lancement", "accueil"),
-    "mode_emploi": ("lancement", "accueil"),
     "bascule": ("lancement", "emission"),            # partie 2 : « On passe à la télé dans 10 s »
     "emission": ("emission", "emission"),
     "preparation_devoilement": ("devoilement", "preparation"),
@@ -25,8 +25,9 @@ AVANT_DEVOILEMENT = ("preparation", "accueil", "depart", "ouverture", "mode_empl
                     "preparation_devoilement")
 
 # 1.47 : « Étape précédente » (Dépannage). Un dévoilement annulé rend la soirée ouverte : les points figés sont effacés.
-PRECEDENTE = {"preparation": "programmation", "accueil": "preparation", "depart": "preparation", "ouverture": "accueil",
-              "mode_emploi": "ouverture", "bascule": "mode_emploi", "emission": "mode_emploi",
+# 1.58 : le mode d'emploi vient avant le générique (demande du propriétaire du 28/12/2026)
+PRECEDENTE = {"preparation": "programmation", "accueil": "preparation", "mode_emploi": "accueil", "depart": "mode_emploi", "ouverture": "depart",
+              "bascule": "ouverture", "emission": "ouverture",
               "preparation_devoilement": "emission", "devoilement": "emission", "jumeaux": "preparation_devoilement",
               "conclusion": "jumeaux"}
 
@@ -59,7 +60,7 @@ def allers(phase: str, etat: str, fermee: bool, prete: bool, notee: bool, manqua
         elif e == "lancement":
             sortie[e] = oui("La soirée démarre : le PC, la télé et les lumières se préparent.")
         elif e == "emission":
-            sortie[e] = oui("La télé passe tout de suite à l'émission, sans le générique ni le mode d'emploi.")
+            sortie[e] = oui("La télé passe tout de suite à l'émission, sans le mode d'emploi ni le générique.")
         elif e == "devoilement":
             qui = " et ".join([", ".join(manquants[:-1])] * (len(manquants) > 1) + manquants[-1:])
             sortie[e] = (non("La soirée n'est pas lancée : personne n'a pu noter.") if etat == "brouillon" else
@@ -93,23 +94,25 @@ def recaler(phase: str, etat: str, cloturee: bool) -> str:
 
 
 def suivante(phase: str, ecoule: float, *, tous_la: bool, attendre: bool, ecran: bool, ouverture_finie: bool,
-             depart_s: float, mode_s: float, pret: bool = False, bascule_s: float | None = None) -> str | None:
+             depart_s: float, mode_s: float, pret: bool = False, bascule_s: float | None = None, sans: bool = False,
+             sachets: bool = False, film: bool = False, plus_s: float = 0.0) -> str | None:
     """La phase où passer toute seule, ou None. Sans écran télé allumé, rien ne part seul : personne ne le verrait.
-    `pret` : Home Assistant voit la recopie à la télé ; `bascule_s` : None quand personne ne peut ouvrir l'émission."""
+    `pret` : Home Assistant voit la recopie à la télé ; `bascule_s` : None quand personne ne peut ouvrir l'émission ;
+    `sans` : commencée sans attendre les absents ; `sachets` : une carte d'arrivée est encore à l'écran ; `film` : le film de
+    l'ouverture se prépare (on l'attend `plus_s` de plus, jamais davantage)."""
     if phase == "preparation" and pret and ecran:
         return "accueil"
     if phase == "preparation_devoilement" and pret and ecran:
         return "devoilement"
-    if phase == "accueil" and tous_la and ecran and not attendre:
-        return "depart"
-    if phase == "depart":
-        if not tous_la:                              # un invité ajouté pendant le décompte : on l'attend
-            return "accueil"
-        if ecran and ecoule >= depart_s:
-            return "ouverture"
-    if phase == "ouverture" and ouverture_finie:
+    if phase == "accueil" and tous_la and ecran and not attendre and not sachets:
         return "mode_emploi"
-    if phase == "mode_emploi" and ecoule >= mode_s:
+    if phase in ("mode_emploi", "depart") and not tous_la and not sans:      # un invité ajouté entre-temps : on l'attend
+        return "accueil"
+    if phase == "mode_emploi" and ecran and ecoule >= mode_s + (plus_s if film else 0.0):
+        return "depart"
+    if phase == "depart" and ecran and not attendre and ecoule >= depart_s:
+        return "ouverture"
+    if phase == "ouverture" and ouverture_finie:
         return "emission" if bascule_s is None else "bascule"
     if phase == "bascule" and (bascule_s is None or ecoule >= bascule_s):
         return "emission"

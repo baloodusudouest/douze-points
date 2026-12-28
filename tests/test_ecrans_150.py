@@ -11,7 +11,7 @@ LONG = "Le refrain reste en tête, la tenue est incroyable, mais le début traî
 
 
 def test_le_mot_des_voisines_puis_la_musique_d_attente(serveur, navigateur, api, monkeypatch):
-    monkeypatch.setattr(main, "MODE_EMPLOI_S", 5.0)
+    monkeypatch.setattr(main, "MODE_EMPLOI_S", 40.0)
     s = Soiree(api, n=5, ouvrir=False)
     geste = lambda a: api.post(f"/api/soirees/{s.id}/deroule", json={"action": a}).status_code      # noqa: E731
     e = Ecran(navigateur, {"width": 1280, "height": 720})
@@ -66,18 +66,21 @@ def test_le_mot_des_voisines_puis_la_musique_d_attente(serveur, navigateur, api,
         for x in PRENOMS[1:]:
             s.noter(x, {1: 12})
         for _ in range(100):
-            if api.get(f"/api/soirees/{s.id}/deroule").json()["phase"] == "depart":
+            if api.get(f"/api/soirees/{s.id}/deroule").json()["phase"] == "mode_emploi":
                 break
             p.wait_for_timeout(500)
+        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=60000)
+        geste("passer")
+        p.locator("[data-depart]").wait_for(timeout=9000)
+        p.wait_for_timeout(1500)
+        avant = demandes()
+        p.wait_for_timeout(3500)
+        assert demandes() == avant                                        # 1.58 : la même musique du mode d'emploi au décompte, sans repartir
         geste("maintenant")
         p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=60000)
-        avant = demandes()
         assert geste("passer") == 200
-        p.get_by_role("region", name="Mode d'emploi").wait_for(timeout=6000)
-        p.wait_for_timeout(1500)
-        assert demandes() == avant + 1                                    # une seule fois, malgré les relectures
         p.locator("[data-emission]").wait_for(timeout=15000)
         p.wait_for_timeout(2500)
-        assert demandes() == avant + 1                                    # elle ne repart pas du début
+        assert demandes() == avant                                        # sans Home Assistant, l'émission se met à la main : silence
     finally:
         e.contexte.close()

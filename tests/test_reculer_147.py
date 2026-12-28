@@ -28,7 +28,7 @@ def test_pas_a_pas_jusqu_au_debut(client, temps):
     while etat(s)["precedente"]:
         d = geste(s, "reculer", vu=etat(s)["version"])
         vus.append((d["phase"], lire(client, "pc")["ecran"]))
-    assert vus == [("mode_emploi", "accueil"), ("ouverture", "accueil"), ("accueil", "accueil"), ("preparation", "preparation"),
+    assert vus == [("ouverture", "accueil"), ("depart", "accueil"), ("mode_emploi", "accueil"), ("accueil", "accueil"), ("preparation", "preparation"),
                    ("programmation", "veille")]
     assert client.get(f"/api/soirees/{s.id}").json()["etat"] == "brouillon"
     assert notes and base_de(s, NOTES) == notes
@@ -44,8 +44,9 @@ def test_accueil_attend_apres_un_retour(client, temps):
     geste(s, "continuer")
     arriver(s, *PRENOMS)
     lire(client, "pc")
+    geste(s, "passer")
     geste(s, "maintenant")
-    assert etat(s)["phase"] in ("ouverture", "mode_emploi")
+    assert etat(s)["phase"] == "ouverture"
     while etat(s)["phase"] != "accueil":
         geste(s, "reculer")
     attendre(s, temps, 60)

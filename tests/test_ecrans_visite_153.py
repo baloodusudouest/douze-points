@@ -13,8 +13,8 @@ SCENES = re.findall(r"cle: '([\w-]+)', nom", (Path(__file__).parent.parent / "fr
 HYMNE = ("titre", "defile", "groupe", "invites", "ensemble", "douze")
 # ce qui prouve l'écran, et le temps à attendre pour le voir installé (ms)
 PREUVES = {"controle": ("[data-controle]", 600), "preparation": ("[data-preparation-tele]", 600), "accueil": (".accueil .qr img", 600), "arrivee": ("[data-sachet]", 7500),
-           "arrivees": ("[data-sachet]", 8500), "depart": ("[data-depart]", 1500), **{f"hymne-{x}": ("[data-hymne]:not([data-hymne='chargement'])", 3000) for x in HYMNE}, "hymne-groupe": ("[data-hymne]:not([data-hymne='chargement'])", 1200),
-           "mode-emploi": ("section[aria-label=\"Mode d'emploi\"], [role=region][aria-label=\"Mode d'emploi\"]", 2500), "emission": ("[data-emission]", 600), "attente": ("[data-preparation-tele]", 600),
+           "arrivees": ("[data-sachet]", 8500), "mode-emploi": ("section[aria-label=\"Mode d'emploi\"], [role=region][aria-label=\"Mode d'emploi\"]", 2500), "depart": ("[data-depart]", 1500), **{f"hymne-{x}": ("[data-hymne]:not([data-hymne='chargement'])", 3000) for x in HYMNE}, "hymne-groupe": ("[data-hymne]:not([data-hymne='chargement'])", 1200),
+           "emission": ("[data-emission]", 600), "attente": ("[data-preparation-tele]", 600),
            "stop": ("[data-stop-vote]", 3000), "jury": ("text=Le jury a parlé", 2500), "public": (".pays-public", 1900), "compte": (".compte", 2500), "remontee": ("[data-remontee], .pleine", 5500),
            "vainqueur": (".grande .vainqueur", 900), "podium": (".fin-soiree .m1", 2500), "notre-pays": (".notre.grand", 900), "debout": ("[data-debout]", 1500), "jumeaux": ("text=Les jumeaux de vote", 5500)}
 LESQUELS = {"coeurs": "Cœurs", "2026": "2026 Vienne", "2025": "2025 Bâle", "2016": "2016 Stockholm", "2013": "2013 Malmö", "2012": "2012 Bakou", "2011": "2011 Düsseldorf", "2010": "2010 Oslo"}

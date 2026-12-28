@@ -119,6 +119,14 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
   const tenir = (mot, taille, max, fonte = '') => { const l = largeur(mot, taille, fonte); return l > max ? (taille * max) / l : taille }
   /** La place d'un texte (parts de l'écran), pour que les cœurs s'écartent. */
   const boite = (l, h, x = 960, y = 540) => ({ x: (x - l / 2) / 1920, y: (y - h / 2) / 1080, l: l / 1920, h: h / 1080 })
+  /** 1.58 : au plus près de ce qui est écrit. `liste` : [mot, taille, x, y, fonte, gauche] ; deux lignes qui se suivent ne laissent pas de jour. */
+  function places(liste) {
+    const l = liste.filter(([mot]) => mot).map(([mot, taille, x = 960, y = 540, fonte = '', gauche = false]) => { const w = largeur(mot, taille, fonte) * 1.04, h = taille * 0.92; return { g: gauche ? x : x - w / 2, l: w, h: y - h / 2, b: y + h / 2 } })
+    const pont = l.slice(1).map((q, i) => { const p = l[i], g = Math.max(p.g, q.g), d = Math.min(p.g + p.l, q.g + q.l); return { g, l: d - g, h: p.b, b: q.h } }).filter((q) => q.l > 0 && q.b > q.h && q.b - q.h < 60)
+    return [...l, ...pont].map((q) => ({ ...boite(q.l, q.b - q.h, q.g + q.l / 2, (q.h + q.b) / 2), droit: true, serre: true }))
+  }
+  const rond = (c, x, y) => ({ ...boite(c, c, x, y), rond: true })
+  const image = (l, h, x = 960, y = 540) => ({ ...boite(l, h, x, y), droit: true, serre: true })
   function lignes(mot, max, taille) {
     const sortie = ['']
     for (const m of (mot || '').split(/\s+/)) {
@@ -148,28 +156,29 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
   const parTemps = (a, n) => Array.from({ length: n }, (_, i) => a + i * temps)
 
   // 1. l'ouverture
-  moment(0, (t) => ({ trous: [boite(largeur('Ce soir', 200) + 160, 250)], ondes: ondes(t, d.coups), taille: (i, h) => 0.1 + 0.55 * VAGUES(i, h) * lin(t, 0, 2000) }),
+  moment(0, (t) => ({ trous: places([['Ce soir', 200]]), ondes: ondes(t, d.coups), taille: (i, h) => 0.1 + 0.55 * VAGUES(i, h) * lin(t, 0, 2000) }),
     (g, t) => texte(g, 'Ce soir', 960, 540, 200 * battement(t, d.coups), { alpha: lin(t, d.coups[0] - 60, d.coups[0] + 40) }))
   // 1.33.3 : une information par ligne (« Eurovision Song Contest », « Copenhagen 2014 », « Finale »), la ville et l'année en grand
   const voulues = (donnees.titre_lignes ?? []).filter(Boolean)
   const titres = (voulues.length > 1 ? voulues : lignes(donnees.nom || '', 1500, 150))
     .map((mot, i) => { const petit = voulues.length > 1 && i !== 1, taille = tenir(mot, petit ? 72 : voulues.length > 1 ? 180 : 150, 1560); return { mot, taille, petit, haut: taille * 1.16 } })
   const hautTitre = titres.reduce((n, l) => n + l.haut, 0)
-  moment(d.titre, (t) => ({ trous: [boite(Math.max(...titres.map((l) => largeur(l.mot, l.taille)), 200) + 120, hautTitre + 60)], ondes: ondes(t, [d.titre, d.titre + 2 * temps]) }), (g, t) => {
+  const lesTitres = () => { let y = 540 - hautTitre / 2; return places(titres.map((l) => { y += l.haut; return [l.mot, l.taille, 960, y - l.haut / 2] })) }
+  moment(d.titre, (t) => ({ trous: lesTitres(), ondes: ondes(t, [d.titre, d.titre + 2 * temps]) }), (g, t) => {
     const a = lin(t, d.titre - 40, d.titre + 80), b = battement(t, [d.titre])
     let y = 540 - hautTitre / 2
     titres.forEach((l, i) => { texte(g, l.mot, 960, y + l.haut / 2, l.taille * (l.petit ? 1 : b), { alpha: a, couleur: l.petit && i === 0 ? ROSE : CREME }); y += l.haut })
   })
   if (hote) {
     const mot = hote.nom || NOMS[hote.code] || hote.code, taille = tenir(mot, 160, 1300)
-    moment(d.impact, (t) => ({ couleur: couleurDe(hote), taille: PLEIN, trous: [boite(Math.max(largeur(mot, taille), 400) + 110, 270)], ondes: ondes(t, [d.impact, d.impact + 4 * temps]) }), (g, t) => {
+    moment(d.impact, (t) => ({ couleur: couleurDe(hote), taille: PLEIN, trous: places([[mot, taille, 960, 510], ['le pays hôte', 42, 960, 630, SANS]]), ondes: ondes(t, [d.impact, d.impact + 4 * temps]) }), (g, t) => {
       const a = lin(t, d.impact - 40, d.impact + 80)
       texte(g, mot, 960, 510, taille * battement(t, [d.impact]), { alpha: a })
       texte(g, 'le pays hôte', 960, 630, 42, { alpha: a, fonte: SANS })
     })
   }
   const [ll, lh] = logo ? tailleEntiere(logo, 860, 560) : [500, 420]
-  moment(d.montee, (t) => ({ couleur: FETES, taille: PLEIN, trous: [boite(ll + 60, lh + 50)], ondes: ondes(t, [d.montee, d.montee + 4 * temps]) }), (g, t) => {
+  moment(d.montee, (t) => ({ couleur: FETES, taille: PLEIN, trous: [image(ll, lh)], ondes: ondes(t, [d.montee, d.montee + 4 * temps]) }), (g, t) => {
     g.save(); g.globalAlpha *= lin(t, d.montee - 40, d.montee + 80)
     const e = (0.94 + 0.06 * doux(lin(t, d.montee, d.competition))) * battement(t, [d.montee], 0.04)
     if (logo) contenirSurPlaque(g, logo, 960, 540, 860 * e, 560 * e, donnees.logo_plaque || '', 22)
@@ -178,7 +187,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
   })
   // (le titre bat sur les temps de la montée : une mesure = quatre temps)
   const battus = parTemps(d.competition, Math.max(1, Math.round((d.drop - d.competition) / temps)))
-  moment(d.competition, (t) => ({ trous: [boite(largeur('En compétition', 160) + 130, 320)], ondes: ondes(t, battus.filter((_, i) => i % 2 === 0)) }), (g, t) => {
+  moment(d.competition, (t) => ({ trous: places([['En compétition', 160, 960, 500], [`${total} pays ce soir`, 56, 960, 632, SANS]]), ondes: ondes(t, battus.filter((_, i) => i % 2 === 0)) }), (g, t) => {
     const a = lin(t, d.competition - 40, d.competition + 80)
     texte(g, 'En compétition', 960, 500, 160 * battement(t, battus, 0.04), { alpha: a })
     texte(g, `${total} pays ce soir`, 960, 632, 56, { alpha: a, couleur: ROSE, fonte: SANS })
@@ -190,8 +199,8 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
     if (!c.groupe) {
       const p = c.pays[0], nom = p.nom || p.code, taille = tenir(nom, 175, 1400)
       const sous = [p.artiste, p.titre ? `« ${p.titre} »` : ''].filter(Boolean)
-      const l = Math.max(largeur(nom, taille), ...sous.map((s) => Math.min(1300, largeur(s, 42, SANS))), 420)
-      moment(a, (t) => ({ couleur: couleurDe(p), taille: PLEIN, trous: [boite(l + 110, 250 + 58 * sous.length)], ondes: ondes(t, [a, a + 2 * temps]) }), (g, t) => {
+      const y0 = 545 - 29 * sous.length, ici = () => places([[`${rangDe.get(p.code)} / ${total}`, 32, 960, y0 - 118, SANS], [nom, taille, 960, y0], ...sous.map((s, i) => [s, tenir(s, 42, 1300, SANS), 960, y0 + 122 + i * 56, SANS])])
+      moment(a, (t) => ({ couleur: couleurDe(p), taille: PLEIN, trous: ici(), ondes: ondes(t, [a, a + 2 * temps]) }), (g, t) => {
         const u = lin(t, a - 40, a + 80), y = 545 - 29 * sous.length
         texte(g, `${rangDe.get(p.code)} / ${total}`, 960, y - 118, 32, { alpha: u, couleur: DOUCE, fonte: SANS })
         texte(g, nom, 960, y, taille * battement(t, [a], 0.08), { alpha: u })
@@ -220,7 +229,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
       sujet: enMonde() ? { type: 'mosaique', cases: cases.map((q) => ({ image: drapeaux.get(q.p.code), x: (q.x - q.l / 2) / 1920, y: q.r / rangees, l: q.l / 1920, h: 1 / rangees, age: (t - q.a) / 1000 })) } : null,
       couleur: (i, h) => { if (allee(i)) return C.allee; const k = caseDe(i), q = cases[k]; return t < q.a ? ATTENTE(i, h) : petits[k](uCase(i) * q.dans - (k % parRangee), vCase(i) * rangees - q.r) },
       taille: (i, h) => { if (allee(i)) return 0.24; const q = cases[caseDe(i)]; return PLEIN(i, h) + 0.35 * Math.exp(-(((t - q.a) / 140) ** 2)) },
-      trous: cases.filter((q) => t >= q.a - 40).map((q) => ({ ...boite(Math.min(q.l * 0.72, Math.max(largeur(q.nom, q.taille), 200) + 50), (100 + 44 * q.sous.length) * q.e, q.x, q.y), droit: true })),
+      trous: cases.filter((q) => t >= q.a - 40).flatMap((q) => { const y = q.y - 22 * q.sous.length * q.e; return places([[q.nom, q.taille, q.x, y], ...q.sous.map((s, i) => [s, tenir(s, 32 * q.e, q.l * 0.68, SANS), q.x, y + (66 + 42 * i) * q.e, SANS])]) }),
     }), (g, t) => {
       for (const q of cases) {
         const u = lin(t, q.a - 40, q.a + 80), y = q.y - 22 * q.sous.length * q.e
@@ -239,7 +248,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
 
   // 3. les invités
   const v = d.invites
-  moment(d.finDefile, (t) => ({ trous: [boite(largeur('Les invités', 180) + 140, 320)], ondes: ondes(t, [v.titre, v.titre + 4 * temps]) }), (g, t) => {
+  moment(d.finDefile, (t) => ({ trous: places([['Les invités', 180, 960, 505], [`${invites.length} à la maison ce soir`, 48, 960, 645, SANS]]), ondes: ondes(t, [v.titre, v.titre + 4 * temps]) }), (g, t) => {
     const a = lin(t, v.titre - 40, v.titre + 120)
     texte(g, 'Les invités', 960, 505, 180 * battement(t, [v.titre]), { alpha: a })
     texte(g, `${invites.length} à la maison ce soir`, 960, 645, 48, { alpha: a, fonte: SANS })
@@ -258,7 +267,9 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
     const coups = Array.from({ length: Math.max(1, Math.round((fin - a) / tempsInvite)) }, (_, k) => a + k * tempsInvite)
     const bloc = seul ? 540 + 60 + Math.max(largeur(inv.prenom || '', nom), 260) : 0, x0 = 960 - bloc / 2
     moment(a, (t) => ({ couleur: deux(c1, c2, i * 2), taille: PLEIN, ondes: ondes(t, coups.filter((_, k) => k % 2 === 0)),
-      trous: [seul ? boite(bloc + 60, 620) : boite(560, 880), ...photos.filter((p) => t >= p.a - 60).map((p) => ({ ...boite(p.w + 40, p.h + 40, p.x, p.y), droit: true }))] }), (g, t) => {
+      trous: [...(seul ? [rond(530, x0 + 270, 540), ...places([[inv.prenom || '', nom, x0 + 600, 510, '', true], [inv.jury ? 'Au jury' : 'Dans le public', 44, x0 + 606, 510 + nom * 0.5 + 50, SANS, true]])]
+        : [rond(510, 960, 400), ...places([[inv.prenom || '', nom * 0.8, 960, 775], [inv.jury ? 'Au jury' : 'Dans le public', 44, 960, 885, SANS]])]),
+      ...photos.filter((p) => t >= p.a - 60).map((p) => image(p.w, p.h, p.x, p.y))] }), (g, t) => {
       for (const p of photos) {
         const u = lin(t, p.a - 60, p.a + 60), bord = p.x < 960 ? -1 : 1
         postale(g, p.img, p.x + bord * (1 - doux(u)) * 150, p.y + 6 * lin(t, a, fin), p.w, p.h, p.ang * (3 - 2 * u), u)
@@ -276,13 +287,13 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
     })
   })
   if (v.ensemble > v.finCartes)
-    moment(v.finCartes, { trous: [boite(largeur('Tous ensemble', 150) + 130, 240)] }, (g, t) => texte(g, 'Tous ensemble', 960, 540, 150, { alpha: lin(t, v.finCartes - 40, v.finCartes + 120) }))
+    moment(v.finCartes, { trous: places([['Tous ensemble', 150]]) }, (g, t) => texte(g, 'Tous ensemble', 960, 540, 150, { alpha: lin(t, v.finCartes - 40, v.finCartes + 120) }))
   // « tous ensemble » : la photo de l'apéro, entière (demande du propriétaire : dans un cœur, les gens du bord étaient coupés), puis un visage par demi-temps. Ce passage est redessiné seul quand
   // la photo change (filmHymne.js) : rien ici ne dépend des photos « carte postale ».
   const nbv = invites.length, cote = Math.min(150, 1680 / Math.max(1, nbv) / 1.12)
   const grand = apero ? tailleEntiere(apero, 1500, 690) : [0, 0]
   moment(v.ensemble, (t) => ({ couleur: DORE, taille: PLEIN, or: true, ondes: ondes(t, [v.ensemble, v.ensemble + 4 * temps]),
-    trous: [apero ? { ...boite(grand[0] * 1.07 + 40, grand[1] * 1.07 + 40, 960, 405), droit: true } : boite(largeur('Tous ensemble', 170) + 120, 260, 960, 420), { ...boite(Math.min(1800, nbv * cote * 1.12 + 40), cote * 1.36, 960, 912), droit: true }] }), (g, t) => {
+    trous: [...(apero ? [image(grand[0] * 1.03, grand[1] * 1.03, 960, 405)] : places([['Tous ensemble', 170, 960, 420]])), ...invites.flatMap((inv, i) => { const cx = 960 + (i - (nbv - 1) / 2) * cote * 1.12; return [rond(cote, cx, 895), ...places([[inv.prenom || '', Math.max(20, cote * 0.2), cx, 895 + cote * 0.62, SANS]])] })] }), (g, t) => {
     const a = lin(t, v.ensemble - 40, v.ensemble + 120), b = battement(t, [v.ensemble], 0.04) * (1 + 0.03 * lin(t, v.ensemble, v.fin))
     if (apero) photoEncadree(g, apero, 960, 405, grand[0] * b, grand[1] * b, a)
     else texte(g, 'Tous ensemble', 960, 420, 170 * b, { alpha: a })
@@ -298,11 +309,11 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
   moment(d.noir, (t) => ({ sujet: enMonde() ? { type: 'douze', feu: lin(t, d.noir, d.accord), s: null } : null, couleur: () => C.braise, taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12 }))
   const nomSoiree = donnees.nom || '', tailleNom = tenir(nomSoiree, 42, 1500, SANS)
   // le tour du 12 reste vide : distance (px, en 1920 × 1080) à sa boîte
-  const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 20, 150)
+  const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 10, 80)
   moment(d.accord, (t) => {
     const s = (t - d.accord) / 1000
     return { sujet: enMonde() ? { type: 'douze', feu: 1, s } : null, couleur: (i, h) => (m12[i] ? C.douze : FETES(i, h)), taille: (i, h) => (m12[i] ? 1.12 : PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25) * autour(i)), or: true,
-      ondes: ondes(t, [d.accord, d.sting]), trous: [{ ...boite(Math.max(largeur(nomSoiree, tailleNom, SANS), 700) + 60, 175, 960, 880), droit: true }] }
+      ondes: ondes(t, [d.accord, d.sting]), trous: places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]]) }
   }, (g, t) => {
     texte(g, 'points, la soirée', 960, 850, 92 * battement(t, [d.accord + 380], 0.05), { couleur: OR, alpha: lin(t, d.accord + 380, d.accord + 470) })
     texte(g, nomSoiree, 960, 932, tailleNom, { fonte: SANS, alpha: lin(t, d.accord + 800, d.accord + 900) })

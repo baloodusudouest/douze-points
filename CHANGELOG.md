@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.58.0 — 28 décembre 2026 (un seul film, le mode d'emploi dès que tout le monde est là, la soirée à explorer)
+- **Demande du propriétaire** : nouvel ordre de la soirée. Les arrivées en direct ; dès que tout le monde est là, le mode d'emploi ; puis le générique d'ouverture ; puis « On passe à la télé » et l'émission. Pendant le mode d'emploi, l'appli prépare le film en fond ; s'il n'est pas prêt, elle l'attend 30 s de plus au maximum.
+- **Le générique est un seul film** : la vidéo déposée et le générique calculé sont collés par le NAS, sans coupure entre les deux. Le film entier part dans l'album Immich. Trois films au plus sont gardés par soirée, un par habillage : revenir à un habillage déjà filmé ne le refait pas.
+- **Pourquoi ce décor ?** Une icône sur le téléphone de chaque invité explique le lien entre l'écran de la télé, la ville qui a reçu l'Eurovision depuis 2010 et les clins d'œil à repérer.
+- **Après la révélation**, quatre onglets sur les téléphones : La soirée, Les pays, Les invités, Le décor. Toutes les notes et tous les commentaires de chacun, par pays ou par invité, plus seulement ses dix premiers. Le serveur ne les donne qu'une fois la révélation finie.
+- **Pendant la notation**, le pays noté juste avant reste en haut de l'écran, avec sa note et ton commentaire. Trop long, il se déplie dans une carte par-dessus ; un toucher à côté revient à la note. « Corriger » rouvre ce pays.
+- **Le décor n'est plus caché pour rien** : sur tous les écrans de la télé et dans le générique, le fond ne s'assombrit que derrière chaque ligne de texte, au plus près, et suit la forme des cœurs et des médaillons. Avant, un grand rectangle couvrait tout le bloc. Un texte pas encore apparu ne laisse plus de tache sombre. Les génériques déjà filmés sont à refaire (le PC s'en charge).
+- **Le jour d'une soirée, à 11 h**, l'appli le dit à Home Assistant (« jour »), qui ouvre la carte des invités de Comptoir. Jamais pour une soirée test.
+- Corrigé : avec moins de six chansons dans la liste, le mode d'emploi pouvait ne pas s'afficher.
+- Jamais essayé sur la vraie installation : le collage du film par le NAS, sa durée, et la fluidité sur la vraie télé.
+
 ## 1.57.0 — 28 décembre 2026 (les soirées s'inscrivent dans Registre)
 - **Demande du propriétaire** : Registre montre les soirées, pour information, dans ses séjours. Nouvelle lecture `GET /externe/calendrier` (jeton commun, porte fermée sans lui) : les soirées datées, à venir et passées, avec leur nom, leur heure et les prénoms des invités. Avant la soirée, tous les attendus ; une fois le dévoilement commencé, ceux qui sont venus.
 - Jamais une soirée test, ni une note, ni un vote, ni un lien d'invité. Une soirée supprimée ici disparaît de Registre.

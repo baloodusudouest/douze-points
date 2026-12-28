@@ -49,7 +49,10 @@
   const maison = $derived(monde ? arrivee(donnees, monde) : [2.35, 48.86])
   // 1.22 : le film (seulement à jour : un film périmé n'est jamais lu)
   const film = donnees.film?.a_jour && donnees.soiree_id > 0 ? donnees.film : null
-  const adresseFilm = film ? `/api/soirees/${donnees.soiree_id}/ouverture/film?v=${film.version}` : null
+  // 1.58 (demande du propriétaire du 28/12/2026) : le générique et l'ouverture en un seul film (fait par le NAS) : plus rien à enchaîner
+  const entier = film?.entier && donnees.generique?.present ? film.entier : null
+  const decalage = entier?.decalage ?? 0                // où l'ouverture commence dans le film lu (s)
+  const adresseFilm = entier ? `/api/soirees/${donnees.soiree_id}/ouverture/film?entier=true&v=${entier.version}` : film ? `/api/soirees/${donnees.soiree_id}/ouverture/film?v=${film.version}` : null
   // 1.27 : le déroulé d'une minute (`d`), la vue de la France où le globe passe la main (`camFrance`), et l'horloge
   // commune du globe et de la carte en ligne (la télécommande l'avance au repère suivant)
   let d = $state(null), camFrance = $state(null)
@@ -71,16 +74,18 @@
 
   function aller(e) {
     if (fini) return
-    if (etape === 'generique' && e !== 'generique') generique.arreter()
+    if (etape === 'generique' && e !== 'generique' && !(entierJoue && e === 'carte')) generique.arreter()
     if (e === 'douze') e = 'fini'                      // 1.27 : le 12 est dans l'ouverture
     etape = e
     if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
     if (e === 'carte' && !t0) t0 = performance.now()
-    if (e === 'carte' && film && !repli) lancerFilm()
+    if (e === 'carte' && entierJoue) { /* déjà en train de passer */ }
+    else if (e === 'carte' && film && !repli) lancerFilm()
     else if (e === 'carte' && donnees.son_carte && !muet && !hymne) sons.boucle('carte')
     // la musique de la carte va jusqu'au mode d'emploi (le film la porte lui-même, 12 compris)
     if (e === 'fini') sons.arreter('carte', { fondu: 1.5 })
-    if (e === 'generique') lancerVideo()
+    if (e === 'generique' && entier && !repli) lancerFilm()
+    else if (e === 'generique') lancerVideo()
     if (e === 'zooms' && !modeZooms && (!film || repli) && !hymne) choisirZooms()
     if (e === 'zooms' && modeZooms === 'carte' && !filmJoue && !globeComplet) {
       voile = 'plein'
@@ -92,6 +97,7 @@
 
   export function passerEtape() {
     if (fini) return
+    if (entierJoue && etape === 'generique') { sauterFilm(); return }
     if (filmJoue && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')) { sauterFilm(); return }
     const actuel = (etape === 'zooms' || etape === 'convergence') && modeZooms === 'carte' && !globeComplet ? zooms : composant
     if ((etape === 'carte' || etape === 'zooms' || etape === 'convergence') && actuel?.passer) actuel.passer()
@@ -135,15 +141,17 @@
   }
   function finFilm() {
     clearTimeout(gardeFilm)
-    if (etape === 'carte' || etape === 'zooms' || etape === 'convergence') aller('fini')
+    if ((entierJoue && etape === 'generique') || etape === 'carte' || etape === 'zooms' || etape === 'convergence') aller('fini')
   }
   async function lancerFilm() {
     const v = generique.prendre(0, adresseFilm)
     videoFilm = v
     v.onended = finFilm
-    v.onerror = () => { clearTimeout(gardeFilm); if (etape === 'carte') repliDirect() }
+    v.onerror = () => { clearTimeout(gardeFilm); echecFilm() }
     v.ontimeupdate = () => {
-      const e = etapeDuFilm(film.reperes, v.currentTime)
+      const t = v.currentTime - decalage
+      if (entierJoue && etape === 'generique') { if (t >= 0) aller('carte'); return }
+      const e = etapeDuFilm(film.reperes, t)
       if (e !== etape && (etape === 'carte' || etape === 'zooms' || etape === 'convergence') && ETAPES_FILM.indexOf(e) > ETAPES_FILM.indexOf(etape)) {
         etape = e
         if (annoncer) api.post(`/api/soirees/${donnees.soiree_id}/ouverture/etape`, { version, etape: e }).catch(() => {})
@@ -151,11 +159,11 @@
     }
     v.onloadedmetadata = () => {
       clearTimeout(gardeFilm)
-      const d = Number.isFinite(v.duration) ? v.duration : film.duree || 60
+      const d = Number.isFinite(v.duration) ? v.duration : decalage + (film.duree || 60)
       gardeFilm = setTimeout(finFilm, (d + 10) * 1000)
     }
     clearTimeout(gardeFilm)
-    gardeFilm = setTimeout(() => { if (v.readyState < 1 && etape === 'carte') repliDirect() }, 8000)   // rien ne vient
+    gardeFilm = setTimeout(() => { if (v.readyState < 1) echecFilm() }, 8000)   // rien ne vient
     const avecSon = await generique.lire(v, { muet })
     sonBloque = !avecSon && !muet
   }
@@ -163,12 +171,18 @@
   function sauterFilm() {
     const v = videoFilm
     if (!v) { finFilm(); return }
-    const r = repereSuivant(film.reperes, v.currentTime || 0)
+    const t = (v.currentTime || 0) - decalage
+    const r = entierJoue && t < 0 ? 0 : repereSuivant(film.reperes, t)
     if (r === null) { generique.arreter(); finFilm(); return }
-    try { v.currentTime = r } catch { finFilm() }
+    try { v.currentTime = r + decalage } catch { finFilm() }
   }
   // le film ne se lit pas : l'animation en direct (comme sans film)
   let repli = $state(false)
+  function echecFilm() {
+    if (etape !== 'generique' && etape !== 'carte') return
+    // le film entier ne se lit pas : le générique seul, puis l'animation en direct
+    if (etape === 'generique') { repli = true; generique.arreter(); lancerVideo() } else repliDirect()
+  }
   function repliDirect() {
     if (repli) return
     repli = true
@@ -176,6 +190,7 @@
     if (donnees.son_carte && !muet) sons.boucle('carte')
   }
   const filmJoue = $derived(!!film && !repli)
+  const entierJoue = $derived(!!entier && !repli)
   // 1.28 : l'hymne (réglage « hymne » et fichier déposé) ; sinon la Terre la nuit
   const hymne = donnees.ouverture_style === 'hymne' && !!donnees.hymne?.present
 
@@ -256,7 +271,11 @@
                    onfin={() => aller('fini')} onechec={echecCarte} />
     </div>
   {/if}
-  {#if etape === 'generique'}
+  {#if entierJoue && ['generique', 'carte', 'zooms', 'convergence'].includes(etape)}
+    <!-- 1.58 : le générique et l'ouverture, un seul film : le cadre ne change pas, l'image non plus -->
+    <div class="video calque-haut" use:accrocherFilm data-film-ouverture data-film-entier></div>
+    {#if sonBloque}<BoutonNu class="nu-ouverturesoiree-son" onclick={activerSon} data-son-generique>Toucher pour le son</BoutonNu>{/if}
+  {:else if etape === 'generique'}
     <div class="video calque-haut" use:accrocher></div>
     {#if sonBloque}<BoutonNu class="nu-ouverturesoiree-son" onclick={activerSon} data-son-generique>Toucher pour le son</BoutonNu>{/if}
   {:else if filmJoue && (etape === 'carte' || etape === 'zooms' || etape === 'convergence')}
