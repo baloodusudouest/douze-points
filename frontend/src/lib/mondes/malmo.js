@@ -114,6 +114,9 @@ export function colonnes(toile) {
   return peindreMonde(g, W, H, {
     scene: (ch) => scenes[ch.sujet.type](ch),
     ouvrir(part) { const p = new Path2D(); for (let c = 0; c < N; c++) { const o = niveau(c, part); p.rect(c * L, H * (1 - o), L + 0.6, H * o + 1) } return p },
-    front(part) { g.globalCompositeOperation = 'lighter'; for (let c = 0; c < N; c++) { const o = niveau(c, part); if (o <= 0 || o >= 1) continue; const y = H * (1 - o), d = g.createLinearGradient(0, y - X(6), 0, y + X(110)); d.addColorStop(0, 'rgba(255,255,255,.95)'); d.addColorStop(0.1, rgb(C.or[0], 0.7)); d.addColorStop(1, rgb(C.or[0], 0)); g.fillStyle = d; g.fillRect(c * L, y - X(6), L + 0.6, X(116)) } g.globalCompositeOperation = 'source-over' },
+    front(part, ch) { g.globalCompositeOperation = 'lighter'; for (let c = 0; c < N; c++) { const o = niveau(c, part); if (o <= 0 || o >= 1) continue; const y = H * (1 - o), d = g.createLinearGradient(0, y - X(6), 0, y + X(110)); d.addColorStop(0, 'rgba(255,255,255,.95)'); d.addColorStop(0.1, rgb(C.or[0], 0.7)); d.addColorStop(1, rgb(C.or[0], 0)); g.fillStyle = d; g.fillRect(c * L, y - X(6), L + 0.6, X(116)) } g.globalCompositeOperation = 'source-over'
+      // 1.58 : la lumière du passage ne traverse jamais un texte (comme dans les autres mondes)
+      if (ch.trous.length && !ch.vif) ecarter(ch.trous, 0.95, [18, 6, 42], 0.045)
+    },
   })
 }
