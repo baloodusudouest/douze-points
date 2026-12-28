@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2024 Malmö, le train de nuit",
+  "description": "Photos et 3D : un train de nuit passe le détroit. Un pays par voiture, une voiture par point, et trois trains à quai pour le podium.",
+  "sources": [],
+  "motif": {
+    "nom": "billet",
+    "trace": "M8 4L92 4L96 8L96 92L92 96L8 96L4 92L4 8Z"
+  },
+  "decoupe": {
+    "nom": "billet",
+    "trace": "M8 4L92 4L96 8L96 92L92 96L8 96L4 92L4 8Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.2,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "balayage",
+    "nuit": "#080a1c",
+    "clairiere": "#0c1030",
+    "lumiere": 0.3,
+    "attente": [
+      "#e0357e",
+      "#7a4cff",
+      "#2bd8a0"
+    ],
+    "passage": [
+      "#7a1238",
+      "#2b4bd8"
+    ],
+    "or": [
+      "#ff9a3c",
+      "#ffc94a"
+    ],
+    "fetes": [
+      "#e0357e",
+      "#7a4cff",
+      "#2bd8a0",
+      "#ffc94a",
+      "#38c8ff"
+    ],
+    "rebours": {
+      "fond": "#1838d4",
+      "chiffre": "#ffffff"
+    },
+    "vif": null,
+    "scene": "malmo-2024"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#e6dcff",
+    "or": "#ffc94a",
+    "accent": "#ff8cb8",
+    "police": {
+      "famille": "Barlow Condensed",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#e0357e",
+      "#3a0b24"
+    ],
+    [
+      "#2bd8a0",
+      "#07283c"
+    ],
+    [
+      "#7a8bff",
+      "#1b0b46"
+    ],
+    [
+      "#ffb02e",
+      "#7a2a10"
+    ],
+    [
+      "#ff6f5a",
+      "#5a1430"
+    ],
+    [
+      "#42c8e0",
+      "#0b1c54"
+    ],
+    [
+      "#c77dff",
+      "#2b1060"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "tombe",
+    "arrondi": 2.0,
+    "semis": 0.3,
+    "cadre_public": [
+      "#ff8cb8",
+      "#e0357e",
+      "#7a4cff"
+    ],
+    "cadre_jury": [
+      "#ffe9a8",
+      "#ffc94a",
+      "#d99413"
+    ],
+    "encre": "#080a1c",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffc94a"
+  },
+  "sachet": {
+    "matiere": [
+      "#7a1238",
+      "#e0357e",
+      "#7a1238",
+      "#c22a72",
+      "#5a0b2c"
+    ],
+    "reflets": [
+      "#ffc94a",
+      "#ff8cb8",
+      "#2bd8a0"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ff8cb8"
+  }
+}

@@ -426,5 +426,61 @@
     "quoi": "Le dernier pays monte le long d'une vague."
    }
   ]
+ },
+ "2024-malmo-photo": {
+  "ville": "Malmö",
+  "annee": 2024,
+  "hote": "La Suède reçoit après la victoire de Loreen en 2023. C'est la troisième fois pour Malmö ; Nemo gagne pour la Suisse avec « The Code ».",
+  "lien": "Malmö et Copenhague sont reliées par un grand pont à haubans, ouvert en 2000 : les trains y passent le détroit jour et nuit. Les aurores rappellent l'image de l'année.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Un store se lève dans le train, et te voilà à bord."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Une voiture par pays, peinte aux couleurs de son drapeau."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "Le train freine et le signal passe au rouge : on ne vote plus."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Une gare de triage : une voie par pays, une voiture par point."
+   },
+   {
+    "quand": "Le podium",
+    "quoi": "Trois trains entrent en gare, voies 1, 2 et 3."
+   }
+  ]
+ },
+ "2014-copenhague-photo": {
+  "ville": "Copenhague",
+  "annee": 2014,
+  "hote": "Le Danemark reçoit après la victoire d'Emmelie de Forest en 2013. La scène est montée dans un ancien chantier naval ; l'Autriche gagne avec Conchita Wurst, « Rise Like a Phoenix ».",
+  "lien": "Nyhavn, le vieux port de Copenhague, est bordé de façades de toutes les couleurs. Au Danemark, on aime les guirlandes et les lampions des soirs d'été.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Un lampion monte, une fenêtre s'éclaire, et tu es là."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Un bateau par pays, son drapeau cousu dans la voile."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "Le pont se referme : un bateau reste derrière."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Chaque point est un lampion accroché au gréement."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "L'heure avance : le soleil se couche au générique, et se lève sur le vainqueur."
+   }
+  ]
  }
 }

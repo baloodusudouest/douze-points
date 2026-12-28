@@ -4,6 +4,7 @@
   import { champTrame, nouveauChamp } from './coeurs.js'
   import { creerPeintre } from './decors.js'
   import { DEPART, police, sous } from './habillage.js'
+  import { preparerPhotos } from './mondes/photo.js'
   let { habillage } = $props()        // { id, donnees } ; sans données : Cœurs
   let toile = $state(null), panne = $state(''), visible = $state(false)
   const cadre = { x: 0.3, y: 0.36, l: 0.4, h: 0.28 }
@@ -19,7 +20,7 @@
     if (!toile || !visible) return
     const h = habillage?.donnees ? { id: habillage.id || 'apercu', donnees: habillage.donnees } : null, e = h?.donnees ?? DEPART, vif = e.decor.vif
     let fini = false
-    police(h?.donnees).then(() => {
+    Promise.all([police(h?.donnees), preparerPhotos(h?.donnees)]).then(() => {
       if (fini) return
       const g = toile.getContext('2d'), ch = nouveauChamp()
       try { sous(h, () => { champTrame(ch, 7, { trous: [cadre], vif: !!vif }); creerPeintre(toile)(ch) }) } catch (x) { console.warn(x); panne = 'Ce décor ne se dessine pas sur cet appareil.'; return }

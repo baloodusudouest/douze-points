@@ -19,6 +19,8 @@ EDITIONS = {"2027-burgas": ("houle", False), "2026-vienne": ("courbe", False), "
 # un habillage collé prend le monde d'une édition avec ses couleurs et sa police (tests/donnees ; les styles fournis sont partis en 1.53)
 MODELE = json.loads((Path(__file__).parent / "donnees" / "prismatique.json").read_text(encoding="utf-8"))
 EDITIONS["colle"] = ("colonne", False)
+# 1.59 : un habillage à photo sans 3D (panne) : les écrans habituels, posés sur la photo du lieu ; avec 3D : tests/test_ecrans_volume_159.py
+EDITIONS["2024-malmo-photo"] = ("colonne", False)
 PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte", "Autriche",
         "Royaume-Uni", "Macédoine du Nord", "Azerbaïdjan", "Allemagne", "Pays-Bas", "Belgique", "Chypre", "Lituanie", "Lettonie", "Saint-Marin", "Serbie", "Croatie", "Tchéquie"]
 AUTRES = ["Marie-Capucine", "Octave", "Philémon", "Anne-Bérengère", "Zoé", "Isidore", "Suzanne", "Barnabé", "Léonie", "Gustave"]          # inventés
@@ -67,7 +69,7 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
     assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": porte(api, edition)}).status_code == 200
     geste = lambda a, **k: api.post(f"/api/soirees/{s.id}/deroule", json={"action": a, **k})            # noqa: E731
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
-    e.contexte.add_init_script(FAUX_AUDIO)
+    e.contexte.add_init_script(FAUX_AUDIO + ("window.__DOUZE_POINTS_SPECTACLE = { sans: true };" if edition.endswith("-photo") else ""))
     p, vue = e.page, lambda n: e.verifier(f"151-{edition}-{n}")                                       # noqa: E731
     clair = (lambda: p.wait_for_timeout(1300)) if vif else (lambda: lisible(p))                        # texte sombre à même les couleurs vives
     try:

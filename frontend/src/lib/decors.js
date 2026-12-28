@@ -18,6 +18,7 @@
 //   - 2012 Bakou, « flammes » (1.53) : des langues de feu en pétales, des braises ;
 //   - 2011 Düsseldorf, « battements » (1.53) : un cœur tracé en pose longue, qui bat ;
 //   - 2010 Oslo, « spheres » (1.53) : de grosses perles et une foule de billes.
+//   - « photo » (1.59) : les photos du lieu (`decor.scene`), sous une mise en scène en volume (lib/spectacles) ; mondes/photo.js.
 // Ce qui reste commun : ce que l'écran raconte (`ch.sujet`), la place des textes (`ch.trous`) et les temps. Les sujets :
 //   { type: 'calme', couleur, propre } ; { type: 'drapeau', image, teinte, dose, force, fete } ; { type: 'rebours', t } ;
 //   { type: 'podium', k, images } ; { type: 'mosaique', cases } ; { type: 'douze', feu, s }.
@@ -43,8 +44,9 @@ import { papillons } from './mondes/malmo13.js'
 import { flammes } from './mondes/bakou.js'
 import { battements } from './mondes/dusseldorf.js'
 import { spheres } from './mondes/oslo.js'
+import { photos } from './mondes/photo.js'
 
-const DECORS = { houle, trainees, colonnes, trame, barres, voiles, lignes, eventail, facettes, filaments, perles, graines, ponts, prisme, papillons, flammes, battements, spheres }
+const DECORS = { houle, trainees, colonnes, trame, barres, voiles, lignes, eventail, facettes, filaments, perles, graines, ponts, prisme, papillons, flammes, battements, spheres, photo: photos }
 /** Le peintre de l'habillage qui sert. */
 export function creerPeintre(toile) {
   const faire = DECORS[E.decor.nom]
@@ -53,12 +55,13 @@ export function creerPeintre(toile) {
   return E.natif ? (ch) => enNatif(() => peindre(ch)) : peindre                            // un style : le monde, dans d'autres couleurs
 }
 /** La remontée du dernier pays, propre à une édition ('' : le drapeau qui grandit). */
-const REMONTEES = { houle: 'houle', trainees: 'courbe', trame: 'cadres', colonnes: 'colonne', barres: 'onde', voiles: 'spirale', lignes: 'pistes', eventail: 'eventail', facettes: 'pyramide', filaments: 'meduses', perles: 'collier', graines: 'pissenlit', ponts: 'pont', prisme: 'diamant', papillons: 'vol', flammes: 'brasier', battements: 'battement', spheres: 'bulles' }
+const REMONTEES = { houle: 'houle', trainees: 'courbe', trame: 'cadres', colonnes: 'colonne', barres: 'onde', voiles: 'spirale', lignes: 'pistes', eventail: 'eventail', facettes: 'pyramide', filaments: 'meduses', perles: 'collier', graines: 'pissenlit', ponts: 'pont', prisme: 'diamant', papillons: 'vol', flammes: 'brasier', battements: 'battement', spheres: 'bulles', photo: 'colonne' }
 export const remontee = () => REMONTEES[E.decor.nom] ?? ''
 /** Ce qui entoure la photo d'un invité (Medaillon.svelte), ou ''. */
 export const ornement = () => ({ trainees: 'courbe', perles: 'collier', voiles: 'spirale' })[E.decor.nom] ?? ''
 /** Ce qui compte les points dans le tableau, en une tuile SVG de 100 × 100 ('' : le motif). */
 const TUILES = {
+  photo: "<path d='M4 18H96V82H4Z'/>",
   houle: "<path d='M0 62Q25 18 50 62T100 62V92Q75 48 50 92T0 92Z'/>",
   trainees: "<path d='M0 12H100M0 37H94M0 63H100M0 88H97' stroke='#000' stroke-width='14'/>", colonnes: "<path d='M0 0H100.5V100H0Z'/>",
   trame: "<path d='M18 4H32V18H46V32H32V46H18V32H4V18H18ZM68 4H82V18H96V32H82V46H68V32H54V18H68ZM18 54H32V68H46V82H32V96H18V82H4V68H18ZM68 54H82V68H96V82H82V96H68V82H54V68H68Z'/>",

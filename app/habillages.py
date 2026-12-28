@@ -22,11 +22,13 @@ LOURD = 20 * 1024
 
 
 def _charger(dossier: Path) -> dict[str, dict]:
-    return {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted(dossier.glob("*.json"), reverse=True)}
+    return {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted(dossier.glob("*.json"), key=lambda f: f.stem, reverse=True)}
 
 
 FOURNIS = _charger(DOSSIER)                                         # les éditions, de la plus récente à la plus ancienne
-NATIFS = {d["decor"]["nom"]: k for k, d in FOURNIS.items()}         # monde → l'édition qui l'a dessiné
+# 1.59 : les mises en scène en volume, sur les photos du lieu (frontend/src/lib/spectacles) ; leur décor s'appelle « photo »
+SCENES = ("malmo-2024", "copenhague-2014")
+NATIFS = {d["decor"]["nom"]: k for k, d in FOURNIS.items() if "scene" not in d["decor"]}         # monde → l'édition qui l'a dessiné
 VIFS = {n for n, k in NATIFS.items() if FOURNIS[k]["decor"]["vif"]}
 
 
@@ -246,6 +248,9 @@ def _forme(d, m, ou: str, err: list[str]) -> None:
 def controler(d) -> list[str]:
     """Ce qui empêche de garder cet habillage, en français ; une liste vide : il est bon."""
     err: list[str] = []
+    decor = d.get("decor") if isinstance(d, dict) else None
+    if isinstance(decor, dict) and decor.get("nom") == "photo" and decor.get("scene") in SCENES:       # le reste se contrôle comme un autre
+        d = {**d, "decor": {**{k: v for k, v in decor.items() if k != "scene"}, "nom": "motif"}}
     _forme(d, SCHEMA, "", err)
     if err:
         return err

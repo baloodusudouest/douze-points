@@ -140,8 +140,8 @@ async function raccorder(donnees, reglage, outils) {
   // les cartes postales sont tirées au hasard : on ne redessine jamais une image qui en montre
   if (!p || (p[0] * 1000) / fps < d.invites.finCartes) return null
   exigerApero(donnees, tout)
-  const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille })
-  const neuf = await encoder({ ...outils, scene, config: codec.config, reglage, a: p[0], b: p[1], cles: new Set() })
+  const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille, spectacle: tout.spectacle })
+  const neuf = await encoder({ ...outils, scene, config: codec.config, reglage, a: p[0], b: p[1], cles: new Set() }).finally(() => tout.spectacle?.detruire())
   if (!neuf) return undefined                                // arrêté
   const images = [...v.images.slice(0, p[0]), ...neuf.images, ...v.images.slice(p[1])]
   return { film: monter({ reglage, piste: codec.piste, images, meta: neuf.meta, son: ancien.son }), d, partiel: true }
@@ -159,10 +159,10 @@ async function entier(donnees, reglage, outils) {
   const duree = d.fin / 1000
   const codec = await codecVideo(reglage)
   if (!codec) throw new Error('Ce navigateur ne sait pas encoder en VP9 ni en VP8.')
-  const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille })
+  const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille, spectacle: tout.spectacle })
   // 1.39 : une image clé au début et à la fin de « tous ensemble » : le raccord y tombera juste
   const cles = new Set([Math.floor((d.invites.ensemble * fps) / 1000), Math.ceil((d.noir * fps) / 1000)])
-  const neuf = await encoder({ ...outils, scene, config: codec.config, reglage, a: 0, b: Math.ceil(duree * fps), cles })
+  const neuf = await encoder({ ...outils, scene, config: codec.config, reglage, a: 0, b: Math.ceil(duree * fps), cles }).finally(() => tout.spectacle?.detruire())
   if (!neuf) return undefined
   outils.surEtat('encodage')
   const son = await encoderSon(tout.brut, d, duree)

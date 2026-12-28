@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.59.0 — 28 décembre 2026 (deux soirées en photo et en 3D : le train de nuit, une nuit à Nyhavn)
+- **Demande du propriétaire** : des habillages réalistes, avec les photos du lieu derrière et tout ce qui bouge en 3D devant. Deux pour commencer, à choisir dans la soirée comme les autres : « 2024 Malmö, le train de nuit » et « 2014 Copenhague, une nuit à Nyhavn ». Les deux anciens restent.
+- **Toute la soirée y passe**, avec les vrais invités, les vraies notes et la musique : l'arrivée de chacun, le générique (ce soir, le pays hôte, le défilé, les invités, la photo de l'apéro, le 12), la fin des votes, le tableau du jury, un moment par pays pour les votes du public, le compte à rebours, la remontée, le vainqueur et le podium.
+- À Malmö, un pays est une voiture ou une voie de triage, un point est une voiture. À Copenhague, un pays est un bateau, un point est un lampion, et l'heure avance : le soleil se couche au générique et se lève sur le vainqueur.
+- Les autres écrans (accueil, mode d'emploi, « On passe à la télé », jumeaux de vote) sont posés sur les photos du lieu.
+- **Si l'ordinateur ne suit pas**, l'image rapetisse, puis les écrans habituels reprennent, posés sur la photo. La soirée ne s'arrête jamais, et la musique non plus.
+- « Pourquoi ce décor ? » explique aussi ces deux-là aux invités. Le générique est à filmer pour chacun (le PC s'en charge).
+- Les invités sont pour l'instant dans un cadre doré ; leur photo détourée viendra ensuite.
+- Jamais essayé sur la vraie installation : la fluidité sur le PC et la télé, le tournage du générique en 3D, l'effet sur les lampes.
+
 ## 1.58.0 — 28 décembre 2026 (un seul film, le mode d'emploi dès que tout le monde est là, la soirée à explorer)
 - **Demande du propriétaire** : nouvel ordre de la soirée. Les arrivées en direct ; dès que tout le monde est là, le mode d'emploi ; puis le générique d'ouverture ; puis « On passe à la télé » et l'émission. Pendant le mode d'emploi, l'appli prépare le film en fond ; s'il n'est pas prêt, elle l'attend 30 s de plus au maximum.
 - **Le générique est un seul film** : la vidéo déposée et le générique calculé sont collés par le NAS, sans coupure entre les deux. Le film entier part dans l'album Immich. Trois films au plus sont gardés par soirée, un par habillage : revenir à un habillage déjà filmé ne le refait pas.

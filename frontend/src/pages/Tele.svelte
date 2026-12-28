@@ -11,7 +11,8 @@
   import { api } from '$lib/api.js'
   import * as sons from '$lib/sons.js'
   import Logo from '$lib/Logo.svelte'
-  import { ID, suivreServeur } from '$lib/habillage.js'
+  import { E, ID, suivreServeur } from '$lib/habillage.js'
+  import { etat as volume, liberer } from '$lib/spectacles/direct.svelte.js'
   import Trame from '$lib/Trame.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
   import Lancement from './Lancement.svelte'
@@ -49,6 +50,7 @@
       versionLue = e.version
       suivreServeur(e.habillage)                         // 1.51 : l'habillage de la soirée, pris avant d'afficher
       habillage = ID
+      if (volume.nom && volume.nom !== E.decor.scene) liberer()          // 1.59 : l'habillage a changé : la 3D rend sa mémoire
       etat = e
     } catch { perdu = true } finally { enLecture = false }
   }

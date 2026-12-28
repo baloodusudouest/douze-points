@@ -5,6 +5,9 @@ import { api } from './api.js'
 import { deroule } from './hymne.js'
 import { chargerDrapeaux } from './drapeaux.js'
 import { chargerPortraits } from './dessinPhotos.js'
+import { creerSpectacle, images as imagesDuSpectacle } from './spectacles/index.js'
+import { deOuverture } from './spectacles/donnees.js'
+import { preparerPhotos } from './mondes/photo.js'
 import '@fontsource/gloock/400.css'               // 1.28 : la police libre des textes, sans police déposée
 
 /** La police des textes : celle déposée par l'hôte (Arsenica), sinon Gloock. Rend le nom de famille à utiliser. */
@@ -40,7 +43,7 @@ function image(src, delai = 6000) {
 }
 
 /** { d, drapeaux, images: { logo, apero, portraits, cartes }, famille (police), brut (ArrayBuffer du fichier, ou null), message }. */
-export async function chargerHymne(donnees, { delai = 6000, leger = false } = {}) {
+export async function chargerHymne(donnees, { delai = 6000, leger = false, moteur = null } = {}) {
   const d = deroule(donnees.pays ?? [], donnees.hymne?.decalage_ms ?? 0, donnees.hymne?.reperes ?? null)   // 1.31 : repères calés
   // 1.39 : `leger` : de quoi redessiner « tous ensemble » seulement (ni cartes postales, ni drapeaux, ni musique)
   const cartesUrls = (donnees.soiree_id > 0 || donnees.soiree_id < 0) && !leger
@@ -56,5 +59,20 @@ export async function chargerHymne(donnees, { delai = 6000, leger = false } = {}
   await Promise.all(Object.entries(c.cartes ?? {}).map(async ([id, urls]) => {
     cartes.set(id, (await Promise.all(urls.map((u) => image(u, delai)))).filter(Boolean))
   }))
-  return { d, drapeaux, images: { logo, apero, portraits, cartes }, famille, brut: await brut, message: c.message || '' }
+  const habillage = donnees.habillage?.donnees
+  await preparerPhotos(habillage)
+  return { d, drapeaux, images: { logo, apero, portraits, cartes }, famille, brut: await brut, message: c.message || '', spectacle: await spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur) }
+}
+
+/** 1.59 : la mise en scène en volume de l'habillage, avec les données de l'ouverture ; null : pas de mise en scène, ou pas de 3D ici.
+ * `moteur` : celui de l'écran en direct ; sinon (le film) le sien, en grand, à rendre avec `spectacle.detruire()`. */
+async function spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur) {
+  if (!habillage?.decor.scene) return null
+  try {
+    const m = moteur ? await moteur(habillage.decor.scene) : await creerSpectacle(habillage.decor.scene, { largeur: 1920, samples: 4, ...(globalThis.__DOUZE_POINTS_SPECTACLE ?? {}) })
+    if (!m) return null
+    const D = deOuverture(donnees, d.cartons)
+    m.charger(D, await imagesDuSpectacle(D, { portraits, drapeaux }))
+    return Object.assign(m, { D })
+  } catch (e) { console.warn('Décor en volume absent de l\'ouverture :', e); return null }
 }

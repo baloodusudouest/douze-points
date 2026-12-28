@@ -20,8 +20,15 @@
   import StopVote from '$lib/StopVote.svelte'
   import Fond from '$lib/Fond.svelte'
   import Trame from '$lib/Trame.svelte'
+  import Spectacle from '$lib/Spectacle.svelte'
+  import { etat as volume } from '$lib/spectacles/direct.svelte.js'
+  import { deDevoilement } from '$lib/spectacles/donnees.js'
+  import { momentDevoilement } from '$lib/spectacles/temps.js'
+  import { planFond } from '$lib/fond.js'
+  import { image as adresse } from '$lib/api.js'
+  import { codePays } from '$lib/pays.js'
   import { MOTIF_SVG, MARCHES } from '$lib/coeurs.js'
-  import { adopter, aVif, suivreServeur } from '$lib/habillage.js'
+  import { adopter, aVif, E, suivreServeur } from '$lib/habillage.js'
   import { tuilePoints } from '$lib/decors.js'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
@@ -239,6 +246,16 @@
   let surFond = $derived(enDirect && !preparation)
   // 1.48 : la télé (et la régie sur un PC, recopiée comme elle) : tout en cœurs, sans panneau. Le téléphone garde les siens.
   let grand = $derived(surFond && !serre)
+  // 1.59 : un habillage à photo joue tout le dévoilement en volume, par-dessus l'écran habituel, qui reste dessous et reprend en cas de panne
+  const vueVolume = $derived.by(() => {
+    if (!d || !enDirect || serre || tele === 'apercu' || !E.decor.scene) return null          // dès la mise en place des lampes : les scènes ont le temps de se préparer
+    const donnees = deDevoilement(d, (c) => codePays(c.pays, c.code_pays)), plan = planFond(d)
+    return { donnees, quand: () => { const ms = msMusique(); return ms === null ? null : momentDevoilement(ms / 1000, plan, donnees) },
+             portraits: d.invites.map((v) => ({ id: v.id, portrait: adresse(`/api/soirees/${soiree}/invites/${v.id}/portrait`) })) }
+  })
+  let enVolume = $state(false)
+  const joue = $derived(!!vueVolume && !volume.panne && !jumeaux && !vueNotre)
+  $effect(() => { if (!joue) enVolume = false })
   let jauge = $state(null)                // où en est la remontée (DernierVote), pour le fond
   const COEURS = $derived((d?.pas, `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${tuilePoints() || `<path d='${MOTIF_SVG}'/>`}</svg>`)}")`))
   // un cœur pour `parCoeur` points, 24 au plus sur une ligne
@@ -391,14 +408,15 @@
 <svelte:window onresize={mesurer} onkeydown={touche} />
 <svelte:document onvisibilitychange={visibilite} />
 
-<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:grand class:serre data-tele-devoilement={tele || 'regie'} style={grand ? `--jury: var(--e-jury, #ff9cc9); --public: var(--e-or,#ffc93c); --coeur: ${COEURS}` : '--jury: #7aa2e3; --public: var(--primary)'}
+<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:en-volume={joue && enVolume && surFond} class:grand class:serre data-tele-devoilement={tele || 'regie'} style={grand ? `--jury: var(--e-jury, #ff9cc9); --public: var(--e-or,#ffc93c); --coeur: ${COEURS}` : '--jury: #7aa2e3; --public: var(--primary)'}
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
       <div><p role="alert">{erreur}</p>{#if !tele}<Button variant="outline" class="pastille mt-4" onclick={onferme}>Fermer</Button>{/if}</div>
     </div>
   {:else if d}
-    {#if surFond && !jumeaux}<Fond {d} ms={msMusique} jauge={() => (dernierPas && !compte ? jauge : null)} marches={fini && !vueNotre ? tableau.slice(0, 3).map((l) => l.chanson) : null} leger={tele === 'apercu' || serre} />{/if}
+    {#if surFond && !jumeaux && !enVolume}<Fond {d} ms={msMusique} jauge={() => (dernierPas && !compte ? jauge : null)} marches={fini && !vueNotre ? tableau.slice(0, 3).map((l) => l.chanson) : null} leger={tele === 'apercu' || serre} />{/if}
+    {#if joue}<Spectacle donnees={vueVolume.donnees} portraits={vueVolume.portraits} quand={vueVolume.quand} scenes={[6, 7, 8, 9, 10, 11]} onpret={() => (enVolume = true)} nom="devoilement" />{/if}
     <!-- Toute la surface avance d'un pas ; les trois commandes discrètes sont posées par-dessus -->
     <BoutonNu class="absolute inset-0 cursor-default" aria-label="Pas suivant" onclick={() => (fini ? null : agir('suivant'))}></BoutonNu>
 
@@ -624,6 +642,8 @@
 {#if jumeaux}<EcranJumeaux {soiree} {onferme} {tele} debout={vientDeFinir ? 10 : 0} />{/if}
 
 <style>
+  /* 1.59 : la scène en volume dit tout : l'écran habituel reste monté dessous (il tient les sons et les temps), sans se voir */
+  .en-volume > :global(:not([data-spectacle])) { visibility: hidden; }
   /* 1.43 : sur le fond animé, des panneaux sombres ; 10 % libres à gauche, 5 % en haut et en bas, davantage autour de la carte */
   .sur-fond .panneau, .sur-fond .remontee { border-radius: 1.6vh; background: rgba(10, 8, 12, 0.84); }
   .sur-fond .rangee:not(.recu, .en-tete) { background: transparent; }

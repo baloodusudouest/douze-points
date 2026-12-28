@@ -8,6 +8,7 @@
   import { chargerHymne } from './chargerHymne.js'
   import { creerSceneHymne } from './sceneHymne.js'
   import { regler } from './dessinCarte.js'
+  import { preparer } from './spectacles/direct.svelte.js'
 
   let { donnees, onetape = () => {}, onfin = () => {} } = $props()
 
@@ -70,10 +71,10 @@
   export function allerA(partie) { voulue = partie; if (pret && !fini && PARTIES[partie]) jouerDepuis(PARTIES[partie]()) }
 
   onMount(async () => {
-    const tout = await chargerHymne(donnees)
+    const tout = await chargerHymne(donnees, { moteur: preparer })
     if (fini) return
     d = tout.d
-    scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille })
+    scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille, spectacle: tout.spectacle })
     ctx = sons.contexte()
     if (ctx && tout.brut) {
       try {

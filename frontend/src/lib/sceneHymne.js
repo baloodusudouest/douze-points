@@ -10,6 +10,7 @@
 // 1.28.3 : tout est en place sur le temps fort : les textes entrent en 120 ms au plus ; l'onde de cœurs part du même temps.
 import { MESURE, debutsInvites } from './hymne.js'
 import { NOMS } from './pays.js'
+import { M } from './spectacles/index.js'
 import { C, DEPART, E, enMonde, sous, suivre } from './habillage.js'
 import { creerPeintre } from './decors.js'
 import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
@@ -105,7 +106,7 @@ export function creerSceneHymne(o) {
   const h = o.donnees.habillage ?? null, ici = (f) => sous(h, () => { FAMILLE = E === DEPART ? o.famille ?? 'Gloock' : E.textes.police.famille; return f() }), s = ici(() => creer(o))
   return { ...s, dessiner: (...a) => ici(() => s.dessiner(...a)) }
 }
-function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
+function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null }) {
   const { logo = null, apero = null, portraits = new Map(), cartes = new Map() } = images
   const invites = donnees.invites ?? [], temps = MESURE / 4
   const rangDe = new Map()
@@ -321,12 +322,19 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
     if (E === DEPART && FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', 1890, 1050, 18, { align: 'right', alpha: 0.7 * lin(t, d.accord + 600, d.accord + 1200) })
   })
 
+  const volume = spectacle ? enVolume() : null
   let trame = null
   return {
     duree: d.fin,
     nombre: d.cartons.length,
     /** Une image au temps t (ms, sur la musique adaptée) dans un canvas de L × H. */
     dessiner(g, t, L, H, rapport = 1) {
+      if (volume) {
+        g.setTransform(rapport, 0, 0, rapport, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, L, H)
+        g.globalAlpha = 1 - lin(t, d.fin - 700, d.fin); g.imageSmoothingQuality = 'high'
+        volume(t); g.drawImage(spectacle.g, 0, 0, L, H); g.drawImage(spectacle.d, 0, 0, L, H); g.globalAlpha = 1
+        return
+      }
       if (!trame) {
         const toile = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 })
         trame = { toile, peindre: creerPeintre(toile), a: nouveauChamp(), b: nouveauChamp() }
@@ -347,5 +355,54 @@ function creer({ donnees, d, drapeaux = new Map(), images = {} }) {
       m.dessus(g, t)
       g.globalAlpha = 1
     },
+  }
+
+  /** 1.59 : la même ouverture, aux mêmes repères, jouée par la mise en scène de l'habillage (lib/spectacles) : chaque moment donne sa scène et
+   * son heure à elle, et les textes en plus (`ecrire(x, tx)`, sur la toile des textes, 1920 × 1080). */
+  function enVolume() {
+    const D = spectacle.D, s = (t, a) => (t - a) / 1000, long = (t, a, b, x, y) => x + (y - x) * lin(t, a, b), GOLD = '#ffc94a'
+    const suite = [], pose = (a, f) => suite.push({ a, f })
+    // « Ce soir », puis les lettres et le nom de la soirée sur leur coup de cuivres
+    pose(0, (t) => ({ m: M.soir, t: t < d.titre ? long(t, 0, d.titre, 0.6, 3.5) : 3.5 + s(t, d.titre) }))
+    if (D.hote >= 0) pose(d.impact, (t) => ({ m: M.vainqueur, t: long(t, d.impact, d.montee, 0, 5) }))
+    pose(d.montee, (t) => ({ m: M.fond, t: s(t, d.montee), ecrire: (x, tx) => {
+      const u = lin(t, d.montee + 150, d.montee + 450)
+      if (!logo) { tx.T('12 points, la soirée', 960, 540, 170, { p: u }); return }
+      x.save(); x.globalAlpha = u; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 60; const e = 0.94 + 0.06 * doux(lin(t, d.montee, d.competition))
+      contenirSurPlaque(x, logo, 960, 540, 860 * e, 560 * e, donnees.logo_plaque || 'rgba(8,8,24,.62)', 34); x.restore()
+    } }))
+    pose(d.competition, (t) => ({ m: M.fond, t: s(t, d.montee), ecrire: (x, tx) => { tx.T('En compétition', 960, 480, 190, { p: s(t, d.competition) / 0.3 }); tx.T(`${total} pays ce soir`, 960, 640, 76, { p: (s(t, d.competition) - 0.15) / 0.3, c: GOLD }) } }))
+    // le défilé : un pays par mesure ; ceux de l'écran commun se partagent la leur
+    let k0 = 0
+    d.cartons.forEach((c, j) => {
+      const a = d.cartonsA[j], b = d.cartonsA[j + 1] ?? d.finDefile, k = k0, n = c.pays.length
+      k0 += n
+      pose(a, (t) => ({ m: M.defile, t: (k + Math.min(n - 0.001, lin(t, a, b) * n)) * 1.697 }))
+    })
+    const v = d.invites, debuts = invites.length ? debutsInvites(d, invites.length) : []
+    pose(d.finDefile, (t) => ({ m: M.fond, t: s(t, d.finDefile), ecrire: (x, tx) => { const a = s(t, v.titre); tx.T('Les invités', 960, 480, 210, { p: a / 0.3 }); tx.T(`${invites.length} à la maison ce soir`, 960, 650, 70, { p: (a - 0.2) / 0.3, c: GOLD }) } }))
+    invites.forEach((inv, i) => {
+      const a = debuts[i], b = debuts[i + 1] ?? v.finCartes, photos = (cartes.get(String(inv.id)) ?? []).slice(0, 4), pas = ((v.finCartes - v.cartes) / 48) * 0.5
+      pose(a, (t) => ({ m: M.invites, t: spectacle.heure3(i, Math.min(0.999, lin(t, a, b))), ecrire: (x, tx) => {
+        // les photos « carte postale » en haut, au-dessus des têtes ; elles s'en vont avec l'invité
+        const fin = lin(t, b - 180, b)
+        photos.forEach((img, j) => {
+          const n = photos.length, [w, h] = tailleEntiere(img, 400, 330), u = lin(t, a + (j + 1) * pas - 60, a + (j + 1) * pas + 100)
+          postale(x, img, 960 + (j - (n - 1) / 2) * 450, 235 - (1 - doux(u)) * 160, w, h, [-0.05, 0.04, -0.03, 0.05][j] * (3 - 2 * u), u * (1 - fin))
+        })
+        tx.T(`${inv.prenom}, ${inv.jury ? 'au jury' : 'dans le public'}`, 1860, 1010, 62, { al: 'd', p: s(t, a) / 0.25, q: fin, c: inv.jury ? GOLD : '#ffffff', max: 900 })
+      } }))
+    })
+    const ensemble = (t) => ({ m: M.fond, t: 4 + s(t, v.finCartes) })
+    if (v.ensemble > v.finCartes) pose(v.finCartes, (t) => ({ ...ensemble(t), ecrire: (x, tx) => tx.T('Tous ensemble', 960, 540, 200, { p: s(t, v.finCartes) / 0.3 }) }))
+    pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x) => { x.save(); moments.find((q) => q.a === v.ensemble).dessus(x, t); x.restore() } }))
+    // le 12 arrive en même temps que l'accord
+    pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => tx.T(nomSoiree, 960, 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) }))
+    return (t) => {
+      let k = suite.length - 1
+      while (k > 0 && t < suite[k].a) k--
+      const q = suite[k].f(t)
+      spectacle.peindre(q.m, q.t, t / 1000, { ecrire: q.ecrire })
+    }
   }
 }

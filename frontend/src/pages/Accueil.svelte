@@ -16,8 +16,10 @@
   import BoutonSon from '$lib/BoutonSon.svelte'
   import * as sons from '$lib/sons.js'
   import Sachet from '$lib/Sachet.svelte'
+  import Arrivee from '$lib/Arrivee.svelte'
+  import { etat as volume, preparer } from '$lib/spectacles/direct.svelte.js'
   import { tick } from 'svelte'
-  import { adopter, suivreServeur } from '$lib/habillage.js'
+  import { adopter, E, suivreServeur } from '$lib/habillage.js'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
   import Clapperboard from '@lucide/svelte/icons/clapperboard'
   // 1.20 : `tele` ('ecran' ou 'apercu') : sur l'écran télé et son aperçu, aucun bouton : tout se pilote depuis la
@@ -165,7 +167,7 @@
       musiqueAttente()
       await tick()                                     // les cases existent : on sait où faire voler les cartes
       cibles = mesurer(cartes)
-      courant = { n: ++numero, cartes }
+      courant = { n: ++numero, cartes, volume: volume.pret }          // décidé à l'arrivée : une panne en route ne rejoue rien
       // 1.58 : le serveur attend la fin des cartes avant le mode d'emploi (durées de lib/Sachet.svelte)
       if (tele === 'ecran') api.post(`/api/soirees/${soiree.id}/deroule/sachet`, { ms: 13000 + 90 * (cartes.length - 1) + 400 }).catch(() => {})
       // 1.58 : juste avant l'envol (10 s), les places sont relevées de nouveau : une image chargée entre-temps a pu les déplacer
@@ -230,7 +232,10 @@
     if (soireeOuverte && attendus && presents === attendus && !vu && !modeEmploi && !courant && !lancement && !file.length
         && !ouverture && !demandeOuverture) lancerOuverture()
   }
+  // 1.59 : la mise en scène de l'habillage se charge dès cet écran, prête pour la première arrivée
+  const enScene = !!E.decor.scene && (tele === 'ecran' || tele === 'visite')
   onMount(async () => {
+    if (enScene) preparer(E.decor.scene)
     // 1.41 : les valeurs sont dans `reglages` depuis la 1.33 ; lues au premier niveau, elles étaient ignorées
     try { reglages = { ...reglages, ...(await api.get('/api/reglages')).reglages }; sons.regler(reglages) } catch { /* défauts */ }
     surveiller()
@@ -388,7 +393,7 @@
   </div>
   {/if}
 {#if courant}
-  {#key courant.n}<Sachet modele={reglages.carte_arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/key}
+  {#key courant.n}{#if enScene && courant.volume}<Arrivee cartes={courant.cartes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={reglages.carte_arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}
 {/if}
 {#if ouverture}
   {#key ouverture.version}<OuvertureSoiree donnees={ouverture.donnees} version={ouverture.version} {tele} commande={ouvertureTele} onfini={finOuverture} />{/key}
