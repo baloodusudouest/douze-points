@@ -1,0 +1,262 @@
+{
+ "2010-oslo": {
+  "ville": "Oslo",
+  "pourquoi": "Des animaux entrelacés, sculptés dans du bois sombre, comme sur les bateaux vikings. Oslo garde les plus célèbres que l'on ait retrouvés."
+ },
+ "2011-dusseldorf": {
+  "ville": "Düsseldorf",
+  "pourquoi": "De vieilles souches, de la mousse et de toutes petites portes : les forêts des contes des frères Grimm."
+ },
+ "2012-bakou": {
+  "ville": "Bakou",
+  "pourquoi": "Un tapis noué à la main. C'est l'art le plus connu du pays, et à Bakou le musée du tapis a lui-même la forme d'un tapis roulé."
+ },
+ "2013-malmo": {
+  "ville": "Malmö",
+  "pourquoi": "Un bloc de glace éclairé de l'intérieur : tout au nord de la Suède, un hôtel de glace est reconstruit chaque hiver."
+ },
+ "2014-copenhague": {
+  "ville": "Copenhague",
+  "pourquoi": "Les façades colorées de Nyhavn, le vieux port, avec leurs reflets dans l'eau."
+ },
+ "2015-vienne": {
+  "ville": "Vienne",
+  "pourquoi": "Un violon : Mozart, Beethoven et Strauss ont vécu et joué à Vienne."
+ },
+ "2016-stockholm": {
+  "ville": "Stockholm",
+  "pourquoi": "La couronne de fleurs que les Suédois portent à la Saint-Jean, la grande fête de l'été."
+ },
+ "2017-kyiv": {
+  "ville": "Kyiv",
+  "pourquoi": "Une broderie rouge et noire au point de croix, comme sur la chemise traditionnelle ukrainienne, la vychyvanka."
+ },
+ "2018-lisbonne": {
+  "ville": "Lisbonne",
+  "pourquoi": "Des azulejos, les carreaux de faïence bleus et blancs qui couvrent les façades de la ville."
+ },
+ "2019-tel-aviv": {
+  "ville": "Tel-Aviv",
+  "pourquoi": "Des galets et du verre poli par la mer : la plage longe toute la ville."
+ },
+ "2020-rotterdam": {
+  "ville": "Rotterdam",
+  "pourquoi": "Des tulipes, la fleur des Pays-Bas. Le concours de 2020 devait avoir lieu en mai, à la fin de leur floraison ; il a été annulé."
+ },
+ "2021-rotterdam": {
+  "ville": "Rotterdam",
+  "pourquoi": "Des conteneurs empilés : Rotterdam est le plus grand port d'Europe."
+ },
+ "2022-turin": {
+  "ville": "Turin",
+  "pourquoi": "Des pellicules et des bobines : le cinéma italien a débuté à Turin, qui abrite le musée national du cinéma."
+ },
+ "2023-liverpool": {
+  "ville": "Liverpool",
+  "pourquoi": "Des écharpes tricotées en rouge et en bleu, les couleurs des deux grands clubs de football de la ville."
+ },
+ "2024-malmo": {
+  "ville": "Malmö",
+  "pourquoi": "Le pont de l'Øresund, de nuit, avec son train : il relie Malmö à Copenhague."
+ },
+ "2025-bale": {
+  "ville": "Bâle",
+  "pourquoi": "Des rouages, des vis et des rubis : l'horlogerie suisse, montrée de l'intérieur."
+ },
+ "2026-vienne": {
+  "ville": "Vienne",
+  "pourquoi": "Un lustre de cristal : chaque hiver, Vienne donne des centaines de bals."
+ },
+ "2027-burgas": {
+  "ville": "Burgas",
+  "pourquoi": "Du sable et des coquillages de la mer Noire : chaque été, Burgas accueille un festival de sculptures de sable."
+ },
+ "amsterdam": {
+  "ville": "Amsterdam",
+  "pourquoi": "Des vélos emmêlés : il y en a plus que d'habitants à Amsterdam."
+ },
+ "andorre-la-vieille": {
+  "ville": "Andorre-la-Vieille",
+  "pourquoi": "Des pierres sèches sous la neige : c'est une capitale en pleine montagne, à plus de 1 000 mètres d'altitude."
+ },
+ "ankara": {
+  "ville": "Ankara",
+  "pourquoi": "Du papier marbré, l'ebru : les couleurs flottent sur l'eau, puis on y pose la feuille."
+ },
+ "athenes": {
+  "ville": "Athènes",
+  "pourquoi": "Du marbre cannelé, comme les colonnes du Parthénon."
+ },
+ "belgrade": {
+  "ville": "Belgrade",
+  "pourquoi": "Des framboises : la Serbie est l'un des plus grands producteurs du monde."
+ },
+ "berlin": {
+  "ville": "Berlin",
+  "pourquoi": "Du béton couvert de peinture, comme ce qui reste du Mur, devenu une galerie à ciel ouvert."
+ },
+ "berne": {
+  "ville": "Berne",
+  "pourquoi": "Du chocolat au lait : c'est en Suisse qu'il a été inventé, au XIXe siècle."
+ },
+ "bratislava": {
+  "ville": "Bratislava",
+  "pourquoi": "De la céramique bleu pâle à fleurs blanches : un clin d'œil à « l'église bleue », joyau Art nouveau de la ville."
+ },
+ "bruxelles": {
+  "ville": "Bruxelles",
+  "pourquoi": "Du fer forgé et des vitraux : l'Art nouveau des maisons de Victor Horta."
+ },
+ "bucarest": {
+  "ville": "Bucarest",
+  "pourquoi": "Des œufs peints à la main, une tradition roumaine de Pâques."
+ },
+ "budapest": {
+  "ville": "Budapest",
+  "pourquoi": "Des tuiles vernissées de couleur, comme sur le toit de l'église Matthias."
+ },
+ "canberra": {
+  "ville": "Canberra",
+  "pourquoi": "Une opale : presque toutes celles du monde viennent d'Australie."
+ },
+ "chisinau": {
+  "ville": "Chișinău",
+  "pourquoi": "Du raisin : la Moldavie est un pays de vignes, avec d'immenses caves souterraines près de la capitale."
+ },
+ "dublin": {
+  "ville": "Dublin",
+  "pourquoi": "Des portes de toutes les couleurs, celles des maisons géorgiennes de la ville."
+ },
+ "erevan": {
+  "ville": "Erevan",
+  "pourquoi": "Du tuf rose sculpté : on appelle Erevan « la ville rose », à cause de cette pierre volcanique."
+ },
+ "helsinki": {
+  "ville": "Helsinki",
+  "pourquoi": "La coque d'un brise-glace : la Finlande en construit pour le monde entier."
+ },
+ "jerusalem": {
+  "ville": "Jérusalem",
+  "pourquoi": "De la pierre calcaire dorée, celle de presque toutes les façades de la ville, et des rameaux d'olivier."
+ },
+ "la-valette": {
+  "ville": "La Valette",
+  "pourquoi": "Les balcons de bois fermés et colorés qui dépassent des façades maltaises."
+ },
+ "ljubljana": {
+  "ville": "Ljubljana",
+  "pourquoi": "Des façades de ruches peintes : une tradition slovène, pays d'apiculteurs."
+ },
+ "londres": {
+  "ville": "Londres",
+  "pourquoi": "Des parapluies mouillés. Est-il besoin d'expliquer ?"
+ },
+ "luxembourg": {
+  "ville": "Luxembourg",
+  "pourquoi": "Des roses : vers 1900, le Luxembourg en expédiait des millions dans le monde entier."
+ },
+ "madrid": {
+  "ville": "Madrid",
+  "pourquoi": "Des éventails rouges, noirs et dorés, l'accessoire des étés espagnols."
+ },
+ "minsk": {
+  "ville": "Minsk",
+  "pourquoi": "De la paille tressée : cet artisanat biélorusse est inscrit au patrimoine de l'UNESCO."
+ },
+ "monaco": {
+  "ville": "Monaco",
+  "pourquoi": "Des cordages de bateau : le port Hercule est au cœur de la principauté."
+ },
+ "moscou": {
+  "ville": "Moscou",
+  "pourquoi": "Du bois laqué noir, avec des baies rouges et des feuilles d'or : le style de la vaisselle de Khokhloma."
+ },
+ "nicosie": {
+  "ville": "Nicosie",
+  "pourquoi": "De la dentelle, comme celle que l'on brode au village chypriote de Lefkara."
+ },
+ "ottawa": {
+  "ville": "Ottawa",
+  "pourquoi": "Des feuilles d'érable en automne, l'emblème du Canada."
+ },
+ "paris": {
+  "ville": "Paris",
+  "pourquoi": "Les toits de zinc, leurs lucarnes et leurs cheminées de terre cuite."
+ },
+ "podgorica": {
+  "ville": "Podgorica",
+  "pourquoi": "Un canyon et une rivière turquoise : celui de la Tara, au Monténégro, est l'un des plus profonds d'Europe."
+ },
+ "prague": {
+  "ville": "Prague",
+  "pourquoi": "Du cristal de Bohême taillé, la spécialité du pays depuis des siècles."
+ },
+ "pristina": {
+  "ville": "Pristina",
+  "pourquoi": "Du filigrane d'argent, des fils fins enroulés à la main : un savoir-faire de Prizren."
+ },
+ "rabat": {
+  "ville": "Rabat",
+  "pourquoi": "Du zellige, des petits carreaux émaillés taillés un par un et assemblés en étoiles."
+ },
+ "reykjavik": {
+  "ville": "Reykjavik",
+  "pourquoi": "De la lave encore rouge, un peu de mousse et de neige : toute l'Islande est volcanique."
+ },
+ "riga": {
+  "ville": "Riga",
+  "pourquoi": "Les motifs des moufles lettones : chaque région a les siens."
+ },
+ "rome": {
+  "ville": "Rome",
+  "pourquoi": "Une fontaine de travertin et des pièces au fond de l'eau : fais un vœu."
+ },
+ "saint-marin": {
+  "ville": "Saint-Marin",
+  "pourquoi": "Des timbres-poste : ceux de cette petite république font rêver les collectionneurs."
+ },
+ "sarajevo": {
+  "ville": "Sarajevo",
+  "pourquoi": "Du cuivre martelé, comme dans la rue des chaudronniers du vieux bazar."
+ },
+ "skopje": {
+  "ville": "Skopje",
+  "pourquoi": "Des guirlandes de poivrons rouges : chaque automne, on les grille pour faire l'ajvar."
+ },
+ "sofia": {
+  "ville": "Sofia",
+  "pourquoi": "La poterie de Troyan, reconnaissable à ses gouttes et à ses vagues de couleur."
+ },
+ "tallinn": {
+  "ville": "Tallinn",
+  "pourquoi": "Les toits pointus et les tours médiévales de la vieille ville, sous la neige."
+ },
+ "tbilissi": {
+  "ville": "Tbilissi",
+  "pourquoi": "De l'émail cloisonné : les orfèvres géorgiens du Moyen Âge en étaient les maîtres."
+ },
+ "tirana": {
+  "ville": "Tirana",
+  "pourquoi": "Des immeubles aux couleurs vives : dans les années 2000, la ville a repeint ses façades grises."
+ },
+ "vaduz": {
+  "ville": "Vaduz",
+  "pourquoi": "Une marqueterie de bois : des montagnes et des vignes, tout le Liechtenstein est là."
+ },
+ "varsovie": {
+  "ville": "Varsovie",
+  "pourquoi": "Du papier découpé, fleurs et coqs symétriques : un art populaire de la région de Łowicz."
+ },
+ "vatican": {
+  "ville": "Vatican",
+  "pourquoi": "Des marbres de couleur assemblés en disques et en bandes, comme les sols des vieilles basiliques romaines."
+ },
+ "vilnius": {
+  "ville": "Vilnius",
+  "pourquoi": "De l'ambre de la Baltique, une résine vieille de plus de 40 millions d'années."
+ },
+ "zagreb": {
+  "ville": "Zagreb",
+  "pourquoi": "Des cœurs en pain d'épice glacés de rouge, les licitars, que l'on offre à ceux qu'on aime."
+ }
+}

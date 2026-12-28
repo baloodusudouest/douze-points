@@ -10,6 +10,7 @@
   import Grip from '@lucide/svelte/icons/grip-vertical'
   import { EMISSIONS, BAREME, note, normaliser, pointsDuClassement } from '$lib/pays.js'
   import { Button } from '$lib/components/ui/button/index.js'
+  import { poserDouze } from '$lib/douze.svelte.js'
   import Embleme from '$lib/Embleme.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
@@ -124,6 +125,7 @@
     try {
       const d = await appel('GET', 'etat')
       if (occupe || glisse) return
+      poserDouze(d.douze)
       e = d
       // les résultats sont relus de temps en temps : les vrais votes peuvent arriver pendant la soirée
       if (d.etat === 'devoilee' && (!resultats || Date.now() - luResultats > 15000)) { resultats = await appel('GET', 'resultats'); luResultats = Date.now() }

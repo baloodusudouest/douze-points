@@ -29,6 +29,7 @@
   import { codePays } from '$lib/pays.js'
   import { MOTIF_SVG, MARCHES } from '$lib/coeurs.js'
   import { adopter, aVif, E, suivreServeur } from '$lib/habillage.js'
+  import { poserDouze } from '$lib/douze.svelte.js'
   import { tuilePoints } from '$lib/decors.js'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import NotrePays from '$lib/NotrePays.svelte'
@@ -281,6 +282,7 @@
     try {
       const lu = await api.get(`${racine}/devoilement`)
       // 1.12 : notre pays n'est ni dans le tableau, ni appelé, ni au podium ; « Et notre pays ? » suit le podium
+      if (!tele) poserDouze(lu.douze)
       if (!tele) suivreServeur(lu.habillage)              // 1.51 : la régie et l'essai ; l'écran télé le tient de /api/tele
       d = { ...lu, chansons: lu.chansons.filter((c) => !c.hors_points).map(normaliser),
             notres: lu.chansons.filter((c) => c.hors_points).map(normaliser), nbChansons: lu.chansons.length }
@@ -308,7 +310,7 @@
   function visibilite() {
     if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`${racine}/regard`).catch(() => {}) }
   }
-  onDestroy(() => { if (!tele) adopter('', null); sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(aussi); if (essai) api.post(`${racine}/terminer`).catch(() => {}); try { verrou?.release() } catch { /* rien */ } })
+  onDestroy(() => { if (!tele) { adopter('', null); poserDouze(null) } sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(aussi); if (essai) api.post(`${racine}/terminer`).catch(() => {}); try { verrou?.release() } catch { /* rien */ } })
 
   // Le temps qui reste avant le pays suivant (barre rose sous l'addition)
   let resteMs = $derived(auto?.actif && !auto.pause && auto.prochain_dans !== null ? Math.max(0, auto.prochain_dans - (maintenantMs - luA)) : null)

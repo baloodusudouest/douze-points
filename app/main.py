@@ -1010,7 +1010,7 @@ def _habillage(s, cx=None, codes=None) -> dict | None:
 def _resume(s) -> dict:
     return {"id": s["id"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
             "date": s["date"], "heure": s["heure"], "cree_le": s["cree_le"], "nom": s["nom"], "ville": s["ville"], "pays_hote": code_hote(s), "etat": s["etat"],
-            "images": _images(s), "habillage": _habillage(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
+            "images": _images(s), "habillage": _habillage(s), "douze": douze_de(s), "test": bool(s["test"]), "effacee_le": _fin_du_test(s) if s["test"] else ""}
 
 
 def _format_image(contenu: bytes):
@@ -2772,7 +2772,7 @@ def _devoilement(cx, s) -> dict:
                         "points": [{"chanson": c, "points": pts, "note": notes[pid][c] / ECHELLE,
                                     "commentaire": commentaires.get(c, "")} for c, pts in donnes]})
     d = {"mode": s["mode_devoilement"], "pas": s["pas_devoilement"], "forcee": bool(s["forcee"]), "images": _images(s),
-         "habillage": _habillage(s, cx),                                      # 1.51
+         "habillage": _habillage(s, cx), "douze": douze_de(s),                # 1.51, 1.60
          "chansons": chansons, "invites": invites, "etat": s["etat"],
          "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage),
          "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
@@ -4138,7 +4138,8 @@ def invite_etat(jeton: str, request: Request):
         s = _porte(cx, jeton)
         etat = {"nom": s["nom"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
                 "etat": s["etat"], "pas_note": PAS_NOTE, "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s),
-                "decor": (s["habillage"] or "") in CLINS}      # 1.58 : l'icône « Pourquoi ce décor ? »
+                "douze": douze_de(s),                                                        # 1.60 : le « 12 » de la ville
+                "decor": (s["habillage"] or "") in CLINS or douze_de(s) is not None}      # 1.58 : l'icône « Pourquoi ce décor ? »
         if s["etat"] == "brouillon":
             return etat
         brutes = _chansons(cx, s["id"])
@@ -4165,14 +4166,17 @@ CLINS_DU_DEVOILEMENT = {"Le 12", "Fin des votes", "Les votes du public", "Le com
 def invite_decor(jeton: str):
     with lecture(cfg().data) as cx:
         s = _porte(cx, jeton)
-    clins = CLINS.get(s["habillage"] or "")
-    if not clins:                              # un habillage collé : l'appli n'en sait rien
+    clins, douze = CLINS.get(s["habillage"] or ""), douze_de(s)
+    if not clins and douze:                    # un habillage collé : l'appli ne sait expliquer que le « 12 » (1.60)
+        clins = {"ville": "", "annee": None, "hote": "", "lien": "", "clins": []}
+    if not clins:
         raise HTTPException(404, "Pas d'explication pour ce décor.")
     nom = (habillages.resolu(s) or {}).get("donnees", {}).get("nom") or "Cœurs"
     # 1.59.1 (demande du propriétaire du 28/12/2026) : rien sur les effets du dévoilement tant qu'il n'est pas fini
     caches = s["etat"] not in FINIES
     montres = [c for c in clins["clins"] if not (caches and c["quand"] in CLINS_DU_DEVOILEMENT)]
-    return {"id": s["habillage"] or "", "nom": nom, **clins, "clins": montres, "suite": len(montres) < len(clins["clins"])}
+    return {"id": s["habillage"] or "", "nom": nom, **clins, "clins": montres, "suite": len(montres) < len(clins["clins"]),
+            "douze": {**douze, "pourquoi": DOUZE[douze["id"]]["pourquoi"]} if douze else None}
 
 
 def _ouverte(s) -> None:
@@ -4852,8 +4856,8 @@ def _tele_etat(onglet: str = "") -> dict:
     etat_soiree = habillage = None
     if soiree_id is not None:
         with lecture(cfg().data) as cx:
-            r = cx.execute("SELECT id, etat, habillage, habillage_fige FROM soiree WHERE id=?", (soiree_id,)).fetchone()
-            habillage = _habillage(r, cx) if r else None
+            r = cx.execute("SELECT * FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+            habillage, douze = (_habillage(r, cx), douze_de(r)) if r else (None, None)
         etat_soiree = r["etat"] if r else None
     maintenant_s = horloge_tele()
     with t["verrou"]:
@@ -4871,6 +4875,7 @@ def _tele_etat(onglet: str = "") -> dict:
         if onglet:
             etat["maitre"] = onglet == t["maitre"]
     etat["habillage"] = habillage if etat["soiree_id"] is not None else None            # 1.51
+    etat["douze"] = douze if etat["soiree_id"] is not None else None                    # 1.60 : le « 12 » de la ville
     # 1.21 : l'ouverture de la soirée affichée (étape annoncée par l'écran qui la joue, sauts de la télécommande)
     etat["ouverture"] = _etat_ouverture(etat["soiree_id"]) if etat["soiree_id"] is not None else None
     etat["controle"] = _controle_public(soiree_id) if etat["ecran"] == "controle" else None                            # 1.48
@@ -5378,7 +5383,7 @@ def _visite() -> dict:
                 "points": [{"chanson": c, "points": pts, "note": notes[i][c] / ECHELLE, "commentaire": ""} for c, pts in sorted(points[i].items(), key=lambda x: x[1])]}
                for i, (p, j) in enumerate(visite.INVITES, 1)]
     images = {**{sorte: None for sorte in IMAGES}, "logo_plaque": ""}
-    d = {"mode": "jury", "pas": 0, "forcee": False, "images": images, "habillage": None, "chansons": chansons, "invites": invites, "etat": "devoilement",
+    d = {"mode": "jury", "pas": 0, "forcee": False, "images": images, "habillage": None, "douze": None, "chansons": chansons, "invites": invites, "etat": "devoilement",
          "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage), "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
     d["marche"] = _marche(d)
     rep = visite.REPERES
@@ -5392,7 +5397,7 @@ def _visite() -> dict:
                "tranche": x["tranche"], "photos": 0, "photo": None} for x in duos(jumeaux(notes))]
     chez_moi, pays = {"lat": 46.0, "lon": 2.0, "precision": "ville"}, _pays_de_la_soiree(chansons)
     return {"soiree": {"id": visite.SOIREE, "nom": "Finale de démonstration", "concours": "Eurovision", "annee": 2027, "emission": "finale", "ville": "", "pays_hote": "AT", "etat": "ouverte",
-                       "images": images, "habillage": None, "test": True, "lien": "visite", "chansons": chansons, "participants": gens},
+                       "images": images, "habillage": None, "douze": None, "test": True, "lien": "visite", "chansons": chansons, "participants": gens},
             "devoilement": d,
             "jumeaux": {"duos": paires, "sans_jumeau": [], "photos": {"actives": False, "possibles": True, "total": 0, "dans_immich": 0, "erreur": ""}, "album": {}},
             "ouverture": {**_medias_ouverture(), "soiree_id": visite.SOIREE, "nom": "Finale de démonstration", "essai": True, "notre_pays": notre_pays() or "FR", "pays": pays, "hote": None,
@@ -6055,6 +6060,40 @@ def code_hote(s) -> str:
             or ("eurovision" in c and not re.search("junior|asia|asie", c) and HOTES.get(int(s["annee"] or 0))) or "")
 
 
+# 1.60 (demande du propriétaire du 28/12/2026) : le « 12 » de la ville hôte, une matière par ville. app/douze.json : 18 éditions (« 2024-malmo »)
+# et 47 capitales ; images dans frontend/public/douze (<id>.webp, et <id>-petit.webp pour les cartes).
+DOUZE: dict[str, dict] = json.loads((Path(__file__).parent / "douze.json").read_text(encoding="utf-8"))
+
+
+def _formes(ville: str) -> set[str]:
+    return next(({cle_ville(f) for f in formes} for villes in VILLES.values() for formes in villes if cle_ville(ville) in map(cle_ville, formes)),
+                {cle_ville(ville)})
+
+
+# de l'édition la plus récente à la plus ancienne, puis les capitales
+_DOUZE_FORMES = [(i, _formes(DOUZE[i]["ville"])) for i in sorted(DOUZE, key=lambda i: (not i[0].isdigit(), -int(i[:4]) if i[0].isdigit() else 0))]
+# un pays sans ville écrite : sa capitale (Israël : Tel-Aviv, la seule de ses villes à avoir ici reçu le concours)
+_DOUZE_PAYS = {"IL": "2019-tel-aviv"}
+for _i, _f in _DOUZE_FORMES:
+    _p = PAYS_DES_VILLES.get(next(iter(_f)))
+    if _p and (_i[0].isdigit() is False or _p in {"AT", "AZ", "DK", "NO", "PT", "SE", "UA"} and DOUZE[_i]["ville"] not in ("Malmö",)):
+        _DOUZE_PAYS.setdefault(_p, _i)
+
+
+def douze_de(s) -> dict | None:
+    """Le « 12 » de la soirée : celui de l'édition, sinon de la ville, sinon de la capitale du pays hôte. Une ville écrite dont on n'a pas
+    d'image garde le « 12 » de l'appli (None)."""
+    c, annee, ville = cle_pays(s["concours"] or ""), int(s["annee"] or 0), cle_ville(s["ville"] or "")
+    grand = "eurovision" in c and not re.search("junior|asia|asie", c)
+    if ville:
+        siens = [i for i, f in _DOUZE_FORMES if ville in f]
+        ici = next((i for i in siens if grand and i.startswith(f"{annee}-")), siens[0] if siens else None)
+    else:
+        ici = next((i for i in DOUZE if grand and i.startswith(f"{annee}-")), None) if not s["pays_hote"] or s["pays_hote"] == HOTES.get(annee) else None
+        ici = ici or _DOUZE_PAYS.get(code_hote(s))
+    return {"id": ici, "ville": DOUZE[ici]["ville"]} if ici else None
+
+
 def statuts_devines(pays: list[dict], concours: str, hote: str = "") -> list[dict]:
     """1.28 : une liste collée avant la 1.28 n'a pas de statut ; pour l'Eurovision (pas le Junior), les cinq grands
     sont connus d'avance. Une liste qui a au moins un statut les garde.
@@ -6127,7 +6166,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          # 1.28 : le logo de la soirée (ouverture de l'hymne) et la photo de l'apéro (« tous ensemble »)
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
-         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "habillage": _habillage(s, codes=[c["code"] for c in _pays_de_la_soiree(chansons)]), "invites": invites, "groupes": groupes, "sans_lieu": sans,
+         "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "douze": douze_de(s), "habillage": _habillage(s, codes=[c["code"] for c in _pays_de_la_soiree(chansons)]), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["arrivees"] = sorted(prises[r["id"]] for r in lignes if r["id"] in prises)
     d["empreinte"] = empreinte_film(d)
@@ -6303,6 +6342,8 @@ def empreinte_film(d: dict) -> str:
         contenu["hote"] = d["hote"]["code"]
     if d.get("arrivees"):           # 1.59.1 : rien de plus sans photo d'arrivée : les films déjà tournés restent bons
         contenu["arrivees"] = d["arrivees"]
+    if d.get("douze"):              # 1.60 : le « 12 » de la ville ; rien de plus sans lui
+        contenu["douze"] = d["douze"]["id"]
     if d.get("habillage"):          # 1.51 : rien de plus pour « Cœurs » : les films déjà tournés restent bons
         contenu["habillage"] = d["habillage"]
         if d["habillage"] and habillages.a_scene(d["habillage"]):          # 1.59.1 : drapeaux nets, Big 5 et pays hôte à trois par voiture

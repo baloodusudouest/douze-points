@@ -3,6 +3,7 @@
 // leurs photos « carte postale » (Immich, par le serveur), et le fichier de l'hymne.
 import { api } from './api.js'
 import { deroule } from './hymne.js'
+import { srcDouze } from './douze.svelte.js'
 import { chargerDrapeaux } from './drapeaux.js'
 import { chargerPortraits } from './dessinPhotos.js'
 import { creerSpectacle, images as imagesDuSpectacle } from './spectacles/index.js'
@@ -50,10 +51,10 @@ export async function chargerHymne(donnees, { delai = 6000, leger = false, moteu
     ? api.get(`/api/soirees/${donnees.soiree_id}/ouverture/cartes`).catch(() => ({ cartes: {}, message: 'Photos indisponibles.' }))
     : Promise.resolve({ cartes: {}, message: '' })
   const brut = leger || donnees.essai && donnees.soiree_id < 0 ? null : fetch('/api/sons/hymne', { credentials: 'same-origin' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
-  const [drapeaux, logo, apero, portraits, c, famille] = await Promise.all([
+  const [drapeaux, logo, apero, portraits, c, famille, douze] = await Promise.all([
     leger ? new Map() : chargerDrapeaux([...new Set([...(donnees.pays ?? []), ...(donnees.hote ? [donnees.hote] : [])].map((p) => p.code))], { largeur: 960, hauteur: 720 }).catch(() => new Map()),
     image(donnees.logo, delai), image(donnees.apero, delai),
-    chargerPortraits(donnees.invites ?? [], delai), cartesUrls, chargerPolice(donnees),
+    chargerPortraits(donnees.invites ?? [], delai), cartesUrls, chargerPolice(donnees), leger || !donnees.douze ? null : image(srcDouze(donnees.douze.id), delai),
   ])
   const cartes = new Map()
   await Promise.all(Object.entries(c.cartes ?? {}).map(async ([id, urls]) => {
@@ -61,7 +62,7 @@ export async function chargerHymne(donnees, { delai = 6000, leger = false, moteu
   }))
   const habillage = donnees.habillage?.donnees
   await preparerPhotos(habillage)
-  return { d, drapeaux, images: { logo, apero, portraits, cartes }, famille, brut: await brut, message: c.message || '', spectacle: await spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur) }
+  return { d, drapeaux, images: { logo, apero, portraits, cartes, douze }, famille, brut: await brut, message: c.message || '', spectacle: await spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur) }
 }
 
 /** 1.59 : la mise en scène en volume de l'habillage, avec les données de l'ouverture ; null : pas de mise en scène, ou pas de 3D ici.

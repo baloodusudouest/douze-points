@@ -20,12 +20,15 @@
   import { etat as volume, preparer } from '$lib/spectacles/direct.svelte.js'
   import { tick } from 'svelte'
   import { adopter, E, suivreServeur } from '$lib/habillage.js'
+  import Logo from '$lib/Logo.svelte'
+  import { poserDouze } from '$lib/douze.svelte.js'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
   import Clapperboard from '@lucide/svelte/icons/clapperboard'
   // 1.20 : `tele` ('ecran' ou 'apercu') : sur l'écran télé et son aperçu, aucun bouton : tout se pilote depuis la
   // télécommande. 1.21 : `ouvertureTele` : l'état de l'ouverture lu par l'écran télé dans /api/tele (sauts et
   // « Rejouer l'ouverture » de la télécommande)
   let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null, deroule = null } = $props()
+  if (untrack(() => !tele)) poserDouze(untrack(() => soiree.douze))
   if (untrack(() => !tele)) suivreServeur(untrack(() => soiree.habillage))        // 1.51 : ouvert depuis la régie
   // 1.46 : sur l'écran télé, le serveur mène la soirée (app/deroule.py) : `deroule.phase` dit quand partent le générique et le
   // mode d'emploi ; cet écran ne décide plus de rien. Sans `deroule` (« Jouer sur cet appareil ») : comme avant.
@@ -241,7 +244,7 @@
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)
   })
-  onDestroy(() => { if (!tele) adopter('', null); clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); clearTimeout(minuteCibles); sons.arreter('attente') })
+  onDestroy(() => { if (!tele) { adopter('', null); poserDouze(null) } clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); clearTimeout(minuteCibles); sons.arreter('attente') })
 
   const qr = adresse(`/api/soirees/${soiree.id}/qr.svg`)
   const image = (sorte) => (soiree.images[sorte] ? `/api/soirees/${soiree.id}/image/${sorte}?v=${soiree.images[sorte]}` : null)
@@ -354,16 +357,17 @@
 <!-- 1.48 : à gauche la soirée et un cœur par invité, qui se remplit quand il arrive ; à droite le QR code -->
 <div class="accueil">
   <div class="gauche" data-trou bind:clientWidth={largeurGauche}>
-    {#if poster || apero || logo}
+    {#if poster || apero || logo || soiree.douze}
       <div class="images">
         {#if poster}<img src={poster} alt="Poster de l'évènement" />{/if}
         {#if apero}<img src={apero} alt="Photo apéro de la soirée" />
-        {:else if logo}<span class="logo"><Embleme src={logo} plaque={soiree.images.logo_plaque} /></span>{/if}
+        {:else if logo}<span class="logo"><Embleme src={logo} plaque={soiree.images.logo_plaque} /></span>
+        {:else if soiree.douze}<span class="logo"><Logo net /></span>{/if}
       </div>
     {/if}
     <h1 class="titre-tele">{soiree.nom}</h1>
     <p class="aide">Connecte-toi au Wi-Fi de la maison, puis scanne.</p>
-    <div class="mt-[3vh]"><CoeursInvites gens={gensAlbum} {colles} {pose} soireeId={soiree.id} l={largeurGauche} h={hauteur * (poster || apero || logo ? 0.34 : 0.44)} bind:cases /></div>
+    <div class="mt-[3vh]"><CoeursInvites gens={gensAlbum} {colles} {pose} soireeId={soiree.id} l={largeurGauche} h={hauteur * (poster || apero || logo || soiree.douze ? 0.34 : 0.44)} bind:cases /></div>
   </div>
   {#if soiree.lien}
     <!-- 1.10.3 : le QR code tient dans la place qui reste -->

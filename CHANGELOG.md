@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.60.0 — 29 décembre 2026 (le « 12 » de la ville hôte)
+- **Un « 12 » par ville** (demande du propriétaire) : 65 matières, une par édition de 2010 à 2027 et une par capitale. Celui de la ville hôte prend la place du « 12 » partout dans la soirée, même en « Cœurs » : écran éteint, accueil, sachets, dos et coin des cartes, générique, dévoilement, téléphones avant le début.
+- Dans le générique, le logo entier : le « 12 », « points, la soirée » et la ville sur la même largeur ; à la fin, le « 12 » de la ville sur l'accord. Les décors en 3D gardent leur « 12 » de fin à eux.
+- **Le bon « 12 »** : l'édition (ville et année), sinon la ville, sinon la capitale du pays hôte. Une ville sans image garde le « 12 » de l'appli ; un logo déposé reste devant.
+- **« Le décor » : « Pourquoi ce 12 ? »**, avec l'image et une phrase par ville. L'icône se montre donc aussi avec un habillage collé.
+- Villes du Canada et du Maroc ajoutées aux pays devinés. Les génériques sont à refaire : le PC s'en charge.
+- Jamais essayé sur la vraie installation.
+
 ## 1.59.1 — 28 décembre 2026 (retours de la soirée test : photo d'arrivée, attente, Big 5, drapeaux, lampes)
 - **Corrigé (remarque du propriétaire)** : le générique est tourné dès le lancement, avant les arrivées ; il gardait donc l'ancien portrait d'un invité qui se prend en photo en entrant. L'appli voit maintenant que le film est à refaire, et le PC le fait pendant le mode d'emploi : seulement le passage des invités et « tous ensemble », le reste est repris tel quel. Avec tous les habillages.
 - S'il n'a pas fini à temps, le générique se joue en direct, avec les bonnes photos ; le film se termine ensuite, pour l'album Immich.

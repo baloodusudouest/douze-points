@@ -11,6 +11,7 @@
 import { MESURE, debutsInvites } from './hymne.js'
 import { NOMS } from './pays.js'
 import { allure, M, voituresDe } from './spectacles/donnees.js'
+import { peindreDouze } from './douze.svelte.js'
 import { C, DEPART, E, enMonde, sous, suivre } from './habillage.js'
 import { creerPeintre } from './decors.js'
 import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
@@ -107,7 +108,10 @@ export function creerSceneHymne(o) {
   return { ...s, dessiner: (...a) => ici(() => s.dessiner(...a)) }
 }
 function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null }) {
-  const { logo = null, apero = null, portraits = new Map(), cartes = new Map() } = images
+  const { logo = null, apero = null, portraits = new Map(), cartes = new Map(), douze = null } = images
+  // 1.60 : le « 12 » de la ville hôte : le logo entier dans l'ouverture, seul à la fin
+  const ville = donnees.douze?.ville ?? '', LV = 620, HV = douze ? peindreDouze(null, null, '', 0, 0, LV) : 0
+  const logoVille = (g, cx, cy, e) => { g.save(); g.translate(cx, cy); g.scale(e, e); peindreDouze(g, douze, ville, -LV / 2, -HV / 2, LV); g.restore() }
   const invites = donnees.invites ?? [], temps = MESURE / 4
   const rangDe = new Map()
   for (const c of d.cartons) for (const p of c.pays) rangDe.set(p.code, rangDe.size + 1)
@@ -178,11 +182,12 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
       texte(g, 'le pays hôte', 960, 630, 42, { alpha: a, fonte: SANS })
     })
   }
-  const [ll, lh] = logo ? tailleEntiere(logo, 860, 560) : [500, 420]
+  const [ll, lh] = logo ? tailleEntiere(logo, 860, 560) : douze ? [LV, HV] : [500, 420]
   moment(d.montee, (t) => ({ couleur: FETES, taille: PLEIN, trous: [image(ll, lh)], ondes: ondes(t, [d.montee, d.montee + 4 * temps]) }), (g, t) => {
     g.save(); g.globalAlpha *= lin(t, d.montee - 40, d.montee + 80)
     const e = (0.94 + 0.06 * doux(lin(t, d.montee, d.competition))) * battement(t, [d.montee], 0.04)
     if (logo) contenirSurPlaque(g, logo, 960, 540, 860 * e, 560 * e, donnees.logo_plaque || '', 22)
+    else if (douze) logoVille(g, 960, 540, e)
     else { g.strokeStyle = CREME; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; g.translate(960, 540); g.scale(5 * e, 5 * e); g.translate(-61, -52); g.stroke(new Path2D('M28 34l15-11v60')); g.stroke(new Path2D('M62 38c0-9.5 7-16 16-16s16 6.5 16 15.5c0 7.5-4.5 12.5-12.5 20L62 82h33')) }
     g.restore()
   })
@@ -307,15 +312,18 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
 
   // 4. le 12 : il couve dans le noir, puis l'accord l'allume en or
   const m12 = masque12()
-  moment(d.noir, (t) => ({ sujet: enMonde() ? { type: 'douze', feu: lin(t, d.noir, d.accord), s: null } : null, couleur: () => C.braise, taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12 }))
+  moment(d.noir, (t) => ({ sujet: enMonde() && !douze ? { type: 'douze', feu: lin(t, d.noir, d.accord), s: null } : null, couleur: () => C.braise, taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12 }))
   const nomSoiree = donnees.nom || '', tailleNom = tenir(nomSoiree, 42, 1500, SANS)
   // le tour du 12 reste vide : distance (px, en 1920 × 1080) à sa boîte
   const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 10, 80)
   moment(d.accord, (t) => {
     const s = (t - d.accord) / 1000
+    // 1.60 : celui de la ville prend la place des cœurs sur l'accord
+    if (douze) return { taille: (i, h) => PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25), or: true, ondes: ondes(t, [d.accord, d.sting]), trous: [image(780, 470, 960, 440), ...places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]])] }
     return { sujet: enMonde() ? { type: 'douze', feu: 1, s } : null, couleur: (i, h) => (m12[i] ? C.douze : FETES(i, h)), taille: (i, h) => (m12[i] ? 1.12 : PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25) * autour(i)), or: true,
       ondes: ondes(t, [d.accord, d.sting]), trous: places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]]) }
   }, (g, t) => {
+    if (douze) { const e = 760 * battement(t, [d.accord, d.sting], 0.09); g.save(); g.globalAlpha *= lin(t, d.accord - 30, d.accord + 90); g.drawImage(douze, 960 - e / 2, 440 - (e * 663) / 2200, e, (e * 663) / 1100); g.restore() }
     texte(g, 'points, la soirée', 960, 850, 92 * battement(t, [d.accord + 380], 0.05), { couleur: OR, alpha: lin(t, d.accord + 380, d.accord + 470) })
     texte(g, nomSoiree, 960, 932, tailleNom, { fonte: SANS, alpha: lin(t, d.accord + 800, d.accord + 900) })
     // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
@@ -367,6 +375,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     if (D.hote >= 0) pose(d.impact, (t) => ({ m: M.vainqueur, t: long(t, d.impact, d.montee, 0, 5) }))
     pose(d.montee, (t) => ({ m: M.fond, t: s(t, d.montee), ecrire: (x, tx) => {
       const u = lin(t, d.montee + 150, d.montee + 450)
+      if (!logo && douze) { x.save(); x.globalAlpha = u; logoVille(x, 960, 540, 1.25 * (0.94 + 0.06 * doux(lin(t, d.montee, d.competition)))); x.restore(); return }
       if (!logo) { tx.T('12 points, la soirée', 960, 540, 170, { p: u }); return }
       x.save(); x.globalAlpha = u; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 60; const e = 0.94 + 0.06 * doux(lin(t, d.montee, d.competition))
       contenirSurPlaque(x, logo, 960, 540, 860 * e, 560 * e, donnees.logo_plaque || 'rgba(8,8,24,.62)', 34); x.restore()

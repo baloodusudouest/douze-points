@@ -33,7 +33,11 @@ def test_le_telephone_lit_l_explication_du_decor(client):
     assert (d["ville"], d["annee"], d["nom"]) == ("Copenhague", 2014, "2014 Copenhague")
     with main.base(main.cfg().data) as cx:
         cx.execute("UPDATE soiree SET habillage='perso-abc' WHERE id=?", (s.id,))
-    assert client.get(s.url("etat")).json()["decor"] is False         # un habillage collé : l'icône ne se montre pas
+    d = client.get(s.url("decor")).json()                             # 1.60 : un habillage collé : le « 12 » de la ville, rien d'autre
+    assert client.get(s.url("etat")).json()["decor"] is True and d["douze"]["id"] == "2027-burgas" and d["clins"] == [] and d["hote"] == ""
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET ville='Trifouilly' WHERE id=?", (s.id,))
+    assert client.get(s.url("etat")).json()["decor"] is False         # ni décor ni ville connus : l'icône ne se montre pas
     assert client.get(s.url("decor")).status_code == 404
     assert client.get("/invite/inconnu/api/decor").status_code == 404
 

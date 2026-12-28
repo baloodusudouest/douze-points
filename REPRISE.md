@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 28/12/2026, version 1.59.1.
+À lire en premier. Mis à jour le 28/12/2026, version 1.60.0.
+
+> **1.60.0** : `douze_de(s)` (`app/main.py`, textes `app/douze.json`) choisit le « 12 » de la ville ; `lib/douze.svelte.js` le garde pour l'écran (`poserDouze`) et dessine le logo entier (`peindreDouze`) ; `Logo.svelte` le montre partout. Images : `frontend/public/douze/<id>.webp` et `<id>-petit.webp`, toutes cadrées pareil.
 
 > **1.59.1** : trois empreintes du film : `empreinte`, `empreinte_base` (sans l'apéro), `empreinte_socle` (ni apéro ni photos d'arrivée) ; `film.raccord` = faux, vrai (« tous ensemble ») ou `"invites"` (`filmHymne.raccorder` part de `d.invites.cartes`). `D.defile` est une liste de voitures (listes de rangs, `voituresDe`), leur heure passe par `allure`. `invite/Attente.svelte` : la page d'avant la soirée. Lampes : `_avec_pilote`. Deux vérifications de `tests/test_ecrans_1333.py` (bandes de texte du film) ne passent plus depuis un moment ; elles sont sautées sans numpy, donc aussi sur GitHub : à refaire.
 
