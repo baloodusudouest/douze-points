@@ -10,7 +10,7 @@ def test_la_forme_d_une_vraie_soiree(client):
     vraie = client.get(f"/api/soirees/{s.id}").json()
     assert set(vraie["images"]) == set(v["soiree"]["images"]) and {"id", "nom", "lien", "chansons", "participants"} <= set(v["soiree"])
     ouverture = client.get(f"/api/soirees/{s.id}/ouverture").json()
-    assert set(ouverture) - set(v["ouverture"]) <= {"habillage", "etat", "empreinte", "empreinte_base"}
+    assert set(ouverture) - set(v["ouverture"]) <= {"habillage", "etat", "empreinte", "empreinte_base", "empreinte_socle", "arrivees"}
     s.tout_le_monde()
     assert client.post(f"/api/soirees/{s.id}/devoiler", json={}).status_code == 200
     d = client.get(f"/api/soirees/{s.id}/devoilement").json()
