@@ -164,7 +164,8 @@ def test_l_hymne(serveur, navigateur, api, lieux, edition):
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
-    e.contexte.add_init_script(FAUX_AUDIO + "\nwindow.quand = 'ce_soir'; window.__DOUZE_POINTS_HYMNE_FIGE = (d) => (" + MOMENTS + ")[window.quand]")
+    e.contexte.add_init_script(FAUX_AUDIO + "\nwindow.quand = 'ce_soir'; window.__DOUZE_POINTS_HYMNE_FIGE = (d) => (" + MOMENTS + ")[window.quand]"
+                                 + ("; window.__DOUZE_POINTS_SPECTACLE = { sans: true }" if edition.endswith("-photo") else ""))
     p = e.page
     copie = "() => document.querySelector('[data-hymne]').toDataURL('image/jpeg', 0.5)"
     try:
