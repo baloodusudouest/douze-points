@@ -116,3 +116,28 @@ def test_film_d_avant_la_139(avec_carnet, tmp_path):  # noqa: F811
     m.write_text(json.dumps(meta))
     c.put(f"/api/soirees/{sid}/apero", content=photo())
     assert ouverture(c, sid)["film"]["raccord"] is True
+
+
+def test_photo_d_arrivee_a_mettre_dans_le_film(avec_carnet):  # noqa: F811
+    """1.59.1 : tourné avant les arrivées, le film n'a pas les photos prises par les invités : il est à refaire, invités seulement."""
+    c = avec_carnet
+    sid = preparer(c)
+    d = ouverture(c, sid)
+    assert d["empreinte"] == d["empreinte_socle"] and deposer(c, sid, d).json()["a_jour"]
+    assert c.post(f"/api/soirees/{sid}/ouvrir").status_code in (200, 409)          # déjà ouverte
+    s = c.get(f"/api/soirees/{sid}").json()
+    adresse, moi = f"/invite/{s['jeton_invite']}/api", s["participants"][0]["id"]
+    tel = c.post(f"{adresse}/prenom", json={"participation_id": moi}).json()["jeton_telephone"]
+    assert c.put(f"{adresse}/arrivee", content=b"", headers={"X-Telephone": tel}).status_code == 200
+    assert ouverture(c, sid)["film"]["a_jour"]                           # la photo de l'album : rien n'a changé
+    assert c.put(f"{adresse}/arrivee", content=photo(), headers={"X-Telephone": tel}).status_code == 200
+    d = ouverture(c, sid)
+    assert not d["film"]["a_jour"] and d["film"]["raccord"] == "invites" and "?v=" in next(i for i in d["invites"] if i["id"] == moi)["portrait"]
+    params = {"empreinte": d["empreinte"], "base_film": d["empreinte_base"], "socle": d["empreinte_socle"], "duree": "99.6", "reperes": "{}"}
+    assert c.put(f"/api/soirees/{sid}/ouverture/film", content=WEBM, params={**params, "socle": "non"}).status_code == 422
+    assert c.put(f"/api/soirees/{sid}/ouverture/film", content=WEBM, params=params).json()["a_jour"]
+    # l'apéro ensuite : seul « tous ensemble » ; une photo d'arrivée de plus : les invités
+    c.put(f"/api/soirees/{sid}/apero", content=photo((1, 2, 3)))
+    assert ouverture(c, sid)["film"]["raccord"] is True
+    c.put(f"{adresse}/arrivee", content=photo((9, 9, 200)), headers={"X-Telephone": tel})
+    assert ouverture(c, sid)["film"]["raccord"] == "invites"

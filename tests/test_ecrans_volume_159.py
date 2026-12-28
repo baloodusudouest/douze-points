@@ -9,8 +9,9 @@ playwright = pytest.importorskip("playwright.sync_api")
 from tests.conftest import PRENOMS  # noqa: E402
 from tests.test_ecrans import FAUX_AUDIO, Ecran, serveur  # noqa: F401,E402
 from tests.test_ecrans_141 import api, entrer, wav_long  # noqa: F401,E402
+from tests.test_ecrans_139 import film_a_jour, images  # noqa: E402
 from tests.test_ecrans_habillages_151 import AUTRES, Grande  # noqa: E402
-from tests.test_ecrans_hymne_128 import wav_de_demo  # noqa: E402
+from tests.test_ecrans_hymne_128 import _jpeg, wav_de_demo  # noqa: E402
 
 VOLUME = """window.__DOUZE_POINTS_SPECTACLE = { largeur: 320, samples: 0, lent: false };"""
 # sans carte graphique, une scène met une à deux secondes à venir : des moments plus longs que dans les autres tests
@@ -97,7 +98,7 @@ def test_la_soiree_en_volume(serveur, chrome3d, api, edition):
         e.contexte.close()
 
 
-def test_le_generique_se_filme_en_volume(serveur, chrome3d, api):
+def test_le_generique_se_filme_en_volume(serveur, chrome3d, api, tmp_path):
     """Le PC tourne le film image par image, avec son moteur à lui, puis le rend ; aucune panne de la 3D."""
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
@@ -114,6 +115,25 @@ def test_le_generique_se_filme_en_volume(serveur, chrome3d, api):
         p.locator('[data-tournage="fini"]').wait_for(state="attached", timeout=300000)
         film = api.get(f"/api/soirees/{s.id}/ouverture").json()["film"]
         assert film["a_jour"] and dits == [] and e.erreurs == []
+        # 1.59.1 : le film était prêt avant l'arrivée et l'apéro : le PC y remet les deux photos, sans tout refaire
+        assert api.post(f"/api/soirees/{s.id}/ouvrir").status_code == 200
+        s.entrer(PRENOMS[0])
+        avant = tmp_path / "avant.webm"
+        avant.write_bytes(api.get(f"/api/soirees/{s.id}/ouverture/film").content)
+        adresse = f"/invite/{s.jeton}/api/arrivee"
+        assert api.put(adresse, content=_jpeg((20, 40, 230)), headers=s.tel[PRENOMS[0]]).status_code == 200
+        assert api.get(f"/api/soirees/{s.id}/ouverture").json()["film"]["raccord"] == "invites"
+        p.evaluate("() => { window.__n = 0; const v = VideoEncoder.prototype.encode; VideoEncoder.prototype.encode = function (...a) { window.__n++; return v.apply(this, a) } }")
+        assert api.put(f"/api/soirees/{s.id}/apero", content=_jpeg((20, 220, 40))).status_code == 200
+        film = film_a_jour(api, s.id)
+        assert 30 <= p.evaluate("window.__n") < 60 and dits == [] and e.erreurs == []
+        chemin = tmp_path / "film.webm"
+        chemin.write_bytes(api.get(f"/api/soirees/{s.id}/ouverture/film").content)
+        vues, r = images(chemin), film["reperes"]
+        proche = lambda i, c: sum(all(abs(x - y) < 60 for x, y in zip(q, c)) for q in i.getdata()) / (320 * 180)            # noqa: E731
+        assert proche(vues[int(r["convergence"] + 5)], (20, 220, 40)) > 0.15                                              # l'apéro, en grand
+        bleu = lambda film: max(proche(i, (20, 40, 230)) for i in film[int(r["zooms"]):int(r["convergence"])])               # noqa: E731
+        assert bleu(vues) > 0.01 > 5 * bleu(images(avant))                                                                # l'invité, dans son cadre
     finally:
         e.contexte.close()
         api.put("/api/reglages", json={"ouverture_style": "terre"})

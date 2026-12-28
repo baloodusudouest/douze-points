@@ -12,7 +12,7 @@
   let fini = false
   const onglet = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms))
-  const occupe = () => !!document.querySelector('[data-sachet], [data-ouverture], [data-tele][data-ecran="devoilement"], [data-tele][data-ecran="projecteurs"]')
+  const occupe = () => !!document.querySelector('[data-sachet], [data-arrivee], [data-ouverture], [data-tele][data-ecran="devoilement"], [data-tele][data-ecran="projecteurs"]')
 
   async function tourner(soireeId) {
     const chemin = `/api/soirees/${soireeId}/ouverture/film/tournage`
@@ -33,6 +33,7 @@
       suivi = { texte: 'Vidéo de l’ouverture : ajout de la photo apéro', pourcent: 0 }
       const donnees = await api.get(`/api/soirees/${soireeId}/ouverture`)
       if (!donnees.film.raccord) suivi = { texte: 'Vidéo de l’ouverture en cours', pourcent: 0 }
+      else if (donnees.film.raccord === 'invites') suivi = { texte: 'Vidéo de l’ouverture : ajout des photos de la soirée', pourcent: 0 }
       const r = await (await import('./filmHymne.js')).tournerHymne(donnees, {
         continuer, menager: tele,
         surImage: (n, total) => { pourcent = Math.floor((n / total) * 95); if (suivi) suivi.pourcent = pourcent },

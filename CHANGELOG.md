@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.59.1 — 28 décembre 2026 (la photo prise à l'arrivée est dans le générique)
+- **Corrigé (remarque du propriétaire)** : le générique est tourné dès le lancement, avant les arrivées ; il gardait donc l'ancien portrait d'un invité qui se prend en photo en entrant. L'appli voit maintenant que le film est à refaire, et le PC le fait pendant le mode d'emploi : seulement le passage des invités et « tous ensemble », le reste est repris tel quel. Avec tous les habillages.
+- S'il n'a pas fini à temps, le générique se joue en direct, avec les bonnes photos ; le film se termine ensuite, pour l'album Immich.
+- Avec un habillage en 3D, le tournage s'arrête aussi pendant l'arrivée d'un invité.
+- Jamais essayé sur la vraie installation : le temps que met le PC pour refaire ce passage en 3D.
+
 ## 1.59.0 — 28 décembre 2026 (deux soirées en photo et en 3D : le train de nuit, une nuit à Nyhavn)
 - **Demande du propriétaire** : des habillages réalistes, avec les photos du lieu derrière et tout ce qui bouge en 3D devant. Deux pour commencer, à choisir dans la soirée comme les autres : « 2024 Malmö, le train de nuit » et « 2014 Copenhague, une nuit à Nyhavn ». Les deux anciens restent.
 - **Toute la soirée y passe**, avec les vrais invités, les vraies notes et la musique : l'arrivée de chacun, le générique (ce soir, le pays hôte, le défilé, les invités, la photo de l'apéro, le 12), la fin des votes, le tableau du jury, un moment par pays pour les votes du public, le compte à rebours, la remontée, le vainqueur et le podium.

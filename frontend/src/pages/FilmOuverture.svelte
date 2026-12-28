@@ -87,6 +87,8 @@
           La carte, les invités et la plongée sur la maison, filmés d'avance sur le PC : à la soirée, tout est fluide. Prépare-la avant l'apéro : la photo apéro s'y ajoutera toute seule, en quelques secondes. Sans film, l'animation est jouée en direct.
         {:else if statut === 'pret'}
           {duree(film.duree)}, fait le {quand(film.fait_le)}{film.incompletes ? ` — ${film.incompletes} image(s) prise(s) avant la fin du chargement des cartes` : ''}.
+        {:else if film.raccord === 'invites'}
+          Les photos prises à l'arrivée manquent au film : seul le passage des invités est à refaire.
         {:else if film.raccord}
           Seule la photo apéro manque au film : le reste est prêt, l'ajout est rapide.
         {:else}

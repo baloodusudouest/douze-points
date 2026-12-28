@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 28/12/2026, version 1.59.0.
+À lire en premier. Mis à jour le 28/12/2026, version 1.59.1.
+
+> **1.59.1** : trois empreintes du film : `empreinte`, `empreinte_base` (sans l'apéro), `empreinte_socle` (ni apéro ni photos d'arrivée) ; `film.raccord` = faux, vrai (« tous ensemble ») ou `"invites"` (`filmHymne.raccorder` part de `d.invites.cartes`).
 
 > **État (28/12/2026) — 1.59.0** : habillages à photo, joués en volume. `decor.nom: "photo"` et `decor.scene` (`habillages.SCENES`, `spectacles/index.js` `SCENES`, `mondes/photo.js` `FONDS`, photos dans `frontend/public/spectacles/<scène>/`). `lib/spectacles/` : `train.js` (le socle : rendu, scènes de base, `charger(D, A)`), `malmo2024.js`, `copenhague2014.js` (classe `Spectacle`, une méthode `sN` par moment et `tN` pour ses textes, numéros dans `M`, 12 = le fond sans rien), `donnees.js` (soirée → `D`), `temps.js` (musique du dévoilement → moment et heure), `direct.svelte.js` (un seul moteur par page, `etat.panne`), `textes.js`. Écrans : `Spectacle.svelte` (par-dessus l'écran habituel, qui reste monté et reprend si la 3D casse), `Arrivee.svelte` (à la place de `Sachet`), `sceneHymne.enVolume` (direct et film). three.js n'est chargé que là. Une scène ne dépend que de son heure ; ses durées sont celles des maquettes, `temps.js` et `enVolume` étirent. Tests sans carte graphique : `window.__DOUZE_POINTS_SPECTACLE = { largeur, samples, lent, sans }` (`tests/test_ecrans_volume_159.py`). Suite : photos détourées des invités (remplacer `encadre` dans `index.js`, `A.detoures` met du monde aux fenêtres), les autres villes, le film de la révélation, les « 12 » par ville.
 

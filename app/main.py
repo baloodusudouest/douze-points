@@ -3446,7 +3446,7 @@ def _copier_film(source: int, cible: int) -> None:
             os.link(f, f2)                       # la même vidéo, sans prendre deux fois la place
         except OSError:
             shutil.copyfile(f, f2)
-        meta = {**json.loads(m.read_text(encoding="utf-8")), "empreinte": b["empreinte"], "base": b["empreinte_base"]}
+        meta = {**json.loads(m.read_text(encoding="utf-8")), "empreinte": b["empreinte"], "base": b["empreinte_base"], "socle": b["empreinte_socle"]}
         m2.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     except (OSError, ValueError, HTTPException) as e:       # sans vidéo, l'ouverture se joue en direct
         logging.getLogger("douze-points").info("Soirée test sans vidéo (%s)", type(e).__name__)
@@ -6100,6 +6100,9 @@ def _donnees_ouverture(soiree_id: int) -> dict:
         lignes = cx.execute(
             "SELECT p.id, i.prenom, i.jury, i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
             "WHERE p.soiree_id=? AND p.etat != 'ecarte' ORDER BY i.prenom COLLATE NOCASE", (soiree_id,)).fetchall()
+        # 1.59.1 : la photo prise à l'arrivée est dans le film : elle change son empreinte (et l'adresse du portrait)
+        prises = {r["participation_id"]: r["ecran"] for r in cx.execute(
+            "SELECT participation_id, ecran FROM photo WHERE soiree_id=? AND arrivee=1 AND ecran IS NOT NULL ORDER BY id", (soiree_id,))}
     lieux, chez_moi = {}, None
     if carnet.regle(cfg()):
         try:
@@ -6110,7 +6113,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
             logging.getLogger("douze-points").info("Ouverture sans lieux (%s)", type(e).__name__)
     invites = [{"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]),
                 "lieu": lieux.get(str(r["carnet_id"])) if r["carnet_id"] else None,
-                "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait"} for r in lignes]
+                "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait" + (f"?v={prises[r['id']]}" if r["id"] in prises else "")} for r in lignes]
     groupes, sans = grouper_lieux(invites, chez_moi)
     pays = statuts_devines(_pays_de_la_soiree(chansons), s["concours"], code_hote(s))
     d = {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
@@ -6120,11 +6123,13 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
          "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "habillage": _habillage(s, codes=[c["code"] for c in _pays_de_la_soiree(chansons)]), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
+    d["arrivees"] = sorted(prises[r["id"]] for r in lignes if r["id"] in prises)
     d["empreinte"] = empreinte_film(d)
     d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro
+    d["empreinte_socle"] = empreinte_socle(d)        # 1.59.1 : ni celles des arrivées
     _rappeler_film(soiree_id, d["empreinte"], s["habillage"] or "")          # 1.58
-    d["film"] = _etat_film(soiree_id, d["empreinte"], d["empreinte_base"])
-    d["film"]["raccord"] = d["film"]["raccord"] and d["ouverture_style"] == "hymne"
+    d["film"] = _etat_film(soiree_id, d["empreinte"], d["empreinte_base"], d["empreinte_socle"])
+    d["film"]["raccord"] = d["film"]["raccord"] if d["ouverture_style"] == "hymne" else False
     return d
 
 
@@ -6290,6 +6295,8 @@ def empreinte_film(d: dict) -> str:
     }
     if d.get("hote"):
         contenu["hote"] = d["hote"]["code"]
+    if d.get("arrivees"):           # 1.59.1 : rien de plus sans photo d'arrivée : les films déjà tournés restent bons
+        contenu["arrivees"] = d["arrivees"]
     if d.get("habillage"):          # 1.51 : rien de plus pour « Cœurs » : les films déjà tournés restent bons
         contenu["habillage"] = d["habillage"]
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
@@ -6301,6 +6308,11 @@ def empreinte_base(d: dict) -> str:
     return empreinte_film({**d, "apero": ""})
 
 
+def empreinte_socle(d: dict) -> str:
+    """1.59.1 : sans aucune photo prise pendant la soirée. Un film de même socle ne diffère que des invités au 12 : le PC refait ce passage."""
+    return empreinte_film({**d, "apero": "", "arrivees": []})
+
+
 def _dossier_films():
     return cfg().data / "films"
 
@@ -6310,7 +6322,7 @@ def _fichiers_film(soiree_id: int):
     return d / f"ouverture-{soiree_id}.webm", d / f"ouverture-{soiree_id}.json"
 
 
-def _etat_film(soiree_id: int, empreinte: str, base_film: str = "") -> dict:
+def _etat_film(soiree_id: int, empreinte: str, base_film: str = "", socle: str = "") -> dict:
     f, m = _fichiers_film(soiree_id)
     if not f.is_file() or not m.is_file():
         return {"present": False, "a_jour": False, "raccord": False, "entier": None}
@@ -6322,6 +6334,8 @@ def _etat_film(soiree_id: int, empreinte: str, base_film: str = "") -> dict:
     # 1.39 : seul le passage de la photo apéro est à refaire (un film d'avant la 1.39 n'a pas de `base` : fait sans photo
     # apéro, son empreinte est justement la base)
     raccord = bool(base_film) and not a_jour and base_film in (meta.get("base"), meta.get("empreinte"))
+    if socle and not a_jour and not raccord and socle in (meta.get("socle"), meta.get("base"), meta.get("empreinte")):
+        raccord = "invites"
     return {"present": True, "a_jour": a_jour, "raccord": raccord, "duree": meta.get("duree", 0),
             "reperes": meta.get("reperes", {}), "fait_le": meta.get("fait_le", ""), "taille": f.stat().st_size,
             "incompletes": meta.get("incompletes", 0), "version": int(f.stat().st_mtime),
@@ -6519,14 +6533,14 @@ def _nombre(texte: str, nom: str, maxi: float) -> float:
 
 @app.put("/api/soirees/{soiree_id}/ouverture/film")
 async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", duree: str = "0", reperes: str = "{}",
-                       incompletes: int = 0, base_film: str = ""):
+                       incompletes: int = 0, base_film: str = "", socle: str = ""):
     """Le film tourné par le navigateur du PC (WebM, en flux, 400 Mo au plus), avec l'empreinte des données qui ont
     servi au tournage, sa durée (s) et ses repères (s depuis le début : zooms, convergence, plongee)."""
     with lecture(cfg().data) as cx:
         habillage = _soiree(cx, soiree_id)["habillage"] or ""
     if not re.fullmatch(r"[0-9a-f]{20}", empreinte or ""):
         raise HTTPException(422, "Empreinte invalide.")
-    if base_film and not re.fullmatch(r"[0-9a-f]{20}", base_film):
+    if any(x and not re.fullmatch(r"[0-9a-f]{20}", x) for x in (base_film, socle)):
         raise HTTPException(422, "Empreinte invalide.")
     d = _nombre(duree, "Durée", 900)
     try:
@@ -6559,7 +6573,7 @@ async def film_deposer(soiree_id: int, request: Request, empreinte: str = "", du
             _elaguer_films(soiree_id, habillage)
     finally:
         temporaire.unlink(missing_ok=True)
-    m.write_text(json.dumps({"habillage": habillage, "empreinte": empreinte, "base": base_film, "duree": round(d, 3), "reperes": r, "fait_le": maintenant(),
+    m.write_text(json.dumps({"habillage": habillage, "empreinte": empreinte, "base": base_film, "socle": socle, "duree": round(d, 3), "reperes": r, "fait_le": maintenant(),
                              "incompletes": max(0, int(incompletes))}, ensure_ascii=False), encoding="utf-8")
     with base(cfg().data) as cx:
         journal(cx, "film_ouverture", str(soiree_id), {"taille": taille, "duree": round(d, 1)})

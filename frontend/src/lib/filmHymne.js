@@ -124,23 +124,27 @@ function monter({ reglage, piste, images, meta, son }) {
   return new Blob([muxer.target.buffer], { type: 'video/webm' })
 }
 
-/** Le film du NAS avec « tous ensemble » refait ; null si le raccord ne tient pas (le film entier est alors tourné). */
+/** Le film du NAS avec « tous ensemble » refait, ou tout ce qui montre les invités (1.59.1 : `raccord` = « invites », une photo prise à l'arrivée) ; null si le raccord ne tient pas (le film entier est alors tourné). */
 async function raccorder(donnees, reglage, outils) {
   const r = await fetch(`/api/soirees/${donnees.soiree_id}/ouverture/film?v=${donnees.film.version}`, { credentials: 'same-origin' })
   if (!r.ok) return null
-  const [ancien, tout] = await Promise.all([r.arrayBuffer().then(lireWebm), chargerHymne(donnees, { leger: true })])
+  const invites = donnees.film.raccord === 'invites'
+  const [ancien, tout] = await Promise.all([r.arrayBuffer().then(lireWebm), chargerHymne(donnees, { leger: !invites })])
   const { d } = tout, { fps } = reglage
   const v = ancien.video
-  if (v.largeur !== reglage.largeur || v.hauteur !== reglage.hauteur || v.images.length !== Math.ceil((d.fin / 1000) * fps)) return null
-  if (ancien.son && ancien.son.codec !== 'A_OPUS') return null
+  const rien = () => { tout.spectacle?.detruire(); return null }
+  if (v.largeur !== reglage.largeur || v.hauteur !== reglage.hauteur || v.images.length !== Math.ceil((d.fin / 1000) * fps)) return rien()
+  if (ancien.son && ancien.son.codec !== 'A_OPUS') return rien()
   const codec = await codecVideo(reglage, v.codec)
-  if (!codec) return null
+  if (!codec) return rien()
   // les images où la photo se voit : de « tous ensemble » au noir
-  const p = passage(v.images, Math.floor((d.invites.ensemble * fps) / 1000), Math.ceil((d.noir * fps) / 1000))
-  // les cartes postales sont tirées au hasard : on ne redessine jamais une image qui en montre
-  if (!p || (p[0] * 1000) / fps < d.invites.finCartes) return null
+  const p = passage(v.images, Math.floor(((invites ? d.invites.cartes : d.invites.ensemble) * fps) / 1000), Math.ceil((d.noir * fps) / 1000))
+  // les cartes postales sont tirées au hasard : on ne redessine jamais une image qui en montre, sauf si toutes le sont
+  if (!p || !invites && (p[0] * 1000) / fps < d.invites.finCartes) return rien()
   exigerApero(donnees, tout)
   const scene = creerSceneHymne({ donnees, d, drapeaux: tout.drapeaux, images: tout.images, famille: tout.famille, spectacle: tout.spectacle })
+  // l'image d'avant, dessinée sans être gardée : une mise en scène en volume passe de l'une à l'autre
+  if (tout.spectacle && p[0]) { const t = Object.assign(document.createElement('canvas'), { width: reglage.largeur, height: reglage.hauteur }); scene.dessiner(t.getContext('2d'), ((p[0] - 1) * 1000) / fps, t.width, t.height, 1) }
   const neuf = await encoder({ ...outils, scene, config: codec.config, reglage, a: p[0], b: p[1], cles: new Set() }).finally(() => tout.spectacle?.detruire())
   if (!neuf) return undefined                                // arrêté
   const images = [...v.images.slice(0, p[0]), ...neuf.images, ...v.images.slice(p[1])]
@@ -201,7 +205,7 @@ export async function tournerHymne(donnees, { continuer = async () => true, surI
   if (!r || !(await continuer())) return null
   surEtat('envoi')
   const duree = r.d.fin / 1000
-  const etat = await envoyerFilm(donnees.soiree_id, r.film, { empreinte: donnees.empreinte, base_film: donnees.empreinte_base,
+  const etat = await envoyerFilm(donnees.soiree_id, r.film, { empreinte: donnees.empreinte, base_film: donnees.empreinte_base, socle: donnees.empreinte_socle ?? '',
     duree: duree.toFixed(3), reperes: JSON.stringify(r.d.reperes), incompletes: 0 }, surEnvoi)
   return { etat, partiel: r.partiel, taille: r.film.size, duree }
 }
