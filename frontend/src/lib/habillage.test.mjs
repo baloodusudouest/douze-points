@@ -6,7 +6,7 @@ import * as H from './habillage.js'
 
 const DOSSIER = new URL('../../../app/habillages/', import.meta.url)
 const lire = (id) => ({ id, donnees: JSON.parse(readFileSync(new URL(`${id}.json`, DOSSIER), 'utf8')) })
-const EDITIONS = readdirSync(DOSSIER).filter((f) => f.endsWith('.json')).map((f) => f.replace('.json', ''))
+const EDITIONS = readdirSync(DOSSIER).filter((f) => f.endsWith('.json')).map((f) => f.replace('.json', '')).filter((f) => !f.endsWith('-photo'))          // 1.59 : ceux à photo ont une mise en scène en plus (spectacles/spectacles.test.mjs)
 
 test('le film se dessine dans son habillage, l’écran garde le sien', () => {
   const ecran = lire('2024-malmo'), film = lire('2026-vienne'), vus = []

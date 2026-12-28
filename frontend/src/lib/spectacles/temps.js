@@ -1,5 +1,5 @@
 // L'heure de la soirée → la scène et son heure à elle. Les scènes ont leurs durées ; la musique calée par l'hôte a les siennes : on étire.
-import { M } from './index.js'
+import { M } from './donnees.js'
 const part = (s, a, b, d) => ((s - a) / Math.max(0.05, b - a)) * d
 /** Le dévoilement : `s` (s) sur sa musique, `plan` de lib/fond.js (`planFond`). */
 export function momentDevoilement(s, { rep, pays }, D) {

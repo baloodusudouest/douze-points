@@ -1,5 +1,7 @@
 // De la soirée aux scènes : les pays par leur rang (un nombre), leurs points, l'ordre où ils sont appelés. Sans soirée lue : des listes vides.
 import { NOMS } from '../pays.js'
+/** Les moments, par leur numéro de scène. */
+export const M = { arrivee: 0, soir: 1, defile: 2, invites: 3, douze: 4, stop: 5, jury: 6, public: 7, rebours: 8, remontee: 9, vainqueur: 10, podium: 11, fond: 12 }
 const VIDE = { pays: [], ordreJury: [], classement: [], dernier: 0, devant: [], appels: [], gagne: false, gens: [], hote: -1, titre: [], mot: 'FINALE', avecJury: true }
 const lignePays = (c, k) => ({ id: c.id, code: c.code, nom: c.nom || c.pays || NOMS[c.code] || c.code, artiste: c.artiste || '', titre: c.titre || '', rang: k + 1, jury: 0, pub: 0, total: 0, douze: [] })
 

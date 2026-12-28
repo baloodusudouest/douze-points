@@ -11,8 +11,7 @@ export const SCENES = {
   'copenhague-2014': { module: () => import('./copenhague2014.js'), polices: () => Promise.all([import('@fontsource/josefin-sans/700.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Josefin Sans',
     photos: ['01-canal-axe', '02-facades', '03-dedans', '03-fenetre', '04-avant', '04-terrasse', '05-sous-le-pont', '06-pont-levis', '07-toits', '08-quai-profil', '09-grande-place', '10-port-ouvert', '11-aube', '13-bois-bateau', '14-voile'] },
 }
-/** Les moments, par leur numéro de scène. */
-export const M = { arrivee: 0, soir: 1, defile: 2, invites: 3, douze: 4, stop: 5, jury: 6, public: 7, rebours: 8, remontee: 9, vainqueur: 10, podium: 11, fond: 12 }
+export { M } from './donnees.js'
 
 const charger = (src) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => non(new Error(`Photo illisible : ${src}`)); i.src = src })
 const toile = (l, h) => Object.assign(document.createElement('canvas'), { width: l, height: h })
