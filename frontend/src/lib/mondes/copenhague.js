@@ -103,7 +103,7 @@ export function prisme(toile) {
         const o = ouverture(ch), tour = ch.h * 0.045 * (1 + vite)
         eclats(ch, force * 0.8, { vite, cy: o.cy })
         if (ch.serti?.image && ch.serti.alpha > 0) sertir(ch.serti, o, tour)
-        pierre(PIERRE, ch, k, force, { ...o, tour }); ombrer(k, (o.tient ? 0.72 : 0.965) * force, NUIT); etinceler(ch, k, force, o)
+        pierre(PIERRE, ch, k, force, { ...o, tour }); ombrer(k, (o.tient ? 0.88 : 0.965) * force, NUIT); etinceler(ch, k, force, o)
       },
       // un drapeau taillé dans la pierre : ses couleurs restent, les facettes y jouent en clair et en ombre
       matiere(image, h, x, y, l, b) {
