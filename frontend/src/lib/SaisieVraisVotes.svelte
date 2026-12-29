@@ -87,7 +87,7 @@
         <input type="date" class="saisie" bind:value={dateFinale} />
       </Champ>
     {:else}
-      <div class="mt-3 grid gap-1" role="table" aria-label="Vrais votes">
+      <div class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1" role="table" aria-label="Vrais votes">
         <div class="vrai text-petit text-muted-foreground" role="row"><span></span><span>Jury</span><span>Public</span><span>Rang</span></div>
         {#each chansons as c (c.id)}
           <div class="vrai" role="row">

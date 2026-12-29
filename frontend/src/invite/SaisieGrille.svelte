@@ -80,7 +80,7 @@
 
 <p class="mb-3 text-secondaire text-muted-foreground">Recopie sa grille : la note sur 20, puis son mot s'il en a écrit un. Tu rangeras son classement à l'étape suivante.
   <span class="block" role="status">{enCours ? 'Enregistrement…' : `${nbNotees} note${nbNotees > 1 ? 's' : ''} sur ${chansons.length}`}{bloque ? ' · une note est à corriger' : ''}</span></p>
-<ol class="grid gap-1" aria-label="Grille à recopier">
+<ol class="grid grid-cols-[minmax(0,1fr)] gap-1" aria-label="Grille à recopier">
   {#each chansons as c (c.id)}
     {#if cases[c.id]}
       <li class="ligne" class:erreur={erreurs[c.id]}>

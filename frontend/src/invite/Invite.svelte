@@ -351,7 +351,7 @@
         {/if}
         <VraisVotes {resultats} {parId} soiree={estHote ? regie : null} onchange={async () => { resultats = await appel('GET', 'resultats'); luResultats = Date.now() }} />
         <h2 class="mt-6 text-intertitre font-semibold">Le classement de la soirée</h2>
-        <ol class="mt-3 grid gap-1">
+        <ol class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1">
           {#each resultats.classement as l (l.chanson)}
             {@const c = parId[l.chanson]}
             <li><BoutonNu class="nu-invite-rang {l.rang === 1 ? 'bg-primary text-primary-foreground' : 'bg-card'}" onclick={() => explorer?.voirPays(l.chanson)}>
@@ -389,7 +389,7 @@
 
     {:else}
       {#if nbNotees === 0 && !saisie}
-        <p class="mb-4 rounded-2xl border bg-card p-4 text-secondaire">Note chaque chanson sur 20. À la fin, range tes chansons : tes dix premières reçoivent 12, 10, 8, 7… 1 point. C'est ce classement qui compte.{#if hors.size} Comme au concours, notre pays se note et se classe, mais ne reçoit pas de points : ils passent à la chanson suivante.{/if}
+        <p class="mb-4 rounded-2xl border bg-card p-4 text-justify text-secondaire hyphens-auto">Note chaque chanson sur 20. À la fin, range tes chansons : tes dix premières reçoivent 12, 10, 8, 7… 1 point. C'est ce classement qui compte.{#if hors.size}{' '}Comme au concours, notre pays se note et se classe, mais ne reçoit pas de points : ils passent à la chanson suivante.{/if}
           <BoutonNu class="mt-1 block text-muted-foreground underline" onclick={() => { e.moi = null; tel = ''; try { saisie ? sessionStorage.removeItem(CLE_SAISIE) : localStorage.removeItem(CLE) } catch { /* rien */ } }}>Ce n'est pas mon prénom</BoutonNu></p>
       {/if}
 
@@ -401,14 +401,14 @@
           <!-- 1.46 (Conseil) : les consignes restent accessibles après le mode d'emploi de la télé -->
           <details class="mb-3 rounded-xl border bg-card px-4 py-3 text-secondaire" data-consignes>
             <summary class="cursor-pointer font-medium">Comment ça marche ?</summary>
-            <ol class="mt-2 grid list-decimal gap-1 pl-5 text-muted-foreground">
+            <ol class="mt-2 grid grid-cols-[minmax(0,1fr)] list-decimal gap-1 pl-5 text-muted-foreground">
               <li>Note chaque chanson sur 20 pendant l'émission.</li>
               <li>Range tes chansons dans « Mon classement » : tes dix premières reçoivent 12, 10, 8, 7… 1 point.</li>
               <li>Après la dernière chanson, touche « Envoyer mon classement ». Tu peux encore le modifier jusqu'au dévoilement.</li>
             </ol>
           </details>
         {/if}
-        <ol class="grid gap-1.5">
+        <ol class="grid grid-cols-[minmax(0,1fr)] gap-1.5">
           {#each chansons as c (c.id)}
             <li><BoutonNu class={['nu-invite-chanson', e.chanson_en_cours === c.id && 'en-cours']} onclick={() => ouvrir(c)}>
               <span class="w-6 shrink-0 text-right text-secondaire text-muted-foreground">{c.ordre}</span>
@@ -460,7 +460,7 @@
             <a class="underline" href="/">Retour à la régie</a>
           </p>
           {@render carteDevoiler()}
-          <ul class="mb-4 grid gap-2" aria-label="Avancement des invités">
+          <ul class="mb-4 grid grid-cols-[minmax(0,1fr)] gap-2" aria-label="Avancement des invités">
             {#each regie.participants as p (p.id)}
               <li class="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
                 <span class="size-2.5 rounded-full {p.etat === 'envoye' ? 'bg-primary' : p.etat === 'en_cours' ? 'bg-foreground/50' : 'border border-muted-foreground'}"></span>
@@ -471,7 +471,7 @@
             {/each}
           </ul>
         {:else}
-        <ul class="grid gap-2">
+        <ul class="grid grid-cols-[minmax(0,1fr)] gap-2">
           {#each e.invites as p (p.id)}
             <li class="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
               <span class="size-2.5 rounded-full {p.envoye ? 'bg-primary' : p.pris ? 'bg-foreground/50' : 'border border-muted-foreground'}"></span>

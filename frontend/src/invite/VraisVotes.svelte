@@ -42,7 +42,7 @@
       </p>
     {/if}
     {#if tries.length}
-      <ol class="mt-3 grid gap-1 text-secondaire">
+      <ol class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1 text-secondaire">
         <li class="flex gap-2 px-2 text-petit text-muted-foreground"><span class="w-6 text-right">Vrai</span><span class="flex-1">Pays</span><span class="w-12 text-right">Points</span><span class="w-12 text-right">Chez nous</span></li>
         {#each tries as v (v.chanson)}
           {@const c = parId[v.chanson]}
@@ -61,7 +61,7 @@
       <BoutonNu class="mt-3 w-full rounded-xl border py-2.5 text-secondaire" onclick={ouvrir}>{connus.length ? 'Modifier les vrais votes' : 'Saisir les vrais votes'}</BoutonNu>
     {/if}
     {#if saisie}
-      <div class="mt-3 grid gap-1">
+      <div class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1">
         <p class="flex gap-2 px-1 text-petit text-muted-foreground"><span class="flex-1">Pays</span><span class="w-16 text-center">Jury</span><span class="w-16 text-center">Public</span></p>
         {#each resultats.vrais as v (v.chanson)}
           {@const c = parId[v.chanson]}

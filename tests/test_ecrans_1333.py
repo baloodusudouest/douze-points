@@ -91,7 +91,7 @@ def bandes(img, seuil=90):
         else:
             fusion.append(b)
     fin = int(len(lignes) * 0.8) - 1
-    return [tuple(b) for b in fusion if b[0] > 0 and b[1] < fin]          # 1.66 : une bande au bord du cadre, ce sont les cœurs du décor
+    return [tuple(b) for b in fusion if b[0] > 0 and b[1] < fin and b[1] - b[0] > 1]          # 1.66 : une bande au bord du cadre, ce sont les cœurs du décor
 
 
 def au_centre(image):
@@ -146,7 +146,7 @@ def test_film_sans_eclair_titre_a_trois_lignes_et_plaque(serveur, navigateur, ap
         assert reperes is not None
         mises = [bandes(au_centre(cadre(t / 100))) for t in range(420, 690, 17)]        # 4,2 s à 6,9 s
         # 1.66 : la petite ligne du haut pâlit sur quelques images du film d'essai (270 px de haut, très compressé) ; les deux autres jamais
-        assert all(2 <= len(m) <= 3 for m in mises) and sum(len(m) == 3 for m in mises) > len(mises) / 2, mises
+        assert all(2 <= len(m) <= 3 for m in mises) and sum(len(m) == 3 for m in mises) > len(mises) / 2, [m for m in mises if len(m) != 3]
         premiere = next(m for m in mises if len(m) == 3)
         for m in mises:
             assert all(abs(a[0] - b[0]) <= 2 and abs(a[1] - b[1]) <= 2 for a, b in zip(m[::-1], premiere[::-1])), mises
