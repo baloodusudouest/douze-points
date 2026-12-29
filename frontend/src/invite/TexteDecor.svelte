@@ -10,7 +10,7 @@
 {/if}
 {#if d.hote}<p class="mt-3">{d.hote}</p>{/if}
 {#if d.douze}
-  <!-- 1.60 : le « 12 » de la ville, et pourquoi il est fait ainsi -->
+  <!-- 1.62 : le « 12 » de la ville, et pourquoi il est fait ainsi -->
   <div class="mt-4 flex items-center gap-4 rounded-xl border bg-background p-4" data-pourquoi-douze>
     <img src={srcDouze(d.douze.id, true)} alt="" class="w-28 shrink-0" />
     <div class="min-w-0"><h3 class="font-semibold">Pourquoi ce 12 ?</h3><p class="mt-0.5 text-secondaire">{d.douze.pourquoi}</p></div>

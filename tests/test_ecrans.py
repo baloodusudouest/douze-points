@@ -370,7 +370,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     # démarrer : le 12 éteint et son bouton, les projecteurs, puis l'écran d'accueil sous la scène
     jouer_ici(p, "accueil")
     p.get_by_role("button", name="Pas encore").wait_for()
-    assert p.locator("[data-douze]").count() == 0                                  # 1.60 : pas démarrée : le « 12 » classique
+    assert p.locator("[data-douze]").count() == 0                                  # 1.62 : pas démarrée : le « 12 » classique
     regie.verifier("pc-4-eteint")
     assert httpx.get(lien.replace("/invite/", "/invite/") + "/api/etat").json()["etat"] == "brouillon"     # rien n'est ouvert avant le bouton
     p.get_by_role("button", name="Démarrer la soirée").click()
@@ -1170,7 +1170,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
                              headers={"X-Telephone": tel.json()["jeton_telephone"]})
         assert entrer("Ondine").status_code == 200             # déjà là au chargement : pas salué
         # une photo pour Prosper : le portrait passe par la route de l'hôte (faux Immich derrière)
-        p.route(f"**/api/soirees/{sid}/invites/{part['Prosper']}/portrait",
+        p.route(f"**/api/soirees/{sid}/invites/{part['Prosper']}/portrait*",
                 lambda route: route.fulfill(status=200, content_type="image/png",
                                             body=image_de_demo("40x40", "portrait")["buffer"]))
         p.goto(f"{serveur}/#/soiree/{sid}")

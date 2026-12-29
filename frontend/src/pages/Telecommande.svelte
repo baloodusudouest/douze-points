@@ -86,7 +86,7 @@
 
     <!-- l'aperçu : la page de l'écran télé en 1920 × 1080, réduite à la largeur du téléphone -->
     <div class="apercu mt-4" bind:clientWidth={largeur} style="height: {Math.round(largeur * 9 / 16)}px">
-      <!-- 1.60 : un décor en 3D : l'image envoyée par la télé ; les autres écrans : la même page, réduite -->
+      <!-- 1.62 : un décor en 3D : l'image envoyée par la télé ; les autres écrans : la même page, réduite -->
       {#if tele?.vue}<img src="/api/tele/vue?v={tele.vue}" alt="Ce que montre la télé" data-vue-tele />{:else}
       <iframe src="/#/tele?apercu=1" title="Aperçu de l'écran télé" tabindex="-1" loading="eager"
               style="width: 1920px; height: 1080px; transform: scale({echelle})"></iframe>{/if}

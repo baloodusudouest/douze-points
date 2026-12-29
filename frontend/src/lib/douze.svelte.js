@@ -1,4 +1,4 @@
-// 1.60 (demande du propriétaire du 28/12/2026) : le « 12 » de la ville hôte. Le serveur dit lequel ({ id, ville } ou null, `douze_de` dans
+// 1.62 (demande du propriétaire du 28/12/2026) : le « 12 » de la ville hôte. Le serveur dit lequel ({ id, ville } ou null, `douze_de` dans
 // app/main.py) ; images : public/douze/<id>.webp (1100 × 663, fond transparent) et <id>-petit.webp. Sans ville connue : le « 12 » de l'appli.
 import { E } from './habillage.js'
 

@@ -2,7 +2,7 @@
   // Le logo de Douze points : le « 12 » sous un projecteur. Sa hauteur suit la taille du texte (1em = hauteur).
   // `sobre` (1.48) : le 12 blanc, sans projecteur, parmi les cœurs.
   // `eteint` : le 12 en gris, sans lumière (avant que la soirée démarre).
-  // 1.60 : une soirée dans une ville connue a son « 12 » à elle ; `net` : la grande image (par défaut, la petite suffit).
+  // 1.62 : une soirée dans une ville connue a son « 12 » à elle ; `net` : la grande image (par défaut, la petite suffit).
   import { douze, srcDouze } from './douze.svelte.js'
   let { class: classe = '', eteint = false, sobre = false, net = false } = $props()
 </script>

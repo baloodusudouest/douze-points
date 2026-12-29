@@ -10,6 +10,7 @@ asset.view (photos « carte postale »), 1.30 : face.read et face.create (visage
 """
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -145,6 +146,51 @@ def au_hasard(cfg, personne: str | None, tag: str, n: int) -> list[str]:
         return len(gens) if isinstance(gens, list) and gens else 1
     photos.sort(key=nombre)                                # tri stable : le hasard reste entre photos du même nombre
     return [str(a["id"]) for a in photos][:n]
+
+
+def _cadre(face: dict) -> tuple[float, float, float, float] | None:
+    """1.61 : le visage en fractions de l'image (gauche, haut, droite, bas), ou None si Immich ne donne pas de quoi le placer."""
+    try:
+        l, h = float(face["imageWidth"]), float(face["imageHeight"])
+        x1, y1, x2, y2 = (float(face[k]) for k in ("boundingBoxX1", "boundingBoxY1", "boundingBoxX2", "boundingBoxY2"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if l <= 0 or h <= 0 or x2 <= x1 or y2 <= y1:
+        return None
+    return x1 / l, y1 / h, x2 / l, y2 / h
+
+
+def pour_arrivee(cfg, personne: str, n: int = 12) -> list[dict]:
+    """1.61 : les photos d'Immich proposées pour l'arrivée d'un invité, les plus appropriées d'abord : la personne seule, un
+    visage assez grand pour la télé et entier, une photo favorite, une photo récente. Un seul tirage (120 photos au plus)."""
+    r = _json(_appel(cfg, "POST", "/api/search/random",
+                     json={"personIds": [personne], "type": "IMAGE", "size": 120, "withPeople": True}), 200) or []
+    sortie = []
+    for a in r:
+        if not isinstance(a, dict) or not a.get("id"):
+            continue
+        gens = [g for g in a.get("people") or [] if isinstance(g, dict)]
+        autres = sum(1 for g in gens if str(g.get("id")) != personne) + len(a.get("unassignedFaces") or [])
+        faces = next((g.get("faces") or [] for g in gens if str(g.get("id")) == personne), [])
+        cadre = _cadre(faces[0]) if faces and isinstance(faces[0], dict) else None
+        note = 1.0 - 0.35 * min(autres, 3) + (0.3 if a.get("isFavorite") else 0)
+        if cadre:
+            haut = cadre[3] - cadre[1]
+            note += 1.2 * min(1.0, haut / 0.3)                                # à 30 % de la hauteur, le visage est net à la télé
+            if min(cadre[0], cadre[1], 1 - cadre[2], 1 - cadre[3]) < 0.02:       # visage coupé par le bord
+                note -= 0.8
+        annee = str(a.get("fileCreatedAt") or "")[:4]
+        if annee.isdigit():
+            note += 0.5 * max(0.0, 1 - max(0, date.today().year - int(annee)) / 8)
+        sortie.append({"id": str(a["id"]), "cadre": cadre, "seul": not autres, "annee": annee, "note": note})
+    sortie.sort(key=lambda p: -p["note"])
+    return sortie[:n]
+
+
+def cadre_de(cfg, asset: str, personne: str) -> tuple[float, float, float, float] | None:
+    """1.61 : la place du visage de `personne`, quand le tirage ne l'a pas donnée (permission face.read, facultative)."""
+    r = _json(_appel(cfg, "GET", "/api/faces", params={"id": asset}), 200) or []
+    return next((_cadre(f) for f in r if isinstance(f, dict) and str((f.get("person") or {}).get("id")) == personne), None)
 
 
 def visages(cfg, asset: str) -> set[str]:

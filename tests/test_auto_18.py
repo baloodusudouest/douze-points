@@ -112,7 +112,7 @@ def test_sans_regie_l_horloge_s_arrete_puis_pause(client, soiree, temps):
 
 
 def test_un_ecran_fige_quelques_secondes_ne_met_pas_en_pause(client, soiree, temps):
-    """1.60.0 : une scène 3D qui se charge peut figer l'écran plus de 4 s ; le dévoilement reprend tout seul, à l'heure."""
+    """1.62 : une scène 3D qui se charge peut figer l'écran plus de 4 s ; le dévoilement reprend tout seul, à l'heure."""
     jury_puis_public(client, soiree)
     action(client, soiree, "aller", pas=2)                    # à 1000
     client.post(f"/api/soirees/{soiree.id}/regard")

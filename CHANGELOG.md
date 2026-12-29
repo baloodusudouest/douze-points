@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 1.60.0 — 29 décembre 2026 (le « 12 » de la ville hôte)
+## 1.62.0 — 29 décembre 2026 (le « 12 » de la ville hôte)
 - **Un « 12 » par ville** (demande du propriétaire) : 65 matières, une par édition de 2010 à 2027 et une par capitale. Celui de la ville hôte prend la place du « 12 » partout dans la soirée, même en « Cœurs » : accueil, sachets, dos et coin des cartes, générique, dévoilement. Avant le démarrage, l'écran éteint et la page d'attente des invités gardent le « 12 » classique.
 - Dans le générique, le logo entier : le « 12 », « points, la soirée » et la ville sur la même largeur ; à la fin, le « 12 » de la ville sur l'accord. Les décors en 3D gardent leur « 12 » de fin à eux.
 - **Le bon « 12 »** : l'édition (ville et année), sinon la ville, sinon la capitale du pays hôte. Une ville sans image garde le « 12 » de l'appli ; un logo déposé reste devant.
@@ -8,12 +8,27 @@
 - Villes du Canada et du Maroc ajoutées aux pays devinés. Les génériques sont à refaire : le PC s'en charge.
 
 ### Retours de la soirée test du 29 décembre
-- **Arrivées qui saccadent (décors en 3D)** : le film du générique se tournait en même temps, dans une autre fenêtre du PC. L'écran de la télé dit maintenant quand il joue une arrivée ou le générique ; le film attend, où qu'il se tourne. Et la première image de l'arrivée est prête avant que l'animation commence.
+- **Arrivées qui saccadent (décors en 3D, Le Coffre, La Coulée)** : le film du générique se tournait en même temps, dans une autre fenêtre du PC. L'écran de la télé dit maintenant quand il joue une arrivée ou le générique ; le film attend, où qu'il se tourne. Et la première image de l'arrivée est prête avant que l'animation commence.
 - **Dévoilement qui restait en pause** (trouvé aux essais) : si l'écran se figeait plus de quatre secondes, par exemple au chargement d'une scène en 3D, le serveur croyait la télé éteinte et mettait le dévoilement en pause. Il attend maintenant douze secondes, puis rattrape la musique.
 - **Télécommande** : avec un décor en 3D, l'aperçu montrait les écrans habituels. Il montre maintenant l'image envoyée par la télé, toutes les deux secondes, seulement quand la télécommande est ouverte.
 - **Le PC sur un seul écran** : avant d'ouvrir Chrome, le programme du PC passe Windows sur un seul écran, et reprend les deux quand la recopie est coupée. **Programme du PC version 2 : à télécharger et à réinstaller.**
 - **Comptoir** (0.30.0 ou plus) lit `en_cours` dans `/externe/calendrier` : son IA ne travaille plus sur le PC pendant une soirée.
 - Jamais essayé sur la vraie installation ; le programme du PC a été essayé dans PowerShell avec de faux écrans.
+- Le numéro 1.60.0 n'a jamais été mis en ligne : cette version vient après la 1.61.0, d'une autre session.
+
+## 1.61.0 — 29 décembre 2026 (arrivées en grand spectacle : Le Coffre et La Coulée ; photo d'arrivée choisie dans Immich)
+- **Demande du propriétaire** : une arrivée bien plus spectaculaire que le sachet. Réglages › Arrivée des invités propose trois choix de plus :
+  - **Le Coffre** : une porte de coffre, la photo découpée dans ses anneaux, qui se verrouillent un à un ; le dernier dépasse, revient, et le visage apparaît. 12 secondes.
+  - **La Coulée** : une rivière de métal, un moule de pierre qui se fend, et la photo dans une plaque d'or ou d'argent. 13 secondes.
+  - **Le Coffre et La Coulée** : une arrivée sur deux.
+- Or pour le jury, argent pour le public. Prénom en très grand, QR code fixe en bas à droite. La photo n'est jamais déformée ; sans photo, l'initiale.
+- Plusieurs arrivées ensemble : la même scène repart pour chacun, près de 3 secondes par personne, puis tous rejoignent leur cœur sur l'accueil.
+- **Photos d'arrivée** : un bouton dans la soirée. L'appli propose jusqu'à douze photos d'Immich par invité relié à carnet (seul, visage grand et entier, photo récente), cadrées sur le visage ; l'hôte touche la bonne. Elle est gardée d'une soirée à l'autre. À l'entrée, la télé montre cette photo ; celle du téléphone sert le reste de la soirée. Sans choix, rien ne change.
+- **Si l'ordinateur ne suit pas**, l'image rapetisse. S'il n'a pas de carte graphique utilisable, ou si un décor met plus de 4 secondes à charger, le sachet reprend tout seul, pour cette arrivée et les suivantes.
+- Les décors sont des images générées une fois pour toutes ; tout le reste (mouvement, lumière, photo, son) est calculé sur place. Aucune photo d'invité ne sort de la maison. Rien n'est écrit dans Immich.
+- Le réglage de départ ne change pas : la carte découpée dans la photo.
+- Permissions de la clé Immich : `asset.read` et `asset.view` (déjà demandées pour les cartes postales) ; `face.read` aide au cadrage si le tirage ne dit pas où est le visage.
+- Jamais essayé sur la vraie installation : la fluidité sur le PC et par AirPlay, le son sur la télé, et les vraies photos d'Immich.
 
 ## 1.59.1 — 28 décembre 2026 (retours de la soirée test : photo d'arrivée, attente, Big 5, drapeaux, lampes)
 - **Corrigé (remarque du propriétaire)** : le générique est tourné dès le lancement, avant les arrivées ; il gardait donc l'ancien portrait d'un invité qui se prend en photo en entrant. L'appli voit maintenant que le film est à refaire, et le PC le fait pendant le mode d'emploi : seulement le passage des invités et « tous ensemble », le reste est repris tel quel. Avec tous les habillages.

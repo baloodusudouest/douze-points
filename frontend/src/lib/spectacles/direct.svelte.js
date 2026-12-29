@@ -34,7 +34,7 @@ export function liberer() {
   Object.assign(etat, { nom: '', pret: false, panne: '' })
 }
 
-/** 1.60 : la télécommande regarde : la télé lui envoie sa scène en petit, une image toutes les deux secondes. `vers` : où (vide : personne). */
+/** 1.62 : la télécommande regarde : la télé lui envoie sa scène en petit, une image toutes les deux secondes. `vers` : où (vide : personne). */
 export const filmer = { vers: '', le: 0, toile: null }
 export function envoyerVue(m, ms) {
   if (!filmer.vers || ms - filmer.le < 2000) return

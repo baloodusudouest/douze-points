@@ -93,7 +93,7 @@ def test_la_soiree_en_volume(serveur, chrome3d, api, edition):
             vue(f"04-{m:02}-{nom}")
             if m == 6:                                                    # la télé l'apprend à sa prochaine lecture
                 api.get("/api/tele?regarde=1")
-            if m == 7:                                                    # 1.60 : la télécommande regarde : la télé envoie sa scène
+            if m == 7:                                                    # 1.62 : la télécommande regarde : la télé envoie sa scène
                 fin = time.monotonic() + 9
                 while not api.get("/api/tele?regarde=1").json()["vue"] and time.monotonic() < fin:
                     p.wait_for_timeout(300)

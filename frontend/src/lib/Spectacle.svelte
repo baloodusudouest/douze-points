@@ -25,7 +25,7 @@
         boite.append(m.g, m.d)
         for (const c of [m.g, m.d]) c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
         const calme = prefersReducedMotion.current
-        // 1.60 : la première scène est prête (images sur la carte graphique, programmes) avant que son heure commence
+        // 1.62 : la première scène est prête (images sur la carte graphique, programmes) avant que son heure commence
         const premiere = quand()?.m
         if (lent && premiere !== undefined) await m.chauffer(premiere).catch(() => {})
         if (fini) return

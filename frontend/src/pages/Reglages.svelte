@@ -16,6 +16,8 @@
   import Devoilement from './Devoilement.svelte'
   import { PAYS, drapeau } from '$lib/pays.js'
   import Sachet from '$lib/Sachet.svelte'
+  import ArriveeSpectacle from '$lib/ArriveeSpectacle.svelte'
+  import { genreDe } from '$lib/arrivees/temps.js'
   import ProgrammePC from '$lib/ProgrammePC.svelte'
   import Habillages from '$lib/Habillages.svelte'
   import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
@@ -26,7 +28,7 @@
   let essai = $state(0)
   // 1.37 : l'essai de l'arrivée montre le logo de la dernière soirée pas encore jouée qui en a un
   const soireeAuLogo = $derived(soireesEssai.find((x) => x.images?.logo))
-  let essaiJury = $state(true)          // 1.36 : un essai sur deux en jury (le premier en public)
+  let essais = 0, essaiJury = $state(true)          // 1.36 : un essai sur deux en jury (le premier en public)
 
   let concours = $state([])
   let invites = $state([])
@@ -306,12 +308,15 @@
   }
   // 1.50 (demande du propriétaire du 25/12/2026) : la carte d'un invité qui arrive, au choix
   const CARTES = [
+    { cle: 'coffre', nom: 'Le Coffre', aide: "Les anneaux d'une porte de coffre tournent et se verrouillent un à un sur son visage. 12 secondes." },
+    { cle: 'coulee', nom: 'La Coulée', aide: "Une rivière de métal, un moule qui se fend, et sa photo dans une plaque d'or ou d'argent. 13 secondes." },
+    { cle: 'alterne', nom: 'Le Coffre et La Coulée', aide: "Une arrivée sur deux." },
     { cle: 'photo', nom: 'Découpée dans la photo', aide: 'La photo remplit la carte ; une lumière y découpe un cœur, qui rejoint les autres.' },
     { cle: 'collection', nom: 'Carte de collection', aide: "La photo est dans un cœur prédécoupé, sur une carte aux couleurs de l'invité ; il bat, puis saute." },
     { cle: 'coeur', nom: 'Le cœur seul', aide: 'Un grand cœur sort du sachet, le prénom dessous.' },
     { cle: 'metal', nom: 'Argent et or', aide: "L'ancienne carte : or pour le jury, argent pour le public. Elle vole en entier." },
   ]
-  let carteArrivee = $state('photo')
+  let carteArrivee = $state('photo'), essaiPanne = $state(false)
   // 1.2 : restaurer les réglages depuis une sauvegarde gardée par l'Anneau (réglages seulement)
   const NOMS = { pas_note: 'Pas de la note', devoilement_auto: 'Dévoilement automatique',
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
@@ -517,7 +522,7 @@
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Arrivée des invités">
   <h2 class="text-intertitre font-semibold">Arrivée des invités</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Quand un invité entre, un sachet s'ouvre à la télé et sa carte en sort. Choisis la carte.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">Ce que la télé joue quand un invité entre : un grand spectacle (les trois premiers), ou un sachet d'où sort sa carte. Si l'ordinateur ne suit pas, le sachet prend la suite tout seul.</p>
   <div class="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Carte d'arrivée">
     {#each CARTES as x (x.cle)}
       <label class="flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 has-checked:border-primary has-checked:bg-primary/10" data-carte-arrivee={x.cle}>
@@ -527,8 +532,8 @@
     {/each}
   </div>
   <div class="mt-3 flex flex-wrap items-center gap-3">
-    <Button variant="outline" size="sm" onclick={() => { essaiJury = !essaiJury; essai += 1 }}>Essayer l'arrivée</Button>
-    <span class="text-petit text-muted-foreground">La carte choisie, avant même d'enregistrer, avec un invité inventé (tour à tour public et jury).</span>
+    <Button variant="outline" size="sm" onclick={() => { essaiJury = !essaiJury; essaiPanne = false; essai = ++essais }}>Essayer l'arrivée</Button>
+    <span class="text-petit text-muted-foreground">L'arrivée choisie, avant même d'enregistrer, avec un invité inventé (tour à tour public et jury).</span>
   </div>
   {@render enregistrerBloc('arrivee')}
 </section>
@@ -652,8 +657,8 @@
   <OuvertureSoiree donnees={essaiOuverture} essai onfini={() => { essaiMessage = bilanEssai(essaiOuverture); essaiOuverture = null }} />
 {/if}
 {#if essai}
-  {#key essai}<Sachet modele={carteArrivee} cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
-    logo={soireeAuLogo ? `/api/soirees/${soireeAuLogo.id}/image/logo?v=${soireeAuLogo.images.logo}` : null} plaque={soireeAuLogo?.images.logo_plaque || ''} onfini={() => (essai = 0)} />{/key}
+  {#key essai}{#if genreDe(carteArrivee, essai) && !essaiPanne}<ArriveeSpectacle genre={genreDe(carteArrivee, essai)} cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} forcerSon onfini={() => (essai = 0)} onpanne={() => (essaiPanne = true)} />{:else}<Sachet modele={genreDe(carteArrivee) ? 'photo' : carteArrivee} cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
+    logo={soireeAuLogo ? `/api/soirees/${soireeAuLogo.id}/image/logo?v=${soireeAuLogo.images.logo}` : null} plaque={soireeAuLogo?.images.logo_plaque || ''} onfini={() => (essai = 0)} />{/if}{/key}
 {/if}
 
 <!-- 1.41 (demande du propriétaire du 23/12/2026) : une section pour les deux pages de calage -->

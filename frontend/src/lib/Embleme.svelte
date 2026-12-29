@@ -1,5 +1,5 @@
 <script>
-  // L'emblème de la soirée : le logo déposé par l'hôte s'il y en a un, sinon celui de la ville hôte (1.60), sinon le « 12 » sous un projecteur.
+  // L'emblème de la soirée : le logo déposé par l'hôte s'il y en a un, sinon celui de la ville hôte (1.62), sinon le « 12 » sous un projecteur.
   // La hauteur suit la taille du texte (1em), comme Logo.
   // 1.33.3 : `plaque` = la couleur de la plaque calculée à l'import quand le logo, détouré, se perd dans le fond sombre
   // (un logo noir, par exemple) ; vide : le logo se lit tel quel.

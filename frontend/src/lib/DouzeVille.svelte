@@ -1,5 +1,5 @@
 <script>
-  // 1.60 : le logo « 12 points, la soirée » de la ville hôte, dessiné comme dans le générique. Hauteur : 1em, comme Logo.
+  // 1.62 : le logo « 12 points, la soirée » de la ville hôte, dessiné comme dans le générique. Hauteur : 1em, comme Logo.
   import { douze, peindreDouze, srcDouze } from './douze.svelte.js'
   import { E, police } from './habillage.js'
   let toile = $state(null)

@@ -109,7 +109,7 @@ export function creerSceneHymne(o) {
 }
 function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null }) {
   const { logo = null, apero = null, portraits = new Map(), cartes = new Map(), douze = null } = images
-  // 1.60 : le « 12 » de la ville hôte : le logo entier dans l'ouverture, seul à la fin
+  // 1.62 : le « 12 » de la ville hôte : le logo entier dans l'ouverture, seul à la fin
   const ville = donnees.douze?.ville ?? '', LV = 620, HV = douze ? peindreDouze(null, null, '', 0, 0, LV) : 0
   const logoVille = (g, cx, cy, e) => { g.save(); g.translate(cx, cy); g.scale(e, e); peindreDouze(g, douze, ville, -LV / 2, -HV / 2, LV); g.restore() }
   const invites = donnees.invites ?? [], temps = MESURE / 4
@@ -318,7 +318,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
   const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 10, 80)
   moment(d.accord, (t) => {
     const s = (t - d.accord) / 1000
-    // 1.60 : celui de la ville prend la place des cœurs sur l'accord
+    // 1.62 : celui de la ville prend la place des cœurs sur l'accord
     if (douze) return { taille: (i, h) => PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25), or: true, ondes: ondes(t, [d.accord, d.sting]), trous: [image(780, 470, 960, 440), ...places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]])] }
     return { sujet: enMonde() ? { type: 'douze', feu: 1, s } : null, couleur: (i, h) => (m12[i] ? C.douze : FETES(i, h)), taille: (i, h) => (m12[i] ? 1.12 : PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25) * autour(i)), or: true,
       ondes: ondes(t, [d.accord, d.sting]), trous: places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]]) }

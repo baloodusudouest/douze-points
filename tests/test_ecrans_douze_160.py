@@ -1,4 +1,4 @@
-"""1.60 à l'écran : le « 12 » de la ville hôte, dans le générique, à la télé, sur les cartes et sur les téléphones."""
+"""1.62 à l'écran : le « 12 » de la ville hôte, dans le générique, à la télé, sur les cartes et sur les téléphones."""
 from __future__ import annotations
 
 import pytest

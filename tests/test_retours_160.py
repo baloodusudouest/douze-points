@@ -1,4 +1,4 @@
-"""1.60, retours du propriétaire du 29/12/2026 : le film s'efface devant la télé, la télécommande voit la vraie scène, le PC passe sur un
+"""1.62, retours du propriétaire du 29/12/2026 : le film s'efface devant la télé, la télécommande voit la vraie scène, le PC passe sur un
 seul écran, et Comptoir sait qu'une soirée est en route."""
 from app import main, pc
 from tests.test_cloture_19 import JETON, commun  # noqa: F401

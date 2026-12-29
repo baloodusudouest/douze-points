@@ -26,7 +26,7 @@
     }
     const continuer = async () => {
       if (Date.now() - dernier > 800) await nouvelles()
-      // 1.60 : la télé peut jouer dans une autre fenêtre de ce PC : le serveur le dit (`attendre`)
+      // 1.62 : la télé peut jouer dans une autre fenêtre de ce PC : le serveur le dit (`attendre`)
       while ((occupe() || attendreTele) && !fini && bon) { await attendre(1000); await nouvelles() }
       return bon && !fini
     }

@@ -42,7 +42,7 @@
     if ((document.hidden && !apercu) || enLecture) return
     enLecture = true
     try {
-      const e = await api.get('/api/tele' + (allume && !apercu ? `?onglet=${encodeURIComponent(onglet)}${document.querySelector('[data-sachet], [data-arrivee], [data-ouverture]') ? '&joue=1' : ''}` : ''))
+      const e = await api.get('/api/tele' + (allume && !apercu ? `?onglet=${encodeURIComponent(onglet)}${document.querySelector('[data-sachet], [data-arrivee], [data-arrivee-spectacle], [data-ouverture]') ? '&joue=1' : ''}` : ''))
       perdu = false
       if (e.version < versionLue) return
       if (allume && !apercu && e.maitre === false && !repris) { repris = true; sons.arreterTout() }

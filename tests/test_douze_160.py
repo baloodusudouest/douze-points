@@ -1,4 +1,4 @@
-"""1.60 : le « 12 » de la ville hôte : la bonne image pour chaque soirée, et son explication."""
+"""1.62 : le « 12 » de la ville hôte : la bonne image pour chaque soirée, et son explication."""
 from pathlib import Path
 
 import pytest
