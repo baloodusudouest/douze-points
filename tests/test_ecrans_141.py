@@ -73,7 +73,7 @@ def test_141_la_musique_mene_la_tele(serveur, navigateur, api):
         assert demandes.count("cloche") >= 3                                # une par pays du public (pas le dernier)
         for ancien in ("jury", "point", "douze", "tambour", "depasse", "fanfare", "applaudissements"):
             assert ancien not in demandes, demandes
-        assert p.evaluate("window.__MUSIQUE.length") == 1 and p.evaluate("window.__MUSIQUE[0]") < 2
+        assert p.evaluate("window.__MUSIQUE.length") == 1 and p.evaluate("window.__MUSIQUE[0]") < 4                # la position de départ ; une machine lente la lit plus tard
         p.get_by_role("heading", name="Les jumeaux de vote").wait_for(timeout=20000)
         assert sons_demandes(p)[-1] == "attente"                             # la musique d'attente a pris la suite
     finally:

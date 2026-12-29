@@ -69,7 +69,7 @@ def test_toute_la_soiree(serveur, navigateur, api, edition):
     assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": porte(api, edition)}).status_code == 200
     geste = lambda a, **k: api.post(f"/api/soirees/{s.id}/deroule", json={"action": a, **k})            # noqa: E731
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
-    e.contexte.add_init_script(FAUX_AUDIO + ("window.__DOUZE_POINTS_SPECTACLE = { sans: true };" if edition.endswith("-photo") else ""))
+    e.contexte.add_init_script(FAUX_AUDIO + ("window.__DOUZE_POINTS_SPECTACLE = { sans: true };" if edition.endswith(("-photo", "-3d")) else ""))
     p, vue = e.page, lambda n: e.verifier(f"151-{edition}-{n}")                                       # noqa: E731
     clair = (lambda: p.wait_for_timeout(1300)) if vif else (lambda: lisible(p))                        # texte sombre à même les couleurs vives
     try:
@@ -165,7 +165,7 @@ def test_l_hymne(serveur, navigateur, api, lieux, edition):
     assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
     e.contexte.add_init_script(FAUX_AUDIO + "\nwindow.quand = 'ce_soir'; window.__DOUZE_POINTS_HYMNE_FIGE = (d) => (" + MOMENTS + ")[window.quand]"
-                                 + ("; window.__DOUZE_POINTS_SPECTACLE = { sans: true }" if edition.endswith("-photo") else ""))
+                                 + ("; window.__DOUZE_POINTS_SPECTACLE = { sans: true }" if edition.endswith(("-photo", "-3d")) else ""))
     p = e.page
     copie = "() => document.querySelector('[data-hymne]').toDataURL('image/jpeg', 0.5)"
     try:
