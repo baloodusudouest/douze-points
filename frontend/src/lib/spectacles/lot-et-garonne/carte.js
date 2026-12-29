@@ -102,7 +102,7 @@ export function vainqueur(t0) {
 /** « Ce soir » : le bassin se dessine, puis le nom de la soirée (à 3,5 s, sur les cuivres). */
 export function soir(t) {
   FOND(); x.save(); VUE(); departement(lin(t, 4.4, 5.4)); const F = HUIT(); bassin(t, (k) => io(t, .2 + k * .28, 3.4 + k * .28), io(t, 0, 3.8)); F.forEach((r) => nomFleuve(r, lin(t, 2.2 + r.k * .3, 2.8 + r.k * .3))); VILLES.forEach((v, i) => ville(v, .93, lin(t, 3 + i * .3, 3.4 + i * .3))); x.restore()
-  T('Ce soir,', 74, 400, 130, { p: lin(t, .3, .8) }); T('tout coule', 74, 528, 84, { p: lin(t, 1.1, 1.6) }); T('vers la Garonne', 74, 620, 64, { p: lin(t, 1.4, 1.9), c: JAUNE, max: 640 })
+  T('Ce soir,', 74, 424, 112, { p: lin(t, .3, .8) }); T('tout coule', 74, 540, 84, { p: lin(t, 1.1, 1.6) }); T('vers la Garonne', 74, 630, 64, { p: lin(t, 1.4, 1.9), c: JAUNE, max: 640 })
   const [a, b] = D.titre.length > 1 ? D.titre : [D.titre[0] ?? '', '']; T(a, 74, 800, 104, { p: lin(t, 3.5, 3.9), max: 740 }); T(b, 78, 908, 60, { p: lin(t, 3.8, 4.2), max: 740, c: JAUNE })
 }
 
