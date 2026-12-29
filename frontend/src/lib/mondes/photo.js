@@ -6,6 +6,9 @@ import { borne, lisse, monde, rgb, sort } from './commun.js'
 const FONDS = {
   'malmo-2024': { attente: ['02-detroit-pont', '06-hall-gare', '01-quai', '05-pont-axe'], fort: '06-hall-gare' },
   'copenhague-2014': { attente: ['01-canal-axe', '08-quai-profil', '10-port-ouvert', '09-grande-place'], fort: '08-quai-profil' },
+  // 1.64 : les décors tout en 3D n'ont pas de photo ; quatre vues prises dans leurs propres scènes
+  'malmo-2024-notice': { attente: ['01-chaise', '02-chaise', '03-chaise'], fort: '04-bloc' },
+  'copenhague-2014-papier': { attente: ['01-mer', '02-chateau', '03-cygnes'], fort: '04-soldats' },
 }
 const TOUR = 24, lues = new Map()
 function photo(scene, nom) {

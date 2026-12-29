@@ -27,7 +27,7 @@ def _charger(dossier: Path) -> dict[str, dict]:
 
 FOURNIS = _charger(DOSSIER)                                         # les éditions, de la plus récente à la plus ancienne
 # 1.59 : les mises en scène en volume, sur les photos du lieu (frontend/src/lib/spectacles) ; leur décor s'appelle « photo »
-SCENES = ("malmo-2024", "copenhague-2014")
+SCENES = ("malmo-2024", "copenhague-2014", "malmo-2024-notice", "copenhague-2014-papier")
 # 1.63 (demande du propriétaire du 29/12/2026) : trois modes par lieu, graphique, 3D et photo réaliste. `habillage` : vide tant qu'il
 # n'est pas fait ; l'écran montre alors son image, « En cours » en filigrane (frontend/public/modes/<image>.webp).
 MODES = ("graphique", "volume", "photo")

@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2014 Copenhague, le théâtre de papier",
+  "description": "Tout en 3D : un conte d'Andersen par écran, en papier découpé. Une allumette ou un morceau d'étoffe par point.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "balayage",
+    "nuit": "#14164a",
+    "clairiere": "#1c1a56",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff6f61",
+      "#5a3a98",
+      "#6fc4d8"
+    ],
+    "passage": [
+      "#c93445",
+      "#3a4ab0"
+    ],
+    "or": [
+      "#ffb35c",
+      "#ffc65c"
+    ],
+    "fetes": [
+      "#fff4e2",
+      "#ffc65c",
+      "#ff6f61",
+      "#a8dcec",
+      "#b79af0"
+    ],
+    "rebours": {
+      "fond": "#c93445",
+      "chiffre": "#fff4e2"
+    },
+    "vif": null,
+    "scene": "copenhague-2014-papier"
+  },
+  "textes": {
+    "texte": "#fff4e2",
+    "texte_doux": "#e2d6f4",
+    "or": "#ffc65c",
+    "accent": "#ffb3a7",
+    "police": {
+      "famille": "Cormorant Garamond",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff6f61",
+      "#5a1430"
+    ],
+    [
+      "#7fc4d8",
+      "#143c5a"
+    ],
+    [
+      "#ffc65c",
+      "#8a4a1a"
+    ],
+    [
+      "#b79af0",
+      "#2f2060"
+    ],
+    [
+      "#ffb3a7",
+      "#6a2a48"
+    ],
+    [
+      "#9ad0a8",
+      "#1c4a3a"
+    ],
+    [
+      "#e85a7a",
+      "#4a1038"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fff1dc",
+      "#ffb3a7",
+      "#fff1dc"
+    ],
+    "cadre_jury": [
+      "#ffe9a8",
+      "#ffc45e",
+      "#d99413"
+    ],
+    "encre": "#2a1c3e",
+    "pointilles": "#fff4e2",
+    "lumiere": "#ffc65c"
+  },
+  "sachet": {
+    "matiere": [
+      "#c93445",
+      "#e85a6a",
+      "#c93445",
+      "#b52c44",
+      "#8a1f34"
+    ],
+    "reflets": [
+      "#ffc65c",
+      "#fff4e2",
+      "#ffb3a7"
+    ],
+    "encre": "#fff4e2",
+    "lueur": "#ffc65c"
+  }
+}

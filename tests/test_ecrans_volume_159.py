@@ -34,7 +34,7 @@ def chrome3d():
         nav.close()
 
 
-@pytest.mark.parametrize("edition", ["2024-malmo-photo", "2014-copenhague-photo"])
+@pytest.mark.parametrize("edition", ["2024-malmo-photo", "2014-copenhague-photo", "2024-malmo-3d", "2014-copenhague-3d"])
 def test_la_soiree_en_volume(serveur, chrome3d, api, edition):
     assert api.put("/api/sons/devoilement", content=wav_long(71)).status_code == 200
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200

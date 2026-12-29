@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2024 Malmö, la notice de montage",
+  "description": "Tout en 3D : la soirée est livrée en kit. Du dessin au trait au vrai meuble en bouleau, une cheville par point.",
+  "sources": [],
+  "motif": {
+    "nom": "billet",
+    "trace": "M8 4L92 4L96 8L96 92L92 96L8 96L4 92L4 8Z"
+  },
+  "decoupe": {
+    "nom": "billet",
+    "trace": "M8 4L92 4L96 8L96 92L92 96L8 96L4 92L4 8Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.2,
+    "plein": 1
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "balayage",
+    "nuit": "#14302f",
+    "clairiere": "#1f4543",
+    "lumiere": 0.3,
+    "attente": [
+      "#d23a22",
+      "#3f8f88",
+      "#7a8fd0"
+    ],
+    "passage": [
+      "#2b5f5c",
+      "#d23a22"
+    ],
+    "or": [
+      "#e2b271",
+      "#ffd9a0"
+    ],
+    "fetes": [
+      "#f0cf9a",
+      "#e2b271",
+      "#d23a22",
+      "#6fa58c",
+      "#fff3dc"
+    ],
+    "rebours": {
+      "fond": "#d23a22",
+      "chiffre": "#fff6e6"
+    },
+    "vif": null,
+    "scene": "malmo-2024-notice"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#d9ebe6",
+    "or": "#ffd9a0",
+    "accent": "#ff9c86",
+    "police": {
+      "famille": "Outfit",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#e2b271",
+      "#6a3f18"
+    ],
+    [
+      "#d23a22",
+      "#4a1410"
+    ],
+    [
+      "#6fa58c",
+      "#173a34"
+    ],
+    [
+      "#f0c98a",
+      "#7a4a1c"
+    ],
+    [
+      "#7fb8c4",
+      "#143c48"
+    ],
+    [
+      "#e79c84",
+      "#6a2a1a"
+    ],
+    [
+      "#a9c9b8",
+      "#2a4a40"
+    ]
+  ],
+  "carte": {
+    "modele": "collection",
+    "detachement": "lumiere",
+    "sortie": "tombe",
+    "arrondi": 2.0,
+    "semis": 0.3,
+    "cadre_public": [
+      "#f3dcb4",
+      "#d9a869",
+      "#f3dcb4"
+    ],
+    "cadre_jury": [
+      "#ffe9a8",
+      "#ffc94a",
+      "#d99413"
+    ],
+    "encre": "#1d2129",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd9a0"
+  },
+  "sachet": {
+    "matiere": [
+      "#c79a66",
+      "#d9b07d",
+      "#c79a66",
+      "#b98a55",
+      "#a97a48"
+    ],
+    "reflets": [
+      "#f3dcb4",
+      "#fff3dc",
+      "#e2b271"
+    ],
+    "encre": "#1d2129",
+    "lueur": "#ffd9a0"
+  }
+}

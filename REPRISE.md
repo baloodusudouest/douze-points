@@ -1,7 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.63.0.
+À lire en premier. Mis à jour le 29/12/2026, version 1.64.0 (en préparation, branche `deux-volumes`).
 
+> **1.64.0** : décors tout en 3D, `spectacles/malmo-notice.js` et `copenhague-papier.js` (outils : `maquette.js`, `papier.js`), `photos: []` dans `SCENES` ; les vues d'attente (`public/spectacles/<scène>/`) sortent des scènes elles-mêmes.
 > **1.63.0** : la grille des habillages vient de `app/modes.json` (lieu, trois modes, nom, phrase, image dans `frontend/public/modes/`, `habillage` vide = « En cours »). Un habillage fait : remplir `habillage` et c'est tout.
 
 **1.62.1** (29/12/2026) : ordre des photos d'un invité : prise pendant la soirée, sinon choisie dans la régie, sinon fiche Immich (à l'entrée, la choisie d'abord) ; démarrage plus solide.

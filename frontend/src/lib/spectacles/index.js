@@ -10,6 +10,9 @@ export const SCENES = {
     photos: ['01-quai', '02-detroit-pont', '03-ville', '04-voie-sol', '05-pont-axe', '06-hall-gare', '07-hall-departs', '08-avant', '08-fond', '09-paysage', '10-triage', '10-voie', '11-beton', '12-ballast', 'm01', 'm02', 'm03', 'm04', 'm05', 'm10'] },
   'copenhague-2014': { module: () => import('./copenhague2014.js'), polices: () => Promise.all([import('@fontsource/josefin-sans/700.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Josefin Sans',
     photos: ['01-canal-axe', '02-facades', '03-dedans', '03-fenetre', '04-avant', '04-terrasse', '05-sous-le-pont', '06-pont-levis', '07-toits', '08-quai-profil', '09-grande-place', '10-port-ouvert', '11-aube', '13-bois-bateau', '14-voile'] },
+  // 1.64 : tout en 3D, sans photo
+  'malmo-2024-notice': { module: () => import('./malmo-notice.js'), polices: () => Promise.all([import('@fontsource/outfit/600.css'), import('@fontsource/outfit/700.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Outfit', photos: [] },
+  'copenhague-2014-papier': { module: () => import('./copenhague-papier.js'), polices: () => Promise.all([import('@fontsource/gloock/400.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Gloock', photos: [] },
 }
 export { M } from './donnees.js'
 

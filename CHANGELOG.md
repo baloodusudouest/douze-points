@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.64.0 — en préparation
+- **Deux décors tout en 3D, sans photo**, pour finir les éditions qui en avaient déjà deux sur trois (demande du propriétaire) : **Malmö 2024, « La notice de montage »** (une notice dépliée en plein jour, du dessin au trait au vrai meuble, une cheville par point) et **Copenhague 2014, « Le théâtre de papier »** (un conte d'Andersen par écran, en papier découpé). Treize écrans chacun, textes « Pourquoi ce décor ? », vues d'attente prises dans les scènes.
+- Les ombres des scènes en 3D se libèrent quand on quitte un écran.
+- Jamais essayé sur la télé ni avec les lampes.
+
 ## 1.63.0 — 29/12/2026
 - **Habillages : trois modes par édition**, graphique, 3D et photo réaliste, une ligne par édition puis les capitales. Ce qui n'est pas encore fait se voit déjà, avec « En cours » en filigrane, et ne se choisit pas. Même grille dans la soirée et dans les Réglages.
 

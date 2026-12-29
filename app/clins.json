@@ -455,6 +455,34 @@
    }
   ]
  },
+ "2024-malmo-3d": {
+  "ville": "Malmö",
+  "annee": 2024,
+  "hote": "La Suède reçoit après la victoire de Loreen en 2023. C'est la troisième fois pour Malmö ; Nemo gagne pour la Suisse avec « The Code ».",
+  "lien": "Le meuble à monter soi-même est né dans les campagnes suédoises d'après-guerre. Ici, toute la soirée tient dans une notice : des pièces, des flèches et une clé coudée.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Tu es livré en carton, ton prénom dessus."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Une vue éclatée : neuf épaisseurs de bois se referment et donnent un 12 en contreplaqué."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Une cheville par point, debout sur l'étagère du pays."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Chaque point pose une pièce du plateau ; le drapeau est entier au dernier."
+   },
+   {
+    "quand": "Le podium",
+    "quoi": "Trois meubles bien montés, et trois vis en trop."
+   }
+  ]
+ },
  "2014-copenhague-photo": {
   "ville": "Copenhague",
   "annee": 2014,
@@ -480,6 +508,38 @@
    {
     "quand": "Toute la soirée",
     "quoi": "L'heure avance : le soleil se couche au générique, et se lève sur le vainqueur."
+   }
+  ]
+ },
+ "2014-copenhague-3d": {
+  "ville": "Copenhague",
+  "annee": 2014,
+  "hote": "Le Danemark reçoit après la victoire d'Emmelie de Forest en 2013. La scène est montée dans un ancien chantier naval ; l'Autriche gagne avec Conchita Wurst, « Rise Like a Phoenix ».",
+  "lien": "Hans Christian Andersen, le conteur danois, découpait aux ciseaux des châteaux, des cygnes et des théâtres pendant qu'il racontait. Chaque écran est l'un de ses contes.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "« Les cygnes sauvages » : ils tirent un drapeau par pays à travers le ciel."
+   },
+   {
+    "quand": "Les invités",
+    "quoi": "« La princesse au petit pois » : chacun sur sa pile de matelas, et le pois est par terre."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "« La reine des neiges » : comme Kay, on assemble des morceaux de glace."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "« La petite fille aux allumettes » : une allumette par point."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "« Les habits neufs de l'empereur » : l'étoffe invisible apparaît, un morceau par point."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "« Le vilain petit canard » est devenu un cygne, et ses ailes sont un drapeau."
    }
   ]
  }
