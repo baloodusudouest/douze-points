@@ -433,7 +433,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     } }))
     else if (!plat) pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x) => { x.save(); moments.find((q) => q.a === v.ensemble).dessus(x, t); x.restore() } }))
     // le 12 arrive en même temps que l'accord
-    pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => { if (signature) tx.T(signature, 960, 1054, 34, { f: 2, p: (s(t, d.noir) - 0.15) / 0.35, max: 1700 }); tx.T(nomSoiree, 960, signature ? 1004 : 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) } }))
+    pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => { if (signature) tx.T(signature, 960, spectacle.plat ? 1040 : 1054, spectacle.plat ? 38 : 34, { f: 2, p: (s(t, d.noir) - 0.15) / 0.35, max: 1700 }); tx.T(nomSoiree, 960, spectacle.plat ? (signature ? 986 : 1010) : signature ? 1004 : 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) } }))
     return (t) => {
       let k = suite.length - 1
       while (k > 0 && t < suite[k].a) k--

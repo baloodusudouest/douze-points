@@ -75,7 +75,7 @@ export function douze(t) {
     if (b >= 1) x.drawImage(im, 0, 0, 1100, 663); else { g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 1100, 663); for (const [c, p] of [[T1, a], [T2, b]]) if (p > 0) { const i1 = au(c, p * c.L).i; g.strokeStyle = '#fff'; g.lineWidth = c === T1 ? 300 : 260; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i <= i1; i++) g.lineTo(...c.p[i]); g.stroke() } g.globalCompositeOperation = 'source-in'; g.drawImage(im, 0, 0, 1100, 663); x.drawImage(toile, 0, 0) }
     x.restore(); for (const [c, p, C] of [[T1, a, LOT], [T2, b, GARONNE]]) if (p > 0 && p < 1) { const q = au(c, p * c.L); for (let i = 0; i < 7; i++) { const n = (t * 2.4 + i / 7) % 1, A = q.a + PI + (i - 3) * .5; rond(960 + (q.x - 550) * e + cos(A) * n * 190, 440 + (q.y - 331) * e + sin(A) * n * 190, 17 * (1 - n), C[i % 4]) } }
   }
-  T('12 points, la soirée', 960, 926, 76, { al: 'c', p: lin(t, 3.7, 4.2) })
+  T('12 points, la soirée', 960, 916, 76, { al: 'c', p: lin(t, 3.7, 4.2) })
 }
 /** Place à l'émission : les courants encadrent l'écran, et s'écartent à la dernière seconde. */
 export function emission(t) {
