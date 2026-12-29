@@ -87,12 +87,14 @@ def test_une_arrivee_en_grand_spectacle(serveur, navigateur, api, genre):  # noq
         with p.expect_request(lambda r: "/api/tele?" in r.url and "joue=1" in r.url, timeout=5000):         # 1.62 : le film attend
             pass
         assert p.locator("[data-qr-arrivee] img").is_visible()
-        for k, t in enumerate((4000, 5400, 3300)):
-            p.wait_for_timeout(t)
-            e.verifier(f"161-{genre}-{k}")
+        p.wait_for_timeout(2500)
+        # 1.64 : mesuré avant les captures ; sur une machine lente, l'arrivée finissait pendant qu'on les prenait
         assert "Aglaé" in scene.get_attribute("aria-label") and "Barnabé" in scene.get_attribute("aria-label")
         nom, qr = (p.locator(x).bounding_box() for x in ("[data-nom-arrivee]", "[data-qr-arrivee]"))
         assert nom["height"] > 100 and nom["y"] + nom["height"] < qr["y"]             # grand, et loin du QR code
+        for k, t in enumerate((1500, 5400, 3300)):
+            p.wait_for_timeout(t)
+            e.verifier(f"161-{genre}-{k}")
         scene.wait_for(state="detached", timeout=30000)
         assert p.locator(".case.pleine").count() == 2
         e.verifier(f"161-{genre}-fin")
