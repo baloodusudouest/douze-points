@@ -90,7 +90,8 @@ def bandes(img, seuil=90):
             fusion[-1][1] = b[1]
         else:
             fusion.append(b)
-    return [tuple(b) for b in fusion]
+    fin = int(len(lignes) * 0.8) - 1
+    return [tuple(b) for b in fusion if b[0] > 0 and b[1] < fin]          # 1.66 : une bande au bord du cadre, ce sont les cœurs du décor
 
 
 def au_centre(image):

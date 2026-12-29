@@ -161,6 +161,8 @@ def preparer(data: Path) -> None:
         # 1.30 : les visages des présents posés sur le film (étape de plus, après les tags)
         if "photo_arrivee" not in {r["name"] for r in cx.execute("PRAGMA table_info(invite)")}:     # 1.61 : photo d'Immich choisie
             cx.execute("ALTER TABLE invite ADD COLUMN photo_arrivee TEXT")
+        if "cadrage" not in {r["name"] for r in cx.execute("PRAGMA table_info(invite)")}:     # 1.66 : façon dont sa photo choisie est cadrée
+            cx.execute("ALTER TABLE invite ADD COLUMN cadrage INTEGER NOT NULL DEFAULT 0")
         if "cartes_version" not in {r["name"] for r in cx.execute("PRAGMA table_info(invite)")}:     # 1.65 : ses photos taguées ont changé
             cx.execute("ALTER TABLE invite ADD COLUMN cartes_version INTEGER NOT NULL DEFAULT 0")
         if "visages" not in {r["name"] for r in cx.execute("PRAGMA table_info(film_immich)")}:

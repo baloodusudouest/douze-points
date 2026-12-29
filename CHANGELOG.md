@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.66.0 — en préparation
+- **Visages centrés dans les cœurs** (remarque du propriétaire : on voyait le plafond) : Immich place parfois un visage trop haut. L'appli cherche maintenant le visage elle-même, sur le NAS (YuNet, OpenCV), et Immich ne dit plus que lequel. Il prend presque la moitié de la photo, au milieu du cœur.
+- Les photos prises au téléphone sont centrées aussi (avant : le milieu de la photo). Sans visage trouvé, rien ne change.
+- Les photos déjà choisies se recadrent seules, une fois. Le film du générique refait le passage des invités.
+- L'image Docker grossit (OpenCV et NumPy). Nouvelle colonne `invite.cadrage`.
+
 ## 1.65.0 — 29/12/2026
 - **Photos d'arrivée** : quand Immich reconnaît un invité sur moins de dix photos, l'écran dit combien et pourquoi (une autre fiche au même nom, une fiche sans nom à fusionner, un autre compte).
 - **Générique** : les photos qui n'ont pas encore le tag des cartes postales sont proposées d'abord ; « Générique » pose le tag dans Immich, ou le retire. La photo choisie pour l'arrivée le reçoit aussi. Si Immich refuse, le choix reste et l'écran le dit.

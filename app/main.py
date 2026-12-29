@@ -1386,23 +1386,64 @@ def _portrait_de(carnet_id: str) -> tuple[bytes, str] | None:
     return trouve
 
 
+SANS_VISAGE: dict[str, float] = {}           # 1.66 : photos où rien n'est à recadrer, ou essai raté (Immich éteint) : pas de nouvel essai avant dix minutes
+
+
+def _centree(chemin: Path) -> Path:
+    """1.66 : la photo prise au téléphone, en carré autour du visage, gardée à côté ; la photo elle-même si aucun visage n'est trouvé."""
+    cible = chemin.with_name(f"cadre{ecran.CADRAGE}-{chemin.stem}.jpg")
+    if cible.is_file():
+        return cible
+    if time.monotonic() - SANS_VISAGE.get(str(chemin), -1e9) < 600:
+        return chemin
+    try:
+        if ecran.cadrer(chemin.read_bytes(), cible, None, seulement_visage=True):
+            return cible
+    except OSError:
+        pass
+    SANS_VISAGE[str(chemin)] = time.monotonic()
+    return chemin
+
+
+def _recadrer_choisie(r) -> None:
+    """1.66 : une photo choisie avant la recherche du visage est relue dans Immich et recadrée, une fois. Immich éteint : l'ancienne reste."""
+    cle = f"choisie-{r['id']}"
+    if not r["photo_arrivee"] or r["cadrage"] == ecran.CADRAGE or time.monotonic() - SANS_VISAGE.get(cle, -1e9) < 600 or not immich.regle(cfg()):
+        return
+    SANS_VISAGE[cle] = time.monotonic()
+    try:
+        _, personne = _immich_de(r["id"])
+        image = immich.vignette(cfg(), r["photo_arrivee"])
+        try:
+            cadre = immich.cadre_de(cfg(), r["photo_arrivee"], personne) if personne else None
+        except immich.ImmichErreur:               # sans face.read
+            cadre = None
+        if not image or not ecran.cadrer(image[0], _fichier_arrivee(r["id"]), cadre, 1024, seulement_visage=True):
+            return
+        with base(cfg().data) as cx:
+            cx.execute("UPDATE invite SET cadrage=? WHERE id=? AND photo_arrivee=?", (ecran.CADRAGE, r["id"], r["photo_arrivee"]))
+    except Exception as e:  # noqa: BLE001 — la soirée n'attend pas : l'ancienne photo sert
+        logging.getLogger("douze-points").info("Photo choisie pas encore recadrée (%s)", type(e).__name__)
+
+
 def _reponse_portrait(soiree_id: int, participation_id: int, arrivee: bool = False):
     """`arrivee` (1.61, choix du propriétaire du 29/12/2026) : à l'entrée, la photo d'Immich choisie dans la régie passe devant celle du
     téléphone, qui sert le reste de la soirée. La photo de la carte d'un invité : la photo prise à l'arrivée (1.19, vignette gardée sur le NAS), sinon
     celle choisie dans la régie (1.62.1), sinon le portrait d'Immich de sa personne de carnet ; 404 sinon (la carte montre l'initiale)."""
     with lecture(cfg().data) as cx:
-        r = cx.execute("SELECT i.id, i.carnet_id, i.photo_arrivee FROM participation p JOIN invite i ON i.id=p.invite_id "
+        r = cx.execute("SELECT i.id, i.carnet_id, i.photo_arrivee, i.cadrage FROM participation p JOIN invite i ON i.id=p.invite_id "
                        "WHERE p.id=? AND p.soiree_id=?", (participation_id, soiree_id)).fetchone()
         prise = cx.execute("SELECT ecran FROM photo WHERE soiree_id=? AND participation_id=? AND arrivee=1 "
                            "AND ecran IS NOT NULL ORDER BY id DESC LIMIT 1", (soiree_id, participation_id)).fetchone()
     if not r:
         raise HTTPException(404, "Pas de portrait.")
+    _recadrer_choisie(r)
     if arrivee and r["photo_arrivee"] and _fichier_arrivee(r["id"]).is_file():
         return FileResponse(_fichier_arrivee(r["id"]), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
     if prise:
         chemin = cfg().data / "photos" / str(soiree_id) / prise["ecran"]
         if chemin.is_file():
-            return FileResponse(chemin, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+            return FileResponse(_centree(chemin), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
     # 1.62.1 (remarque du propriétaire du 29/12/2026) : sans photo prise, la photo choisie sert aussi le reste de la soirée (générique,
     # invités, dévoilement) ; le portrait de la fiche Immich ne vient qu'après
     if r["photo_arrivee"] and _fichier_arrivee(r["id"]).is_file():
@@ -1576,7 +1617,7 @@ def photo_arrivee_choisir(invite_id: int, corps: dict = Body(...)):
     f.parent.mkdir(parents=True, exist_ok=True)
     _photo_cadree(invite_id, str(asset), personne, f, 1024)
     with base(cfg().data) as cx:
-        cx.execute("UPDATE invite SET photo_arrivee=? WHERE id=?", (str(asset), invite_id))
+        cx.execute("UPDATE invite SET photo_arrivee=?, cadrage=? WHERE id=?", (str(asset), ecran.CADRAGE, invite_id))
         journal(cx, "photo_arrivee", str(invite_id), {})
     # 1.65 : une photo choisie rejoint aussi celles du générique ; si Immich refuse le tag, le choix reste
     refus = ""
@@ -6399,7 +6440,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
             logging.getLogger("douze-points").info("Ouverture sans lieux (%s)", type(e).__name__)
     invites = [{"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]),
                 "lieu": lieux.get(str(r["carnet_id"])) if r["carnet_id"] else None,
-                "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait" + (f"?v={prises[r['id']]}" if r["id"] in prises else "")} for r in lignes]
+                "portrait": f"/api/soirees/{soiree_id}/invites/{r['id']}/portrait" + (f"?v={prises[r['id']]}-c{ecran.CADRAGE}" if r["id"] in prises else "")} for r in lignes]
     groupes, sans = grouper_lieux(invites, chez_moi)
     pays = statuts_devines(_pays_de_la_soiree(chansons), s["concours"], code_hote(s))
     d = {"soiree_id": soiree_id, "nom": s["nom"], "essai": False, "notre_pays": notre_pays() or "FR",
@@ -6412,6 +6453,8 @@ def _donnees_ouverture(soiree_id: int) -> dict:
     d["arrivees"] = sorted(prises[r["id"]] for r in lignes if r["id"] in prises)
     # 1.65 : ses photos taguées ont changé ici : le passage des invités se retourne, pas le reste du film
     d["arrivees"] += sorted(f"cartes-{r['id']}-{r['cartes_version']}" for r in lignes if r["cartes_version"])
+    if d["arrivees"]:              # 1.66 : cadrées sur le visage ; un film d'avant refait le passage des invités
+        d["arrivees"].append(f"cadrage-{ecran.CADRAGE}")
     d["empreinte"] = empreinte_film(d)
     d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro
     d["empreinte_socle"] = empreinte_socle(d)        # 1.59.1 : ni celles des arrivées

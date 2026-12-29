@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import logging
+import threading
 from pathlib import Path
 
 COTE = 1600          # plus grand côté, en pixels
@@ -19,6 +20,12 @@ try:
     from PIL import Image, ImageOps
 except ImportError:  # pragma: no cover — image sans Pillow : pas de vignette, la carte garde « 📸 immortalisés »
     Image = None
+
+try:
+    import cv2
+    import numpy as np
+except ImportError:  # pragma: no cover — sans OpenCV : la place du visage vient d'Immich
+    cv2 = None
 
 try:
     import pillow_heif
@@ -47,19 +54,63 @@ def vignette(source: Path, cible: Path, cote: int = COTE) -> bool:
         return False
 
 
-def cadrer(contenu: bytes, cible: Path, cadre: tuple[float, float, float, float] | None, cote: int = 1024) -> bool:
-    """1.61 : un carré autour du visage (`cadre` : gauche, haut, droite, bas en fractions de l'image), pour l'arrivée d'un invité à
-    la télé. La photo n'est jamais déformée. Sans `cadre`, le carré du haut. Rend False si l'image ne se lit pas."""
+CADRAGE = 2                  # 1.66 : change quand la façon de cadrer change : les photos déjà choisies se recadrent, le film refait le passage des invités
+MODELE_VISAGES = Path(__file__).parent / "modeles" / "visages-yunet-2023mar.onnx"      # YuNet (licence MIT, modeles/LISEZMOI.md)
+_VERROU_VISAGES = threading.Lock()
+
+
+def visages(im) -> list[tuple[float, float, float, float]]:
+    """1.66 : les visages d'une image RGB, du plus grand au plus petit (gauche, haut, droite, bas en fractions). Calculé ici, sur le NAS.
+    Liste vide si rien n'est trouvé ou si OpenCV manque."""
+    if cv2 is None or not MODELE_VISAGES.is_file():
+        return []
+    try:
+        petit = im.copy()
+        petit.thumbnail((640, 640))
+        l, h = petit.size
+        with _VERROU_VISAGES:
+            _, r = cv2.FaceDetectorYN.create(str(MODELE_VISAGES), "", (l, h), 0.6).detect(np.asarray(petit)[:, :, ::-1].copy())
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("douze-points").warning("Visages illisibles : %s", type(e).__name__)
+        return []
+    v = [(float(x) / l, float(y) / h, float(x + a) / l, float(y + b) / h) for x, y, a, b in (r[:, :4] if r is not None else [])]
+    return sorted(v, key=lambda c: -(c[2] - c[0]) * (c[3] - c[1]))
+
+
+def _le_bon(trouves: list, cadre) -> tuple | None:
+    """Le visage trouvé qui correspond à celui d'Immich. Immich le place parfois trop haut (vu le 29/12/2026) : sa largeur et sa place
+    en largeur comptent plus que sa hauteur. None si aucun n'est assez proche."""
+    cx, cy, lc = (cadre[0] + cadre[2]) / 2, (cadre[1] + cadre[3]) / 2, cadre[2] - cadre[0]
+    ecart = lambda c: abs((c[0] + c[2]) / 2 - cx) + 0.35 * abs((c[1] + c[3]) / 2 - cy) + 0.5 * abs(c[2] - c[0] - lc)             # noqa: E731
+    bon = min(trouves, key=ecart)
+    return bon if ecart(bon) < 0.25 or len(trouves) == 1 else None
+
+
+def cadrer(contenu: bytes, cible: Path, cadre: tuple[float, float, float, float] | None, cote: int = 1024, seulement_visage: bool = False) -> bool:
+    """1.61 : un carré autour du visage, pour les cœurs, les ronds et l'arrivée. La photo n'est jamais déformée. 1.66 (remarque du
+    propriétaire du 29/12/2026) : le visage est cherché dans la photo ; `cadre` (Immich : gauche, haut, droite, bas en fractions) dit
+    lequel, et sert seul si rien n'est trouvé ; sans l'un ni l'autre, le carré du haut. Plusieurs visages de même taille sans `cadre` :
+    ils tiennent tous. `seulement_visage` : False, sans rien écrire, quand aucun visage n'est trouvé. Rend False si l'image ne se lit pas."""
     if Image is None:
         return False
     try:
         with Image.open(io.BytesIO(contenu)) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
             l, h = im.size
+            trouves = visages(im)
+            if seulement_visage and not trouves:
+                return False
+            if trouves and cadre:
+                cadre = _le_bon(trouves, cadre) or cadre
+            elif trouves:
+                grand = trouves[0][3] - trouves[0][1]
+                proches = [c for c in trouves if c[3] - c[1] >= 0.6 * grand]
+                cadre = trouves[0] if len(proches) == 1 else tuple(f(c[k] for c in proches) for k, f in ((0, min), (1, min), (2, max), (3, max)))
             if cadre:
-                visage = max((cadre[3] - cadre[1]) * h, (cadre[2] - cadre[0]) * l)
-                c = min(l, h, visage * 2.3)
-                x, y = (cadre[0] + cadre[2]) / 2 * l - c / 2, (cadre[1] + cadre[3]) / 2 * h - c * 0.46
+                # le visage prend presque la moitié du carré : les cheveux passent sous le creux du cœur, le menton au-dessus de sa pointe
+                lv, hv = (cadre[2] - cadre[0]) * l, (cadre[3] - cadre[1]) * h
+                c = min(l, h, max(hv * 2.1, lv * (2.1 if lv < hv * 1.3 else 1.45)))
+                x, y = (cadre[0] + cadre[2]) / 2 * l - c / 2, (cadre[1] + cadre[3]) / 2 * h - c * 0.48
             else:
                 c = min(l, h)
                 x, y = (l - c) / 2, (h - c) * 0.2
