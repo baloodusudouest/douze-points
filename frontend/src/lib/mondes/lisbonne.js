@@ -48,7 +48,7 @@ export function filaments(toile) {
           if (f.t > 0.74) { const q = X((1.5 + 1.8 * f.k) * (face ? 1.5 * z : e)); pointes.moveTo(tx + q, ty); pointes.arc(tx, ty, q, 0, T) }
         }
         for (const { c, jour, gros, pied, bout } of lots.values()) {
-          const vif = c.map((x, k) => Math.min(255, (x * (0.66 + 0.5 * jour) + 40 * jour) * (1 - brume) + fond[k] * brume)); g.lineWidth = X((gros ? 4.2 : 2.7) * (face ? 1.7 * z : e))
+          const vif = c.map((x, k) => Math.min(255, (x * (0.66 + 0.5 * jour) + 40 * jour) * (1 - brume) + fond[k] * brume)); g.lineWidth = X((gros ? 4.2 : 2.7) * (face ? 1.7 * z * (z < 1 ? 1.45 : 1) : e))
           g.strokeStyle = rgb(mele(c.map((x, k) => x * 0.42 + fond[k] * 0.32), vif, 0.12), a); g.stroke(pied); g.strokeStyle = rgb(vif, a); g.stroke(bout)
         }
         g.fillStyle = `rgba(255,255,255,${(a * (0.35 + 0.45 * (1 - brume))).toFixed(2)})`; g.fill(pointes)
