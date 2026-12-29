@@ -41,7 +41,7 @@ def test_l_icone_du_decor_sur_le_telephone(serveur, navigateur, api):
             assert t.locator("[data-clins-feuille]").count() == 0
             f.verifier(f"158-notation-{largeur}")
             with main.base(main.cfg().data) as cx:
-                cx.execute("UPDATE soiree SET habillage='perso-x' WHERE id=?", (s.id,))
+                cx.execute("UPDATE soiree SET habillage='perso-x', ville='Trifouilly' WHERE id=?", (s.id,))
             t.locator("[data-clins]").wait_for(state="detached", timeout=9000)
         finally:
             f.contexte.close()

@@ -7,7 +7,7 @@
   import { chargerPortraits } from './dessinPhotos.js'
   import { E } from './habillage.js'
   import { images } from './spectacles/index.js'
-  import { casse, preparer } from './spectacles/direct.svelte.js'
+  import { casse, envoyerVue, preparer } from './spectacles/direct.svelte.js'
   let { donnees, quand, portraits = [], qr = null, scenes = [], onpret = () => {}, nom = 'spectacle' } = $props()
   let boite = $state(null), pret = $state(false), moment = $state('')
   const lent = globalThis.__DOUZE_POINTS_SPECTACLE?.lent ?? true          // les tests d'écran, sans carte graphique : pas de mesure
@@ -25,6 +25,10 @@
         boite.append(m.g, m.d)
         for (const c of [m.g, m.d]) c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
         const calme = prefersReducedMotion.current
+        // 1.60 : la première scène est prête (images sur la carte graphique, programmes) avant que son heure commence
+        const premiere = quand()?.m
+        if (lent && premiere !== undefined) await m.chauffer(premiere).catch(() => {})
+        if (fini) return
         const tour = (ms) => {
           if (fini) return
           boucle = requestAnimationFrame(tour)
@@ -41,6 +45,7 @@
           if (!pret) { pret = true; onpret() }
           if (moment !== String(q.m)) moment = String(q.m)
           mesurer(m, ms - avant); avant = ms
+          envoyerVue(m, ms)
         }
         // les scènes suivantes se préparent pendant la première : pas d'arrêt sur image au moment où elles arrivent
         boucle = requestAnimationFrame(tour)

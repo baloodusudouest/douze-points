@@ -11,7 +11,7 @@ import hmac
 import secrets
 from pathlib import Path
 
-VERSION = "1"              # du programme, pas de l'appli : à augmenter seulement quand pc_programme.cmd change
+VERSION = "2"              # du programme, pas de l'appli : à augmenter seulement quand pc_programme.cmd change
 MODELE = Path(__file__).with_name("pc_programme.cmd")
 ORDRES = ("recopier", "ecran", "couper")
 PEREMPTION_S = 45.0        # un ordre pas encore pris au bout de ce temps ne part plus

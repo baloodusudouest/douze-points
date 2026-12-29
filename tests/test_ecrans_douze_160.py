@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from app import main
-from tests.test_ecrans import FAUX_AUDIO, PC, TELEPHONE, Ecran, navigateur, serveur, wav_de_demo  # noqa: F401
+from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, PC, TELEPHONE, Ecran, navigateur, serveur, wav_de_demo  # noqa: F401
 from tests.test_ecrans_hymne_128 import _jpeg, soiree_finale
 from tests.test_ecrans_ouverture_121 import api, lieux, ouvrir_accueil  # noqa: F401
 
@@ -93,3 +93,26 @@ def test_a_la_tele_et_sur_les_telephones(serveur, navigateur, api, lieux, nom, a
                 poser(sid, etat="ouverte")
         finally:
             f.contexte.close()
+
+
+def test_la_telecommande_montre_l_image_de_la_tele(serveur, navigateur, api, lieux):
+    """Avec un décor en 3D, l'image envoyée par la télé ; quand elle n'en envoie plus, la page réduite, comme avant."""
+    sid = soiree_finale(api)
+    assert api.post("/api/tele", json={"action": "allumer", "onglet": "tele"}).status_code == 200
+    f = Ecran(navigateur, TELEPHONE, tactile=True)
+    t = f.page
+    try:
+        t.goto(f"{serveur}/#/soiree/{sid}")
+        t.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
+        t.get_by_role("button", name="Se connecter").click()
+        t.locator("[data-ouvrir-telecommande]").click()
+        t.locator("iframe[title=\"Aperçu de l'écran télé\"]").wait_for()
+        assert api.get("/api/tele?onglet=tele").json()["regarde"] is True
+        assert api.post("/api/tele/vue?onglet=tele", content=_jpeg((30, 90, 200))).status_code == 200
+        vue = t.locator("[data-vue-tele]")
+        vue.wait_for(timeout=5000)
+        assert t.locator("iframe").count() == 0 and vue.evaluate("i => i.decode().then(() => i.naturalWidth > 0)")
+        f.verifier("160-telecommande")
+        t.locator("iframe").wait_for(timeout=12000)
+    finally:
+        f.contexte.close()

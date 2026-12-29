@@ -15,6 +15,7 @@ $Dossier = Join-Path $env:LOCALAPPDATA 'DouzePoints'
 $Script = Join-Path $Dossier 'douze-points-pc.ps1'
 $Profil = Join-Path $Dossier 'navigateur'
 $Journal = Join-Path $Dossier 'journal.txt'
+$DeuxEcrans = Join-Path $Dossier 'deux-ecrans.txt'
 $Demarrage = Join-Path ([Environment]::GetFolderPath('Startup')) 'Douze points (PC).lnk'
 
 function Noter([string]$t) {
@@ -39,6 +40,10 @@ public static class DP {
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool oui);
   [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] static extern int SetDisplayConfig(uint a, IntPtr b, uint c, IntPtr d, uint f);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int n);
+  // comme Windows + P : 1 = ecran du PC seulement, 4 = etendre. Rend 0 si Windows l'a fait.
+  public static int Projeter(uint mode) { return SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, 0x80 | mode); }
   [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);
   // Windows refuse qu'un programme en arriere-plan mette une fenetre devant : une touche neutre et le fil de la fenetre
   // active levent ce refus. Rend vrai seulement si la fenetre est vraiment devant.
@@ -94,14 +99,40 @@ function Processus-Ecran {
   if ($ids.Count) { @(Get-Process -Id $ids -ErrorAction SilentlyContinue) } else { @() }
 }
 
+# ------------------------------------------------------------------ un seul écran pendant la recopie
+# Version 2 (demande du propriétaire du 29/12/2026) : avec deux écrans, Chrome s'ouvrait parfois sur l'autre et AirParrot recopiait un
+# bureau vide. Le PC passe sur un seul écran avant d'ouvrir Chrome, et reprend les deux quand la recopie est coupée. Un refus de Windows
+# n'arrête pas la soirée. Le petit fichier fait retrouver les deux écrans même si le PC a redémarré entre-temps.
+function Un-Seul-Ecran {
+  try {
+    if ([DP]::GetSystemMetrics(80) -lt 2) { return }
+    $r = [DP]::Projeter(1)
+    if ($r -ne 0) { Noter "  un seul écran : refusé par Windows ($r)"; return }
+    Set-Content -Path $DeuxEcrans -Value 'oui'
+    for ($i = 0; $i -lt 12 -and [DP]::GetSystemMetrics(80) -gt 1; $i++) { Start-Sleep -Milliseconds 500 }
+    Start-Sleep -Seconds 1
+    Noter '  un seul écran'
+  } catch { Noter "  un seul écran : $($_.Exception.Message)" }
+}
+function Reprendre-Les-Ecrans {
+  try {
+    if (-not (Test-Path $DeuxEcrans)) { return }
+    $r = [DP]::Projeter(4)
+    if ($r -ne 0) { Noter "  deux écrans : refusé par Windows ($r)"; return }
+    Remove-Item $DeuxEcrans -Force
+    Noter '  deux écrans'
+  } catch { Noter "  deux écrans : $($_.Exception.Message)" }
+}
+
 # ------------------------------------------------------------------ les deux gestes
 # L'écran de la télé : un navigateur à part (son profil, son permis d'avance, plein écran), avec un billet à usage unique.
 function Ouvrir-Ecran([string]$billet) {
   Processus-Ecran | Stop-Process -Force -ErrorAction SilentlyContinue
   $nav = Trouver-Navigateur
   if (-not $nav) { throw 'Ni Chrome ni Edge sur ce PC.' }
+  Un-Seul-Ecran
   Start-Process -FilePath $nav -ArgumentList @("--user-data-dir=`"$Profil`"", '--no-first-run', '--no-default-browser-check', '--disable-session-crashed-bubble',
-    '--autoplay-policy=no-user-gesture-required', '--edge-kiosk-type=fullscreen', '--kiosk', "$Adresse/ha/pc/ecran/$billet")
+    '--autoplay-policy=no-user-gesture-required', '--edge-kiosk-type=fullscreen', '--window-position=0,0', '--kiosk', "$Adresse/ha/pc/ecran/$billet")
   for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Milliseconds 500; if (Fenetre-De (Processus-Ecran)) { return } }
   throw 'Le navigateur ne s''est pas ouvert.'
 }
@@ -126,6 +157,7 @@ function Recopier {
 function Couper {
   Processus-AirParrot | Stop-Process -Force -ErrorAction SilentlyContinue
   Processus-Ecran | Stop-Process -Force -ErrorAction SilentlyContinue
+  Reprendre-Les-Ecrans
 }
 
 # ------------------------------------------------------------------ la conversation avec Douze points

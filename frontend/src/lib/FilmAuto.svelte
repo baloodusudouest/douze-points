@@ -19,14 +19,15 @@
     const pris = await api.post(chemin, { action: 'prendre', onglet })
     if (!pris.continuer) { await attendre(1000); return }
     const demande = pris.demande
-    let pourcent = 0, dernier = Date.now(), bon = true
+    let pourcent = 0, attendreTele = false, dernier = Date.now(), bon = true
     const nouvelles = async () => {
       dernier = Date.now()
-      try { bon = (await api.post(chemin, { action: 'avance', onglet, demande, pourcent })).continuer } catch { /* le NAS reprendra */ }
+      try { const r = await api.post(chemin, { action: 'avance', onglet, demande, pourcent }); bon = r.continuer; attendreTele = !!r.attendre } catch { /* le NAS reprendra */ }
     }
     const continuer = async () => {
-      while (occupe() && !fini && bon) { await attendre(1000); if (Date.now() - dernier > 5000) await nouvelles() }
-      if (Date.now() - dernier > 1500) await nouvelles()
+      if (Date.now() - dernier > 800) await nouvelles()
+      // 1.60 : la télé peut jouer dans une autre fenêtre de ce PC : le serveur le dit (`attendre`)
+      while ((occupe() || attendreTele) && !fini && bon) { await attendre(1000); await nouvelles() }
       return bon && !fini
     }
     try {

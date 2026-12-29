@@ -6,7 +6,14 @@
 - **Le bon « 12 »** : l'édition (ville et année), sinon la ville, sinon la capitale du pays hôte. Une ville sans image garde le « 12 » de l'appli ; un logo déposé reste devant.
 - **« Le décor » : « Pourquoi ce 12 ? »**, avec l'image et une phrase par ville. L'icône se montre donc aussi avec un habillage collé.
 - Villes du Canada et du Maroc ajoutées aux pays devinés. Les génériques sont à refaire : le PC s'en charge.
-- Jamais essayé sur la vraie installation.
+
+### Retours de la soirée test du 29 décembre
+- **Arrivées qui saccadent (décors en 3D)** : le film du générique se tournait en même temps, dans une autre fenêtre du PC. L'écran de la télé dit maintenant quand il joue une arrivée ou le générique ; le film attend, où qu'il se tourne. Et la première image de l'arrivée est prête avant que l'animation commence.
+- **Dévoilement qui restait en pause** (trouvé aux essais) : si l'écran se figeait plus de quatre secondes, par exemple au chargement d'une scène en 3D, le serveur croyait la télé éteinte et mettait le dévoilement en pause. Il attend maintenant douze secondes, puis rattrape la musique.
+- **Télécommande** : avec un décor en 3D, l'aperçu montrait les écrans habituels. Il montre maintenant l'image envoyée par la télé, toutes les deux secondes, seulement quand la télécommande est ouverte.
+- **Le PC sur un seul écran** : avant d'ouvrir Chrome, le programme du PC passe Windows sur un seul écran, et reprend les deux quand la recopie est coupée. **Programme du PC version 2 : à télécharger et à réinstaller.**
+- **Comptoir** (0.30.0 ou plus) lit `en_cours` dans `/externe/calendrier` : son IA ne travaille plus sur le PC pendant une soirée.
+- Jamais essayé sur la vraie installation ; le programme du PC a été essayé dans PowerShell avec de faux écrans.
 
 ## 1.59.1 — 28 décembre 2026 (retours de la soirée test : photo d'arrivée, attente, Big 5, drapeaux, lampes)
 - **Corrigé (remarque du propriétaire)** : le générique est tourné dès le lancement, avant les arrivées ; il gardait donc l'ancien portrait d'un invité qui se prend en photo en entrant. L'appli voit maintenant que le film est à refaire, et le PC le fait pendant le mode d'emploi : seulement le passage des invités et « tous ensemble », le reste est repris tel quel. Avec tous les habillages.

@@ -13,6 +13,7 @@
   import Logo from '$lib/Logo.svelte'
   import { E, ID, suivreServeur } from '$lib/habillage.js'
   import { poserDouze } from '$lib/douze.svelte.js'
+  import { filmer } from '$lib/spectacles/direct.svelte.js'
   import { etat as volume, liberer } from '$lib/spectacles/direct.svelte.js'
   import Trame from '$lib/Trame.svelte'
   import Ouverture from '$lib/Ouverture.svelte'
@@ -41,7 +42,7 @@
     if ((document.hidden && !apercu) || enLecture) return
     enLecture = true
     try {
-      const e = await api.get('/api/tele' + (allume && !apercu ? `?onglet=${encodeURIComponent(onglet)}` : ''))
+      const e = await api.get('/api/tele' + (allume && !apercu ? `?onglet=${encodeURIComponent(onglet)}${document.querySelector('[data-sachet], [data-arrivee], [data-ouverture]') ? '&joue=1' : ''}` : ''))
       perdu = false
       if (e.version < versionLue) return
       if (allume && !apercu && e.maitre === false && !repris) { repris = true; sons.arreterTout() }
@@ -51,6 +52,7 @@
       versionLue = e.version
       suivreServeur(e.habillage)                         // 1.51 : l'habillage de la soirée, pris avant d'afficher
       poserDouze(e.douze)
+      filmer.vers = !apercu && allume && e.regarde ? `/api/tele/vue?onglet=${encodeURIComponent(onglet)}` : ''
       habillage = ID
       if (volume.nom && volume.nom !== E.decor.scene) liberer()          // 1.59 : l'habillage a changé : la 3D rend sa mémoire
       etat = e
@@ -95,7 +97,7 @@
     else if (new URLSearchParams(location.search).get('ecran') === 'auto') allumer()
     minuterie = setInterval(() => { if (apercu || allume) lire() }, 1000)
   })
-  onDestroy(() => { clearInterval(minuterie); try { verrou?.release() } catch { /* rien */ } })
+  onDestroy(() => { filmer.vers = ''; clearInterval(minuterie); try { verrou?.release() } catch { /* rien */ } })
 
   // ce qui est joué : rien tant que l'écran n'est pas allumé (sauf l'aperçu), rien s'il a été repris ailleurs
   let actif = $derived(apercu || (allume && !repris))

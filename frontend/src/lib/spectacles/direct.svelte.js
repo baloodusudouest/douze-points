@@ -33,3 +33,13 @@ export function liberer() {
   moteur = null; attente = null
   Object.assign(etat, { nom: '', pret: false, panne: '' })
 }
+
+/** 1.60 : la télécommande regarde : la télé lui envoie sa scène en petit, une image toutes les deux secondes. `vers` : où (vide : personne). */
+export const filmer = { vers: '', le: 0, toile: null }
+export function envoyerVue(m, ms) {
+  if (!filmer.vers || ms - filmer.le < 2000) return
+  filmer.le = ms
+  const c = (filmer.toile ??= Object.assign(document.createElement('canvas'), { width: 640, height: 360 })), g = c.getContext('2d')
+  g.drawImage(m.g, 0, 0, 640, 360); g.drawImage(m.d, 0, 0, 640, 360)
+  c.toBlob((b) => { if (b && filmer.vers) fetch(filmer.vers, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'image/jpeg' }, body: b }).catch(() => {}) }, 'image/jpeg', 0.7)
+}

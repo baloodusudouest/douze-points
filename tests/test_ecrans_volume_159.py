@@ -1,8 +1,11 @@
 """1.59 : les habillages à photo jouent la soirée en volume (WebGL, ici sans carte graphique et en tout petit) : chaque moment du
 dévoilement a sa scène, l'arrivée remplace le sachet, l'ouverture suit l'hymne, et rien ne casse."""
+import io
 import shutil
+import time
 
 import pytest
+from PIL import Image
 
 playwright = pytest.importorskip("playwright.sync_api")
 
@@ -15,7 +18,7 @@ from tests.test_ecrans_hymne_128 import _jpeg, wav_de_demo  # noqa: E402
 
 VOLUME = """window.__DOUZE_POINTS_SPECTACLE = { largeur: 320, samples: 0, lent: false };"""
 # sans carte graphique, une scène met une à deux secondes à venir : des moments plus longs que dans les autres tests
-LENTS = {"jury": 9000, "public": 17000, "revelation": 32000, "remontee": 40000, "victoire": 49000, "podium": 55000, "fin": 65000}
+LENTS = {"jury": 9000, "public": 17000, "revelation": 36000, "remontee": 45000, "victoire": 54000, "podium": 60000, "fin": 70000}
 SANS_CARTE = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 
 
@@ -33,7 +36,7 @@ def chrome3d():
 
 @pytest.mark.parametrize("edition", ["2024-malmo-photo", "2014-copenhague-photo"])
 def test_la_soiree_en_volume(serveur, chrome3d, api, edition):
-    assert api.put("/api/sons/devoilement", content=wav_long(66)).status_code == 200
+    assert api.put("/api/sons/devoilement", content=wav_long(71)).status_code == 200
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"devoilement_reperes": LENTS, "ouverture_style": "hymne"}).status_code == 200
     s = Grande(api)
@@ -88,6 +91,14 @@ def test_la_soiree_en_volume(serveur, chrome3d, api, edition):
             p.wait_for_timeout(1600)
             assert dits == []
             vue(f"04-{m:02}-{nom}")
+            if m == 6:                                                    # la télé l'apprend à sa prochaine lecture
+                api.get("/api/tele?regarde=1")
+            if m == 7:                                                    # 1.60 : la télécommande regarde : la télé envoie sa scène
+                fin = time.monotonic() + 9
+                while not api.get("/api/tele?regarde=1").json()["vue"] and time.monotonic() < fin:
+                    p.wait_for_timeout(300)
+                petite = Image.open(io.BytesIO(api.get("/api/tele/vue").content))
+                assert petite.size == (640, 360) and petite.convert("L").getextrema()[1] > 120
         # la suite de la soirée est aux écrans habituels
         p.get_by_role("heading", name="Tout le monde debout !").wait_for(timeout=60000)
         assert p.locator("[data-spectacle]").count() == 0
@@ -123,10 +134,11 @@ def test_le_generique_se_filme_en_volume(serveur, chrome3d, api, tmp_path):
         adresse = f"/invite/{s.jeton}/api/arrivee"
         assert api.put(adresse, content=_jpeg((20, 40, 230)), headers=s.tel[PRENOMS[0]]).status_code == 200
         assert api.get(f"/api/soirees/{s.id}/ouverture").json()["film"]["raccord"] == "invites"
-        p.evaluate("() => { window.__n = 0; const v = VideoEncoder.prototype.encode; VideoEncoder.prototype.encode = function (...a) { window.__n++; return v.apply(this, a) } }")
+        p.evaluate("() => { window.__n = new Set(); const v = VideoEncoder.prototype.encode; VideoEncoder.prototype.encode = function (...a) { window.__n.add(a[0].timestamp); return v.apply(this, a) } }")
         assert api.put(f"/api/soirees/{s.id}/apero", content=_jpeg((20, 220, 40))).status_code == 200
         film = film_a_jour(api, s.id)
-        assert 30 <= p.evaluate("window.__n") <= 90             # un raccord, ou deux si l'apéro arrive pendant le premier
+        n, entier = p.evaluate("window.__n.size"), len(images(avant))
+        assert 30 <= n <= 0.6 * entier, (n, entier)                    # images distinctes : le raccord peut se reprendre, jamais tout le film
         assert dits == [] and e.erreurs == []
         chemin = tmp_path / "film.webm"
         chemin.write_bytes(api.get(f"/api/soirees/{s.id}/ouverture/film").content)

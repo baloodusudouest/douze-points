@@ -170,7 +170,7 @@ def test_l_hymne(serveur, navigateur, api, lieux, edition):
     copie = "() => document.querySelector('[data-hymne]').toDataURL('image/jpeg', 0.5)"
     try:
         ouvrir_accueil(e, serveur, sid)
-        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=12000)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=30000)
         for k, nom in enumerate(re.findall(r"(\w+): d\.", MOMENTS)):
             p.evaluate("q => { window.quand = q }", nom)
             p.wait_for_timeout(500)

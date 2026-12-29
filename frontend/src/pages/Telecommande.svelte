@@ -21,7 +21,7 @@
   const adresseTele = `${location.origin}/#/tele`
 
   async function lireTout() {
-    try { tele = await api.get('/api/tele') } catch { /* plus tard */ }
+    try { tele = await api.get('/api/tele?regarde=1') } catch { /* plus tard */ }
     try {
       s = await api.get(`/api/soirees/${pilotee}`)
       if (s.etat === 'devoilement' || s.etat === 'devoilee') dv = await api.get(`/api/soirees/${pilotee}/devoilement`)
@@ -86,8 +86,10 @@
 
     <!-- l'aperçu : la page de l'écran télé en 1920 × 1080, réduite à la largeur du téléphone -->
     <div class="apercu mt-4" bind:clientWidth={largeur} style="height: {Math.round(largeur * 9 / 16)}px">
+      <!-- 1.60 : un décor en 3D : l'image envoyée par la télé ; les autres écrans : la même page, réduite -->
+      {#if tele?.vue}<img src="/api/tele/vue?v={tele.vue}" alt="Ce que montre la télé" data-vue-tele />{:else}
       <iframe src="/#/tele?apercu=1" title="Aperçu de l'écran télé" tabindex="-1" loading="eager"
-              style="width: 1920px; height: 1080px; transform: scale({echelle})"></iframe>
+              style="width: 1920px; height: 1080px; transform: scale({echelle})"></iframe>{/if}
     </div>
     <p class="voyant mt-3" data-connecte={tele?.connecte ? 'oui' : 'non'} role="status">
       <span class="point" aria-hidden="true"></span>
@@ -205,6 +207,7 @@
 
 <style>
   .apercu { position: relative; overflow: hidden; border-radius: 0.9rem; border: 1px solid var(--border); background: #0b0a09; }
+  .apercu img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .apercu iframe { position: absolute; top: 0; left: 0; transform-origin: 0 0; border: 0; pointer-events: none; }
   .voyant { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
   .voyant .point { width: 0.65rem; height: 0.65rem; border-radius: 999px; background: var(--muted-foreground); }

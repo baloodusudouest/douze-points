@@ -1208,7 +1208,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
         for c in p.locator("[data-carte], [data-coeur-carte]").all():             # aucune carte ne le recouvre
             b = c.bounding_box()
             assert b["x"] + b["width"] <= boite["x"] or b["y"] + b["height"] <= boite["y"]
-        assert p.locator("[data-carte^='Prosper'] img").evaluate("i => i.complete && i.naturalWidth > 0")
+        assert p.locator("[data-carte^='Prosper'] img:not([data-douze])").evaluate("i => i.complete && i.naturalWidth > 0")
         assert p.locator("[data-coeur-carte^='Quentine'] .initiale").inner_text() == "Q"
         ecran.verifier(f"{nom}-116-sachet")
         p.wait_for_timeout(3800)

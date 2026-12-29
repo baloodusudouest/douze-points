@@ -111,6 +111,17 @@ def test_sans_regie_l_horloge_s_arrete_puis_pause(client, soiree, temps):
     assert action(client, soiree, "reprendre")["auto"]["prochain_dans"] == 5000
 
 
+def test_un_ecran_fige_quelques_secondes_ne_met_pas_en_pause(client, soiree, temps):
+    """1.60.0 : une scène 3D qui se charge peut figer l'écran plus de 4 s ; le dévoilement reprend tout seul, à l'heure."""
+    jury_puis_public(client, soiree)
+    action(client, soiree, "aller", pas=2)                    # à 1000
+    client.post(f"/api/soirees/{soiree.id}/regard")
+    temps.t = 1007                                            # sept secondes figé
+    assert client.post(f"/api/soirees/{soiree.id}/regard").status_code == 200
+    d = lu(client, soiree)
+    assert d["pas"] == 3 and not d["auto"]["pause"] and d["auto"]["actif"]
+
+
 def test_ancien_corps_et_action_inconnue(client, soiree, temps):
     jury_puis_public(client, soiree)
     assert client.post(f"/api/soirees/{soiree.id}/pas", json={"pas": 14}).json()["pas"] == 14   # « Tout afficher »

@@ -160,7 +160,7 @@ def test_l_hymne_en_coeurs(serveur, navigateur, api, lieux):
     copie = "() => document.querySelector('[data-hymne]').toDataURL('image/jpeg', 0.5)"
     try:
         ouvrir_accueil(e, serveur, sid)
-        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=12000)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=30000)
         vues = {}
         for k, nom in enumerate(re.findall(r"(\w+): d\.", MOMENTS)):
             p.evaluate("q => { window.quand = q }", nom)
@@ -204,7 +204,7 @@ def test_la_photo_apero_en_entier(serveur, navigateur, api, lieux, taille):
     p = e.page
     try:
         ouvrir_accueil(e, serveur, sid)
-        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=12000)
+        p.locator('[data-hymne="21"]').wait_for(state="attached", timeout=30000)
         p.wait_for_timeout(800)
         e.verifier(f"148-apero-{taille[0]}")
         im = Image.open(io.BytesIO(p.locator("[data-hymne]").screenshot())).convert("RGB")

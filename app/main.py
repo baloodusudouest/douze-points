@@ -60,7 +60,7 @@ ECRAN_PERMIS = {
     "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/generique|ouverture/a-tourner"
                       r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
-    "POST": re.compile(r"/api/(tele|soirees/\d+/(ouverture/(etape|film(/tournage)?)|(regard|terminer|pas|deroule/sachet)))"),
+    "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|(regard|terminer|pas|deroule/sachet)))"),
 }
 
 
@@ -2892,6 +2892,9 @@ def _signaler_lumieres_soiree(soiree_id: int) -> None:
 # trou (iPhone verrouillé, télé éteinte, reprise du lendemain), le défilement se retrouve en pause, jamais en avance.
 COMPTE_REBOURS = 6.0      # 1.11 : le compte à rebours 5 → 0 avant la remontée du dernier pays (visuel 8b)
 GARDE_REGIE = 4.0         # sans régie depuis ce temps, l'horloge s'arrête
+# 1.60.0 : … et le dévoilement ne se met en pause qu'après ce temps. Un écran figé quelques secondes (scène 3D qui se
+# charge) n'est pas parti : à son retour, le défilement rattrape la musique, qui a continué de jouer.
+ABSENCE_REGIE = 12.0
 NOTRE_PAYS_S = 10.0       # 1.12 : le temps de « Et notre pays ? » après le podium (en automatique)
 
 
@@ -3067,7 +3070,7 @@ def pas(soiree_id: int, corps: dict = Body(...)):
 
 @app.post("/api/soirees/{soiree_id}/regard")
 def regard(soiree_id: int):
-    """1.8 : une régie regarde le dévoilement (toutes les 2 s). Après un trou de plus de GARDE_REGIE secondes, le
+    """1.8 : une régie regarde le dévoilement (toutes les 2 s). Après un trou de plus d'ABSENCE_REGIE secondes, le
     défilement est figé au pas qu'il avait atteint et mis en pause : rien n'a défilé sans personne devant l'écran."""
     t = horloge()
     fini = False
@@ -3075,7 +3078,7 @@ def regard(soiree_id: int):
         s = _soiree(cx, soiree_id)
         if s["etat"] != "devoilement":
             return {"ok": True}
-        if s["vu_le"] is not None and t - s["vu_le"] > GARDE_REGIE and not s["pause_auto"]:
+        if s["vu_le"] is not None and t - s["vu_le"] > ABSENCE_REGIE and not s["pause_auto"]:
             m = _devoilement(cx, s)["marche"]
             p, auto = _pas_auto(s, m, t)       # calculé jusqu'au départ de la dernière régie
             if auto["actif"]:
@@ -3186,14 +3189,14 @@ def essai_pas(soiree_id: int, corps: dict = Body(...)):
 
 @app.post("/api/devoilement/essai/{soiree_id}/regard")
 def essai_regard(soiree_id: int):
-    """Comme /regard : sans écran depuis GARDE_REGIE, l'essai s'est mis en pause au pas atteint."""
+    """Comme /regard : sans écran depuis ABSENCE_REGIE, l'essai s'est mis en pause au pas atteint."""
     t = horloge()
     with lecture(cfg().data) as cx:
         s = _soiree_essai(cx, soiree_id)
         if s["etat"] != "devoilement":
             return {"ok": True}
         m = _devoilement(cx, s)["marche"]
-    if t - s["vu_le"] > GARDE_REGIE and not s["pause_auto"]:
+    if t - s["vu_le"] > ABSENCE_REGIE and not s["pause_auto"]:
         p, _ = _pas_auto(s, m, t)
         _noter_essai(soiree_id, pas_devoilement=p, pas_le=t, pause_auto=1)
     elif not s["pause_auto"] and _pas_auto({**s, "vu_le": t}, m, t)[1]["terminer"]:
@@ -4003,7 +4006,8 @@ def externe_calendrier(request: Request):
             continue
         invites[g["soiree_id"]].append({"prenom": g["prenom"],
                                         "personne_id": g["personne_id"] or par_carnet.get(g["carnet_id"] or "") or ""})
-    return {"soirees": [{"id": s["id"], "nom": s["nom"], "concours": s["concours"], "annee": s["annee"],
+    # 1.60 : une soirée est en route (test comprise) : Comptoir ne fait plus travailler l'IA du PC, qui dessine l'écran de la télé
+    return {"en_cours": _soiree_en_route(), "soirees": [{"id": s["id"], "nom": s["nom"], "concours": s["concours"], "annee": s["annee"],
                          "emission": s["emission"], "date": (s["date"] or s["devoilee_le"])[:10], "heure": s["heure"] or "",
                          "etat": s["etat"], "invites": invites[s["id"]]} for s in soirees_]}
 
@@ -4823,7 +4827,8 @@ def _tele() -> dict:
             r = cx.execute("SELECT * FROM tele WHERE id=1").fetchone()
         ETAT.setdefault("tele", {"soiree_id": r["soiree_id"] if r else None, "ecran": r["ecran"] if r else "veille",
                                  "depuis": horloge_tele(), "version": r["version"] if r else 0,
-                                 "maitre": r["maitre"] if r else None, "vu": float("-inf"), "verrou": threading.Lock()})
+                                 "maitre": r["maitre"] if r else None, "vu": float("-inf"), "verrou": threading.Lock(),
+                                 "joue": float("-inf"), "regard": float("-inf"), "vue": None, "vue_le": float("-inf")})
     return ETAT["tele"]
 
 
@@ -4875,6 +4880,9 @@ def _tele_etat(onglet: str = "") -> dict:
         if onglet:
             etat["maitre"] = onglet == t["maitre"]
     etat["habillage"] = habillage if etat["soiree_id"] is not None else None            # 1.51
+    m = horloge_tele()
+    etat["regarde"] = m - t["regard"] < REGARD_S                                        # 1.60
+    etat["vue"] = int(t["vue_le"] * 10) if t["vue"] is not None and m - t["vue_le"] < VUE_S else 0
     etat["douze"] = douze if etat["soiree_id"] is not None else None                    # 1.60 : le « 12 » de la ville
     # 1.21 : l'ouverture de la soirée affichée (étape annoncée par l'écran qui la joue, sauts de la télécommande)
     etat["ouverture"] = _etat_ouverture(etat["soiree_id"]) if etat["soiree_id"] is not None else None
@@ -4884,8 +4892,44 @@ def _tele_etat(onglet: str = "") -> dict:
 
 
 @app.get("/api/tele")
-def tele_lire(onglet: str = ""):
-    return _tele_etat(onglet[:64])
+def tele_lire(onglet: str = "", joue: bool = False, regarde: bool = False):
+    t = _tele()
+    etat = _tele_etat(onglet[:64])
+    with t["verrou"]:
+        if joue and etat.get("maitre"):          # 1.60 : une animation lourde est à l'écran : le tournage du film s'efface
+            t["joue"] = horloge_tele()
+        if regarde:                              # la télécommande est ouverte : la télé envoie ce qu'elle montre
+            t["regard"] = horloge_tele()
+    return etat
+
+
+# 1.60 (remarque du propriétaire du 29/12/2026) : avec un décor en 3D, la télécommande montrait les écrans habituels, pas ceux de la télé.
+# La télé envoie donc une petite image de sa scène, seulement quand une télécommande est ouverte ; en mémoire, jamais sur le disque.
+VUE_S, REGARD_S, VUE_MAX = 6.0, 8.0, 300_000
+
+
+@app.post("/api/tele/vue")
+async def tele_vue_deposer(request: Request, onglet: str = ""):
+    t, brut = _tele(), b""
+    if onglet[:64] != t["maitre"]:
+        raise HTTPException(409, "Un autre écran télé a été allumé.")
+    async for morceau in request.stream():
+        brut += morceau
+        if len(brut) > VUE_MAX:
+            raise HTTPException(413, "Image trop lourde.")
+    if not brut.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(422, "Une image JPEG est attendue.")
+    with t["verrou"]:
+        t.update(vue=brut, vue_le=horloge_tele())
+    return {"ok": True}
+
+
+@app.get("/api/tele/vue")
+def tele_vue_lire():
+    t = _tele()
+    if t["vue"] is None or horloge_tele() - t["vue_le"] > VUE_S:
+        raise HTTPException(404, "Pas d'image de la télé.")
+    return Response(t["vue"], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/tele")
@@ -5329,19 +5373,23 @@ def pc_essai(corps: dict = Body(...)):
     return _pc_public()
 
 
+def _soiree_en_route() -> bool:
+    t = _tele()
+    if t["soiree_id"] is None:
+        return False
+    try:
+        return _deroule_ligne(t["soiree_id"])["phase"] not in ("programmation", "conclusion")
+    except HTTPException:
+        return False
+
+
 @app.post("/ha/pc")
 def pc_tour(request: Request, corps: dict = Body(default={})):
     attendu = _pc_empreinte()
     if not attendu or not hmac.compare_digest(attendu, pc.empreinte(request.headers.get("x-jeton-pc") or "")):
         raise HTTPException(404, "Introuvable.")
-    t = _tele()                             # le PC ne se met pas en veille tant que la soirée est à l'écran ou à la télé
-    veille = False
-    if t["soiree_id"] is not None:
-        try:
-            veille = _deroule_ligne(t["soiree_id"])["phase"] not in ("programmation", "conclusion")
-        except HTTPException:
-            pass
-    rendu = _pc().tour(corps, veille or (ETAT.get("controle") or {"etape": "fini"})["etape"] != "fini")
+    # le PC ne se met pas en veille tant que la soirée est à l'écran ou à la télé
+    rendu = _pc().tour(corps, _soiree_en_route() or (ETAT.get("controle") or {"etape": "fini"})["etape"] != "fini")
     if _pc().a_refaire():                   # 1.48 : réveillé trop tard pour son ordre : il repart, et le salon avec lui
         for soiree_id, d in list(ETAT.get("salon", {}).items()):
             phase = _deroule_ligne(soiree_id)["phase"]
@@ -5925,7 +5973,7 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
             _salon_demander(soiree_id, "emission")
         elif action == "partir":
             exiger("preparation_devoilement")
-            if not _ecran_present(soiree_id):  # sinon le défilement se mettrait en pause au bout de GARDE_REGIE
+            if not _ecran_present(soiree_id):  # sinon le défilement se mettrait en pause au bout d'ABSENCE_REGIE
                 raise HTTPException(409, "Aucun écran télé allumé : le dévoilement ne se verrait pas.")
             _partir(soiree_id, d)
         elif action == "reculer":              # 1.47 : « Dépannage » : l'étape d'avant, ou tout au début (`debut`)
@@ -6703,7 +6751,15 @@ def _pris(p: dict) -> bool:
     return bool(p["onglet"]) and time.monotonic() - p["vu"] < TOURNAGE_MUET_S
 
 
+def _tele_joue() -> bool:
+    """1.60 (remarque du propriétaire du 29/12/2026 : l'arrivée saccadait) : une arrivée ou le générique est à l'écran, peut-être dans une
+    autre fenêtre du même PC : le film attend, la carte graphique est à la télé."""
+    return horloge_tele() - _tele()["joue"] < 4.0
+
+
 def _film_a_tourner() -> dict:
+    if _tele_joue():
+        return {"soiree_id": None}
     with lecture(cfg().data) as cx:
         rangs = cx.execute("SELECT id, film_demande FROM soiree WHERE film_demande IS NOT NULL AND cloturee_le IS NULL "
                            f"AND etat IN ({','.join('?' * len(TOURNAGE_ETATS))}) ORDER BY id DESC", TOURNAGE_ETATS).fetchall()
@@ -6777,7 +6833,7 @@ def tournage_suivre(soiree_id: int, corps: dict = Body(...)):
         except (TypeError, ValueError, OverflowError):
             raise HTTPException(422, "Avancement invalide.")
         p.update(onglet=onglet, vu=time.monotonic())
-        return {"continuer": True, "demande": demande}
+        return {"continuer": True, "demande": demande, "attendre": _tele_joue()}
 
 
 # ---------------------------------------------------------------- 1.21 : la vidéo du générique
