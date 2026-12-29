@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 1.63.0 — en préparation
+## 1.63.0 — 29/12/2026
 - **Habillages : trois modes par édition**, graphique, 3D et photo réaliste, une ligne par édition puis les capitales. Ce qui n'est pas encore fait se voit déjà, avec « En cours » en filigrane, et ne se choisit pas. Même grille dans la soirée et dans les Réglages.
 
 ## 1.62.1 — 29/12/2026

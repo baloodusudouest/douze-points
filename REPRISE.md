@@ -1,6 +1,6 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.63.0 (en préparation, branche `trois-modes`).
+À lire en premier. Mis à jour le 29/12/2026, version 1.63.0.
 
 > **1.63.0** : la grille des habillages vient de `app/modes.json` (lieu, trois modes, nom, phrase, image dans `frontend/public/modes/`, `habillage` vide = « En cours »). Un habillage fait : remplir `habillage` et c'est tout.
 
