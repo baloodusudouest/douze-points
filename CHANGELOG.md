@@ -1,12 +1,13 @@
 # Journal des versions
 
 ## 1.67.0 — 29/12/2026
+- **Plus de cadre noir derrière les textes** dans les éditions (essai sur Malmö, choix du propriétaire) : lettres blanches cernées d'une couleur vive propre à chaque édition, violette pour Malmö ; sur les fonds vifs, lettres foncées cernées de blanc. Les tableaux de points gardent leur panneau. « Cœurs » ne change pas.
 - **Le « 12 » du générique** : les cœurs suivent le contour des chiffres, sans carré noir ; le « 12 » en cœurs, juste avant, a la même taille et la même place. Plus de carré sombre derrière lui dans les autres décors.
 - **Copenhague 2014, la pierre** : elle s'ouvre à la taille des textes sur tous les écrans, rien n'est plus écrit sur la couronne. « Tous ensemble » : la photo est dans la pierre, la couronne d'or passe devant.
 - **Compte à rebours de Copenhague** : couronne en rubis, émeraude, diamant et lapis, une autre pierre dehors en face de chacune, un quart de tour à chaque seconde.
 - **Plusieurs arrivées** : les cartes se rangent sur deux ou trois lignes, aussi grandes que possible, sans toucher le QR (neuf cartes : deux fois plus grandes).
 - **Photos et cartes** : plus de cadre noir autour, le décor des éditions va jusqu'à leur bord.
-- **« Et notre pays ? »** : le nom du pays s'écrivait en noir sur noir avec un habillage à fond vif.
+- **« Et notre pays ? »** : le nom du pays s'écrivait en noir sur noir avec un habillage à fond vif ; ses petites lignes sont plus grandes sur la télé.
 - Le film du générique est à refaire. Jamais essayé sur la télé.
 
 ## 1.66.0 — 29/12/2026

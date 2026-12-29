@@ -3,5 +3,17 @@
 .or-tele { color: var(--e-or,#ffc93c); }
 .rose-tele { color: var(--e-accent,#ff5aa8); }
 /* 1.51 : les écrans courts d'un habillage à fond vif (couleurs sombres sur aplats) ; ce qui gagne : une plaque claire */
-.ton-vif { --e-texte: var(--v-texte); --e-doux: var(--v-doux); --e-accent: var(--v-texte); --e-nuit: var(--v-nuit); --e-clairiere: var(--v-clairiere); color: var(--v-texte); }
+.ton-vif { --e-contour: #fff; --e-texte: var(--v-texte); --e-doux: var(--v-doux); --e-accent: var(--v-texte); --e-nuit: var(--v-nuit); --e-clairiere: var(--v-clairiere); color: var(--v-texte); }
 .ton-vif .or-tele { padding: 0 0.3em; background: #fff; color: var(--v-texte) !important; }
+/* 1.67 : dans une édition, plus de cadre sombre derrière les textes : un contour suit chaque lettre (habillage.js, contourDe). Une boîte opaque
+   (`data-boite`, posé par Trame.svelte) et un tableau (`data-trou="droit"`) gardent leurs textes tels quels. */
+html[data-monde] [data-trou]:not([data-trou='droit']), html[data-monde] [data-trou]:not([data-trou='droit']) *, html[data-monde] .cerne, html[data-monde] .cerne * {
+  text-shadow: 0.075em 0.000em 0 var(--e-contour), 0.069em 0.029em 0 var(--e-contour), 0.053em 0.053em 0 var(--e-contour), 0.029em 0.069em 0 var(--e-contour), 0.000em 0.075em 0 var(--e-contour), -0.029em 0.069em 0 var(--e-contour), -0.053em 0.053em 0 var(--e-contour), -0.069em 0.029em 0 var(--e-contour), -0.075em 0.000em 0 var(--e-contour), -0.069em -0.029em 0 var(--e-contour), -0.053em -0.053em 0 var(--e-contour), -0.029em -0.069em 0 var(--e-contour), -0.000em -0.075em 0 var(--e-contour), 0.029em -0.069em 0 var(--e-contour), 0.053em -0.053em 0 var(--e-contour), 0.069em -0.029em 0 var(--e-contour); }
+html[data-monde] [data-trou][data-boite], html[data-monde] [data-trou] [data-boite], html[data-monde] [data-trou] [data-boite] * { text-shadow: none; }
+html[data-monde] .annonce.cerne { background: none; box-shadow: none; }
+html[data-monde] .bienvenue.cerne span { background: none; }
+/* les petites lignes : franchement blanches (ou foncées sur un fond vif) et grasses, sinon le contour les mange */
+html[data-monde] [data-trou]:not([data-trou='droit']) { --e-doux: var(--e-texte); --e-accent: var(--e-texte); --muted-foreground: var(--e-texte); --primary: var(--e-texte); }
+html[data-monde] [data-trou]:not([data-trou='droit'], [data-boite]) :not(.titre-tele, .titre-tele *, [data-stop-vote] *, .initiale, .valeur, .plaque, .plaque *, [data-boite], [data-boite] *) { font-weight: 600; }
+html[data-monde] [data-stop-vote] .clos { font-weight: 600; }
+html[data-monde] [data-trou]:not([data-trou='droit']) .text-muted-foreground:not([data-boite] *) { color: var(--e-texte); }

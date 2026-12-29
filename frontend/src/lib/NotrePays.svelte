@@ -34,6 +34,7 @@
   .moyenne { font-size: 3rem; line-height: 1; color: var(--primary); }
   .sur { font-size: 0.4em; color: var(--muted-foreground); margin-left: 0.15em; }
   .grand { max-width: none; border: 0; background: transparent; padding: 0; }
+  .grand p:not(.titre, .pays, .moyenne) { font-size: clamp(0.9rem, 3.2vh, 1.7rem); }
   .grand .titre { font-size: clamp(1.1rem, 4vh, 1.8rem); }
   .grand .pays { font-size: clamp(1.4rem, 8vh, 3rem); }
   .grand .moyenne { font-size: clamp(3rem, 18vh, 9rem); }

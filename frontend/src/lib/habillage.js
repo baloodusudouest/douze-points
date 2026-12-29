@@ -109,10 +109,21 @@ export function pinceau(toile) {
 }
 
 // les polices les plus larges : certains titres rétrécissent d'autant
+const lumiere = (c) => { const [r, v, b] = c.map((x) => ((x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * v + 0.0722 * b }
+/** 1.67 (choix du propriétaire du 29/12/2026, essai sur Malmö) : plus de cadre sombre derrière les textes d'une édition, chaque lettre est cernée d'une
+ * couleur vive à elle : la teinte de ses passages, foncée juste assez pour que tous ses textes s'y détachent (violet pour Malmö). */
+export function contourDe(e) {
+  const [r, v, b] = rvb(e.decor.passage[0]), M = Math.max(r, v, b), d = M - Math.min(r, v, b)
+  const h = d < 8 ? 265 / 360 : (((M === r ? (v - b) / d : M === v ? (b - r) / d + 2 : (r - v) / d + 4) / 6) + 1) % 1
+  const textes = [e.textes.texte, e.textes.or, e.textes.accent].map((c) => lumiere(rvb(c)))
+  let c, l = 0.5
+  do { const f = (n) => { const k = (n + h * 12) % 12; return 255 * (l - 0.86 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) }; c = [f(0), f(8), f(4)].map(Math.round); l -= 0.01 } while (l > 0.1 && textes.some((t, i) => (t + 0.05) / (lumiere(c) + 0.05) < (i ? 3.6 : 6.5)))
+  return '#' + c.map((x) => x.toString(16).padStart(2, '0')).join('')
+}
 const LARGES = { Syne: 0.78, Montserrat: 0.88, Cinzel: 0.84, 'Plus Jakarta Sans': 0.9, 'Space Grotesk': 0.92, Lexend: 0.86, Unbounded: 0.7, Rubik: 0.86, 'Red Hat Display': 0.92, 'Inter Tight': 0.92 }
 export function variables(e) {
   const g = (c, a = 135) => `linear-gradient(${a}deg, ${c.join(', ')})`, a50 = (c) => c + '55', v = e.decor.vif
-  return { '--e-texte': e.textes.texte, '--e-doux': e.textes.texte_doux, '--e-or': e.textes.or, '--e-accent': e.textes.accent, '--e-nuit': e.decor.nuit,
+  return { '--e-contour': contourDe(e), '--e-texte': e.textes.texte, '--e-doux': e.textes.texte_doux, '--e-or': e.textes.or, '--e-accent': e.textes.accent, '--e-nuit': e.decor.nuit,
     '--e-clairiere': e.decor.clairiere, '--e-police': `"${e.textes.police.famille}"`, '--e-graisse': e.textes.police.graisse, '--e-serre': LARGES[e.textes.police.famille] ?? 1,
     '--e-cadre-public': g(e.carte.cadre_public), '--e-cadre-jury': g(e.carte.cadre_jury), '--e-encre': e.carte.encre, '--e-pointilles': e.carte.pointilles,
     '--e-lumiere': e.carte.lumiere, '--e-arrondi': `${e.carte.arrondi}vh`, '--e-semis': e.carte.semis,
@@ -147,6 +158,7 @@ export function adopter(id, donnees) {
     const s = document.documentElement.style
     for (const k of posees) s.removeProperty(k)
     posees = []
+    if (donnees && enMonde()) document.documentElement.dataset.monde = ''; else delete document.documentElement.dataset.monde
     if (donnees) { for (const [k, v] of Object.entries(variables(E))) { s.setProperty(k, v); posees.push(k) } police(donnees) }
   }
   return true

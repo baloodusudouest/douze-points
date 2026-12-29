@@ -28,7 +28,7 @@ export function colonnes(toile) {
   /** Derrière un texte, les colonnes baissent la lumière : le rideau s'ouvre, colonne par colonne. */
   function ecarter(trous, force, teinte = C.nuit, large = 0.05) {
     for (let c = 0; c < N; c++) for (const t of trous) {
-      if (t.plein) continue
+      if (t.plein || t.serre || t.rond) continue
       const marge = t.serre || t.rond ? 0.034 : large
       const u = (c + 0.5) / N, loin = Math.max(0, Math.abs(u - t.x - t.l / 2) - t.l / 2), a = force * (t.o ?? 1) * (1 - lisse((loin - 0.012) / (t.serre || t.rond ? 0.025 : 0.05)))
       if (a < 0.02) continue

@@ -35,7 +35,7 @@
 </script>
 
 <div class="compte" class:fond class:coeurs class:reduit={prefersReducedMotion.current} role="timer" aria-label="La révélation dans {chiffre} secondes">
-  <p class="annonce">La révélation dans…</p>
+  <p class="annonce cerne">La révélation dans…</p>
   {#key chiffre}
     {#if !prefersReducedMotion.current}<div class="cadre" aria-hidden="true" style="animation-delay: -{decalage}ms"></div>{/if}
     <p class="grand" aria-hidden="true" style="animation-delay: -{decalage}ms">{chiffre}</p>

@@ -26,6 +26,7 @@
     const c = style(e), f = c.backgroundColor, a = f.startsWith('rgba') ? parseFloat(f.slice(f.lastIndexOf(',') + 1)) : f === 'transparent' ? 0 : / \/ /.test(f) ? parseFloat(f.slice(f.indexOf('/') + 1)) : 1
     const g = /^SVG$/i.test(e.tagName) || c.clipPath !== 'none' ? 'rond' : /^(IMG|CANVAS|VIDEO)$/i.test(e.tagName) ? 'image' : a < 0.85 ? '' : 'boite'
     vus.set(e, g)
+    if (g === 'boite' || (g === 'rond' && c.backgroundImage !== 'none')) e.dataset.boite = ''
     return g
   }
   // 1.67 : un médaillon peint d'un bord à l'autre (une photo, une teinte) : le décor va jusqu'à son bord ; une place vide garde la sienne

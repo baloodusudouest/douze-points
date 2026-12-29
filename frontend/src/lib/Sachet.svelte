@@ -128,7 +128,7 @@
     {:else if modele === 'metal'}<CarteMetal {c} {titre} {style} />
     {:else}<CarteDecoupee {c} modele={E === DEPART ? modele : E.carte.modele} detachement={E === DEPART ? (modele === 'collection' ? 'battement' : 'lumiere') : E.carte.detachement} {style} />{/if}
   {/each}
-  <div class="bienvenue" data-bienvenue><span>{bienvenue}</span></div>
+  <div class="bienvenue cerne" data-bienvenue><span>{bienvenue}</span></div>
 </div>
 {#if qr && !qrCasse}
   <!-- 1.17 : frère de l'animation, jamais dedans : rien ne l'anime, il reste net et immobile pour être scanné -->

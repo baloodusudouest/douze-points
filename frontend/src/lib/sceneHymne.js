@@ -12,7 +12,7 @@ import { MESURE, debutsInvites } from './hymne.js'
 import { NOMS } from './pays.js'
 import { allure, M, voituresDe } from './spectacles/donnees.js'
 import { peindreDouze } from './douze.svelte.js'
-import { C, DEPART, E, enMonde, sous, suivre } from './habillage.js'
+import { C, contourDe, DEPART, E, enMonde, sous, suivre } from './habillage.js'
 import { creerPeintre } from './decors.js'
 import { adoucir, ATTENTE, champTrame, COEUR_SVG, contour, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
 
@@ -90,13 +90,14 @@ export function coeurPhoto(g, img, prenom, jury, x, y, l, m = l, alpha = 1) {
   g.restore()
 }
 
-const police = (taille, p = '') => (p ? `400 ${Math.round(taille)}px ${p}` : `${POIDS} ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`)
+const police = (taille, p = '') => (p ? `${enMonde() ? 600 : 400} ${Math.round(taille)}px ${p}` : `${POIDS} ${Math.round(taille)}px "${FAMILLE}", Gloock, Georgia, serif`)
 function texte(g, mot, x, y, taille, { couleur = CREME, align = 'center', alpha = 1, fonte = '' } = {}) {
   if (alpha <= 0) return
   g.save()
   g.globalAlpha *= alpha
   g.font = police(taille, fonte)
   g.fillStyle = couleur; g.textAlign = align; g.textBaseline = 'middle'
+  if (enMonde()) { g.lineJoin = 'round'; g.lineWidth = Math.max(6, taille * 0.15); g.strokeStyle = contourDe(E); g.strokeText(mot, x, y) }
   g.fillText(mot, x, y)
   g.restore()
 }

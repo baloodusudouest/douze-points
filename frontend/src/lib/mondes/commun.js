@@ -1,6 +1,6 @@
 // 1.51 : ce que les mondes des éditions partagent (lib/decors.js) : des outils de dessin, le passage d'un écran à l'autre, et
 // `monde()`, qui monte les six sujets d'une édition à partir de ce qu'elle a de propre.
-import { C, E, nuance, pinceau } from '../habillage.js'
+import { C, contourDe, E, nuance, pinceau } from '../habillage.js'
 import { chiffreA, ecartement, GH, GL, MARCHES, MARCHE_L } from '../coeurs.js'
 
 export const T = 2 * Math.PI, borne = (x) => Math.min(1, Math.max(0, x)), lisse = (x) => { x = borne(x); return x * x * (3 - 2 * x) }, sort = (x) => 1 - (1 - borne(x)) ** 3
@@ -10,9 +10,10 @@ export const caseDe = (u, v) => Math.min(GH - 1, Math.max(0, Math.floor(v * GH))
 export const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`
 export const mele = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 export const nouvelle = (W, H) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, pinceau(c)] }
-/** La place laissée par les textes, par case : 0 sous un texte, 1 dehors. `plein` : une photo, une carte (opaques) : le décor va jusqu'à leur bord. */
+/** La place laissée par les textes, par case : 0 sous un texte, 1 dehors. 1.67 : seulement sous un tableau ou un dessin :
+ * les lignes de texte (`serre`) ont leur contour, les photos et les cartes (`plein`) sont opaques. */
 export function libre(trous, avant, p) {
-  const lus = (l) => l && l.filter((t) => !t.plein); trous = lus(trous); avant = lus(avant)
+  const lus = (l) => l && l.filter((t) => !t.plein && !t.serre && !t.rond); trous = lus(trous); avant = lus(avant)
   const k = new Float32Array(GL * GH)
   for (let i = 0; i < k.length; i++) k[i] = avant && p < 1 ? ecartement(i, trous) * p + ecartement(i, avant) * (1 - p) : ecartement(i, trous)
   return k
@@ -90,11 +91,11 @@ export function monde(toile, faire) {
       if (ch.sort) o.ombrer(trouver(ch) ?? k, 0.94, C.vif ? C.vif.nuit : m.ombre)
     },
     douze(ch, k) {
-      const { feu, s } = ch.sujet, p = s === null ? 0 : sort(s / 0.3), autour = libre([{ x: 0.34, y: 0.1, l: 0.32, h: 0.58 }, ...ch.trous], null, 1)
+      const { feu, s } = ch.sujet, p = s === null ? 0 : sort(s / 0.3), autour = libre(ch.trous, null, 1)
       o.nuit()
       if (p) { m.fond(calme(ch), autour, { force: p, vite: Math.exp(-s * 1.5), bas: 0 }); m.fete(calme(ch), autour); o.ombrer(autour, 0.9) }
       const d = g.createLinearGradient(0, X(150), 0, X(690)); d.addColorStop(0, rgb(mele(C.or[1], [255, 255, 255], 0.4))); d.addColorStop(1, rgb(C.or[0]))
-      if (p) { g.save(); g.shadowColor = rgb(C.or[0], 0.8); g.shadowBlur = X(50); g.fillStyle = d; o.ecrire('12', X(640), W / 2, X(420), 1 + 0.06 * (1 - p)); g.restore() } else { g.globalAlpha = 0.06 + 0.4 * feu; g.fillStyle = rgb(C.attente[0]); o.ecrire('12', X(640), W / 2, X(420)); g.globalAlpha = 1 }
+      if (p) { g.save(); g.shadowColor = rgb(C.or[0], 0.8); g.shadowBlur = X(50); g.fillStyle = contourDe(E); for (let i = 0; i < 16; i++) o.ecrire('12', X(640), W / 2 + X(13) * Math.cos((i / 8) * Math.PI), X(420) + X(13) * Math.sin((i / 8) * Math.PI), 1 + 0.06 * (1 - p)); g.shadowBlur = 0; g.fillStyle = d; o.ecrire('12', X(640), W / 2, X(420), 1 + 0.06 * (1 - p)); g.restore() } else { g.globalAlpha = 0.06 + 0.4 * feu; g.fillStyle = rgb(C.attente[0]); o.ecrire('12', X(640), W / 2, X(420)); g.globalAlpha = 1 }
     },
   }
   return peindreMonde(g, W, H, { scene: (ch, k) => scenes[ch.sujet.type](ch, trouver(ch) ?? k), ouvrir: m.ouvrir, 

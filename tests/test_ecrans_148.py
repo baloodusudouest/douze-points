@@ -23,6 +23,7 @@ SOUS_LE_TEXTE = """() => { const c = document.querySelector('canvas[data-coeurs]
     for (const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); w.nextNode();) { if (!w.currentNode.data.trim() || opaque(w.currentNode.parentElement, e) || !visible(w.currentNode.parentElement)) continue
       const q = document.createRange(); q.selectNodeContents(w.currentNode)
       for (const r of q.getClientRects()) { if (r.width < 6 || r.height < 6) continue
+        if ('monde' in document.documentElement.dataset && getComputedStyle(w.currentNode.parentElement).textShadow !== 'none') { sortie.push([w.currentNode.data.trim().slice(0, 25), 0]); vu++; continue }      // 1.67 : cerné d'un contour
         const x = Math.max(0, Math.floor((r.left - r0.left) * k)), y = Math.max(0, Math.floor((r.top - r0.top + r.height * 0.12) * k)), l = Math.min(c.width - x, Math.floor(r.width * k)), h = Math.min(c.height - y, Math.floor(r.height * 0.76 * k))
         if (l < 1 || h < 1) continue
         const d = g.getImageData(x, y, l, h).data; let n = 0
