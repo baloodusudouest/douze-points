@@ -5,6 +5,7 @@ Un selfie d'iPhone pèse plusieurs mégaoctets et arrive parfois en HEIC, que le
 comme avant ; la vignette reste sur le NAS jusqu'à l'archivage de la soirée."""
 from __future__ import annotations
 
+import io
 import logging
 from pathlib import Path
 
@@ -43,6 +44,33 @@ def vignette(source: Path, cible: Path, cote: int = COTE) -> bool:
         return True
     except Exception as e:  # noqa: BLE001
         logging.getLogger("douze-points").warning("Vignette d'écran impossible : %s", type(e).__name__)
+        return False
+
+
+def cadrer(contenu: bytes, cible: Path, cadre: tuple[float, float, float, float] | None, cote: int = 1024) -> bool:
+    """1.60 : un carré autour du visage (`cadre` : gauche, haut, droite, bas en fractions de l'image), pour l'arrivée d'un invité à
+    la télé. La photo n'est jamais déformée. Sans `cadre`, le carré du haut. Rend False si l'image ne se lit pas."""
+    if Image is None:
+        return False
+    try:
+        with Image.open(io.BytesIO(contenu)) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            l, h = im.size
+            if cadre:
+                visage = max((cadre[3] - cadre[1]) * h, (cadre[2] - cadre[0]) * l)
+                c = min(l, h, visage * 2.3)
+                x, y = (cadre[0] + cadre[2]) / 2 * l - c / 2, (cadre[1] + cadre[3]) / 2 * h - c * 0.46
+            else:
+                c = min(l, h)
+                x, y = (l - c) / 2, (h - c) * 0.2
+            x, y = min(max(x, 0), l - c), min(max(y, 0), h - c)
+            im = im.crop((round(x), round(y), round(x + c), round(y + c))).resize((cote, cote), Image.LANCZOS)
+            provisoire = cible.with_name("." + cible.name + ".part")
+            im.save(provisoire, "JPEG", quality=88, optimize=True)
+            provisoire.replace(cible)
+        return True
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("douze-points").warning("Photo d'arrivée impossible : %s", type(e).__name__)
         return False
 
 

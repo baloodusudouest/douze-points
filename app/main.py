@@ -169,7 +169,7 @@ def _hymne_manquant() -> bool:
     """1.30 : l'hymne est la seule ouverture et son fichier n'est pas déposé : pas d'ouverture, un avertissement."""
     return _style_ouverture() == "hymne" and not cfg().terre_en_choix and not _fichier_son("hymne")
 FONDS_CARTE = ("satellite", "dessin")
-CARTES_ARRIVEE = ("photo", "collection", "coeur", "metal")
+CARTES_ARRIVEE = ("photo", "collection", "coeur", "metal", "coffre", "coulee", "alterne")      # 1.60 : les trois dernières, en grand spectacle
 MODE_EMPLOI_S = 30.0         # 1.50 : le mode d'emploi sur la télé, figé à la valeur du propriétaire (réglable de la 1.9 à la 1.49)
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
 # 1.33 (charte § 3.9) : l'adresse du webhook de Home Assistant (son identifiant vaut secret) n'est JAMAIS renvoyée au
@@ -615,6 +615,7 @@ PHRASES = {
     "carnet_en_attente": (lambda s, c, d: f"Soirée {s} gardée : nouvel envoi à carnet dans 10 minutes.", "carnet", "automatique"),
     "photo_apero": (lambda s, c, d: f"Photo de l'apéro de {s} déposée.", None, None),
     "arrivee": (lambda s, c, d: f"Un invité de {s} est arrivé (carte d'arrivée).", None, "externe"),
+    "photo_arrivee": (lambda s, c, d: "Photo d'arrivée d'un invité choisie dans Immich.", "immich", None),
     "photo_recue": (lambda s, c, d: f"Photo reçue d'un invité de {s}.", None, "externe"),
     "photo_en_attente": (lambda s, c, d: "Une photo n'est pas partie dans Immich : nouvel essai dans 10 minutes.", "immich", "automatique"),
     "album_cree": (lambda s, c, d: f"Album Immich créé pour {s}.", "immich", "automatique"),
@@ -1262,7 +1263,7 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         propres["fond_carte"] = corps["fond_carte"]
     if "carte_arrivee" in corps:                          # 1.50
         if corps["carte_arrivee"] not in CARTES_ARRIVEE:
-            raise HTTPException(400, "La carte d'arrivée est « photo », « collection », « coeur » ou « metal ».")
+            raise HTTPException(400, "L'arrivée est « photo », « collection », « coeur », « metal », « coffre », « coulee » ou « alterne ».")
         propres["carte_arrivee"] = corps["carte_arrivee"]
     if "ouverture_style" in corps:                        # 1.28 : La Terre la nuit ou l'hymne
         if corps["ouverture_style"] not in STYLES_OUVERTURE:
@@ -1383,16 +1384,19 @@ def _portrait_de(carnet_id: str) -> tuple[bytes, str] | None:
     return trouve
 
 
-def _reponse_portrait(soiree_id: int, participation_id: int):
-    """La photo de la carte d'un invité : la photo prise à l'arrivée (1.19, vignette gardée sur le NAS), sinon le
+def _reponse_portrait(soiree_id: int, participation_id: int, arrivee: bool = False):
+    """`arrivee` (1.60, choix du propriétaire du 29/12/2026) : à l'entrée, la photo d'Immich choisie dans la régie passe devant celle du
+    téléphone, qui sert le reste de la soirée. La photo de la carte d'un invité : la photo prise à l'arrivée (1.19, vignette gardée sur le NAS), sinon le
     portrait d'Immich de sa personne de carnet ; 404 sinon (la carte montre l'initiale)."""
     with lecture(cfg().data) as cx:
-        r = cx.execute("SELECT i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
+        r = cx.execute("SELECT i.id, i.carnet_id, i.photo_arrivee FROM participation p JOIN invite i ON i.id=p.invite_id "
                        "WHERE p.id=? AND p.soiree_id=?", (participation_id, soiree_id)).fetchone()
         prise = cx.execute("SELECT ecran FROM photo WHERE soiree_id=? AND participation_id=? AND arrivee=1 "
                            "AND ecran IS NOT NULL ORDER BY id DESC LIMIT 1", (soiree_id, participation_id)).fetchone()
     if not r:
         raise HTTPException(404, "Pas de portrait.")
+    if arrivee and r["photo_arrivee"] and _fichier_arrivee(r["id"]).is_file():
+        return FileResponse(_fichier_arrivee(r["id"]), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
     if prise:
         chemin = cfg().data / "photos" / str(soiree_id) / prise["ecran"]
         if chemin.is_file():
@@ -1406,10 +1410,117 @@ def _reponse_portrait(soiree_id: int, participation_id: int):
 
 
 @app.get("/api/soirees/{soiree_id}/invites/{participation_id}/portrait")
-def portrait_invite(soiree_id: int, participation_id: int):
+def portrait_invite(soiree_id: int, participation_id: int, arrivee: bool = False):
     """1.16 : la photo de la carte d'arrivée, pour l'écran du QR code de l'hôte (session). 1.19 : la photo prise à
     l'arrivée passe devant le portrait d'Immich ; les téléphones ont leur propre porte (`invite_portrait`)."""
-    return _reponse_portrait(soiree_id, participation_id)
+    return _reponse_portrait(soiree_id, participation_id, arrivee)
+
+
+# ================================================================ 1.60 : la photo d'arrivée, choisie dans Immich par l'hôte
+# L'appli propose, l'hôte choisit (jamais de choix automatique devant tout le salon). La photo choisie est cadrée sur le visage et
+# gardée sur le NAS : la soirée n'attend pas Immich. Rien n'est écrit dans Immich.
+ARRIVEES_PROPOSEES: dict[int, dict[str, dict]] = {}     # invite_id → {photo Immich : {cadre, …}} de la dernière liste rendue
+
+
+def _fichier_arrivee(invite_id: int) -> Path:
+    return cfg().data / "photos_arrivee" / f"{invite_id}.jpg"
+
+
+def _immich_de(invite_id: int) -> tuple[sqlite3.Row, str]:
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT id, prenom, carnet_id, photo_arrivee FROM invite WHERE id=?", (invite_id,)).fetchone()
+    if not r:
+        raise HTTPException(404, "Invité inconnu.")
+    if not r["carnet_id"] or not carnet.regle(cfg()) or not immich.regle(cfg()):
+        return r, ""
+    personne = next((p for p in _carnet(carnet.personnes) if p["carnet_id"] == str(r["carnet_id"])), None)
+    return r, (personne or {}).get("immich_id") or ""
+
+
+def _photo_cadree(invite_id: int, asset: str, personne: str, cible: Path, cote: int) -> None:
+    """Lit une photo proposée chez Immich et la cadre dans `cible`. Seules les photos proposées à l'hôte se lisent par ici."""
+    p = ARRIVEES_PROPOSEES.get(invite_id, {}).get(asset)
+    if not p:
+        raise HTTPException(404, "Cette photo n'est plus proposée : relis la liste.")
+    try:
+        if not p["cadre"] and not p.get("cherche"):
+            p["cherche"] = True
+            try:
+                p["cadre"] = immich.cadre_de(cfg(), asset, personne)
+            except immich.ImmichErreur:            # sans face.read : le carré du haut
+                pass
+        image = immich.vignette(cfg(), asset)
+    except (immich.ImmichErreur, httpx.HTTPError) as e:
+        raise HTTPException(502, f"Immich ne donne pas cette photo ({type(e).__name__}).")
+    if not image or not ecran.cadrer(image[0], cible, p["cadre"], cote):
+        raise HTTPException(404, "Cette photo ne se lit pas.")
+
+
+@app.get("/api/soirees/{soiree_id}/photos-arrivee")
+def photos_arrivee_soiree(soiree_id: int):
+    """Les invités attendus et l'état de leur photo d'arrivée, pour l'écran « Photos d'arrivée » de la régie."""
+    with lecture(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+        gens = cx.execute("SELECT i.id, i.prenom, i.jury, i.carnet_id, i.photo_arrivee FROM participation p JOIN invite i ON i.id=p.invite_id "
+                          "WHERE p.soiree_id=? AND p.etat<>'ecarte' ORDER BY i.prenom COLLATE NOCASE", (soiree_id,)).fetchall()
+    return {"immich": immich.regle(cfg()) and carnet.regle(cfg()),
+            "invites": [{"id": g["id"], "prenom": g["prenom"], "jury": bool(g["jury"]), "relie": bool(g["carnet_id"]),
+                         "choisie": g["photo_arrivee"] if g["photo_arrivee"] and _fichier_arrivee(g["id"]).is_file() else None} for g in gens]}
+
+
+@app.get("/api/invites/{invite_id}/photos-arrivee")
+def photos_arrivee(invite_id: int):
+    r, personne = _immich_de(invite_id)
+    choisie = r["photo_arrivee"] if _fichier_arrivee(invite_id).is_file() else None
+    if not personne:
+        return {"choisie": choisie, "photos": [], "message": "Pas de photo dans Immich : à l'entrée, la télé montrera celle de son téléphone."}
+    try:
+        photos = immich.pour_arrivee(cfg(), personne)
+    except (immich.ImmichErreur, httpx.HTTPError) as e:
+        raise HTTPException(502, f"Immich ne répond pas ({type(e).__name__}). Permission asset.read de la clé à vérifier dans Connexion.")
+    ARRIVEES_PROPOSEES[invite_id] = {p["id"]: p for p in photos}
+    return {"choisie": choisie, "photos": [{k: p[k] for k in ("id", "seul", "annee")} for p in photos],
+            "message": "" if photos else "Immich n'a aucune photo de cette personne."}
+
+
+@app.get("/api/invites/{invite_id}/photos-arrivee/{asset}")
+def photo_arrivee_apercu(invite_id: int, asset: str):
+    _, personne = _immich_de(invite_id)
+    dossier = _fichier_arrivee(invite_id).parent
+    dossier.mkdir(parents=True, exist_ok=True)
+    essai = dossier / f"apercu-{uuid.uuid4().hex}.jpg"
+    try:
+        _photo_cadree(invite_id, asset, personne, essai, 320)
+        return Response(essai.read_bytes(), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+    finally:
+        essai.unlink(missing_ok=True)
+
+
+@app.get("/api/invites/{invite_id}/photo-arrivee")
+def photo_arrivee_lire(invite_id: int):
+    f = _fichier_arrivee(invite_id)
+    if not f.is_file():
+        raise HTTPException(404, "Pas de photo d'arrivée.")
+    return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+
+
+@app.put("/api/invites/{invite_id}/photo-arrivee")
+def photo_arrivee_choisir(invite_id: int, corps: dict = Body(...)):
+    """`photo` : une photo proposée ; null : revenir à celle du téléphone. Gardée d'une soirée à l'autre."""
+    asset, f = corps.get("photo"), _fichier_arrivee(invite_id)
+    if asset is None:
+        with base(cfg().data) as cx:
+            if not cx.execute("UPDATE invite SET photo_arrivee=NULL WHERE id=?", (invite_id,)).rowcount:
+                raise HTTPException(404, "Invité inconnu.")
+        f.unlink(missing_ok=True)
+        return {"choisie": None}
+    _, personne = _immich_de(invite_id)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    _photo_cadree(invite_id, str(asset), personne, f, 1024)
+    with base(cfg().data) as cx:
+        cx.execute("UPDATE invite SET photo_arrivee=? WHERE id=?", (str(asset), invite_id))
+        journal(cx, "photo_arrivee", str(invite_id), {})
+    return {"choisie": str(asset)}
 
 
 def _type_son(contenu: bytes) -> str | None:

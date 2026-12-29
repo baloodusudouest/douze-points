@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.60.0 — 29 décembre 2026 (arrivées en grand spectacle : Le Coffre et La Coulée ; photo d'arrivée choisie dans Immich)
+- **Demande du propriétaire** : une arrivée bien plus spectaculaire que le sachet. Réglages › Arrivée des invités propose trois choix de plus :
+  - **Le Coffre** : une porte de coffre, la photo découpée dans ses anneaux, qui se verrouillent un à un ; le dernier dépasse, revient, et le visage apparaît. 12 secondes.
+  - **La Coulée** : une rivière de métal, un moule de pierre qui se fend, et la photo dans une plaque d'or ou d'argent. 13 secondes.
+  - **Le Coffre et La Coulée** : une arrivée sur deux.
+- Or pour le jury, argent pour le public. Prénom en très grand, QR code fixe en bas à droite. La photo n'est jamais déformée ; sans photo, l'initiale.
+- Plusieurs arrivées ensemble : la même scène repart pour chacun, près de 3 secondes par personne, puis tous rejoignent leur cœur sur l'accueil.
+- **Photos d'arrivée** : un bouton dans la soirée. L'appli propose jusqu'à douze photos d'Immich par invité relié à carnet (seul, visage grand et entier, photo récente), cadrées sur le visage ; l'hôte touche la bonne. Elle est gardée d'une soirée à l'autre. À l'entrée, la télé montre cette photo ; celle du téléphone sert le reste de la soirée. Sans choix, rien ne change.
+- **Si l'ordinateur ne suit pas**, l'image rapetisse. S'il n'a pas de carte graphique utilisable, ou si un décor met plus de 4 secondes à charger, le sachet reprend tout seul, pour cette arrivée et les suivantes.
+- Les décors sont des images générées une fois pour toutes ; tout le reste (mouvement, lumière, photo, son) est calculé sur place. Aucune photo d'invité ne sort de la maison. Rien n'est écrit dans Immich.
+- Le réglage de départ ne change pas : la carte découpée dans la photo.
+- Permissions de la clé Immich : `asset.read` et `asset.view` (déjà demandées pour les cartes postales) ; `face.read` aide au cadrage si le tirage ne dit pas où est le visage.
+- Jamais essayé sur la vraie installation : la fluidité sur le PC et par AirPlay, le son sur la télé, et les vraies photos d'Immich.
+
 ## 1.59.1 — 28 décembre 2026 (retours de la soirée test : photo d'arrivée, attente, Big 5, drapeaux, lampes)
 - **Corrigé (remarque du propriétaire)** : le générique est tourné dès le lancement, avant les arrivées ; il gardait donc l'ancien portrait d'un invité qui se prend en photo en entrant. L'appli voit maintenant que le film est à refaire, et le PC le fait pendant le mode d'emploi : seulement le passage des invités et « tous ensemble », le reste est repris tel quel. Avec tous les habillages.
 - S'il n'a pas fini à temps, le générique se joue en direct, avec les bonnes photos ; le film se termine ensuite, pour l'album Immich.

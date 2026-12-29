@@ -38,6 +38,7 @@
   import Telecommande from './Telecommande.svelte'
   import Pilote from '$lib/Pilote.svelte'
   import Inviter from './Inviter.svelte'
+  import PhotosArrivee from './PhotosArrivee.svelte'
   import Tv from '@lucide/svelte/icons/tv'
   let { ondeconnecte } = $props()
 
@@ -67,6 +68,7 @@
   let telecommande = $state(false) // 1.20 : la télécommande de l'écran télé est ouverte
   let vraisVotes = $state(null)   // 1.33 : une soirée passée dont on refait les vrais votes (clôturer à nouveau)
   let message = $state('')
+  let photosArrivee = $state(false)     // 1.60 : choisir la photo montrée quand chacun entre
   let inviter = $state(false)     // 1.34 : l'écran « Inviter » (message d'invitation et billets) est à l'écran
   let grille = $state(false)      // 1.3 : la grille papier à imprimer est à l'écran
   let aSaisir = $state(null)      // 1.3 : invité dont on va recopier la grille (confirmation si son téléphone le tient)
@@ -307,6 +309,8 @@
   <Fiche soiree={fiche} onferme={() => (fiche = null)} />
 {:else if inviter && s}
   <Inviter soiree={s} onferme={() => (inviter = false)} />
+{:else if photosArrivee && s}
+  <PhotosArrivee soiree={s} onferme={() => (photosArrivee = false)} />
 {:else if grille && s}
   <Grille soiree={s} onferme={() => (grille = false)} />
 {:else if lancement === 'eteint' && s}
@@ -447,6 +451,7 @@
           <h2 class="mr-auto text-intertitre font-semibold">Invités attendus <span class="font-normal text-muted-foreground">{s.participants.length || ''}</span></h2>
           <!-- 1.34 : le message d'invitation (un seul pour tous) et un billet par invité -->
           <Button variant="outline" onclick={() => (inviter = true)} disabled={!s.participants.length} data-inviter>Inviter</Button>
+          <Button variant="outline" onclick={() => (photosArrivee = true)} disabled={!s.participants.length} data-photos-arrivee>Photos d'arrivée</Button>
         </div>
         <ul class="mt-3 flex flex-wrap gap-2">
           {#each invites.filter((i) => i.actif) as i (i.id)}
@@ -492,6 +497,7 @@
         </p>
         <p class="mr-auto pb-1 text-secondaire text-muted-foreground">classements envoyés</p>
         <Button variant="outline" onclick={() => (inviter = true)} data-inviter>Inviter</Button>
+        <Button variant="outline" onclick={() => (photosArrivee = true)} data-photos-arrivee>Photos d'arrivée</Button>
         <Button variant="outline" onclick={() => (grille = true)}>Grille papier</Button>
       </div>
       {#if papiersARecopier.length}

@@ -1,0 +1,145 @@
+"""1.60 : la photo d'arrivée choisie dans Immich par l'hôte (faux carnet, faux Immich, aucun réseau, personnes inventées)."""
+import dataclasses
+import io
+from datetime import date
+
+import httpx
+import pytest
+from PIL import Image
+
+from app import carnet, ecran, immich, main
+from tests.conftest import Soiree
+
+GENS = [{"carnet_id": "C-1", "personne_id": "P-1", "prenom": "Hortense", "nom": "Hortense MARCHAND", "immich_id": "im-1"},
+        {"carnet_id": "C-2", "personne_id": "P-2", "prenom": "Isidore", "nom": "Isidore LEROY", "immich_id": ""}]
+
+
+def photo(l=1440, h=960, visage=(0.6, 0.2, 0.8, 0.6)) -> bytes:
+    im = Image.new("RGB", (l, h), (20, 40, 90))
+    im.paste((230, 170, 130), tuple(round(v * (l if i % 2 == 0 else h)) for i, v in enumerate(visage)))
+    t = io.BytesIO()
+    im.save(t, "JPEG", quality=95)
+    return t.getvalue()
+
+
+def visage(personne, x1, y1, x2, y2, l=4000, h=3000):
+    return {"id": personne, "faces": [{"imageWidth": l, "imageHeight": h, "boundingBoxX1": x1 * l, "boundingBoxY1": y1 * h,
+                                       "boundingBoxX2": x2 * l, "boundingBoxY2": y2 * h}]}
+
+
+AN = f"{date.today().year}-05-01T12:00:00Z"
+TIRAGE = [
+    {"id": "groupe", "fileCreatedAt": AN, "people": [visage("im-1", .6, .2, .8, .6), visage("im-9", .1, .2, .3, .6)]},
+    {"id": "petit", "fileCreatedAt": AN, "people": [visage("im-1", .5, .5, .53, .54)]},
+    {"id": "coupe", "fileCreatedAt": AN, "people": [visage("im-1", .0, .0, .2, .4)]},
+    {"id": "bon", "fileCreatedAt": AN, "people": [visage("im-1", .6, .2, .8, .6)]},
+    {"id": "ancien", "fileCreatedAt": "2009-05-01T12:00:00Z", "people": [visage("im-1", .6, .2, .8, .6)]},
+    {"id": "sans-cadre", "fileCreatedAt": "2001-05-01T12:00:00Z", "people": [{"id": "im-1"}]},
+]
+
+
+class FauxImmich:
+    def __init__(self):
+        self.appels, self.statut = [], 200
+
+    def __call__(self, req):
+        self.appels.append((req.method, req.url.path))
+        if self.statut != 200:
+            return httpx.Response(self.statut, json={"message": "refusé"})
+        if req.url.path == "/api/search/random":
+            return httpx.Response(200, json=TIRAGE)
+        if req.url.path == "/api/faces":
+            return httpx.Response(403, json={"message": "Missing required permission: face.read"})
+        if req.url.path.startswith("/api/assets/") and req.method == "GET":
+            return httpx.Response(200, content=photo(), headers={"content-type": "image/jpeg"})
+        return httpx.Response(404)
+
+
+@pytest.fixture()
+def monde(client, monkeypatch):
+    monkeypatch.setattr(carnet, "appeler", lambda url, jeton: GENS)
+    carnet.oublier()
+    main.PORTRAITS.clear()
+    main.ARRIVEES_PROPOSEES.clear()
+    faux = FauxImmich()
+    monkeypatch.setattr(immich, "CLIENT", httpx.Client(transport=httpx.MockTransport(faux)))
+    main.ETAT["cfg"] = dataclasses.replace(main.ETAT["cfg"], carnet_url="http://carnet.exemple", carnet_jeton="j",
+                                           immich_url="http://immich.exemple", immich_cle="cle-de-test")
+    s = Soiree(client, n=3)
+    ids = {p["prenom"]: client.post("/api/invites", json={"carnet_id": p["carnet_id"]}).json()["id"] for p in GENS}
+    tous = [i["id"] for i in client.get("/api/invites").json()]
+    s.part = {g["prenom"]: g["id"] for g in client.put(f"/api/soirees/{s.id}/attendus", json={"invites": tous}).json()["participants"]}
+    yield s, ids, faux
+    carnet.oublier()
+    main.PORTRAITS.clear()
+    main.ARRIVEES_PROPOSEES.clear()
+
+
+def test_les_meilleures_photos_d_abord(client, monde):
+    _, ids, faux = monde
+    d = client.get(f"/api/invites/{ids['Hortense']}/photos-arrivee").json()
+    noms = [p["id"] for p in d["photos"]]
+    assert noms[0] == "bon" and d["choisie"] is None
+    assert noms.index("groupe") < noms.index("petit") and noms.index("ancien") < noms.index("sans-cadre")
+    assert {p["id"]: p["seul"] for p in d["photos"]}["groupe"] is False
+    assert set(d["photos"][0]) == {"id", "seul", "annee"}                       # ni place du visage, ni personne : au navigateur, rien de plus
+    assert all(m in ("GET", "POST") and "/people/" not in c for m, c in faux.appels)
+
+
+def test_choix_cadre_et_ordre_des_photos(client, monde):
+    s, ids, _ = monde
+    h, part = ids["Hortense"], s.part["Hortense"]
+    url = f"/api/soirees/{s.id}/invites/{part}/portrait"
+    client.get(f"/api/invites/{h}/photos-arrivee")
+    apercu = client.get(f"/api/invites/{h}/photos-arrivee/bon")
+    assert Image.open(io.BytesIO(apercu.content)).size == (320, 320)
+    assert client.put(f"/api/invites/{h}/photo-arrivee", json={"photo": "bon"}).json() == {"choisie": "bon"}
+    im = Image.open(io.BytesIO(client.get(url + "?arrivee=1").content))
+    assert im.size == (1024, 1024)
+    assert im.getpixel((512, 470))[0] > 200 and im.getpixel((20, 20))[2] > im.getpixel((20, 20))[0]     # le visage au milieu, le fond autour
+    assert client.get(f"/api/soirees/{s.id}/photos-arrivee").json()["invites"][[g["prenom"] for g in client.get(f"/api/soirees/{s.id}/photos-arrivee").json()["invites"]].index("Hortense")]["choisie"] == "bon"
+    # la photo du téléphone sert le reste de la soirée, pas l'arrivée
+    tel = s.entrer("Hortense")
+    assert client.put(s.url("arrivee"), headers=tel, content=photo(400, 300, (0, 0, 1, 1))).status_code == 200
+    assert Image.open(io.BytesIO(client.get(url).content)).size == (400, 300)
+    assert Image.open(io.BytesIO(client.get(url + "?arrivee=1").content)).size == (1024, 1024)
+    # sans choix : celle du téléphone, à l'arrivée aussi
+    assert client.put(f"/api/invites/{h}/photo-arrivee", json={"photo": None}).json() == {"choisie": None}
+    assert Image.open(io.BytesIO(client.get(url + "?arrivee=1").content)).size == (400, 300)
+    assert client.get(f"/api/invites/{h}/photo-arrivee").status_code == 404
+    assert not list((main.cfg().data / "photos_arrivee").iterdir())
+
+
+def test_seulement_les_photos_proposees(client, monde):
+    _, ids, faux = monde
+    h = ids["Hortense"]
+    assert client.get(f"/api/invites/{h}/photos-arrivee/bon").status_code == 404          # rien n'a encore été proposé
+    client.get(f"/api/invites/{h}/photos-arrivee")
+    assert client.put(f"/api/invites/{h}/photo-arrivee", json={"photo": "autre"}).status_code == 404
+    assert client.get(f"/api/invites/{ids['Isidore']}/photos-arrivee/bon").status_code == 404
+    assert client.get("/api/invites/9999/photos-arrivee").status_code == 404
+    assert client.put(f"/api/invites/{h}/photo-arrivee", json={"photo": "sans-cadre"}).status_code == 200    # face.read refusée : le carré du haut
+    client.cookies.clear()
+    for chemin in (f"/api/invites/{h}/photos-arrivee", f"/api/invites/{h}/photo-arrivee", f"/api/invites/{h}/photos-arrivee/bon"):
+        assert client.get(chemin).status_code == 401
+
+
+def test_sans_immich_ou_en_panne(client, monde):
+    _, ids, faux = monde
+    d = client.get(f"/api/invites/{ids['Isidore']}/photos-arrivee").json()
+    assert d["photos"] == [] and "téléphone" in d["message"]
+    faux.statut = 403
+    assert client.get(f"/api/invites/{ids['Hortense']}/photos-arrivee").status_code == 502
+
+
+@pytest.mark.parametrize("cadre", [None, (0, 0, 1, 1), (0.95, 0.9, 1, 1), (0.4, 0.4, 0.41, 0.41)])
+def test_cadrer_reste_dans_l_image(tmp_path, cadre):
+    for taille in ((300, 900), (900, 300)):
+        assert ecran.cadrer(photo(*taille), tmp_path / "a.jpg", cadre, 200)
+        assert Image.open(tmp_path / "a.jpg").size == (200, 200)
+    assert ecran.cadrer(b"rien", tmp_path / "b.jpg", cadre) is False
+
+
+def test_reglage(client, monde):
+    for genre in ("coffre", "coulee", "alterne", "photo"):
+        assert client.put("/api/reglages", json={"carte_arrivee": genre}).status_code == 200
