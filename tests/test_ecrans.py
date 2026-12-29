@@ -69,7 +69,8 @@ def serveur(tmp_path_factory):
         {"carnet_id": "AAAA-1", "prenom": "Hélène", "nom": "Hélène DUBOIS"},
         {"carnet_id": "AAAA-2", "prenom": "Henri", "nom": "Henri LEROY"}]
     carnet.oublier()
-    srv = uvicorn.Server(uvicorn.Config(main.app, host="127.0.0.1", port=port, log_level="warning"))
+    # une connexion au repos coupée par le serveur (5 s par défaut) au moment où le test la reprend : échec au hasard
+    srv = uvicorn.Server(uvicorn.Config(main.app, host="127.0.0.1", port=port, log_level="warning", timeout_keep_alive=600))
     fil = threading.Thread(target=srv.run, daemon=True)
     fil.start()
     for _ in range(100):
