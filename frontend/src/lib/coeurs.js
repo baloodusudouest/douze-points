@@ -1,7 +1,7 @@
 // 1.44 (demande du propriétaire du 24/12/2026, propositions filmées et choisies par lui) : la trame de cœurs. Une grille de
 // 48 × 27 cœurs qui ne bougent jamais : seules leur taille et leur couleur changent. 1.48 : le décor de tous les écrans de la télé. Calcul pur (`champ…`), puis un peintre sur un canvas.
 import { lireJuste } from './drapeauJuste.js'
-import { C, decoupeCss, DEPART, E, enMonde, rvb, suivre } from './habillage.js'
+import { C, decoupeCss, points, DEPART, E, enMonde, rvb, suivre } from './habillage.js'
 export const GL = 48, GH = 27, CASES = GL * GH
 export const BLANC = [255, 250, 242]
 const T = 2 * Math.PI, S = Math.sin
@@ -141,6 +141,33 @@ function houle(i, t, k = 1, s = 0) {
   return bruit(i, h, k, s)
 }
 
+// 1.69.1 (demande du propriétaire du 29/12/2026) : les cœurs suivent le bord d'une photo découpée, creux et pointe compris (avant : un ovale
+// autour, et du noir dans les coins). La distance au tracé, en parts de la photo, négative dedans, calculée une fois par habillage.
+let ecarts = null
+const N_D = 72, BORD_D = 0.4
+function champDecoupe() {
+  const p = points(E.decoupe.trace).map(([x, y]) => [x / 100, y / 100]), c = new Float32Array((N_D + 1) ** 2)
+  for (let j = 0; j <= N_D; j++) for (let i = 0; i <= N_D; i++) {
+    const x = (i / N_D) * (1 + 2 * BORD_D) - BORD_D, y = (j / N_D) * (1 + 2 * BORD_D) - BORD_D
+    let d = Infinity, dedans = false
+    for (let k = 0, q = p.length - 1; k < p.length; q = k++) {
+      const [ax, ay] = p[q], [bx, by] = p[k], dx = bx - ax, dy = by - ay, u = borne(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))
+      d = Math.min(d, Math.hypot(x - ax - u * dx, y - ay - u * dy))
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) dedans = !dedans
+    }
+    c[j * (N_D + 1) + i] = dedans ? -d : d
+  }
+  return c
+}
+/** À quelle distance du bord d'une photo est le point (u, v), 0 à 1 sur elle. */
+export function ecartDecoupe(u, v) {
+  ecarts ??= champDecoupe()
+  const k = N_D / (1 + 2 * BORD_D), x = (u + BORD_D) * k, y = (v + BORD_D) * k
+  if (x < 0 || y < 0 || x >= N_D || y >= N_D) return BORD_D
+  const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, q = j * (N_D + 1) + i, c = ecarts
+  return (c[q] * (1 - a) + c[q + 1] * a) * (1 - b) + (c[q + N_D + 1] * (1 - a) + c[q + N_D + 2] * a) * b
+}
+
 /** La place laissée aux textes : 0 au milieu d'une clairière, 1 dehors. `trous` : [{ x, y, l, h, droit }] en parts de l'écran ;
  * `droit` : un rectangle (un tableau) ; `serre` : une ligne de texte, au plus près ; `rond` ; `o` : de 0 (rien) à 1 ; sinon une forme douce qui déborde un peu. */
 export function ecartement(i, trous) {
@@ -149,7 +176,7 @@ export function ecartement(i, trous) {
     let d = 1
     const X = Math.abs(U[i] - t.x - t.l / 2) * 1920, Y = Math.abs(V[i] - t.y - t.h / 2) * 1080, l = t.l * 960, m = t.h * 540
     if (t.serre) { const b = Math.max(m, 30); if (X - l < 54 && Y - b < 54) d = doux(Math.hypot(Math.max(X - l, 0), Math.max(Y - b, 0)), 12, 54) }        // 1.58 : au plus près d'une ligne de texte
-    else if (t.rond) { if (X - l < 50 && Y - m < 50) d = doux((Math.hypot(X / l, Y / m) - 1) * Math.min(l, m), 2, 44) }          // un cœur, un médaillon
+    else if (t.rond) { if (X - l < 60 && Y - m < 60) d = doux(ecartDecoupe((U[i] - t.x) / t.l, (V[i] - t.y) / t.h) * 2 * Math.min(l, m), 5, 27) }          // une photo découpée : au plus près de son bord (1.69.1)
     else if (t.droit) d = doux(Math.hypot(Math.max(X - l, 0), Math.max(Y - m, 0)), 4, 50)
     else {
       const a = l * 1.1 + 30, b = m * 1.16 + 34, n = ((X / a) ** 2.7 + (Y / b) ** 2.7) ** (1 / 2.7)
@@ -286,7 +313,7 @@ export function contour(peindre) {
 }
 
 export let COEUR_SVG = '', MOTIF_SVG = '', COEUR_CSS = ''
-suivre(() => { COEUR_SVG = E.decoupe.trace; MOTIF_SVG = E.motif.trace; COEUR_CSS = decoupeCss(COEUR_SVG) })
+suivre(() => { ecarts = null; COEUR_SVG = E.decoupe.trace; MOTIF_SVG = E.motif.trace; COEUR_CSS = decoupeCss(COEUR_SVG) })
 /** Les deux teintes d'un prénom (photo absente, écran d'un invité) : toujours les mêmes, vives. */
 export const teintes = (prenom) => { let h = 0; for (const c of prenom || '') h = (h * 31 + c.charCodeAt(0)) % 9973; return E.invites[h % E.invites.length] }
 export const enRvb = rvb

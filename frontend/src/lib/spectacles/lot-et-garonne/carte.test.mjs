@@ -37,3 +37,7 @@ test('1.69.1 : un texte de l’appli ne dépasse jamais l’écran', async () =>
   const d = new Dessin(x); d.rendu(99, 0); d.tx.T('En compétition', 960, 480, 190)
   assert.ok(large > 1700 && large <= 1761, String(large))
 })
+test('1.69.1 : la distance au bord d’une photo en cœur : dedans, dans le creux, sous l’épaule', async () => {
+  const { ecartDecoupe } = await import('../../coeurs.js')
+  assert.ok(ecartDecoupe(0.5, 0.5) < -0.2); assert.ok(ecartDecoupe(0.5, 0.02) > 0); assert.ok(ecartDecoupe(0.08, 0.9) > 0.15); assert.equal(ecartDecoupe(3, 3), 0.4)
+})

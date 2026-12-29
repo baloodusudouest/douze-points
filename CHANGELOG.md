@@ -3,6 +3,7 @@
 ## 1.69.1 — 29/12/2026
 - **Lot-et-Garonne** : « En compétition » sortait de l'écran pendant l'hymne (remarque du propriétaire). Aucun texte de l'hymne ne peut plus dépasser les bords.
 - **Fin du générique** : le nom de la soirée et la signature sont un peu plus hauts et plus lisibles sous le « 12 ».
+- **Cœurs** : les petits cœurs du décor suivent le bord des photos en forme de cœur, creux et pointe compris, sur tous les écrans (avant : un ovale noir autour).
 
 ## 1.69.0 — 29/12/2026
 - **Nouvel habillage « Lot-et-Garonne »** (maquette du propriétaire), rangé à côté de « Cœurs » dans un groupe « Thèmes personnels » : il n'est lié à aucune édition ni à aucun pays. Le pont-canal d'Agen pour l'accueil, les arrivées et le podium ; les vraies rivières pour l'hymne, les points, la remontée et le vainqueur ; une île au milieu du fleuve pour le défilé des pays.
