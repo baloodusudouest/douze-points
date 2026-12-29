@@ -13,23 +13,13 @@
   import { dateCourte } from '$lib/dates.ts'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import * as sons from '$lib/sons.js'
-  import Devoilement from './Devoilement.svelte'
   import { PAYS, drapeau } from '$lib/pays.js'
-  import Sachet from '$lib/Sachet.svelte'
-  import ArriveeSpectacle from '$lib/ArriveeSpectacle.svelte'
-  import { genreDe } from '$lib/arrivees/temps.js'
   import ProgrammePC from '$lib/ProgrammePC.svelte'
+  import ReglagesHabillage from '$lib/ReglagesHabillage.svelte'
   import Habillages from '$lib/Habillages.svelte'
-  import OuvertureSoiree from '$lib/OuvertureSoiree.svelte'
   import * as generique from '$lib/generique.js'
   let { session, deconnecter, onversion = () => {} } = $props()
   let journal = $state(null)          // le Journal se relit par journal.lire(), jamais en le recréant
-  // 1.16 : « Essayer l'arrivée » joue l'ouverture du sachet avec un invité inventé, sur cet appareil
-  let essai = $state(0)
-  // 1.37 : l'essai de l'arrivée montre le logo de la dernière soirée pas encore jouée qui en a un
-  const soireeAuLogo = $derived(soireesEssai.find((x) => x.images?.logo))
-  let essais = 0, essaiJury = $state(true)          // 1.36 : un essai sur deux en jury (le premier en public)
-
   let concours = $state([])
   let invites = $state([])
   let nom = $state('')
@@ -44,14 +34,14 @@
   // 1.33 : chaque bloc de réglages a son « Enregistrer » ; ce qu'on change reste un brouillon jusque-là. `prendre`
   // relit les réglages du serveur ; avec `bloc`, seules les cases de ce bloc sont remises (les brouillons des autres restent).
   const BLOCS = { pays: ['notre_pays'],
-    sons: ['sons', 'volume_sons'], arrivee: ['carte_arrivee'],
+    sons: ['sons', 'volume_sons'],
     ouverture: ['ouverture_style', 'hymne_decalage_ms', 'hymne_tag', 'signature', 'fond_carte', 'zooms_maisons'] }
   let messageBloc = $state({})        // « Enregistré. » ou l'erreur, par bloc
   let enregistrement = $state('')     // le bloc dont l'envoi est en cours
   function prendre(reponse, bloc = null) {
     const r = reponse.reglages ?? reponse      // PUT/GET /api/reglages : { reglages: {…} } ; restaurer : le dictionnaire seul
     const de = (b) => !bloc || bloc === b
-    if (de('arrivee')) carteArrivee = r.carte_arrivee ?? 'photo'
+    tousReglages = r
     if (de('sons')) {
       sonsActifs = r.sons ?? true
       volumeSons = r.volume_sons ?? 70
@@ -71,7 +61,6 @@
   function brouillon(bloc) {
     if (bloc === 'pays') return { notre_pays: notrePays }
     if (bloc === 'sons') return { sons: sonsActifs, volume_sons: Number(volumeSons) }
-    if (bloc === 'arrivee') return { carte_arrivee: carteArrivee }
     return { ouverture_style: styleOuverture, hymne_decalage_ms: Math.round(+decalageHymne || 0), hymne_tag: tagHymne, signature, fond_carte: fondCarte, zooms_maisons: zoomsMaisons }
   }
   async function enregistrer(bloc) {
@@ -267,64 +256,15 @@
       await lireVideo()
     } catch (x) { videoMessage = x.message }
   }
-  let soireesEssai = $state([])
-  let soireeEssai = $state(0)
-  let essaiOuverture = $state(null)    // données de GET /api/ouverture/essai
-  let essaiMessage = $state('')
-  async function lireSoireesEssai() {
-    try {
-      const toutes = await api.get('/api/soirees')
-      soireesEssai = toutes.filter((x) => ['brouillon', 'ouverte'].includes(x.etat))
-      soireesFinies = toutes.filter((x) => ['devoilee', 'archivee'].includes(x.etat))
-      if (!soireesFinies.some((x) => x.id === soireeFinie)) soireeFinie = soireesFinies[0]?.id ?? 0
-    } catch { /* plus tard */ }
-  }
-  // 1.42 (demande du propriétaire du 23/12/2026) : essayer le dévoilement sur une soirée déjà finie, avec sa musique et ses temps
-  let soireesFinies = $state([])
-  let soireeFinie = $state(0)
-  let essaiDevoilement = $state(0)      // la soirée en cours d'essai (0 : aucune)
-  let essaiAttente = $state(false)
-  let essaiLumieres = $state(false)     // 1.43 : avec les lumières du salon (jamais par surprise : non au départ)
-  let essaiDevMessage = $state('')
-  async function essayerDevoilement(ev) {
-    ev.currentTarget.blur()             // sinon la barre d'espace (« Suivant ») relancerait l'essai
-    essaiDevMessage = ''
-    essaiAttente = true
-    try {
-      await sons.preparerMusique()
-      await api.post(`/api/devoilement/essai/${soireeFinie}`, { lumieres: essaiLumieres })
-      essaiDevoilement = soireeFinie
-    } catch (x) { essaiDevMessage = x.message } finally { essaiAttente = false }
-  }
-  async function essayerOuverture() {
-    essaiMessage = ''
-    if (!terreEnChoix && !hymnePresent) { essaiMessage = "Pas d'ouverture sans l'hymne : dépose le son « Hymne d'ouverture » (Sons sur la télé)."; return }
-    generique.amorcer()
-    try { essaiOuverture = await api.get(`/api/ouverture/essai${soireeEssai ? `?soiree_id=${soireeEssai}` : ''}`) } catch (x) { essaiMessage = x.message }
-  }
-  function bilanEssai(d) {
-    const places = d.groupes.reduce((n, gr) => n + gr.invites.length, 0)
-    return `${d.pays.length} pays, ${d.invites.length} invité(s) : ${places} placé(s) sur ${d.groupes.length} lieu(x), ${d.sans_lieu.length} posé(s) chez nous` +
-      (d.chez_moi ? '.' : ' ; « Ma fiche » de carnet sans point : arrivée au centre de notre pays.')
-  }
-  // 1.50 (demande du propriétaire du 25/12/2026) : la carte d'un invité qui arrive, au choix
-  const CARTES = [
-    { cle: 'coffre', nom: 'Le Coffre', aide: "Les anneaux d'une porte de coffre tournent et se verrouillent un à un sur son visage. 12 secondes." },
-    { cle: 'coulee', nom: 'La Coulée', aide: "Une rivière de métal, un moule qui se fend, et sa photo dans une plaque d'or ou d'argent. 13 secondes." },
-    { cle: 'alterne', nom: 'Le Coffre et La Coulée', aide: "Une arrivée sur deux." },
-    { cle: 'photo', nom: 'Découpée dans la photo', aide: 'La photo remplit la carte ; une lumière y découpe un cœur, qui rejoint les autres.' },
-    { cle: 'collection', nom: 'Carte de collection', aide: "La photo est dans un cœur prédécoupé, sur une carte aux couleurs de l'invité ; il bat, puis saute." },
-    { cle: 'coeur', nom: 'Le cœur seul', aide: 'Un grand cœur sort du sachet, le prénom dessous.' },
-    { cle: 'metal', nom: 'Argent et or', aide: "L'ancienne carte : or pour le jury, argent pour le public. Elle vole en entier." },
-  ]
-  let carteArrivee = $state('photo'), essaiPanne = $state(false)
+  let soirees = $state.raw([]), tousReglages = $state.raw({})          // 1.69.1 : pour « Un habillage » (lib/ReglagesHabillage.svelte)
+  const lireSoirees = () => api.get('/api/soirees').then((r) => (soirees = r)).catch(() => {})
   // 1.2 : restaurer les réglages depuis une sauvegarde gardée par l'Anneau (réglages seulement)
   const NOMS = { pas_note: 'Pas de la note', devoilement_auto: 'Dévoilement automatique',
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
-    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée' }
+    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -380,7 +320,7 @@
   const lectureSeule = $derived(etat ? etat.lecture_seule : false)
   // un réglage annulé depuis le Journal vaut aussitôt : l'écran se relit
   async function apresJournal() { await lire(); lireEtat() }
-  onMount(() => { lireEtat(); lire().catch((e) => (erreur = e.message)); lireSons(); lireVideo(); lirePolice(); lireSoireesEssai() })
+  onMount(() => { lireEtat(); lire().catch((e) => (erreur = e.message)); lireSons(); lireVideo(); lirePolice(); lireSoirees() })
 
   async function ajouter(e) {
     e.preventDefault()
@@ -408,6 +348,8 @@
   <h1 class="titre">Réglages</h1>
 </header>
 
+<h2 class="mb-1 text-intertitre font-semibold" data-partie="commun">Pour toutes les soirées</h2>
+<p class="mb-4 text-secondaire text-muted-foreground">Vaut quel que soit l'habillage. Plus bas : ce qui dépend de l'habillage, puis la sauvegarde.</p>
 <section class="rounded-2xl border bg-card p-5">
   <h2 class="text-intertitre font-semibold">Concours</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">La liste proposée quand tu crées une soirée. Retirer un concours ne touche pas aux soirées déjà faites.</p>
@@ -521,26 +463,6 @@
   {@render enregistrerBloc('sons')}
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Arrivée des invités">
-  <h2 class="text-intertitre font-semibold">Arrivée des invités</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Ce que la télé joue quand un invité entre : un grand spectacle (les trois premiers), ou un sachet d'où sort sa carte. Si l'ordinateur ne suit pas, le sachet prend la suite tout seul.</p>
-  <div class="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Carte d'arrivée">
-    {#each CARTES as x (x.cle)}
-      <label class="flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 has-checked:border-primary has-checked:bg-primary/10" data-carte-arrivee={x.cle}>
-        <input type="radio" class="mt-1" name="carte-arrivee" value={x.cle} bind:group={carteArrivee} disabled={!charges} />
-        <span class="min-w-0"><span class="block text-secondaire font-medium">{x.nom}</span><span class="block text-petit text-muted-foreground">{x.aide}</span></span>
-      </label>
-    {/each}
-  </div>
-  <div class="mt-3 flex flex-wrap items-center gap-3">
-    <Button variant="outline" size="sm" onclick={() => { essaiJury = !essaiJury; essaiPanne = false; essai = ++essais }}>Essayer l'arrivée</Button>
-    <span class="text-petit text-muted-foreground">L'arrivée choisie, avant même d'enregistrer, avec un invité inventé (tour à tour public et jury).</span>
-  </div>
-  {@render enregistrerBloc('arrivee')}
-</section>
-
-<Habillages onchange={() => journal?.lire()} />
-
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
   <h2 class="text-intertitre font-semibold">Ouverture « tout le monde est là »</h2>
   {#if terreEnChoix}
@@ -616,55 +538,15 @@
   {/if}
   {@render enregistrerBloc('ouverture')}
   {#if videoMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{videoMessage}</p>{/if}
-  <div class="mt-4 flex flex-wrap items-center gap-2">
-    <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeEssai} aria-label="Soirée de l'essai" onfocus={lireSoireesEssai}>
-      <option value={0}>Invités et lieux inventés</option>
-      {#each soireesEssai as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}
-    </select>
-    <Button variant="outline" size="sm" onclick={essayerOuverture} data-essayer-ouverture>Essayer l'ouverture</Button>
-  </div>
-  <p class="mt-1 text-petit text-muted-foreground">{terreEnChoix ? 'Avec une soirée : ses vrais invités et leurs lieux, pour vérifier les zooms avant le jour J.' : 'Avec une soirée : ses vrais pays, invités et photos, pour vérifier l\'hymne avant le jour J.'} Rien n'est enregistré.</p>
-  {#if essaiMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{essaiMessage}</p>{/if}
 </section>
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
   <h2 class="text-intertitre font-semibold">Dévoilement</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, plus bas.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, juste en dessous ; l'essai est plus bas, avec l'habillage de ton choix.</p>
   {#if charges && listeSons.length && !listeSons.some((x) => x.nom === 'devoilement' && x.fichier)}
     <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Musique du dévoilement » (Sons sur la télé, plus haut). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
   {/if}
-  <!-- 1.42 : essayer le dévoilement sur une soirée finie -->
-  <div class="mt-4 border-t pt-4" role="group" aria-label="Essayer le dévoilement">
-    {#if soireesFinies.length}
-      <div class="flex flex-wrap items-center gap-2">
-        <select class="saisie min-w-0 flex-1 basis-48" bind:value={soireeFinie} aria-label="Soirée finie à rejouer" onfocus={lireSoireesEssai}>
-          {#each soireesFinies as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}
-        </select>
-        <Button variant="outline" size="sm" disabled={essaiAttente} onclick={essayerDevoilement} data-essayer-devoilement>{essaiAttente ? 'Préparation…' : 'Essayer le dévoilement'}</Button>
-      </div>
-      <p class="mt-1 text-petit text-muted-foreground">Comme en direct, sur cet appareil : la musique, les temps enregistrés, les vrais votes de la soirée. Rien n'est enregistré ; ni la télé, ni les téléphones ne bougent.</p>
-      <label class="mt-2 flex items-center gap-2 text-secondaire" data-essai-lumieres>
-        <input type="checkbox" bind:checked={essaiLumieres} disabled={essaiAttente} />
-        Avec les lumières du salon
-      </label>
-      <p class="mt-1 text-petit text-muted-foreground">Les lampes se mettent en place avant le départ et le salon revient comme avant à la fin. Pour que la Sync Box suive l'écran, le PC doit être recopié sur l'Apple TV (AirParrot).</p>
-    {:else}
-      <p class="text-secondaire text-muted-foreground">Essayer le dévoilement : possible dès qu'une soirée a été dévoilée.</p>
-    {/if}
-    {#if essaiDevMessage}<p class="mt-2 text-secondaire text-destructive" role="alert">{essaiDevMessage}</p>{/if}
-  </div>
 </section>
-{#if essaiDevoilement}
-  <Devoilement soiree={essaiDevoilement} essai onferme={() => (essaiDevoilement = 0)} />
-{/if}
-{#if essaiOuverture}
-  <OuvertureSoiree donnees={essaiOuverture} essai onfini={() => { essaiMessage = bilanEssai(essaiOuverture); essaiOuverture = null }} />
-{/if}
-{#if essai}
-  {#key essai}{#if genreDe(carteArrivee, essai) && !essaiPanne}<ArriveeSpectacle genre={genreDe(carteArrivee, essai)} cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} forcerSon onfini={() => (essai = 0)} onpanne={() => (essaiPanne = true)} />{:else}<Sachet modele={genreDe(carteArrivee) ? 'photo' : carteArrivee} cartes={[{ id: 'essai', prenom: 'Camille', jury: essaiJury, portrait: null }]} titre={soireeAuLogo?.nom ?? "Soirée d'essai"} forcerSon
-    logo={soireeAuLogo ? `/api/soirees/${soireeAuLogo.id}/image/logo?v=${soireeAuLogo.images.logo}` : null} plaque={soireeAuLogo?.images.logo_plaque || ''} onfini={() => (essai = 0)} />{/if}{/key}
-{/if}
-
 <!-- 1.41 (demande du propriétaire du 23/12/2026) : une section pour les deux pages de calage -->
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Calage">
   <h2 class="text-intertitre font-semibold">Calage</h2>
@@ -679,6 +561,13 @@
   </ul>
 </section>
 
+<h2 class="mt-8 text-intertitre font-semibold" data-partie="habillage">Selon l'habillage</h2>
+<ReglagesHabillage reglages={tousReglages} {charges} {soirees} {lireSoirees} hymneManque={!terreEnChoix && !hymnePresent} {terreEnChoix}
+  onenregistre={(r) => { tousReglages = r.reglages ?? r; journal?.lire() }} />
+
+<Habillages onchange={() => journal?.lire()} />
+
+<h2 class="mt-8 text-intertitre font-semibold" data-partie="sauvegarde">Sauvegarde et état</h2>
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
   <h2 class="text-intertitre font-semibold">Exporter ou importer la configuration</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip avec les réglages, les sons déposés, la police de l'hymne et la vidéo du générique, pour les remettre ailleurs (le bac à sable par exemple). Ni soirée, ni invité, ni note, ni adresse de webhook. Le fichier reste privé : il contient une police et une vidéo sous droits.</p>

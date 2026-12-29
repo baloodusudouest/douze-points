@@ -645,7 +645,7 @@
     {/if}
   {/if}
 </div>
-{#if jumeaux}<EcranJumeaux {soiree} {onferme} {tele} debout={vientDeFinir ? 10 : 0} />{/if}
+{#if jumeaux}<EcranJumeaux {soiree} {onferme} {tele} {essai} debout={vientDeFinir ? 10 : 0} />{/if}
 
 <style>
   /* 1.59 : la scène en volume dit tout : l'écran habituel reste monté dessous (il tient les sons et les temps), sans se voir */

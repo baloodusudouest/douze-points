@@ -25,3 +25,12 @@ export const genreDe = (reglage, numero = 0) => (reglage === 'alterne' ? GENRES[
 
 /** Un nombre stable tiré du prénom : la même entrée pour la même personne, jamais celle d'un autre. */
 export function graineDe(prenom = '') { let h = 2166136261; for (const c of prenom) h = Math.imul(h ^ c.codePointAt(0), 16777619); return ((h >>> 0) % 9973) / 9973 }
+
+/** 1.69.1 : l'arrivée jouée dans l'habillage `id` : son choix à lui (Réglages › Un habillage) ; sinon sa mise en scène (« decor ») s'il en a
+ * une (`scene`), ou le choix commun d'avant. */
+export function arriveeDe(reglages, id = '', scene = false) {
+  let par = {}
+  try { par = JSON.parse(reglages?.arrivees || '{}') } catch { /* illisible : le départ */ }
+  const v = par[id]
+  return scene ? v ?? 'decor' : v && v !== 'decor' ? v : reglages?.carte_arrivee || 'photo'
+}

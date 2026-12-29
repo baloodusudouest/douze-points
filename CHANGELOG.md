@@ -3,6 +3,10 @@
 ## 1.69.1 — 29/12/2026
 - **Lot-et-Garonne** : « En compétition » sortait de l'écran pendant l'hymne (remarque du propriétaire). Aucun texte de l'hymne ne peut plus dépasser les bords.
 - **Fin du générique** : le nom de la soirée et la signature sont un peu plus hauts et plus lisibles sous le « 12 ».
+- **Écrans manquants du dévoilement** (vidéo du propriétaire) : une photo d'invité lente retenait le dessin jusqu'à six secondes, et « Le dévoilement se prépare », « Stop voting now! » et les points du jury passaient sans se voir. L'écran part tout de suite, avec l'initiale, et la photo arrive ensuite (décors à plat).
+- **Lot-et-Garonne** : les photos de ceux qui ont mis **12 points** au pays appelé, pendant les points du public et pendant la remontée.
+- **Réglages rangés** : d'abord ce qui vaut pour toutes les soirées, puis « Un habillage » (son arrivée, et les essais de l'arrivée, de l'ouverture et du dévoilement joués avec lui), puis la sauvegarde. **Une arrivée par habillage** : sa mise en scène, un sachet, Le Coffre ou La Coulée. L'essai du dévoilement montre jusqu'aux jumeaux les mêmes écrans que la télé.
+- **Vidéo de l'ouverture** : elle se prépare toute seule pour une soirée des sept prochains jours, dès que rien n'a changé depuis trois minutes et qu'une page de l'hôte est ouverte sur un ordinateur. Chaque photo prise à l'arrivée y entre aussitôt (avant : toutes à la fin).
 - **Cœurs** : les petits cœurs du décor suivent le bord des photos en forme de cœur, creux et pointe compris, sur tous les écrans (avant : un ovale noir autour).
 
 ## 1.69.0 — 29/12/2026

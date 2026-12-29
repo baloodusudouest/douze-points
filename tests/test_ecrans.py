@@ -253,8 +253,8 @@ def test_une_soiree_entiere(serveur, navigateur):
     assert p.get_by_role("group", name="Manuel ou automatique").count() == 0 and p.get_by_text("Pas de la note").count() == 0
     assert p.locator("section input[type=number][aria-label$='en secondes']").count() == 0                  # 1.50 : plus aucun temps
     noms = p.locator("section[aria-label]").evaluate_all("(n) => n.map((x) => x.getAttribute('aria-label'))")
-    attendu = ["Sons sur la télé", "Arrivée des invités", "Ouverture de la soirée", "Dévoilement", "Calage"]
-    assert [x for x in noms if x in attendu] == attendu, noms                                        # dans l'ordre de la soirée
+    attendu = ["Sons sur la télé", "Ouverture de la soirée", "Dévoilement", "Calage", "Un habillage", "Habillages de la télé", "Exporter ou importer la configuration"]
+    assert [x for x in noms if x in attendu] == attendu, noms                                        # 1.69.1 : le commun, puis l'habillage, puis la sauvegarde
     assert p.get_by_role("list", name="Pages de calage").locator("a").count() == 2
     poser_reperes_ecran(p, serveur)
     regie.verifier("pc-0-reglages")

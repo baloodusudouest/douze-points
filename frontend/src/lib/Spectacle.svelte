@@ -25,10 +25,12 @@
       // un décor à plat garde sa dernière image d'un écran à l'autre : elle reste là pendant que le suivant se prépare
       if (m.plat && m.peint) { boite.append(m.d); m.d.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; fige = true }
       try {
-        const lire = async () => { const D = donnees, [p, q] = await Promise.all([chargerPortraits(portraits), image(qr)]); return [D, await enrichir(await images(D, { portraits: p, qr: q }), D)] }
+        // 1.69.1 : à plat, une photo lente ne retient plus l'écran (« Stop voting now! » manquait) : l'initiale d'abord, la photo dès qu'elle est là
+        const lire = async (delai) => { const D = donnees, [p, q] = await Promise.all([chargerPortraits(portraits, delai), image(qr)]); return [D, await enrichir(await images(D, { portraits: p, qr: q }), D)] }
         let lue = version
-        m.charger(...await lire())
+        m.charger(...await lire(m.plat ? 400 : undefined))
         if (fini) return
+        if (m.plat && portraits.length) lire().then((lu) => { if (!fini && lue === version) m.charger(...lu) }).catch(() => {})
         relire = async (v) => {
           if (v === lue) return
           lue = v

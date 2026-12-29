@@ -141,3 +141,30 @@ def test_photo_d_arrivee_a_mettre_dans_le_film(avec_carnet):  # noqa: F811
     assert ouverture(c, sid)["film"]["raccord"] is True
     c.put(f"{adresse}/arrivee", content=photo((9, 9, 200)), headers={"X-Telephone": tel})
     assert ouverture(c, sid)["film"]["raccord"] == "invites"
+
+
+def test_la_video_se_prepare_d_avance(avec_carnet, monkeypatch):  # noqa: F811
+    """1.69.1 : une soirée proche, pas commencée, dont rien ne bouge : son film est demandé sans rien faire, une seule fois."""
+    c, jour = avec_carnet, main.date.today()
+    monkeypatch.setattr(main, "AVANCE_PAUSE_S", 0.0)
+    monkeypatch.setattr(main, "_film_en_fond", lambda sid: demandes.append(sid))
+    demandes, sid = [], preparer(c)
+    demander = lambda: c.get("/api/ouverture/a-tourner")                    # noqa: E731
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET etat='brouillon', date=? WHERE id=?", ((jour + main.timedelta(days=30)).isoformat(), sid))
+    monkeypatch.setattr(main, "AVANCE_STABLE_S", 0.0)
+    demander()
+    assert demandes == []                                                    # trop loin
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET etat='brouillon', date=? WHERE id=?", ((jour + main.timedelta(days=1)).isoformat(), sid))
+    monkeypatch.setattr(main, "AVANCE_STABLE_S", 60.0)
+    demander()
+    assert demandes == []                                                    # on vient peut-être d'y toucher
+    monkeypatch.setattr(main, "AVANCE_STABLE_S", 0.0)
+    demander(), demander()
+    assert demandes == [sid]
+    d = ouverture(c, sid)
+    assert deposer(c, sid, d).json()["a_jour"]
+    c.put("/api/reglages", json={"signature": "Une idée de Ninon"})          # il n'est plus à jour : redemandé
+    demander()
+    assert demandes == [sid, sid]

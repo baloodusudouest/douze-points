@@ -20,7 +20,7 @@
   import AccueilDessin from '$lib/AccueilDessin.svelte'
   import { estPlat } from '$lib/spectacles/index.js'
   import ArriveeSpectacle from '$lib/ArriveeSpectacle.svelte'
-  import { dureeDe, GENRES, genreDe } from '$lib/arrivees/temps.js'
+  import { dureeDe, GENRES, genreDe, arriveeDe } from '$lib/arrivees/temps.js'
   import { etat as volume, preparer } from '$lib/spectacles/direct.svelte.js'
   import { tick } from 'svelte'
   import { adopter, E, suivreServeur } from '$lib/habillage.js'
@@ -187,7 +187,7 @@
       await tick()                                     // les cases existent : on sait où faire voler les cartes
       cibles = mesurer(cartes)
       // décidé à l'arrivée : une panne en route ne rejoue rien. 1.61 : le grand spectacle choisi dans les Réglages passe devant l'habillage
-      const genre = panneSpectacle || (tele === 'visite' && cartes.length > 2) ? null : genreDe(reglages.carte_arrivee, numero), ms = genre ? dureeDe(genre, cartes.length) * 1000 : 13000 + 90 * (cartes.length - 1)
+      const genre = panneSpectacle || (tele === 'visite' && cartes.length > 2) ? null : genreDe(arrivee, numero), ms = genre ? dureeDe(genre, cartes.length) * 1000 : 13000 + 90 * (cartes.length - 1)
       courant = { n: ++numero, cartes, volume: volume.pret, genre }
       // 1.58 : le serveur attend la fin des cartes avant le mode d'emploi (durées de lib/Sachet.svelte)
       if (tele === 'ecran') api.post(`/api/soirees/${soiree.id}/deroule/sachet`, { ms: Math.round(ms + (genre ? 4500 : 400)) }).catch(() => {})
@@ -255,14 +255,15 @@
   }
   // 1.59 : la mise en scène de l'habillage se charge dès cet écran, prête pour la première arrivée
   const enScene = !!E.decor.scene && (tele === 'ecran' || tele === 'visite')
+  const arrivee = $derived(arriveeDe(reglages, soiree.habillage?.id ?? '', enScene))          // 1.69.1 : un choix par habillage
   // 1.69 : un décor dessiné à plat joue tout l'accueil (lib/AccueilDessin.svelte), par-dessus l'écran habituel
   const dessine = $derived(enScene && estPlat(E.decor.scene) && !volume.panne && !ouverture)
-  const parLui = $derived(dessine && !!courant?.volume && !courant.genre)
+  const parLui = $derived(dessine && !!courant?.volume && !courant.genre && arrivee === 'decor')
   onMount(async () => {
     if (enScene) preparer(E.decor.scene)
     // 1.41 : les valeurs sont dans `reglages` depuis la 1.33 ; lues au premier niveau, elles étaient ignorées
     try { reglages = { ...reglages, ...(await api.get('/api/reglages')).reglages }; sons.regler(reglages) } catch { /* défauts */ }
-    const genres = reglages.carte_arrivee === 'alterne' ? GENRES : [genreDe(reglages.carte_arrivee)].filter(Boolean)       // 1.61 : décors prêts avant la première arrivée
+    const genres = arrivee === 'alterne' ? GENRES : [genreDe(arrivee)].filter(Boolean)       // 1.61 : décors prêts avant la première arrivée
     if (genres.length) import('$lib/arrivees/moteur.js').then((m) => genres.forEach((g) => m.precharger(g).catch(() => {})))
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)
@@ -429,7 +430,7 @@
   <div class="qr-coin" data-qr-coin style:bottom={hauteurBarre ? `calc(3vmin + ${hauteurBarre}px)` : null}><img src={qr} alt="QR code du lien des invités" /><span>Scanne pour noter</span></div>
 {/if}
 {#if courant && !parLui}
-  {#key courant.n}{#if courant.genre}<ArriveeSpectacle genre={courant.genre} cartes={courant.cartes} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} onpanne={enPanne} ondebut={commence} />{:else if enScene && courant.volume}<Arrivee cartes={courant.cartes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={genreDe(reglages.carte_arrivee) ? 'photo' : reglages.carte_arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}
+  {#key courant.n}{#if courant.genre}<ArriveeSpectacle genre={courant.genre} cartes={courant.cartes} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} onpanne={enPanne} ondebut={commence} />{:else if enScene && courant.volume && arrivee === 'decor'}<Arrivee cartes={courant.cartes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={genreDe(arrivee) || arrivee === 'decor' ? 'photo' : arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}
 {/if}
 {#if ouverture}
   {#key ouverture.version}<OuvertureSoiree donnees={ouverture.donnees} version={ouverture.version} {tele} commande={ouvertureTele} onfini={finOuverture} />{/key}

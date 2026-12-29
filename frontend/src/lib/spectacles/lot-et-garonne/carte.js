@@ -48,6 +48,7 @@ export function bassin(t, b, g = 1, { reflet = .34, F = HUIT(), pale = null } = 
 const nomFleuve = (r, a) => { if (a <= 0) return; if (['Ariège', 'Save', 'Gers', 'Baïse'].includes(r.nom)) { const [X, Y] = r.c.p[0]; x.save(); x.globalAlpha *= a; T(r.nom, X, Y + 32, 30, { al: 'c', g: 600, c: r.col }); x.restore(); return; } const q = au(r.c, r.c.seul * ({ Dropt: .5, 'Baïse': .4, Gers: .3, Save: .55, 'Ariège': .45 }[r.nom] ?? .5)); let an = q.a; if (cos(an) < 0) an += PI; if (abs(sin(an)) > .8) an = r.nom === 'Ariège' ? PI / 2 : -PI / 2; x.save(); x.translate(q.x, q.y); x.rotate(an); x.globalAlpha *= a; T(r.nom, 0, -26, 32, { al: 'c', g: 600, c: r.col }); x.restore(); };
 /** Un courant qui s'élargit : `l(i)` donne sa largeur au point i. */
 function evase(p, C, l, i0, i1) { const c = { p, l: [] }, n = C.length, bord = C.map((_, j) => j).concat(n).map((j) => p.map((q, i) => { const a = p[max(0, i - 1)], b = p[min(p.length - 1, i + 1)], X = b[0] - a[0], Y = b[1] - a[1], h = hypot(X, Y) || 1, d = (j / n - .5) * l(i); return [q[0] - Y / h * d, q[1] + X / h * d]; })); C.forEach((k, j) => { x.fillStyle = k; x.beginPath(); for (let i = i0; i <= i1; i++) x.lineTo(...bord[j][i]); for (let i = i1; i >= i0; i--) x.lineTo(...bord[j + 1][i]); x.fill(); }); }
+const SOUS_DOUZE = [514, 64]          // le tableau, plus bas : la place des photos de ceux qui ont mis 12 points
 const FOND = () => R(0, 0, W, H, NUIT)
 export const paysDe = (i) => PAYS[i] ?? { nom: '', code: '', c: [CREME, JAUNE, CREME], jury: 0, pub: 0, total: 0 }
 /** La place de chacun pour ces points ; à égalité, l'ordre du classement final. */
@@ -60,24 +61,33 @@ export function etape(s, devant) { const A = paysDe(D.dernier), L = devant.map((
 export function lignes(noms) { const l = noms.length > 1 ? noms.map((n, i) => n + (i < noms.length - 2 ? ',' : i === noms.length - 2 ? ' et' : '')) : [...noms], m = Math.ceil(l.length / 2); return l.length < 3 ? [l.join(' ')] : [l.slice(0, m).join(' '), l.slice(m).join(' ')] }
 
 /** Les pays le long du fleuve, le premier au plus près de l'océan ; à gauche, les neuf premiers. `vif` : le pays appelé ; `la(j)` : 0 à 1, il a descendu jusqu'à sa place. */
-function descente(t, pts, rg, vif = -1, la = () => 1) {
+function descente(t, pts, rg, vif = -1, la = () => 1, [haut, ligne] = [456, 70]) {
   const n = max(1, PAYS.length - 1), z = 1.46, X0 = 668, Y0 = -12, d0 = dA + 26, d1 = dMer - 14, ordre = PAYS.map((_, j) => j).sort((a, b) => (a === vif) - (b === vif) || rg[b] - rg[a])
   FOND(); x.save(); x.translate(X0, Y0); x.scale(z, z); departement(.8); x.globalAlpha = .55; bassin(t, () => 1); x.globalAlpha = 1; ville(VILLES.find((v) => v.nom === 'Bordeaux'), z, 1, 32); x.restore()
   ordre.forEach((j) => { const l = la(j); if (l <= 0) return; const q = au(TRONC, mix(dA - 190, mix(d1, d0, rg[j] / n), l)), s = (cos(rg[j] * PI) * 45 * l + LF * z) / z, v = j === vif, e = v ? 1.25 : 1; x.save(); x.translate((q.x - sin(q.a) * s) * z + X0, (q.y + cos(q.a) * s) * z + Y0); x.scale(e, e); x.globalAlpha = (pts[j] ? 1 : .6) * min(1, l * 5); boite(-54, -23, 108, 46, 23, v ? JAUNE : NOIR); drapeau(PAYS[j].code, -24, 0, 28); T(round(pts[j]), 26, 0, 38, { al: 'c', f: 'n', c: v ? NUIT : CREME, max: 50 }); x.restore() })
-  ordre.forEach((j) => { const P = PAYS[j], r = rg[j], a = cl(8.6 - r) * cl(la(j) * 3 - 2); if (a <= 0) return; const Y = 456 + r * 70, v = j === vif, c = v ? NUIT : CREME; x.save(); x.globalAlpha = a; if (v) boite(56, Y - 33, 620, 66, 33, JAUNE); T(round(r) + 1, 112, Y, 44, { al: 'd', f: 'n', c: v ? NUIT : '#9FB6E8' }); drapeau(P.code, 166, Y, 40); T(P.nom, 214, Y, 42, { c, max: 330 }); T(round(pts[j]), 646, Y, 54, { al: 'd', f: 'n', c }); x.restore() })
+  ordre.forEach((j) => { const P = PAYS[j], r = rg[j], a = cl(8.6 - r) * cl(la(j) * 3 - 2); if (a <= 0) return; const Y = haut + r * ligne, v = j === vif, c = v ? NUIT : CREME; x.save(); x.globalAlpha = a; if (v) boite(56, Y - 33, 620, 66, 33, JAUNE); T(round(r) + 1, 112, Y, 44, { al: 'd', f: 'n', c: v ? NUIT : '#9FB6E8' }); drapeau(P.code, 166, Y, 40); T(P.nom, 214, Y, 42, { c, max: 330 }); T(round(pts[j]), 646, Y, 54, { al: 'd', f: 'n', c }); x.restore() })
 }
 export function jury(t) {
   const pts = PAYS.map((p) => p.jury), r = rangs(pts), n = PAYS.length - 1, l = (i) => io(t, .1 + (n - r[i]) * .1, 1.9 + (n - r[i]) * .14)
   descente(t, pts, r, -1, l); T('Les points du jury', 74, 116, 62, { p: lin(t, .1, .6), max: 600 })
   lignes(GENS.filter((g) => g.jury).map((g) => g.nom)).forEach((s, i) => T(s, 78, 226 + i * 58, 42, { c: JAUNE, g: 600, max: 640, p: lin(t, .5 + i * .1, 1 + i * .1) }))
 }
+/** 1.69.1 : ceux qui ont mis 12 points à ce pays, en photo, sur une ligne de `large` ; leurs prénoms s'ils sont un ou deux. */
+function donneurs(P, X, Y, r, large, p, q = 0) {
+  const l = (P.douze ?? []).map((i) => GENS.findIndex((g) => String(g.id) === String(D.gens[i]?.id))).filter((k) => k >= 0); if (!l.length || p <= 0) return
+  const u = (i) => bond(p, i * .12, .55 + i * .12) * (1 - q), ecart = min(2 * r + 24, (large - 4 * r - 24) / max(1, l.length - 1)); x.save(); x.globalAlpha *= 1 - q
+  const e = u(0); if (e > 0) { x.save(); x.translate(X + r, Y); x.scale(e, e); rond(0, 0, r + 7, JAUNE); T('12', 0, 2, r * 1.15, { al: 'c', f: 'n', c: NUIT }); x.restore() }
+  l.forEach((k, i) => visage(k, X + 3 * r + 24 + i * ecart, Y, r, GENS[k].c, { p: u(i + 1), an: 4 }))
+  if (l.length < 3) { const X1 = X + 4 * r + 48 + (l.length - 1) * ecart; T(l.map((k) => GENS[k].nom).join(' et '), X1, Y, 44, { g: 600, p: cl(p - .4), max: X + large - X1 }) }
+  x.restore()
+}
 /** Les points du public : `D.appels`, 4,1 s par pays. */
 export function public_(t) {
   const d = 4.1, k = cl(floor(t / d), 0, max(0, D.appels.length - 1)), u = t - k * d, deja = new Set(D.appels.slice(0, k)), avant = PAYS.map((p, i) => p.jury + (deja.has(i) ? p.pub : 0)), i = D.appels[k]
-  if (i === undefined) return descente(t, avant, rangs(avant))
+  if (i === undefined) return descente(t, avant, rangs(avant), -1, () => 1, SOUS_DOUZE)
   const P = PAYS[i], apres = avant.slice(); apres[i] += P.pub
-  const g = io(u, .7, 2), ra = rangs(avant), rb = rangs(apres), pts = avant.map((v, j) => mix(v, apres[j], j === i ? g : 1)), rg = ra.map((v, j) => mix(v, rb[j], io(u, .9, 2.4))); descente(t, pts, rg, i)
-  const p = lin(u, .1, .4), q = lin(u, d - .3, d), gain = round(P.pub * g); T('Les points du public', 74, 90, 46, { g: 600 }); x.save(); x.globalAlpha = min(p, 1 - q); voile(P.code, 170, 236, 142, t, { am: 7 }); x.restore(); T(P.nom, 296, 208, 76, { p, q, max: 520 }); T(`+ ${gain} ${gain > 1 ? 'points' : 'point'}`, 296, 292, 62, { p, q, c: JAUNE, f: 'n' })
+  const g = io(u, .7, 2), ra = rangs(avant), rb = rangs(apres), pts = avant.map((v, j) => mix(v, apres[j], j === i ? g : 1)), rg = ra.map((v, j) => mix(v, rb[j], io(u, .9, 2.4))); descente(t, pts, rg, i, () => 1, SOUS_DOUZE)
+  const p = lin(u, .1, .4), q = lin(u, d - .3, d), gain = round(P.pub * g); T('Les points du public', 74, 90, 46, { g: 600 }); x.save(); x.globalAlpha = min(p, 1 - q); voile(P.code, 170, 236, 142, t, { am: 7 }); x.restore(); T(P.nom, 296, 208, 76, { p, q, max: 520 }); T(`+ ${gain} ${gain > 1 ? 'points' : 'point'}`, 296, 292, 62, { p, q, c: JAUNE, f: 'n' }); donneurs(P, 74, 396, 44, 602, (u - .8) / .7, q)
 }
 /** La remontée : le dernier pays descend vers l'océan et passe devant les autres (les huit derniers à rattraper). */
 export function remontee(t0) {
@@ -89,6 +99,7 @@ export function remontee(t0) {
   const tete = paysDe(D.gagne ? D.classement[1] : D.classement[0]).total, reste = tete + 1 - round(s), fini = t > 13.2, enTete = D.gagne ? fini || reste <= 0 : false
   boite(1254, 56, 610, 330, 34, NOIR); drapeau(A.code, 1344, 128, 74); T(A.nom, 1418, 128, 84, { max: 410 }); T(round(s), 1294, 262, 190, { f: 'n', c: JAUNE }); T('points', 1604, 300, 46, { g: 600 })
   boite(1254, 408, 610, 86, 43, enTete ? JAUNE : fini ? '#2A3D85' : LOT[2]); T(enTete ? 'En tête !' : fini ? 'Arrêt avant la tête' : `encore ${max(1, reste)} pour gagner`, 1559, 451, 42, { al: 'c', c: fini && !enTete ? CREME : NUIT, max: 560 })
+  if ((A.douze ?? []).length && t0 > .3) { boite(1254, 516, 610, 128, 40, NOIR); donneurs(A, 1282, 580, 42, 560, (t0 - .3) / .7) }
   if (t0 < 0) { x.globalAlpha = cl(-t0 / .5) * .94; boite(48, 56, 884, 860, 34, NOIR); x.globalAlpha = 1 }            // « À rattraper » s'écrit ici (temps.js)
 }
 /** Le vainqueur : tout le bassin à ses couleurs. Dans l'ouverture : le pays hôte, sans points. */

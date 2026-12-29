@@ -136,6 +136,7 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # musique (REPERES_DEVOILEMENT). 1.50 : plus aucun temps réglable (MODE_EMPLOI_S)
                     # 1.50 : la carte d'un invité qui arrive (choix du propriétaire, 25/12/2026 : la photo, cœur découpé dedans)
                     "carte_arrivee": "photo",
+                    "arrivees": "",                # 1.69.1 : l'arrivée choisie pour chaque habillage (JSON : identifiant → choix) ; « decor » : sa mise en scène
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
                     "sons": True, "volume_sons": 70,
                     # 1.12 : notre pays (code à deux lettres) : noté, commenté, classé, mais sans points (choix du propriétaire,
@@ -189,7 +190,7 @@ REGLAGES_NOMS = {
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
-    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée"}
+    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage"}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1168,6 +1169,21 @@ REPERES_CLES = ("cesoir", "titre", "impact", "montee", "competition", "drop", "f
                  "ensemble", "noir", "accord", "sting")
 
 
+def _arrivees(v) -> str:
+    """1.69.1 : l'arrivée de chaque habillage, en texte JSON. Un dictionnaire s'ajoute à ce qui est gardé (l'écran n'en change qu'un) ;
+    un texte (sauvegarde, import) remplace tout."""
+    entier = v is None or isinstance(v, str)
+    try:
+        v = json.loads(v or "{}") if entier else v
+        garde = {} if entier else json.loads(_reglage_auto("arrivees") or "{}")
+    except ValueError:
+        raise HTTPException(400, "Les arrivées par habillage sont illisibles.")
+    if not isinstance(v, dict) or len(v) > 200 or not all(re.fullmatch(r"[a-z0-9-]{0,80}", k) and c in (*CARTES_ARRIVEE, "decor") for k, c in v.items()):
+        raise HTTPException(400, "Les arrivées par habillage sont illisibles.")
+    tout = {**garde, **v}
+    return json.dumps(tout, sort_keys=True, separators=(",", ":")) if tout else ""
+
+
 def _reperes_hymne(v) -> str:
     """1.31 : les repères calés, gardés en texte JSON (un réglage reste simple : il part dans la sauvegarde de
     l'Anneau et l'export) ; vide : ceux de l'appli. Seuls des nombres de millisecondes dans la durée de l'hymne."""
@@ -1268,6 +1284,8 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         if corps["carte_arrivee"] not in CARTES_ARRIVEE:
             raise HTTPException(400, "L'arrivée est « photo », « collection », « coeur », « metal », « coffre », « coulee » ou « alterne ».")
         propres["carte_arrivee"] = corps["carte_arrivee"]
+    if "arrivees" in corps:                               # 1.69.1
+        propres["arrivees"] = _arrivees(corps["arrivees"])
     if "ouverture_style" in corps:                        # 1.28 : La Terre la nuit ou l'hymne
         if corps["ouverture_style"] not in STYLES_OUVERTURE:
             raise HTTPException(400, "L'ouverture est « terre » ou « hymne ».")
@@ -3071,6 +3089,8 @@ def _preparer_lumieres(cle: int) -> None:
         base_url = ""
     with lecture(cfg().data) as cx:
         s = cx.execute("SELECT * FROM soiree WHERE id=?", (abs(cle),)).fetchone()
+        if s and cle < 0:                    # 1.69.1 : l'essai, dans son habillage à lui
+            s = {**dict(s), **ETAT.get("essais_devoilement", {}).get(-cle, {})}
         pilote = "ha" if s and habillages.a_scene(habillages.resolu(s)) else ""
     LUMIERES.preparer(cle, f"{base_url.rstrip('/')}/ha/lumieres-pretes/{jeton}" if base_url else "", url, pilote)
 
@@ -3357,6 +3377,16 @@ def _soiree_essai(cx, soiree_id: int) -> dict:
     return {**dict(s), **essai}
 
 
+def _habillage_essai(cx, choisi) -> dict:
+    """1.69.1 : un essai se joue dans l'habillage choisi dans les Réglages ; None : celui de la soirée."""
+    if choisi is None:
+        return {}
+    d = habillages.trouver(cx, str(choisi)) if choisi else None
+    if choisi and d is None:
+        raise HTTPException(422, "Habillage inconnu.")
+    return {"habillage": str(choisi) or None, "habillage_fige": json.dumps(d, ensure_ascii=False) if d else None}
+
+
 def _noter_essai(soiree_id: int, **valeurs) -> None:
     ETAT["essais_devoilement"][soiree_id].update(valeurs)
 
@@ -3370,10 +3400,11 @@ def essai_commencer(soiree_id: int, corps: dict = Body(default={})):
     with lecture(cfg().data) as cx:
         if _soiree(cx, soiree_id)["etat"] not in FINIES:
             raise HTTPException(409, "L'essai se fait sur une soirée déjà dévoilée.")
+        porte = _habillage_essai(cx, corps.get("habillage"))
     t = horloge()
     ETAT.setdefault("essais_devoilement", {})[soiree_id] = {
         "etat": "devoilement", "pas_devoilement": 0, "pas_le": t + (_attente_lumieres() if avec else 0.0), "pause_auto": 0,
-        "vu_le": t, "lumieres": avec}
+        "vu_le": t, "lumieres": avec, **porte}
     if avec:
         _preparer_lumieres(-soiree_id)
     else:
@@ -4780,6 +4811,7 @@ async def invite_arrivee(jeton: str, request: Request):
         raise
     if nom:
         asyncio.get_running_loop().run_in_executor(None, _envoyer_photos_sans_erreur)
+        _film_en_fond(s["id"])            # 1.69.1 : sa photo entre dans la vidéo tout de suite, pas à la fin avec toutes les autres
     return {"ok": True, "photo": "prise" if nom else "album"}
 
 
@@ -6519,12 +6551,22 @@ def ouverture_etape(soiree_id: int, corps: dict = Body(...)):
         return _etat_ouverture(soiree_id)
 
 
+def _porter(soiree_id: int, choisi: str, codes: list) -> dict:
+    """1.69.1 : l'habillage et le « 12 » de l'essai de l'ouverture."""
+    with lecture(cfg().data) as cx:
+        s = dict(_soiree(cx, soiree_id)) if soiree_id else {"concours": "Eurovision", "annee": 0, "ville": "", "pays_hote": ""}
+        s |= _habillage_essai(cx, choisi)
+    return {"habillage": _habillage(s, codes=codes), "douze": douze_de(s)}
+
+
 @app.get("/api/ouverture/essai")
-def ouverture_essai(soiree_id: int = 0):
+def ouverture_essai(soiree_id: int = 0, habillage: str | None = None):
     """Réglages › « Essayer l'ouverture » : la séquence avec les invités et les lieux d'une soirée (pour vérifier les
     zooms avant le jour J), ou, sans soirée, des invités et des lieux inventés. Rien n'est écrit."""
     if soiree_id:
         d = _donnees_ouverture(soiree_id)
+        if habillage is not None and habillage != ((d["habillage"] or {}).get("id") or ""):          # 1.69.1 : joué en direct, jamais le film de l'autre
+            d = {**d, **_porter(soiree_id, habillage, [p["code"] for p in d["pays"]]), "film": {"present": False, "a_jour": False, "raccord": False, "entier": None}}
         return JSONResponse({**d, "essai": True, "etat": {"version": 0, "etape": "fini", "saut": 0, "geste": ""}},
                             headers=AUCUN_CACHE)
     invites = [{"id": -(i + 1), "prenom": prenom, "jury": jury, "portrait": "",
@@ -6537,7 +6579,7 @@ def ouverture_essai(soiree_id: int = 0):
     pays = statuts_devines(pays, "Eurovision")          # 1.28 : le défilé de l'hymne regroupe les Big 5
     return JSONResponse({"soiree_id": 0, "nom": "Essai de l'ouverture", "essai": True, "notre_pays": notre_pays() or "FR",
                          "pays": pays, "logo": "", "apero": "", "invites": invites, "groupes": groupes, "sans_lieu": sans, "chez_moi": chez_moi,
-                         **_medias_ouverture(), "etat": {"version": 0, "etape": "fini", "saut": 0, "geste": ""}},
+                         **_porter(0, habillage or "", ESSAI_PAYS), **_medias_ouverture(), "etat": {"version": 0, "etape": "fini", "saut": 0, "geste": ""}},
                         headers=AUCUN_CACHE)
 
 
@@ -7013,11 +7055,46 @@ def _film_a_tourner() -> dict:
     return {"soiree_id": None}
 
 
+# 1.69.1 (demande du propriétaire du 29/12/2026) : la vidéo se prépare d'avance. Une soirée proche, pas encore commencée, dont le film n'est
+# pas à jour et dont rien n'a bougé depuis AVANCE_STABLE_S : il est demandé, une seule fois pour ce contenu ; un écran du PC le tourne.
+AVANCE_JOURS, AVANCE_STABLE_S, AVANCE_PAUSE_S = 7, 180.0, 60.0
+
+
+def _film_d_avance() -> None:
+    a = ETAT.setdefault("film_avance", {"vu": -1e9, "stable": {}, "fait": set(), "verrou": threading.Lock()})
+    with a["verrou"]:
+        if time.monotonic() - a["vu"] < AVANCE_PAUSE_S:
+            return
+        a["vu"] = time.monotonic()
+    if _style_ouverture() != "hymne" or not _fichier_son("hymne"):
+        return
+    jour = date.today()
+    with lecture(cfg().data) as cx:
+        proches = [r["id"] for r in cx.execute("SELECT id FROM soiree WHERE etat='brouillon' AND test=0 AND cloturee_le IS NULL AND film_demande IS NULL AND date BETWEEN ? AND ?",
+                                               (jour.isoformat(), (jour + timedelta(days=AVANCE_JOURS)).isoformat()))]
+    for sid in proches:
+        try:
+            d = _donnees_ouverture(sid)
+        except HTTPException:
+            continue
+        cle = (sid, d["empreinte"])
+        if not d["pays"] or not d["invites"] or d["film"]["a_jour"] or cle in a["fait"]:
+            continue
+        e, depuis = a["stable"].get(sid, ("", 0.0))
+        if e != d["empreinte"]:
+            a["stable"][sid] = (d["empreinte"], depuis := time.monotonic())
+        if time.monotonic() - depuis >= AVANCE_STABLE_S:
+            a["fait"].add(cle)
+            _film_en_fond(sid)
+
+
 @app.get("/api/ouverture/a-tourner")
 async def film_a_tourner(request: Request, attendre: float = 0):
     """La soirée dont le film est demandé et que personne ne tourne. La réponse attend (8 s au plus) qu'il y en ait une :
     un onglet à l'arrière-plan, dont le navigateur ralentit les minuteries, l'apprend quand même tout de suite."""
     fin = time.monotonic() + (min(max(attendre, 0.0), ATTENTE_DEMANDE_MAX_S) if math.isfinite(attendre) else 0.0)
+    if "cfg" in ETAT:
+        await asyncio.to_thread(_film_d_avance)
     while True:
         if "cfg" not in ETAT:                          # le serveur s'arrête
             return JSONResponse({"soiree_id": None}, headers=AUCUN_CACHE)

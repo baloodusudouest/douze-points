@@ -52,7 +52,7 @@ export function deOuverture(donnees, cartons) {
     gens: (donnees.invites ?? []).map((v) => ({ id: v.id, prenom: v.prenom || '', jury: v.jury })) }
 }
 /** Les invités qui arrivent (le sachet) ; sans personne : les écrans d'attente. */
-export const deArrivee = (cartes = []) => ({ ...VIDE, gens: cartes.map((c) => ({ id: c.id, prenom: c.prenom || '', jury: c.jury })) })
+export const deArrivee = (cartes = []) => { const gens = cartes.map((c) => ({ id: c.id, prenom: c.prenom || '', jury: c.jury })); return { ...VIDE, gens, salle: gens } }
 
 // 1.69 : les écrans qu'un décor dessiné à plat joue aussi (EcranDessin.svelte, AccueilDessin.svelte)
 const REPLI = [['it', 'Italie'], ['se', 'Suède'], ['gr', 'Grèce'], ['pt', 'Portugal']].map(([code, nom]) => ({ code, nom }))

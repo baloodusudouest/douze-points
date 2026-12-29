@@ -19,7 +19,7 @@
   import { deEcran } from '$lib/spectacles/donnees.js'
   import PhotoCoeur from '$lib/PhotoCoeur.svelte'
   // 1.9 : le temps du selfie en grand se règle (Réglages › Dévoilement, « Selfie d'un duo en grand »)
-  let { soiree, onferme = () => {}, dureeSelfie = 5, tele = '', debout = 0 } = $props()      // 1.20 : écran télé, sans bouton
+  let { soiree, onferme = () => {}, dureeSelfie = 5, tele = '', debout = 0, essai = false } = $props()      // 1.20 : écran télé, sans bouton
 
   const EN_GRAND = $derived(dureeSelfie * 1000)
   let j = $state(null)
@@ -79,7 +79,8 @@
   onDestroy(() => { clearInterval(minuterie); clearTimeout(minuteGrand) })
   let immortalises = $derived(j ? j.duos.filter((d) => d.photos > 0).length : 0)
   // 1.69 : un décor dessiné à plat joue « Tout le monde debout ! » puis les duos, un par un ; le selfie qui arrive passe toujours en grand par-dessus
-  const plat = ['ecran', 'visite'].includes(tele) && estPlat(E.decor.scene)
+  // 1.69.1 : l'essai depuis les Réglages, sur un ordinateur, montre les mêmes écrans que la télé
+  const plat = (['ecran', 'visite'].includes(tele) || (essai && window.innerWidth >= 1100)) && estPlat(E.decor.scene)
   let gens = $state([]), dessine = $state(false)
   const ouvertA = performance.now(), direct = { reste: () => Math.max(0, debout - (performance.now() - ouvertA) / 1000) }
   onMount(() => { if (plat) api.get(`/api/soirees/${soiree}`).then((s) => (gens = s.participants.filter((g) => g.etat !== 'ecarte'))).catch(() => {}) })
