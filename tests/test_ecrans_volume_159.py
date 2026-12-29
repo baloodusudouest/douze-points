@@ -109,12 +109,13 @@ def test_la_soiree_en_volume(serveur, chrome3d, api, edition):
         e.contexte.close()
 
 
-def test_le_generique_se_filme_en_volume(serveur, chrome3d, api, tmp_path):
+@pytest.mark.parametrize("edition", ["2024-malmo-photo", "lot-et-garonne"])
+def test_le_generique_se_filme_en_volume(serveur, chrome3d, api, tmp_path, edition):
     """Le PC tourne le film image par image, avec son moteur à lui, puis le rend ; aucune panne de la 3D."""
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
     s = Grande(api)
-    assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": "2024-malmo-photo"}).status_code == 200
+    assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": edition}).status_code == 200
     e = Ecran(chrome3d, {"width": 1400, "height": 900})
     dits = []
     e.page.on("console", lambda m: dits.append(m.text[:300]) if "volume" in m.text else None)
@@ -146,7 +147,11 @@ def test_le_generique_se_filme_en_volume(serveur, chrome3d, api, tmp_path):
         proche = lambda i, c: sum(all(abs(x - y) < 60 for x, y in zip(q, c)) for q in i.getdata()) / (320 * 180)            # noqa: E731
         assert proche(vues[int(r["convergence"] + 5)], (20, 220, 40)) > 0.15                                              # l'apéro, en grand
         bleu = lambda film: max(proche(i, (20, 40, 230)) for i in film[int(r["zooms"]):int(r["convergence"])])               # noqa: E731
-        assert bleu(vues) > 0.01 > 3 * bleu(images(avant))                                                                # l'invité, dans son cadre
+        if edition == "lot-et-garonne":          # sa photo est dans un rond, et reste à la source de sa rivière
+            total = lambda film: sum(proche(i, (20, 40, 230)) for i in film[int(r["zooms"]):int(r["convergence"])])            # noqa: E731
+            assert total(vues) > total(images(avant)) + 0.02
+        else:
+            assert bleu(vues) > 0.01 > 3 * bleu(images(avant))                                                            # l'invité, dans son cadre
     finally:
         e.contexte.close()
         api.put("/api/reglages", json={"ouverture_style": "terre"})
