@@ -616,6 +616,8 @@ PHRASES = {
     "photo_apero": (lambda s, c, d: f"Photo de l'apéro de {s} déposée.", None, None),
     "arrivee": (lambda s, c, d: f"Un invité de {s} est arrivé (carte d'arrivée).", None, "externe"),
     "photo_arrivee": (lambda s, c, d: "Photo d'arrivée d'un invité choisie dans Immich.", "immich", None),
+    "photo_taguee": (lambda s, c, d: "Une photo d'invité ajoutée au générique (tag posé dans Immich).", "immich", None),
+    "photo_detaguee": (lambda s, c, d: "Une photo d'invité retirée du générique (tag enlevé dans Immich).", "immich", None),
     "photo_recue": (lambda s, c, d: f"Photo reçue d'un invité de {s}.", None, "externe"),
     "photo_en_attente": (lambda s, c, d: "Une photo n'est pas partie dans Immich : nouvel essai dans 10 minutes.", "immich", "automatique"),
     "album_cree": (lambda s, c, d: f"Album Immich créé pour {s}.", "immich", "automatique"),
@@ -1109,7 +1111,7 @@ def services(verifier: bool = False):
     i = {"id": "immich", "nom": "Immich", "regle": immich.regle(cfg()), "ok": None, "detail": "",
          "lit": "La version d'Immich et les permissions de la clé.",
          "ecrit": "Les photos de la soirée, dans un album « AAAA-MM-JJ titre de la soirée », avec une description "
-                  "et les tags « Douze points » (et « Jumeaux de vote » pour les duos).",
+                  "et les tags « Douze points » (et « Jumeaux de vote » pour les duos). Le tag des cartes postales, sur les photos d'invités que tu choisis.",
          "reglage": "DOUZE_POINTS_IMMICH_CLE (permissions : " + ", ".join(immich.PERMISSIONS + immich.PERMISSIONS_PORTRAITS) + "), "
                     "DOUZE_POINTS_IMMICH_URL"}
     if i["regle"] and verifier:
@@ -1460,6 +1462,50 @@ def _photo_cadree(invite_id: int, asset: str, personne: str, cible: Path, cote: 
         raise HTTPException(404, "Cette photo ne se lit pas.")
 
 
+PEU_DE_PHOTOS = 10             # 1.65 : en dessous, l'écran explique pourquoi il y en a si peu
+
+
+def _tag_cartes() -> str:
+    """Le tag des photos « carte postale » du générique (Réglages › Ouverture), ou vide."""
+    return str(_reglage_auto("hymne_tag") or "").strip()
+
+
+def _conseils_photos(prenom: str, t: dict, doubles: int) -> list[str]:
+    """1.65 (demande du propriétaire du 29/12/2026) : pourquoi il y a peu de photos, et quoi faire. En phrases, pour l'écran."""
+    n, dire = t["reconnues"], []
+    photos = lambda x: f"{x} photo{'s' if x > 1 else ''}"                                                                  # noqa: E731
+    if n < PEU_DE_PHOTOS:
+        dire.append(f"Immich ne reconnaît {prenom} sur aucune photo." if not n else f"Immich ne reconnaît {prenom} que sur {photos(n)}.")
+        if doubles:
+            dire.append(f"Il a {doubles + 1} fiches à ce nom : dans Immich, ouvre Personnes et fusionne-les, ses autres photos sont sous l'autre fiche.")
+        else:
+            dire.append("Dans Immich, ouvre Personnes : une fiche sans nom avec le même visage se fusionne avec la sienne. Les photos d'un autre compte Immich ne se voient pas ici.")
+    return dire
+
+
+def _taguer_pour(invite_id: int, asset: str, poser: bool) -> None:
+    """Pose (ou retire) le tag du générique sur une photo proposée ; le passage des invités du film est à refaire."""
+    exiger_ecriture("Immich")
+    nom, p = _tag_cartes(), ARRIVEES_PROPOSEES.get(invite_id, {}).get(asset)
+    if not nom:
+        raise HTTPException(409, "Aucun tag réglé (Réglages › Ouverture).")
+    if not p:
+        raise HTTPException(404, "Cette photo n'est plus proposée : relis la liste.")
+    if p["tag"] == poser:
+        return
+    try:
+        if poser:
+            immich.taguer(cfg(), nom, [asset])
+        elif tag := immich.tag_id(cfg(), nom):
+            immich.detaguer(cfg(), tag, [asset])
+    except (immich.ImmichErreur, httpx.HTTPError) as e:
+        raise HTTPException(502, f"Immich n'a pas changé le tag ({type(e).__name__}). Permissions tag.read, tag.create et tag.asset de la clé à vérifier dans Connexion.")
+    p["tag"] = poser
+    with base(cfg().data) as cx:
+        cx.execute("UPDATE invite SET cartes_version=cartes_version+1 WHERE id=?", (invite_id,))
+        journal(cx, "photo_taguee" if poser else "photo_detaguee", str(invite_id), {})
+
+
 @app.get("/api/soirees/{soiree_id}/photos-arrivee")
 def photos_arrivee_soiree(soiree_id: int):
     """Les invités attendus et l'état de leur photo d'arrivée, pour l'écran « Photos d'arrivée » de la régie."""
@@ -1478,13 +1524,21 @@ def photos_arrivee(invite_id: int):
     choisie = r["photo_arrivee"] if _fichier_arrivee(invite_id).is_file() else None
     if not personne:
         return {"choisie": choisie, "photos": [], "message": "Pas de photo dans Immich : à l'entrée, la télé montrera celle de son téléphone."}
+    nom = _tag_cartes()
     try:
-        photos = immich.pour_arrivee(cfg(), personne)
+        tag = immich.tag_id(cfg(), nom) if nom else None
+    except (immich.ImmichErreur, httpx.HTTPError):               # sans tag.read : les photos se proposent quand même
+        tag = None
+    try:
+        t = immich.pour_arrivee(cfg(), personne, tag)
     except (immich.ImmichErreur, httpx.HTTPError) as e:
         raise HTTPException(502, f"Immich ne répond pas ({type(e).__name__}). Permission asset.read de la clé à vérifier dans Connexion.")
-    ARRIVEES_PROPOSEES[invite_id] = {p["id"]: p for p in photos}
-    return {"choisie": choisie, "photos": [{k: p[k] for k in ("id", "seul", "annee")} for p in photos],
-            "message": "" if photos else "Immich n'a aucune photo de cette personne."}
+    ARRIVEES_PROPOSEES[invite_id] = {p["id"]: p for p in t["photos"]}
+    fiche = next((p for p in _carnet(carnet.personnes) if p["carnet_id"] == str(r["carnet_id"])), None) or {}
+    doubles = immich.homonymes(cfg(), fiche.get("nom") or "", personne) if t["reconnues"] < PEU_DE_PHOTOS else 0
+    return {"choisie": choisie, "photos": [{k: p[k] for k in ("id", "seul", "annee", "tag")} for p in t["photos"]],
+            "tag": nom, "taguees": t["taguees"], "places": CARTES_PAR_INVITE, "conseils": _conseils_photos(r["prenom"], t, doubles),
+            "message": "" if t["photos"] else "Immich n'a aucune photo de cette personne."}
 
 
 @app.get("/api/invites/{invite_id}/photos-arrivee/{asset}")
@@ -1524,7 +1578,22 @@ def photo_arrivee_choisir(invite_id: int, corps: dict = Body(...)):
     with base(cfg().data) as cx:
         cx.execute("UPDATE invite SET photo_arrivee=? WHERE id=?", (str(asset), invite_id))
         journal(cx, "photo_arrivee", str(invite_id), {})
-    return {"choisie": str(asset)}
+    # 1.65 : une photo choisie rejoint aussi celles du générique ; si Immich refuse le tag, le choix reste
+    refus = ""
+    if _tag_cartes() and not cfg().lecture_seule:
+        try:
+            _taguer_pour(invite_id, str(asset), True)
+        except HTTPException as e:
+            refus = str(e.detail)
+    return {"choisie": str(asset), "tag": bool(ARRIVEES_PROPOSEES.get(invite_id, {}).get(str(asset), {}).get("tag")), "refus": refus}
+
+
+@app.put("/api/invites/{invite_id}/photos-arrivee/{asset}/tag")
+def photo_taguer(invite_id: int, asset: str, corps: dict = Body(...)):
+    """1.65 : `tag` vrai : la photo rejoint les cartes postales du générique (le tag est posé dans Immich) ; faux : il est retiré."""
+    _immich_de(invite_id)
+    _taguer_pour(invite_id, asset, bool(corps.get("tag")))
+    return {"tag": bool(corps.get("tag"))}
 
 
 def _type_son(contenu: bytes) -> str | None:
@@ -6312,7 +6381,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
         s = _soiree(cx, soiree_id)
         chansons = _chansons(cx, soiree_id)
         lignes = cx.execute(
-            "SELECT p.id, i.id AS invite_id, i.prenom, i.jury, i.carnet_id, i.photo_arrivee FROM participation p JOIN invite i ON i.id=p.invite_id "
+            "SELECT p.id, i.id AS invite_id, i.prenom, i.jury, i.carnet_id, i.photo_arrivee, i.cartes_version FROM participation p JOIN invite i ON i.id=p.invite_id "
             "WHERE p.soiree_id=? AND p.etat != 'ecarte' ORDER BY i.prenom COLLATE NOCASE", (soiree_id,)).fetchall()
         # 1.59.1 : la photo prise à l'arrivée est dans le film : elle change son empreinte (et l'adresse du portrait)
         prises = {r["participation_id"]: r["ecran"] for r in cx.execute(
@@ -6341,6 +6410,8 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "douze": douze_de(s), "habillage": _habillage(s, codes=[c["code"] for c in _pays_de_la_soiree(chansons)]), "invites": invites, "groupes": groupes, "sans_lieu": sans,
          "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
     d["arrivees"] = sorted(prises[r["id"]] for r in lignes if r["id"] in prises)
+    # 1.65 : ses photos taguées ont changé ici : le passage des invités se retourne, pas le reste du film
+    d["arrivees"] += sorted(f"cartes-{r['id']}-{r['cartes_version']}" for r in lignes if r["cartes_version"])
     d["empreinte"] = empreinte_film(d)
     d["empreinte_base"] = empreinte_base(d)          # 1.39 : la même, sans la photo apéro
     d["empreinte_socle"] = empreinte_socle(d)        # 1.59.1 : ni celles des arrivées

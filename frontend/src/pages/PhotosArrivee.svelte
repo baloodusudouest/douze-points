@@ -2,8 +2,11 @@
   // 1.61 (choix du propriétaire du 29/12/2026) : la photo montrée à la télé quand chacun entre. L'appli propose des photos d'Immich
   // (seul, visage grand et entier, récentes), l'hôte touche la bonne. Sans choix : la photo prise sur le téléphone, puis le
   // portrait d'Immich, puis l'initiale. La photo du téléphone sert le reste de la soirée.
+  // 1.65 : il voit pourquoi il y a peu de photos, et ajoute les bonnes au générique (le tag se pose dans Immich).
   import { onMount } from 'svelte'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
+  import Check from '@lucide/svelte/icons/check'
+  import Plus from '@lucide/svelte/icons/plus'
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Attente from '$lib/components/Attente.svelte'
@@ -11,6 +14,13 @@
   let gens = $state([]), relie = $state(true), charge = $state(false), erreur = $state(''), message = $state('')
   let qui = $state(null), liste = $state(null), enCours = $state(''), version = $state(0), cassees = $state({})
   let invite = $derived(gens.find((g) => g.id === qui) ?? null)
+  let vues = $derived((liste?.photos ?? []).filter((p) => !cassees[p.id]))
+  // `avant` : comme à la lecture ; une photo ajoutée ne saute pas d'un groupe à l'autre sous le doigt
+  let groupes = $derived(!liste?.tag ? [{ titre: '', photos: vues }] : [
+    { titre: 'Pas encore au générique', photos: vues.filter((p) => !p.avant) }, { titre: 'Déjà au générique', photos: vues.filter((p) => p.avant) }].filter((g) => g.photos.length))
+  let nbTag = $derived((liste?.taguees ?? 0) + (liste?.photos ?? []).reduce((n, p) => n + (p.tag ? 1 : 0) - (p.avant ? 1 : 0), 0))
+  let phraseTag = $derived(!liste?.tag ? '' : `${nbTag ? `${nbTag} photo${nbTag > 1 ? 's' : ''} au générique` : 'Aucune photo au générique'} (tag « ${liste.tag} » dans Immich) : `
+    + (nbTag > liste.places ? `${liste.places} sont tirées au hasard à chaque film.` : nbTag === liste.places ? 'toutes les places sont prises.' : `il y a ${liste.places} places.`))
   let reste = $derived(gens.filter((g) => !g.choisie).length)
 
   async function lire() {
@@ -23,7 +33,7 @@
   }
   async function ouvrir(id) {
     qui = id; liste = null; erreur = ''; message = ''; cassees = {}
-    try { const d = await api.get(`/api/invites/${id}/photos-arrivee`); if (qui === id) liste = d }
+    try { const d = await api.get(`/api/invites/${id}/photos-arrivee`); if (qui === id) liste = { ...d, photos: d.photos.map((p) => ({ ...p, avant: p.tag })) } }
     catch (e) { if (qui === id) { erreur = e.message; liste = { photos: [], choisie: null, message: '' } } }
   }
   async function choisir(photo) {
@@ -33,7 +43,21 @@
     try {
       const r = await api.put(`/api/invites/${id}/photo-arrivee`, { photo })
       gens = gens.map((g) => (g.id === id ? { ...g, choisie: r.choisie } : g)); version += 1
+      if (photo && qui === id) marquer(photo, r.tag)
+      if (r.refus) erreur = `Photo choisie, mais pas ajoutée au générique : ${r.refus}`
       message = photo ? `Photo choisie pour ${invite?.prenom}.` : `${invite?.prenom} arrivera avec la photo de son téléphone.`
+    } catch (e) { erreur = e.message }
+    enCours = ''
+  }
+  const marquer = (photo, tag) => { liste = { ...liste, photos: liste.photos.map((p) => (p.id === photo ? { ...p, tag } : p)) } }
+  async function generique(p) {
+    if (enCours) return
+    enCours = `tag-${p.id}`; erreur = ''; message = ''
+    const id = qui, nom = invite?.prenom
+    try {
+      const r = await api.put(`/api/invites/${id}/photos-arrivee/${p.id}/tag`, { tag: !p.tag })
+      if (qui === id) marquer(p.id, r.tag)
+      message = r.tag ? `Photo ajoutée au générique pour ${nom}.` : `Photo retirée du générique pour ${nom}.`
     } catch (e) { erreur = e.message }
     enCours = ''
   }
@@ -43,7 +67,7 @@
 <header class="mb-5">
   <Button variant="outline" class="mb-3" onclick={onferme}><ChevronLeft aria-hidden="true" /> La soirée</Button>
   <h1 class="titre">Photos d'arrivée</h1>
-  <p class="mt-1 text-secondaire text-muted-foreground">La photo que la télé montre quand chacun entre. Ensuite, c'est celle envoyée de son téléphone qui sert toute la soirée.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">La photo que la télé montre quand chacun entre. Ensuite, c'est celle envoyée de son téléphone qui sert toute la soirée ; sinon, celle-ci.</p>
 </header>
 
 {#if erreur}<p class="mb-4 rounded-xl border border-destructive/60 px-4 py-2 text-secondaire" role="alert">{erreur}</p>{/if}
@@ -74,18 +98,29 @@
         </div>
         {#if !liste}
           <div class="mt-3"><Attente forme="liste" nombre={2} libelle="Recherche dans Immich…" /></div>
-        {:else if !liste.photos.length}
-          <p class="mt-3 text-secondaire text-muted-foreground">{liste.message}</p>
         {:else}
-          <ul class="grille mt-3">
-            {#each liste.photos.filter((p) => !cassees[p.id]) as p, i (p.id)}
-              <li><Button variant="outline" class="photo" aria-pressed={invite.choisie === p.id} disabled={!!enCours} onclick={() => choisir(p.id)} data-photo-proposee
-                          aria-label="Photo {i + 1}{p.annee ? `, ${p.annee}` : ''}{p.seul ? '' : ', à plusieurs'}">
-                <img src="/api/invites/{qui}/photos-arrivee/{p.id}" alt="" loading="lazy" onerror={() => (cassees = { ...cassees, [p.id]: true })} />
-                <span class="text-petit">{invite.choisie === p.id ? 'Choisie' : enCours === p.id ? 'Un instant…' : [p.annee, p.seul ? '' : 'à plusieurs'].filter(Boolean).join(', ') || ' '}</span>
-              </Button></li>
-            {/each}
-          </ul>
+          {#if liste.conseils?.length}<div class="mt-3 rounded-xl border px-4 py-3 text-secondaire text-muted-foreground" data-conseils-photos>{#each liste.conseils as c (c)}<p>{c}</p>{/each}</div>{/if}
+          {#if !liste.photos.length}
+            <p class="mt-3 text-secondaire text-muted-foreground">{liste.message}</p>
+          {:else}
+<p class="mt-3 text-secondaire">Touche une photo pour l'arrivée{liste.tag ? ' ; « Générique » l\'ajoute à celles qui entourent son prénom.' : '.'}</p>
+            {#if phraseTag}<p class="mt-1 text-petit text-muted-foreground" data-compte-generique>{phraseTag}</p>{/if}
+          {/if}
+          {#each groupes as g (g.titre)}
+            {#if g.titre && groupes.length > 1}<h3 class="mt-4 text-secondaire font-semibold">{g.titre}</h3>{/if}
+            <ul class="grille mt-3">
+              {#each g.photos as p, i (p.id)}
+                <li><Button variant="outline" class="photo" aria-pressed={invite.choisie === p.id} disabled={!!enCours} onclick={() => choisir(p.id)} data-photo-proposee
+                            aria-label="Photo {i + 1}{p.annee ? `, ${p.annee}` : ''}{p.seul ? '' : ', à plusieurs'}">
+                  <img src="/api/invites/{qui}/photos-arrivee/{p.id}" alt="" loading="lazy" onerror={() => (cassees = { ...cassees, [p.id]: true })} />
+                  <span class="text-petit">{invite.choisie === p.id ? 'Choisie' : enCours === p.id ? 'Un instant…' : [p.annee, p.seul ? '' : 'à plusieurs'].filter(Boolean).join(', ') || ' '}</span>
+                </Button>
+                {#if liste.tag}<Button variant="ghost" size="sm" class="mt-1 w-full" aria-pressed={p.tag} disabled={!!enCours} onclick={() => generique(p)} data-generique={p.tag ? 'oui' : 'non'}
+                                       aria-label="{p.tag ? 'Retirer du' : 'Ajouter au'} générique, photo {i + 1}">
+                  {#if p.tag}<Check aria-hidden="true" />{:else}<Plus aria-hidden="true" />{/if} {enCours === `tag-${p.id}` ? 'Un instant…' : 'Générique'}</Button>{/if}</li>
+              {/each}
+            </ul>
+          {/each}
         {/if}
       </section>
     {/if}

@@ -10,6 +10,7 @@ asset.view (photos « carte postale »), 1.30 : face.read et face.create (visage
 """
 from __future__ import annotations
 
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -160,15 +161,24 @@ def _cadre(face: dict) -> tuple[float, float, float, float] | None:
     return x1 / l, y1 / h, x2 / l, y2 / h
 
 
-def pour_arrivee(cfg, personne: str, n: int = 12) -> list[dict]:
-    """1.61 : les photos d'Immich proposées pour l'arrivée d'un invité, les plus appropriées d'abord : la personne seule, un
-    visage assez grand pour la télé et entier, une photo favorite, une photo récente. Un seul tirage (120 photos au plus)."""
+TIRAGE_INVITE = 250                                      # 1.65 : photos lues pour un invité ; au-delà, un tirage au hasard
+
+
+def _tirer(cfg, personne: str, tag: str | None = None) -> list[dict]:
     r = _json(_appel(cfg, "POST", "/api/search/random",
-                     json={"personIds": [personne], "type": "IMAGE", "size": 120, "withPeople": True}), 200) or []
+                     json={"personIds": [personne], **({"tagIds": [tag]} if tag else {}), "type": "IMAGE", "size": TIRAGE_INVITE, "withPeople": True}), 200) or []
+    return [a for a in r if isinstance(a, dict) and a.get("id")]
+
+
+def pour_arrivee(cfg, personne: str, tag: str | None = None, n: int = 12) -> dict:
+    """1.61 : les photos d'Immich proposées pour un invité, les plus appropriées d'abord : la personne seule, un visage assez grand
+    pour la télé et entier, une photo favorite, une photo récente. 1.65 : `tag` (identifiant) sépare celles qui le portent déjà ;
+    jusqu'à `n` de chaque sorte. `reconnues` : combien Immich en a rendu (`plafond` : il y en a sans doute plus)."""
+    toutes, taguees = _tirer(cfg, personne), _tirer(cfg, personne, tag) if tag else []
+    marque = {str(a["id"]) for a in taguees}
+    lues = {str(a["id"]): a for a in (*toutes, *taguees)}
     sortie = []
-    for a in r:
-        if not isinstance(a, dict) or not a.get("id"):
-            continue
+    for a in lues.values():
         gens = [g for g in a.get("people") or [] if isinstance(g, dict)]
         autres = sum(1 for g in gens if str(g.get("id")) != personne) + len(a.get("unassignedFaces") or [])
         faces = next((g.get("faces") or [] for g in gens if str(g.get("id")) == personne), [])
@@ -182,9 +192,31 @@ def pour_arrivee(cfg, personne: str, n: int = 12) -> list[dict]:
         annee = str(a.get("fileCreatedAt") or "")[:4]
         if annee.isdigit():
             note += 0.5 * max(0.0, 1 - max(0, date.today().year - int(annee)) / 8)
-        sortie.append({"id": str(a["id"]), "cadre": cadre, "seul": not autres, "annee": annee, "note": note})
+        sortie.append({"id": str(a["id"]), "cadre": cadre, "seul": not autres, "annee": annee, "tag": str(a["id"]) in marque, "note": note})
     sortie.sort(key=lambda p: -p["note"])
-    return sortie[:n]
+    return {"photos": [p for p in sortie if not p["tag"]][:n] + [p for p in sortie if p["tag"]][:n],
+            "reconnues": len(lues), "plafond": len(toutes) >= TIRAGE_INVITE, "taguees": len(marque)}
+
+
+def _nom_nu(nom) -> str:
+    return " ".join("".join(c for c in unicodedata.normalize("NFD", str(nom or "")) if not unicodedata.combining(c)).casefold().split())
+
+
+def homonymes(cfg, nom: str, personne: str) -> int:
+    """1.65 : combien d'autres fiches d'Immich portent ce nom (permission person.read, facultative : 0 si Immich refuse).
+    Une personne en double garde ses photos sous l'autre fiche : l'invité n'en a alors qu'une ou deux."""
+    if not _nom_nu(nom):
+        return 0
+    try:
+        r = _json(_appel(cfg, "GET", "/api/search/person", params={"name": nom, "withHidden": "true"}, timeout=DELAI_PORTRAIT), 200) or []
+    except (ImmichErreur, httpx.HTTPError):
+        return 0
+    return sum(1 for p in r if isinstance(p, dict) and str(p.get("id")) != personne and _nom_nu(p.get("name")) == _nom_nu(nom))
+
+
+def detaguer(cfg, tag: str, ids: list[str]) -> None:
+    """1.65 : retire le tag (identifiant) de ces photos ; les photos restent."""
+    _json(_appel(cfg, "DELETE", f"/api/tags/{tag}/assets", json={"ids": ids}), 200, 204)
 
 
 def cadre_de(cfg, asset: str, personne: str) -> tuple[float, float, float, float] | None:

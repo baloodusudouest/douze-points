@@ -126,9 +126,14 @@ def test_le_sachet_prend_la_suite(serveur, navigateur, api):  # noqa: F811
 
 @pytest.mark.parametrize("taille, nom", [(TELE, "pc"), (TELEPHONE, "iphone")])
 def test_choisir_la_photo_dans_la_regie(serveur, navigateur, api, monkeypatch, taille, nom):  # noqa: F811
-    monkeypatch.setattr(main, "_immich_de", lambda i: ({"photo_arrivee": None, "id": i}, "im-1"))
-    monkeypatch.setattr(immich, "pour_arrivee", lambda cfg, p, n=12: [
-        {"id": f"ph-{k}", "cadre": (0.25, 0.2, 0.75, 0.8), "seul": k != 2, "annee": str(2026 - k), "note": 1} for k in range(5)])
+    monkeypatch.setattr(main, "_immich_de", lambda i: ({"photo_arrivee": None, "id": i, "prenom": "Aglaé", "carnet_id": "C-1"}, "im-1"))
+    monkeypatch.setattr(immich, "pour_arrivee", lambda cfg, p, tag=None, n=12: {"reconnues": 5, "plafond": False, "taguees": 1, "photos": [
+        {"id": f"ph-{k}", "cadre": (0.25, 0.2, 0.75, 0.8), "seul": k != 2, "annee": str(2026 - k), "note": 1, "tag": k == 4} for k in range(5)]})
+    monkeypatch.setattr(main, "_carnet", lambda f: [])
+    poses = []
+    monkeypatch.setattr(immich, "tag_id", lambda cfg, n: "tag-1")
+    monkeypatch.setattr(immich, "taguer", lambda cfg, n, ids: poses.append(ids[0]))
+    monkeypatch.setattr(immich, "homonymes", lambda *a: 0)
     monkeypatch.setattr(immich, "vignette", lambda cfg, a: (visage((40 * int(a[-1]) + 20, 60, 100)), "image/jpeg"))
     s = Soiree(Reprise(api), n=3, ouvrir=False)
     e = Ecran(navigateur, taille, tactile=nom == "iphone")
@@ -140,6 +145,11 @@ def test_choisir_la_photo_dans_la_regie(serveur, navigateur, api, monkeypatch, t
         p.locator("[data-photo-proposee]").nth(1).click()
         p.get_by_text("Photo choisie pour Aglaé").wait_for(timeout=8000)
         assert p.locator("[data-photo-proposee]").nth(1).get_attribute("aria-pressed") == "true"
+        assert "que sur 5 photos" in p.locator("[data-conseils-photos]").inner_text()
+        p.locator("[data-generique=non]").first.click()
+        p.get_by_text("ajoutée au générique").wait_for(timeout=8000)
+        assert poses == ["ph-1", "ph-0"] and p.locator("[data-generique=oui]").count() == 3
+        assert p.locator("[data-compte-generique]").inner_text().startswith("3 photos au générique")
         p.wait_for_timeout(500)
         e.verifier(f"161-photos-{nom}")
         p.locator("[data-sans-photo]").click()

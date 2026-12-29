@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.65.0 — en préparation
+- **Photos d'arrivée** : quand Immich reconnaît un invité sur moins de dix photos, l'écran dit combien et pourquoi (une autre fiche au même nom, une fiche sans nom à fusionner, un autre compte).
+- **Générique** : les photos qui n'ont pas encore le tag des cartes postales sont proposées d'abord ; « Générique » pose le tag dans Immich, ou le retire. La photo choisie pour l'arrivée le reçoit aussi. Si Immich refuse, le choix reste et l'écran le dit.
+- Des photos ajoutées ou retirées : seul le passage des invités du film est à refaire.
+- Nouvelle colonne `invite.cartes_version` (ajoutée seule au démarrage). Permissions de la clé Immich : celles d'avant (`tag.read`, `tag.create`, `tag.asset`).
+
 ## 1.64.0 — 29/12/2026
 - **Deux décors tout en 3D, sans photo**, pour finir les éditions qui en avaient déjà deux sur trois (demande du propriétaire) : **Malmö 2024, « La notice de montage »** (une notice dépliée en plein jour, du dessin au trait au vrai meuble, une cheville par point) et **Copenhague 2014, « Le théâtre de papier »** (un conte d'Andersen par écran, en papier découpé). Treize écrans chacun, textes « Pourquoi ce décor ? », vues d'attente prises dans les scènes.
 - Les ombres des scènes en 3D se libèrent quand on quitte un écran.
