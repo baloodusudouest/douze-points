@@ -28,6 +28,8 @@
     vus.set(e, g)
     return g
   }
+  // 1.67 : un médaillon peint d'un bord à l'autre (une photo, une teinte) : le décor va jusqu'à son bord ; une place vide garde la sienne
+  const plein = (e) => style(e).clipPath !== 'none' && (style(e).backgroundImage !== 'none' || !!e.querySelector('img'))
   function lignes(e, cadre) {
     const u = 1080 / (cadre.height || 1), boites = [], ronds = [], portee = document.createRange()
     const voir = (n, o) => {
@@ -40,7 +42,7 @@
         if (o < 0.04 || style(n).visibility === 'hidden') return
         const g = genre(n)
         if (g === 'boite') return
-        if (g) { const r = n.getBoundingClientRect(); (g === 'rond' ? ronds : boites).push({ g: r.left, d: r.right, h: r.top, b: r.bottom, o, rond: g === 'rond' }); return }
+        if (g) { const r = n.getBoundingClientRect(); (g === 'rond' ? ronds : boites).push({ g: r.left, d: r.right, h: r.top, b: r.bottom, o, rond: g === 'rond', plein: g === 'rond' && o > 0.9 && plein(n) }); return }
         for (const x of n.childNodes) voir(x, o)
       }
     }
@@ -66,7 +68,7 @@
       if (e.dataset.trou === 'droit') return [part(tout)]
       if (e.dataset.trou === 'voile') return [part(tout, { o: 0.45 })]                     // un dessin posé sur le décor : il pâlit, sans disparaître
       const l = lignes(e, cadre)
-      return l.length || e.childElementCount || e.textContent.trim() ? l.map((q) => part(q, { serre: !q.rond, rond: q.rond, o: Math.min(1, q.o * 2.2) })) : [part(tout, { droit: false })]
+      return l.length || e.childElementCount || e.textContent.trim() ? l.map((q) => part(q, { serre: !q.rond, rond: q.rond, plein: q.plein, o: Math.min(1, q.o * 2.2) })) : [part(tout, { droit: false })]
     })
   }
   $effect(() => {

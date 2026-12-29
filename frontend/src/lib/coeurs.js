@@ -161,11 +161,11 @@ export function ecartement(i, trous) {
 
 /** Le décor commun. `ondes` : le temps écoulé (s) depuis chaque coup ; `or` : elles dorent au lieu de blanchir ; `fond` : la
  * lumière entre les cœurs (plus forte pendant le dévoilement : la Sync Box recopie le bord de l'image sur les lampes). */
-export function champTrame(ch, h, { couleur = ATTENTE, taille = VAGUES, trous = [], ondes = [], or = false, fond = E.decor.lumiere, vif = false, scene = '', sujet = null, prec = null, part = 1 } = {}) {
+export function champTrame(ch, h, { couleur = ATTENTE, taille = VAGUES, trous = [], ondes = [], or = false, fond = E.decor.lumiere, vif = false, scene = '', sujet = null, prec = null, part = 1, tour = null, serti = null, ouvre = null } = {}) {
   vif = vif && !!C.vif
   if (enMonde()) {                                       // 1.51 : une édition a son dessin à elle : elle reçoit ce que l'écran raconte, pas la grille
     ch.sujet = sujet ?? (couleur.image ? { type: 'drapeau', image: couleur.image, force: 1, dose: 0 } : { type: 'calme', couleur, propre: couleur === ATTENTE || couleur === ROSES ? 0 : 0.85 })
-    ch.trous = trous; ch.h = h; ch.vif = vif; ch.prec = prec && { trous, ...prec }; ch.part = part
+    ch.trous = trous; ch.h = h; ch.vif = vif; ch.prec = prec && { trous, ...prec }; ch.part = part; ch.serti = serti; ch.ouvre = ouvre
     return ch
   }
   const vives = ondes.filter((k) => k > 0 && k < 3), clair = or ? [255, 236, 180] : [255, 255, 255]
@@ -173,7 +173,7 @@ export function champTrame(ch, h, { couleur = ATTENTE, taille = VAGUES, trous = 
     const k = vif && E.decor.nom === 'colonnes' ? 1 : ecartement(i, trous), c = couleur(i, h)
     let z = taille(i, h), w = 0
     for (const v of vives) { const o = onde(R[i], v); z += 0.8 * o; w += 0.55 * o }
-    ch.taille[i] = z * k
+    ch.taille[i] = z * k * (tour ? tour.place[i] : 1)
     for (let x = 0; x < 3; x++) ch.couleur[i * 3 + x] = melange(C.clairiere[x], melange(c[x], clair[x], borne(w)), k)
   }
   ch.fond = fond; 
@@ -262,6 +262,28 @@ export function masque12() {
 }
 
 /** La forme des photos (`decoupe` de l'habillage) : le tracé (0 à 100) et son `clip-path` ; `MOTIF_SVG` : le motif du décor. */
+/** 1.67 (demande du propriétaire du 29/12/2026) : les cœurs au plus près d'une image détourée. `peindre(g)` la dessine en 1920 × 1080.
+ * `dedans` : 1 si le cœur de la case est sur l'image (elle, dite en cœurs) ; `place` : de 0 (il la toucherait) à 1 (toute sa taille), le
+ * cœur rapetisse en s'approchant. */
+export function contour(peindre) {
+  const e = 4, L = 1920 / e, H = 1080 / e, c = Object.assign(document.createElement('canvas'), { width: L, height: H }), g = c.getContext('2d', { willReadFrequently: true })
+  g.scale(1 / e, 1 / e); peindre(g)
+  const d = g.getImageData(0, 0, L, H).data, plein = (x, y) => x >= 0 && y >= 0 && x < L && y < H && d[(y * L + x) * 4 + 3] > 110
+  const bords = []
+  for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) if (plein(x, y) && !(plein(x - 1, y) && plein(x + 1, y) && plein(x, y - 1) && plein(x, y + 1))) bords.push(x, y)
+  const dedans = new Uint8Array(CASES), place = new Float32Array(CASES).fill(1), l = L / GL, m = H / GH
+  for (let i = 0; i < CASES; i++) {
+    const cx = ((i % GL) + 0.5) * l, cy = (Math.floor(i / GL) + 0.5) * m
+    let n = 0, t = Infinity
+    for (let y = Math.floor(cy - m / 2); y < cy + m / 2; y++) for (let x = Math.floor(cx - l / 2); x < cx + l / 2; x++) n += plein(x, y)
+    dedans[i] = n / (l * m) > 0.5 ? 1 : 0
+    for (let k = 0; k < bords.length; k += 2) t = Math.min(t, (bords[k] - cx) ** 2 + (bords[k + 1] - cy) ** 2)
+    // un cœur entier tient dans sa case (40 px) : il lui faut 24 px jusqu'au bord de l'image, en bas de 9 px il n'est plus là
+    place[i] = plein(Math.floor(cx), Math.floor(cy)) ? 0 : borne((Math.sqrt(t) * e - 4) / 22) * (Math.sqrt(t) * e > 9)
+  }
+  return { dedans, place }
+}
+
 export let COEUR_SVG = '', MOTIF_SVG = '', COEUR_CSS = ''
 suivre(() => { COEUR_SVG = E.decoupe.trace; MOTIF_SVG = E.motif.trace; COEUR_CSS = decoupeCss(COEUR_SVG) })
 /** Les deux teintes d'un prénom (photo absente, écran d'un invité) : toujours les mêmes, vives. */

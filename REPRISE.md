@@ -1,7 +1,9 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.66.0.
+À lire en premier. Mis à jour le 29/12/2026, version 1.67.0.
 
+> **1.67.0** : `coeurs.contour(peindre)` (cœurs au contour d'une image) ; un trou `plein: true` (photo, carte) n'assombrit pas le décor des éditions ; `mondes/copenhague.js` `ajuster` ouvre la pierre à la taille des trous, `ouvre` et `serti` la pilotent dans le film ; `Sachet.svelte` `plan` range les cartes. En attente du choix du propriétaire : les textes sans cadre sombre (essai Malmö).
+>
 > **1.66.0** : `ecran.visages` (YuNet, `app/modeles/`), `ecran.cadrer` cadre sur le visage trouvé ; `ecran.CADRAGE` à augmenter si la façon de cadrer change (recadre les photos choisies, refait le passage du film).
 > **1.65.0** : `immich.pour_arrivee` rend un objet (`photos`, `reconnues`, `taguees`) ; `_taguer_pour` pose le tag `hymne_tag` et fait monter `invite.cartes_version`, qui entre dans `arrivees` (donc l'empreinte du film, pas le socle).
 > **1.64.0** : décors tout en 3D, `spectacles/malmo-notice.js` et `copenhague-papier.js` (outils : `maquette.js`, `papier.js`), `photos: []` dans `SCENES` ; les vues d'attente (`public/spectacles/<scène>/`) sortent des scènes elles-mêmes.

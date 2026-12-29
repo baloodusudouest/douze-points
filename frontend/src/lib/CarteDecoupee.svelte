@@ -62,33 +62,33 @@
   .carte.jury { --cadre: var(--e-cadre-jury, linear-gradient(135deg, #ffe9a8, #ffc93c 45%, #d99413)); --pastille: linear-gradient(135deg,#ffe28f,var(--e-or,#ffc93c)); }
   .envol { z-index: 6; animation-name: envol; }
   @keyframes carte {
-    0%, 30% { opacity: 0; transform: translate(var(--ex), 36vh) scale(calc(var(--sz) * .6)) }
+    0%, 30% { opacity: 0; transform: translate(var(--ex), calc(var(--ey, 0px) + 36vh)) scale(calc(var(--sz) * .6)) }
     31% { opacity: 1 }
-    36% { transform: translate(var(--ex), -2.2vh) scale(var(--sz)); animation-timing-function: ease-out }
-    38%, 71% { transform: translate(var(--ex), 0) scale(var(--sz)); animation-timing-function: ease-out }
-    72.5% { transform: translate(var(--ex), 1.6vh) scale(calc(var(--sz) * .97)) rotate(-1.5deg); animation-timing-function: cubic-bezier(.5,0,.9,.5) }
-    79% { transform: translate(calc(var(--ex) - 9vh), 118vh) scale(calc(var(--sz) * .92)) rotate(-17deg); opacity: 1 }
-    79.1%, 100% { opacity: 0; transform: translate(var(--ex), 118vh) }
+    36% { transform: translate(var(--ex), calc(var(--ey, 0px) + -2.2vh)) scale(var(--sz)); animation-timing-function: ease-out }
+    38%, 71% { transform: translate(var(--ex), calc(var(--ey, 0px) + 0px)) scale(var(--sz)); animation-timing-function: ease-out }
+    72.5% { transform: translate(var(--ex), calc(var(--ey, 0px) + 1.6vh)) scale(calc(var(--sz) * .97)) rotate(-1.5deg); animation-timing-function: cubic-bezier(.5,0,.9,.5) }
+    79% { transform: translate(calc(var(--ex) - 9vh), calc(var(--ey, 0px) + 118vh)) scale(calc(var(--sz) * .92)) rotate(-17deg); opacity: 1 }
+    79.1%, 100% { opacity: 0; transform: translate(var(--ex), calc(var(--ey, 0px) + 118vh)) }
   }
   .glisse:not(.envol) { animation-name: carte-glisse; } .fond:not(.envol) { animation-name: carte-fond; }
   @keyframes carte-glisse {
-    0%, 30% { opacity: 0; transform: translate(var(--ex), 36vh) scale(calc(var(--sz) * .6)) } 31% { opacity: 1 }
-    36% { transform: translate(var(--ex), -2.2vh) scale(var(--sz)); animation-timing-function: ease-out }
-    38%, 71.5% { transform: translate(var(--ex), 0) scale(var(--sz)); animation-timing-function: cubic-bezier(.6,0,.9,.4) }
-    78.5% { transform: translate(calc(var(--ex) - 125vh), 0) scale(calc(var(--sz) * .94)) rotate(-5deg); opacity: 1 } 78.6%, 100% { opacity: 0; transform: translate(-125vh, 0) }
+    0%, 30% { opacity: 0; transform: translate(var(--ex), calc(var(--ey, 0px) + 36vh)) scale(calc(var(--sz) * .6)) } 31% { opacity: 1 }
+    36% { transform: translate(var(--ex), calc(var(--ey, 0px) + -2.2vh)) scale(var(--sz)); animation-timing-function: ease-out }
+    38%, 71.5% { transform: translate(var(--ex), calc(var(--ey, 0px) + 0px)) scale(var(--sz)); animation-timing-function: cubic-bezier(.6,0,.9,.4) }
+    78.5% { transform: translate(calc(var(--ex) - 125vh), calc(var(--ey, 0px) + 0px)) scale(calc(var(--sz) * .94)) rotate(-5deg); opacity: 1 } 78.6%, 100% { opacity: 0; transform: translate(-125vh, 0) }
   }
   @keyframes carte-fond {
-    0%, 30% { opacity: 0; transform: translate(var(--ex), 36vh) scale(calc(var(--sz) * .6)) } 31% { opacity: 1 }
-    36% { transform: translate(var(--ex), -2.2vh) scale(var(--sz)); animation-timing-function: ease-out }
-    38%, 71.5% { transform: translate(var(--ex), 0) scale(var(--sz)); opacity: 1 } 78%, 100% { transform: translate(var(--ex), 0) scale(calc(var(--sz) * .8)); opacity: 0 }
+    0%, 30% { opacity: 0; transform: translate(var(--ex), calc(var(--ey, 0px) + 36vh)) scale(calc(var(--sz) * .6)) } 31% { opacity: 1 }
+    36% { transform: translate(var(--ex), calc(var(--ey, 0px) + -2.2vh)) scale(var(--sz)); animation-timing-function: ease-out }
+    38%, 71.5% { transform: translate(var(--ex), calc(var(--ey, 0px) + 0px)) scale(var(--sz)); opacity: 1 } 78%, 100% { transform: translate(var(--ex), calc(var(--ey, 0px) + 0px)) scale(calc(var(--sz) * .8)); opacity: 0 }
   }
   @keyframes envol {
-    0%, 30% { opacity: 0; transform: translate(var(--ex), 36vh) scale(calc(var(--sz) * .6)) }
+    0%, 30% { opacity: 0; transform: translate(var(--ex), calc(var(--ey, 0px) + 36vh)) scale(calc(var(--sz) * .6)) }
     31% { opacity: 1 }
-    36% { transform: translate(var(--ex), -2.2vh) scale(var(--sz)); animation-timing-function: ease-out }
-    38%, 71% { transform: translate(var(--ex), 0) scale(var(--sz)); animation-timing-function: cubic-bezier(.2,.9,.3,1) }
-    73.5% { transform: translate(var(--ex), 3vh) scale(calc(var(--sz) * 1.2)) }
-    77.5% { transform: translate(var(--ex), 4.5vh) scale(calc(var(--sz) * 1.16)); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.25,1) }
+    36% { transform: translate(var(--ex), calc(var(--ey, 0px) + -2.2vh)) scale(var(--sz)); animation-timing-function: ease-out }
+    38%, 71% { transform: translate(var(--ex), calc(var(--ey, 0px) + 0px)) scale(var(--sz)); animation-timing-function: cubic-bezier(.2,.9,.3,1) }
+    73.5% { transform: translate(var(--ex), calc(var(--ey, 0px) + 3vh)) scale(calc(var(--sz) * 1.2)) }
+    77.5% { transform: translate(var(--ex), calc(var(--ey, 0px) + 4.5vh)) scale(calc(var(--sz) * 1.16)); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.25,1) }
     86% { transform: translate(var(--vx), calc(var(--vy) + 8.5vh)) scale(calc(var(--vs) * 1.1905)); opacity: 1 }
     86.6%, 100% { transform: translate(var(--vx), calc(var(--vy) + 8.5vh)) scale(calc(var(--vs) * 1.1905)); opacity: 0 }
   }

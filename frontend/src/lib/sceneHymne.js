@@ -14,7 +14,7 @@ import { allure, M, voituresDe } from './spectacles/donnees.js'
 import { peindreDouze } from './douze.svelte.js'
 import { C, DEPART, E, enMonde, sous, suivre } from './habillage.js'
 import { creerPeintre } from './decors.js'
-import { adoucir, ATTENTE, champTrame, COEUR_SVG, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
+import { adoucir, ATTENTE, champTrame, COEUR_SVG, contour, deux, DORE, DRAPEAU, enRvb, FETES, masque12, nouveauChamp, passer, PASSAGE_S, PLEIN, rCase, teintes, uCase, VAGUES, vCase } from './coeurs.js'
 
 // la police des textes (Arsenica déposée par l'hôte, sinon Gloock)
 let trace = null, FAMILLE = 'Gloock', CREME, ROSE, OR, DOUCE, POIDS
@@ -112,6 +112,9 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
   // 1.62 : le « 12 » de la ville hôte : le logo entier dans l'ouverture, seul à la fin
   const ville = donnees.douze?.ville ?? '', LV = 620, HV = douze ? peindreDouze(null, null, '', 0, 0, LV) : 0
   const logoVille = (g, cx, cy, e) => { g.save(); g.translate(cx, cy); g.scale(e, e); peindreDouze(g, douze, ville, -LV / 2, -HV / 2, LV); g.restore() }
+  // 1.67 : les cœurs suivent le contour du « 12 », et celui qui couve juste avant a exactement sa forme
+  const grand12 = (g, e = 760) => g.drawImage(douze, 960 - e / 2, 440 - (e * 663) / 2200, e, (e * 663) / 1100)
+  const tour12 = douze ? contour((g) => grand12(g)) : null, tourLogo = douze ? contour((g) => { logoVille(g, 960, 540, 1); g.fillRect(960 - LV / 2, 540 - HV / 2 + LV * 0.62, LV, HV - LV * 0.62) }) : null
   const invites = donnees.invites ?? [], temps = MESURE / 4
   const rangDe = new Map()
   for (const c of d.cartons) for (const p of c.pays) rangDe.set(p.code, rangDe.size + 1)
@@ -130,7 +133,8 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     const pont = l.slice(1).map((q, i) => { const p = l[i], g = Math.max(p.g, q.g), d = Math.min(p.g + p.l, q.g + q.l); return { g, l: d - g, h: p.b, b: q.h } }).filter((q) => q.l > 0 && q.b > q.h && q.b - q.h < 60)
     return [...l, ...pont].map((q) => ({ ...boite(q.l, q.b - q.h, q.g + q.l / 2, (q.h + q.b) / 2), droit: true, serre: true }))
   }
-  const rond = (c, x, y) => ({ ...boite(c, c, x, y), rond: true })
+  const rond = (c, x, y) => ({ ...boite(c, c, x, y), rond: true, plein: true })
+  // 1.67 (demande du propriétaire du 29/12/2026) : `plein` : une photo n'a pas de cadre noir autour d'elle, le décor des éditions va jusqu'à son bord
   const image = (l, h, x = 960, y = 540) => ({ ...boite(l, h, x, y), droit: true, serre: true })
   function lignes(mot, max, taille) {
     const sortie = ['']
@@ -183,7 +187,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     })
   }
   const [ll, lh] = logo ? tailleEntiere(logo, 860, 560) : douze ? [LV, HV] : [500, 420]
-  moment(d.montee, (t) => ({ couleur: FETES, taille: PLEIN, trous: [image(ll, lh)], ondes: ondes(t, [d.montee, d.montee + 4 * temps]) }), (g, t) => {
+  moment(d.montee, (t) => ({ couleur: FETES, taille: PLEIN, tour: logo ? null : tourLogo, trous: !logo && douze ? (enMonde() ? [image(LV, HV - LV * 0.62, 960, 540 + LV * 0.31)] : []) : [image(ll, lh)], ondes: ondes(t, [d.montee, d.montee + 4 * temps]) }), (g, t) => {
     g.save(); g.globalAlpha *= lin(t, d.montee - 40, d.montee + 80)
     const e = (0.94 + 0.06 * doux(lin(t, d.montee, d.competition))) * battement(t, [d.montee], 0.04)
     if (logo) contenirSurPlaque(g, logo, 960, 540, 860 * e, 560 * e, donnees.logo_plaque || '', 22)
@@ -275,7 +279,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     moment(a, (t) => ({ couleur: deux(c1, c2, i * 2), taille: PLEIN, ondes: ondes(t, coups.filter((_, k) => k % 2 === 0)),
       trous: [...(seul ? [rond(530, x0 + 270, 540), ...places([[inv.prenom || '', nom, x0 + 600, 510, '', true], [inv.jury ? 'Au jury' : 'Dans le public', 44, x0 + 606, 510 + nom * 0.5 + 50, SANS, true]])]
         : [rond(510, 960, 400), ...places([[inv.prenom || '', nom * 0.8, 960, 775], [inv.jury ? 'Au jury' : 'Dans le public', 44, 960, 885, SANS]])]),
-      ...photos.filter((p) => t >= p.a - 60).map((p) => image(p.w, p.h, p.x, p.y))] }), (g, t) => {
+      ...photos.filter((p) => t >= p.a - 60).map((p) => ({ ...image(p.w, p.h, p.x, p.y), plein: true }))] }), (g, t) => {
       for (const p of photos) {
         const u = lin(t, p.a - 60, p.a + 60), bord = p.x < 960 ? -1 : 1
         postale(g, p.img, p.x + bord * (1 - doux(u)) * 150, p.y + 6 * lin(t, a, fin), p.w, p.h, p.ang * (3 - 2 * u), u)
@@ -298,11 +302,14 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
   // la photo change (filmHymne.js) : rien ici ne dépend des photos « carte postale ».
   const nbv = invites.length, cote = Math.min(150, 1680 / Math.max(1, nbv) / 1.12)
   const grand = apero ? tailleEntiere(apero, 1500, 690) : [0, 0]
-  moment(v.ensemble, (t) => ({ couleur: DORE, taille: PLEIN, or: true, ondes: ondes(t, [v.ensemble, v.ensemble + 4 * temps]),
-    trous: [...(apero ? [image(grand[0] * 1.03, grand[1] * 1.03, 960, 405)] : places([['Tous ensemble', 170, 960, 420]])), ...invites.flatMap((inv, i) => { const cx = 960 + (i - (nbv - 1) / 2) * cote * 1.12; return [rond(cote, cx, 895), ...places([[inv.prenom || '', Math.max(20, cote * 0.2), cx, 895 + cote * 0.62, SANS]])] })] }), (g, t) => {
-    const a = lin(t, v.ensemble - 40, v.ensemble + 120), b = battement(t, [v.ensemble], 0.04) * (1 + 0.03 * lin(t, v.ensemble, v.fin))
-    if (apero) photoEncadree(g, apero, 960, 405, grand[0] * b, grand[1] * b, a)
-    else texte(g, 'Tous ensemble', 960, 420, 170 * b, { alpha: a })
+  // 1.67 (demande du propriétaire du 29/12/2026) : Copenhague 2014, la photo est dans la pierre, sa couronne d'or devant ; sans photo, les mots y tiennent
+  const pierre = enMonde() && E.decor.nom === 'prisme', yTous = pierre ? 432 : 420, tTous = pierre ? tenir('Tous ensemble', 170, 1080) : 170
+  const zoom = (t) => battement(t, [v.ensemble], 0.04) * (1 + 0.03 * lin(t, v.ensemble, v.fin))
+  moment(v.ensemble, (t) => ({ serti: pierre && apero ? { image: apero, alpha: lin(t, v.ensemble - 40, v.ensemble + 200), z: zoom(t) } : null, couleur: DORE, taille: PLEIN, or: true, ondes: ondes(t, [v.ensemble, v.ensemble + 4 * temps]),
+    trous: [...(apero && pierre ? [] : apero ? [{ ...image(grand[0] * 1.03, grand[1] * 1.03, 960, 405), plein: true }] : places([['Tous ensemble', tTous, 960, yTous]])), ...invites.flatMap((inv, i) => { const cx = 960 + (i - (nbv - 1) / 2) * cote * 1.12; return [rond(cote, cx, 895), ...places([[inv.prenom || '', Math.max(20, cote * 0.2), cx, 895 + cote * 0.62, SANS]])] })] }), (g, t) => {
+    const a = lin(t, v.ensemble - 40, v.ensemble + 120), b = zoom(t)
+    if (apero) { if (!pierre) photoEncadree(g, apero, 960, 405, grand[0] * b, grand[1] * b, a) }
+    else texte(g, 'Tous ensemble', 960, yTous, tTous * b, { alpha: a })
     invites.forEach((inv, i) => {
       const x = v.ensemble + (i + 1) * tempsInvite * 0.5, u = lin(t, x - 60, x + 60), cx = 960 + (i - (nbv - 1) / 2) * cote * 1.12
       coeurPhoto(g, portraits.get(inv.id), inv.prenom, inv.jury, cx, 895, cote * (0.7 + 0.3 * u), cote * (0.7 + 0.3 * u), u)
@@ -311,19 +318,21 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
   })
 
   // 4. le 12 : il couve dans le noir, puis l'accord l'allume en or
-  const m12 = masque12()
+  const m12 = tour12?.dedans ?? masque12()
   moment(d.noir, (t) => ({ sujet: enMonde() && !douze ? { type: 'douze', feu: lin(t, d.noir, d.accord), s: null } : null, couleur: () => C.braise, taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12 }))
   const nomSoiree = donnees.nom || '', tailleNom = tenir(nomSoiree, 42, 1500, SANS)
   // le tour du 12 reste vide : distance (px, en 1920 × 1080) à sa boîte
   const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 10, 80)
+  const mots12 = places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]])
+  const tourFin = douze ? contour((g) => { grand12(g); g.fillStyle = '#fff'; for (const q of mots12) g.fillRect(q.x * 1920, q.y * 1080, q.l * 1920, q.h * 1080) }) : null
   moment(d.accord, (t) => {
     const s = (t - d.accord) / 1000
     // 1.62 : celui de la ville prend la place des cœurs sur l'accord
-    if (douze) return { taille: (i, h) => PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25), or: true, ondes: ondes(t, [d.accord, d.sting]), trous: [image(780, 470, 960, 440), ...places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]])] }
+    if (douze) return { tour: tourFin, taille: (i, h) => PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25), or: true, ondes: ondes(t, [d.accord, d.sting]), trous: enMonde() ? mots12 : [] }
     return { sujet: enMonde() ? { type: 'douze', feu: 1, s } : null, couleur: (i, h) => (m12[i] ? C.douze : FETES(i, h)), taille: (i, h) => (m12[i] ? 1.12 : PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25) * autour(i)), or: true,
       ondes: ondes(t, [d.accord, d.sting]), trous: places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]]) }
   }, (g, t) => {
-    if (douze) { const e = 760 * battement(t, [d.accord, d.sting], 0.09); g.save(); g.globalAlpha *= lin(t, d.accord - 30, d.accord + 90); g.drawImage(douze, 960 - e / 2, 440 - (e * 663) / 2200, e, (e * 663) / 1100); g.restore() }
+    if (douze) { g.save(); g.globalAlpha *= lin(t, d.accord - 30, d.accord + 90); grand12(g, 760 * battement(t, [d.accord, d.sting], 0.05)); g.restore() }
     texte(g, 'points, la soirée', 960, 850, 92 * battement(t, [d.accord + 380], 0.05), { couleur: OR, alpha: lin(t, d.accord + 380, d.accord + 470) })
     texte(g, nomSoiree, 960, 932, tailleNom, { fonte: SANS, alpha: lin(t, d.accord + 800, d.accord + 900) })
     // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
@@ -332,6 +341,9 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
 
   const volume = spectacle ? enVolume() : null
   let trame = null
+  /** 1.67 : la place que prennent les textes d'un moment une fois tous là : la pierre de Copenhague s'ouvre à cette taille, une fois. */
+  const place = new Map()
+  const vises = (k) => { if (!place.has(k)) { const m = moments[k]; place.set(k, m.a === v.ensemble ? 'photo' : m.o((moments[k + 1]?.a ?? d.fin) - 1).trous ?? []) } return place.get(k) }
   return {
     duree: d.fin,
     nombre: d.cartons.length,
@@ -350,9 +362,10 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
       let k = moments.length - 1
       while (k > 0 && t < moments[k].a) k--
       const m = moments[k], age = (t - m.a) / 1000, h = t / 1000
-      champTrame(trame.a, h, m.o(t))
+      const ouvre = enMonde() ? { de: k ? vises(k - 1) : [], vers: vises(k), o: (t - m.a) / 500 } : null
+      champTrame(trame.a, h, { ...m.o(t), ouvre })
       // au début de « tous ensemble », le décor d'avant sans ses photos : le passage redessiné seul se raccorde au même film
-      if (k && age < PASSAGE_S) passer(champTrame(trame.b, h, { ...moments[k - 1].o(t), ...(m.a === v.ensemble ? { trous: [] } : {}) }), trame.a, age, true)
+      if (k && age < PASSAGE_S) passer(champTrame(trame.b, h, { ...moments[k - 1].o(t), ouvre, ...(m.a === v.ensemble ? { trous: [] } : {}) }), trame.a, age, true)
       trame.peindre(trame.a)
       g.setTransform(rapport, 0, 0, rapport, 0, 0)
       g.fillStyle = '#000'; g.fillRect(0, 0, L, H)

@@ -15,9 +15,9 @@ from tests.test_ecrans_hymne_128 import lieux, ouvrir_accueil, soiree_finale, wa
 
 PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse", "Finlande", "Norvège", "Estonie", "Portugal", "Bosnie-Herzégovine", "Islande", "Malte"]
 # les textes de la télé restent lisibles : jamais un cœur dessous. Part des points clairs du décor dans la place d'un texte
-# 1.58 : le décor passe au ras des lignes : on regarde juste sous chaque ligne de texte, sauf dans une boîte opaque (un téléphone, une carte)
+# 1.58 : le décor passe au ras des lignes : on regarde juste sous chaque ligne de texte, sauf dans une boîte opaque (un téléphone, une carte ; 1.67 : un médaillon plein)
 SOUS_LE_TEXTE = """() => { const c = document.querySelector('canvas[data-coeurs]'), r0 = c.getBoundingClientRect(), g = c.getContext('2d'), k = c.width / r0.width, sortie = []
-  const opaque = (e, h) => { for (; e && e !== h.parentElement; e = e.parentElement) { const f = getComputedStyle(e).backgroundColor, a = f.startsWith('rgba') ? parseFloat(f.slice(f.lastIndexOf(',') + 1)) : f === 'transparent' ? 0 : 1; if (a >= 0.85) return true } return false }
+  const opaque = (e, h) => { for (; e && e !== h.parentElement; e = e.parentElement) { const f = getComputedStyle(e).backgroundColor, a = f.startsWith('rgba') ? parseFloat(f.slice(f.lastIndexOf(',') + 1)) : f === 'transparent' ? 0 : 1; if (a >= 0.85 || (getComputedStyle(e).clipPath !== 'none' && getComputedStyle(e).backgroundImage !== 'none')) return true } return false }
   const visible = (e) => { let o = 1; for (; e; e = e.parentElement) o *= getComputedStyle(e).opacity; return o > 0.5 }                 // pas encore apparu : rien à dégager
   for (const e of document.querySelectorAll('[data-trou]')) { let vu = 0
     for (const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); w.nextNode();) { if (!w.currentNode.data.trim() || opaque(w.currentNode.parentElement, e) || !visible(w.currentNode.parentElement)) continue

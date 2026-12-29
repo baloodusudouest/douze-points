@@ -1,6 +1,10 @@
 """1.62 à l'écran : le « 12 » de la ville hôte, dans le générique, à la télé, sur les cartes et sur les téléphones."""
 from __future__ import annotations
 
+import io
+
+from PIL import Image
+
 import pytest
 
 from app import main
@@ -10,7 +14,7 @@ from tests.test_ecrans_ouverture_121 import api, lieux, ouvrir_accueil  # noqa: 
 
 FIGE = """
 window.quand = 'montee'; window.__DOUZE_POINTS_SPECTACLE = { sans: true }
-window.__DOUZE_POINTS_HYMNE_FIGE = (d) => ({ montee: d.montee + 900, noir: d.noir + 500, accord: d.accord + 1600 })[window.quand]"""
+window.__DOUZE_POINTS_HYMNE_FIGE = (d) => ({ ensemble: d.invites.ensemble + 1500, montee: d.montee + 900, noir: d.noir + 500, accord: d.accord + 1600 })[window.quand]"""
 
 
 def poser(sid, **champs):
@@ -20,10 +24,11 @@ def poser(sid, **champs):
 
 @pytest.mark.parametrize("nom, habillage, annee, ville", [
     ("coeurs", "", 2026, ""), ("malmo", "2024-malmo", 2024, "Malmö"), ("monde", "2023-liverpool", 2031, "Reykjavik"),
-    ("photo", "2014-copenhague-photo", 2014, "Copenhague"), ("sans", "", 2031, "Nice")])
+    ("photo", "2014-copenhague-photo", 2014, "Copenhague"), ("sans", "", 2031, "Nice"),
+    ("pierre", "2014-copenhague", 2014, "Copenhague"), ("pierre-mots", "2014-copenhague", 2014, "Copenhague")])
 def test_le_generique(serveur, navigateur, api, lieux, nom, habillage, annee, ville):
     sid = soiree_finale(api)
-    poser(sid, habillage=habillage or None, annee=annee, ville=ville, logo="")
+    poser(sid, habillage=habillage or None, annee=annee, ville=ville, logo="", **({"apero": ""} if nom == "pierre-mots" else {}))
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
     assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
@@ -32,10 +37,18 @@ def test_le_generique(serveur, navigateur, api, lieux, nom, habillage, annee, vi
     try:
         ouvrir_accueil(e, serveur, sid)
         p.locator("[data-hymne]:not([data-hymne='chargement'])").wait_for(state="attached", timeout=15000)
-        for quand in ("montee", "noir", "accord"):
+        for quand in ("ensemble", "montee", "noir", "accord"):
             p.evaluate("q => { window.quand = q }", quand)
             p.wait_for_timeout(500)
             e.verifier(f"160-generique-{nom}-{quand}")
+            # 1.67 : les cœurs vont jusqu'au « 12 » (le coin au-dessus du « 1 » était noir) ; dans la pierre, la photo est au milieu et la couronne devant ses bords
+            vue = Image.open(io.BytesIO(p.screenshot())).convert("RGB")
+            if nom == "coeurs" and quand == "accord":
+                coin = list(vue.crop((585, 200, 690, 270)).getdata())
+                assert sum(max(c) > 150 for c in coin) / len(coin) > 0.25
+            if nom == "pierre" and quand == "ensemble":
+                photo = lambda x, y: all(abs(a - b) < 14 for a, b in zip(vue.getpixel((x, y)), (200, 150, 60)))  # noqa: E731
+                assert photo(960, 430) and photo(400, 430) and photo(1520, 430) and not photo(360, 150) and not photo(1560, 700)
     finally:
         e.contexte.close()
         api.put("/api/reglages", json={"ouverture_style": "terre"})

@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.67.0 — 29/12/2026
+- **Le « 12 » du générique** : les cœurs suivent le contour des chiffres, sans carré noir ; le « 12 » en cœurs, juste avant, a la même taille et la même place. Plus de carré sombre derrière lui dans les autres décors.
+- **Copenhague 2014, la pierre** : elle s'ouvre à la taille des textes sur tous les écrans, rien n'est plus écrit sur la couronne. « Tous ensemble » : la photo est dans la pierre, la couronne d'or passe devant.
+- **Compte à rebours de Copenhague** : couronne en rubis, émeraude, diamant et lapis, une autre pierre dehors en face de chacune, un quart de tour à chaque seconde.
+- **Plusieurs arrivées** : les cartes se rangent sur deux ou trois lignes, aussi grandes que possible, sans toucher le QR (neuf cartes : deux fois plus grandes).
+- **Photos et cartes** : plus de cadre noir autour, le décor des éditions va jusqu'à leur bord.
+- **« Et notre pays ? »** : le nom du pays s'écrivait en noir sur noir avec un habillage à fond vif.
+- Le film du générique est à refaire. Jamais essayé sur la télé.
+
 ## 1.66.0 — 29/12/2026
 - **Visages centrés dans les cœurs** (remarque du propriétaire : on voyait le plafond) : Immich place parfois un visage trop haut. L'appli cherche maintenant le visage elle-même, sur le NAS (YuNet, OpenCV), et Immich ne dit plus que lequel. Il prend presque la moitié de la photo, au milieu du cœur.
 - Les photos prises au téléphone sont centrées aussi (avant : le milieu de la photo). Sans visage trouvé, rien ne change.

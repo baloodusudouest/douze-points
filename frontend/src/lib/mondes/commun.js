@@ -10,8 +10,9 @@ export const caseDe = (u, v) => Math.min(GH - 1, Math.max(0, Math.floor(v * GH))
 export const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`
 export const mele = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 export const nouvelle = (W, H) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, pinceau(c)] }
-/** La place laissée par les textes, par case : 0 sous un texte, 1 dehors. */
+/** La place laissée par les textes, par case : 0 sous un texte, 1 dehors. `plein` : une photo, une carte (opaques) : le décor va jusqu'à leur bord. */
 export function libre(trous, avant, p) {
+  const lus = (l) => l && l.filter((t) => !t.plein); trous = lus(trous); avant = lus(avant)
   const k = new Float32Array(GL * GH)
   for (let i = 0; i < k.length; i++) k[i] = avant && p < 1 ? ecartement(i, trous) * p + ecartement(i, avant) * (1 - p) : ecartement(i, trous)
   return k

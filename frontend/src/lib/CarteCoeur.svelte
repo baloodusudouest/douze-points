@@ -38,11 +38,11 @@
     animation: carte var(--t) both; animation-delay: var(--dl, 0ms); }
   .carte.jury { --cadre: linear-gradient(135deg, #ffe9a8, #ffc93c 45%, #d99413); --pastille: linear-gradient(135deg,#ffe28f,var(--e-or,#ffc93c)); }
   @keyframes carte {
-    0%, 30% { opacity: 0; transform: translate(var(--ex), 30vh) scale(calc(var(--sz) * .6)) }
+    0%, 30% { opacity: 0; transform: translate(var(--ex), calc(var(--ey, 0px) + 30vh)) scale(calc(var(--sz) * .6)) }
     31% { opacity: 1 }
-    36% { transform: translate(var(--ex), -11.5vh) scale(var(--sz)); animation-timing-function: ease-out }
-    38% { transform: translate(var(--ex), -9.5vh) scale(var(--sz)) }
-    76% { transform: translate(var(--ex), -9.5vh) scale(var(--sz)) rotate(0); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.25,1) }
+    36% { transform: translate(var(--ex), calc(var(--ey, 0px) + -11.5vh)) scale(var(--sz)); animation-timing-function: ease-out }
+    38% { transform: translate(var(--ex), calc(var(--ey, 0px) + -9.5vh)) scale(var(--sz)) }
+    76% { transform: translate(var(--ex), calc(var(--ey, 0px) + -9.5vh)) scale(var(--sz)) rotate(0); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.25,1) }
     86% { transform: translate(var(--vx), var(--vy)) scale(var(--vs)) rotate(var(--vr)); opacity: 1 }
     86.6%, 100% { transform: translate(var(--vx), var(--vy)) scale(var(--vs)) rotate(var(--vr)); opacity: 0 }
   }

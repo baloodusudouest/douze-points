@@ -17,7 +17,7 @@ PREUVES = {"controle": ("[data-controle]", 600), "preparation": ("[data-preparat
            "emission": ("[data-emission]", 600), "attente": ("[data-preparation-tele]", 600),
            "stop": ("[data-stop-vote]", 3000), "jury": ("text=Le jury a parlé", 2500), "public": (".pays-public", 1900), "compte": (".compte", 2500), "remontee": ("[data-remontee], .pleine", 5500),
            "vainqueur": (".grande .vainqueur", 900), "podium": (".fin-soiree .m1", 2500), "notre-pays": (".notre.grand", 900), "debout": ("[data-debout]", 1500), "jumeaux": ("text=Les jumeaux de vote", 5500)}
-LESQUELS = {"coeurs": "Cœurs", "2026": "2026 Vienne", "2025": "2025 Bâle", "2016": "2016 Stockholm", "2013": "2013 Malmö", "2012": "2012 Bakou", "2011": "2011 Düsseldorf", "2010": "2010 Oslo"}
+LESQUELS = {"coeurs": "Cœurs", "2026": "2026 Vienne", "2025": "2025 Bâle", "2016": "2016 Stockholm", "2014": "2014 Copenhague", "2013": "2013 Malmö", "2012": "2012 Bakou", "2011": "2011 Düsseldorf", "2010": "2010 Oslo"}
 A_FAIRE = os.environ.get("VISITES", "coeurs,2026").split(",")
 
 

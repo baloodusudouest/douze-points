@@ -42,12 +42,32 @@
   const bienvenue = $derived(
     cartes.length <= 1 ? `Bienvenue ${cartes[0]?.prenom ?? ''} !`
       : `Bienvenue ${cartes.slice(0, -1).map((c) => c.prenom).join(', ')} et ${cartes.at(-1).prenom} !`)
-  // plusieurs cartes : réduites, côte à côte, sans dépasser la largeur de l'écran
-  const reduc = $derived(n === 1 ? 1 : Math.min(0.72, 2.6 / n))
+  // 1.67 (demande du propriétaire du 29/12/2026 : neuf cartes toutes petites dans un grand cadre noir) : plusieurs cartes se rangent sur une, deux ou
+  // trois lignes, aussi grandes que l'écran le permet ; la ligne du bas laisse sa place au QR. En vh ; `x`, `y` : le centre d'une carte.
+  const HAUTE = 71.1
+  const plan = $derived.by(() => {
+    const L = (innerWidth / innerHeight) * 100, bas = qr ? L - Math.min(26, L / 5) * 1.14 - 6 : L - 3
+    if (n === 1) return { sz: 1, places: [{ x: L / 2, y: 50 }], boites: [] }
+    let mieux = null
+    for (let r = 1; r <= Math.min(3, n); r++) {
+      const c = Math.ceil(n / r), rangs = Array.from({ length: r }, (_, i) => Math.min(c, n - i * c)).filter((k) => k > 0), d = rangs.at(-1)
+      const sz = Math.min(0.72, (L * 0.95) / (c * 54), 94 / (rangs.length * (HAUTE + 3)), rangs.length > 1 ? (bas - 3) / (d * 54) : 1)
+      if (!mieux || sz > mieux.sz * 1.05) mieux = { sz, rangs }
+    }
+    const { sz, rangs } = mieux, pas = 54 * sz, ligne = (HAUTE + 3) * sz, places = [], boites = []
+    rangs.forEach((k, i) => {
+      const y = 50 + (i - (rangs.length - 1) / 2) * ligne, l = k * pas, x = rangs.length > 1 && i === rangs.length - 1 ? Math.min(L / 2, bas - l / 2) : L / 2
+      for (let j = 0; j < k; j++) places.push({ x: x + (j - (k - 1) / 2) * pas, y })
+      boites.push({ x: (x - l / 2) / L, y: (y - ligne / 2) / 100, l: l / L, h: ligne / 100, droit: true, serre: true })
+    })
+    return { sz, places, boites, L }
+  })
+  const reduc = $derived(plan.sz)
+  // les cartes rapetissent autour d'un point plus haut que leur milieu (transform-origin de chaque modèle) : `y` vise leur vrai milieu
   function ecart(j) {
-    if (n === 1) return '0px'
-    const pas = Math.min(innerHeight * 0.5 * reduc * 1.1, (innerWidth * 0.9) / n)
-    return `${(j - (n - 1) / 2) * pas}px`
+    if (n === 1) return '--ex: 0px; --ey: 0px'
+    const p = plan.places[j], milieu = modele === 'coeur' ? 40.5 + 9.5 * reduc : modele === 'metal' ? 50 : 41.5 + 8.5 * reduc
+    return `--ex: ${(p.x - plan.L / 2).toFixed(2)}vh; --ey: ${(p.y - milieu).toFixed(2)}vh`
   }
   function vol(c) {
     const t = cibles[c.id], largeur = innerHeight * 0.5          // la carte fait 50 vh de large
@@ -59,11 +79,10 @@
   const NAIT = 3.95, REND = 9.9
   const invite = $derived(deux(...teintes(cartes[0]?.prenom).map(enRvb), 2))
   function decor(h, age) {
-    const large = Math.min(0.94, (n === 1 ? 0.36 : n * 0.36 * reduc))
-    const trou = age < 2.9 ? { x: -0.2, y: 0.17, l: 1.4, h: 0.68, droit: true } : age < NAIT + 0.15 ? { x: 0.37, y: 0.2, l: 0.26, h: 0.66 }
-      : { x: 0.5 - large / 2, y: 0.06, l: large, h: 0.84 }
+    const trous = age < 2.9 ? [{ x: -0.2, y: 0.17, l: 1.4, h: 0.68, droit: true }] : age < NAIT + 0.15 ? [{ x: 0.37, y: 0.2, l: 0.26, h: 0.66 }]
+      : n === 1 ? [{ x: 0.32, y: 0.06, l: 0.36, h: 0.84 }] : plan.boites
     const part = (i) => adoucir((age - NAIT) * 1.5 - rCase(i), -0.03, 0.12) * (1 - adoucir(age, REND, REND + 0.8))
-    return { trous: age < REND ? [trou] : [], ondes: [age - NAIT, age - NAIT - 0.4], couleur: (i, t) => { const a = ATTENTE(i, t), k = part(i); if (!k) return a; const b = invite(i, t); return a.map((x, c) => x + (b[c] - x) * k) },
+    return { trous: age < REND ? trous.map((t) => ({ ...t, plein: true })) : [], ondes: [age - NAIT, age - NAIT - 0.4], couleur: (i, t) => { const a = ATTENTE(i, t), k = part(i); if (!k) return a; const b = invite(i, t); return a.map((x, c) => x + (b[c] - x) * k) },
              taille: (i, t) => VAGUES(i, t) }
   }
 
@@ -104,7 +123,7 @@
   {/each}
 
   {#each cartes as c, j (c.id)}
-    {@const style = `--sz: ${reduc}; --ex: ${ecart(j)}; --dl: ${j * DECALAGE}ms; ${vol(c)}`}
+    {@const style = `--sz: ${reduc}; ${ecart(j)}; --dl: ${j * DECALAGE}ms; ${vol(c)}`}
     {#if modele === 'coeur'}<CarteCoeur {c} {style} />
     {:else if modele === 'metal'}<CarteMetal {c} {titre} {style} />
     {:else}<CarteDecoupee {c} modele={E === DEPART ? modele : E.carte.modele} detachement={E === DEPART ? (modele === 'collection' ? 'battement' : 'lumiere') : E.carte.detachement} {style} />{/if}

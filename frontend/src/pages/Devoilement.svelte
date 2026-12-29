@@ -435,7 +435,7 @@
       {#if voile}<div class="voile" aria-hidden="true"></div>{/if}
     {:else if grand && fini}
       <!-- 1.48 : le podium est dessiné dans les cœurs (lib/Fond.svelte) ; ici, les noms posés sur les marches -->
-      <div class="fin-soiree pointer-events-none" class:ton-vif={aVif()}>
+      <div class="fin-soiree pointer-events-none" class:ton-vif={aVif() && !vueNotre}>
         {#if vueNotre}
           <div class="notre" data-trou in:fade={{ duration: 400 }}>
             {#each d.notre_pays as b (b.chanson)}<NotrePays bilan={b} chanson={d.notres.find((c) => c.id === b.chanson)} grand />{/each}
@@ -700,7 +700,8 @@
   .pays-public.nombreux .nombre { font-size: 18vh; }
   .addition-tele { font-size: clamp(0.95rem, 3.6vh, 2.3rem); }
   .fin-soiree { position: absolute; inset: 0; }
-  .fin-soiree .notre { position: absolute; left: 50%; top: 50%; width: 60vw; transform: translate(-50%, -50%); text-align: center; }
+  /* 1.67 : « Et notre pays ? » est posé sur le drapeau du vainqueur, pas sur un fond vif : textes clairs */
+  .fin-soiree .notre { color: var(--e-texte, #fffaf2); position: absolute; left: 50%; top: 50%; width: 60vw; transform: translate(-50%, -50%); text-align: center; }
   .fin-soiree .marche { position: absolute; display: grid; width: 23vw; min-width: 0; margin-left: -11.5vw; justify-items: center; text-align: center; animation-duration: 0.5s; }
   .fin-soiree .marche .pays { display: block; width: 100%; margin: 0; font-size: min(7.4vh, 4vw); line-height: 1.15; }
   .fin-soiree .marche.m1 .pays { font-size: min(9.4vh, 5vw); }

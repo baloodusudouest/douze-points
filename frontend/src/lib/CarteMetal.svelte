@@ -54,11 +54,11 @@
   .carte.jury { --cadre: conic-gradient(from 210deg, #fff4bf, #e9bb4c, #a8721b, #ffe28f, #c58f2b, #fff0b0, #fff4bf); --dos: linear-gradient(155deg, #3f2a07, #b5832a 45%, #2e1f05);
     --halo: rgba(255,200,90,.45); --pastille: linear-gradient(135deg,#ffe28f,#c58f2b); --encre: #2c1d04; }
   @keyframes carte {
-    0%, 30% { opacity: 0; transform: translate(var(--ex), 36.7vh) scale(calc(var(--sz) * .6)) }
+    0%, 30% { opacity: 0; transform: translate(var(--ex), calc(var(--ey, 0px) + 36.7vh)) scale(calc(var(--sz) * .6)) }
     31% { opacity: 1 }
-    36% { transform: translate(var(--ex), -2.2vh) scale(var(--sz)); animation-timing-function: ease-out }
-    38% { transform: translate(var(--ex), 0) scale(var(--sz)) }
-    76% { transform: translate(var(--ex), 0) scale(var(--sz)) rotate(0); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.25,1) }
+    36% { transform: translate(var(--ex), calc(var(--ey, 0px) + -2.2vh)) scale(var(--sz)); animation-timing-function: ease-out }
+    38% { transform: translate(var(--ex), calc(var(--ey, 0px) + 0px)) scale(var(--sz)) }
+    76% { transform: translate(var(--ex), calc(var(--ey, 0px) + 0px)) scale(var(--sz)) rotate(0); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.25,1) }
     86% { transform: translate(var(--vx), var(--vy)) scale(var(--vs)) rotate(var(--vr)); opacity: 1 }
     86.6%, 100% { transform: translate(var(--vx), var(--vy)) scale(var(--vs)) rotate(var(--vr)); opacity: 0 }
   }
