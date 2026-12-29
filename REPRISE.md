@@ -1,6 +1,6 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.65.0 (en préparation, branche `photos-tag`).
+À lire en premier. Mis à jour le 29/12/2026, version 1.65.0.
 
 > **1.65.0** : `immich.pour_arrivee` rend un objet (`photos`, `reconnues`, `taguees`) ; `_taguer_pour` pose le tag `hymne_tag` et fait monter `invite.cartes_version`, qui entre dans `arrivees` (donc l'empreinte du film, pas le socle).
 > **1.64.0** : décors tout en 3D, `spectacles/malmo-notice.js` et `copenhague-papier.js` (outils : `maquette.js`, `papier.js`), `photos: []` dans `SCENES` ; les vues d'attente (`public/spectacles/<scène>/`) sortent des scènes elles-mêmes.
