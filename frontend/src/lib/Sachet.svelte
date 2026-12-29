@@ -13,6 +13,7 @@
   // Public (argent). Seulement des transformations et de l'opacité, une seule couche floue (la lueur).
   // 1.50 : la carte est au choix de l'hôte (`modele`, Réglages › Arrivée des invités) : photo, collection, coeur ou metal ; le
   // sachet, le décor, les temps et « Bienvenue » sont les mêmes pour toutes.
+  // 1.68 (demande du propriétaire du 29/12/2026) : dans une édition, toujours la photo entière sur la carte ; elle est découpée, puis réduite jusqu'à sa place.
   // `logo` (1.37) : le logo de l'évènement déposé dans la soirée (Eurovision de l'année), à la place du « 12 » sur tous
   // les sachets de la bande (1.37.1 ; la 1.37.0 ne le mettait que sur celui qui s'ouvre) ; sur un cartouche nuit, le fond pour lequel les logos sont faits, ou sur
   // `plaque` (couleur calculée à l'import) s'il s'y perdrait. Sans logo, ou s'il ne se charge pas : le « 12 ».
@@ -126,7 +127,7 @@
     {@const style = `--sz: ${reduc}; ${ecart(j)}; --dl: ${j * DECALAGE}ms; ${vol(c)}`}
     {#if modele === 'coeur'}<CarteCoeur {c} {style} />
     {:else if modele === 'metal'}<CarteMetal {c} {titre} {style} />
-    {:else}<CarteDecoupee {c} modele={E === DEPART ? modele : E.carte.modele} detachement={E === DEPART ? (modele === 'collection' ? 'battement' : 'lumiere') : E.carte.detachement} {style} />{/if}
+    {:else}<CarteDecoupee {c} modele={E === DEPART ? modele : 'photo'} detachement={E === DEPART ? (modele === 'collection' ? 'battement' : 'lumiere') : E.carte.detachement} {style} />{/if}
   {/each}
   <div class="bienvenue cerne" data-bienvenue><span>{bienvenue}</span></div>
 </div>

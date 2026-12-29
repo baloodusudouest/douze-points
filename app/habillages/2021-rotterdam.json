@@ -91,7 +91,7 @@
     ]
   ],
   "carte": {
-    "modele": "collection",
+    "modele": "photo",
     "detachement": "lumiere",
     "sortie": "glisse",
     "arrondi": 0.6,

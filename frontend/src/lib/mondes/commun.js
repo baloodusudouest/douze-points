@@ -91,7 +91,7 @@ export function voiles(g, W, H, s) {
 
 /** Un monde complet. `faire(o)` reçoit les outils et rend ce que l'édition a de propre :
  *   fond(ch, k, { force, vite, bas }) : son décor de tous les jours ; vif(ch, k) : ses écrans courts à fond vif (facultatif) ;
- *   matiere(image, h, x, y, l, b) : un drapeau dans sa matière ; chiffre(ch, n, f) : le compte à rebours (f : la part de la seconde) ;
+ *   matiere(image, h, x, y, l, b, ch) : un drapeau dans sa matière (`ch` : seulement en plein écran) ; chiffre(ch, n, f) : le compte à rebours (f : la part de la seconde) ;
  *   ouvrir(part), front(part) : le passage ; fete(ch, k) : la victoire ; sommet(x, y, l, h, m, ch) : le haut d'une marche du podium ;
  *   marche(x, y, l) : la forme d'une marche (un rectangle sinon) ; ombre : la couleur sous les textes ; droit : des clairières rectangulaires. */
 export function monde(toile, faire) {
@@ -110,12 +110,12 @@ export function monde(toile, faire) {
     /** La couleur du moment : celle de l'écran (un invité, le jury, l'or qui monte), ou celle de l'édition. */
     teinte(ch, u, v, propre) { const s = ch.sujet; if (!s.couleur || !s.propre) return propre; const c = s.couleur(caseDe(u, v), ch.h), m = Math.max(90, ...c); return mele(propre, c.map((x) => (x * 245) / m), s.propre) },
   }
-  const m = faire(o), brute = m.matiere.bind(m); m.matiere = (image, h, x, y, l, b) => brute(image && drapeauJuste(image, l, b), h, x, y, l, b)          // 1.67 : jamais étiré
+  const m = faire(o), brute = m.matiere.bind(m); m.matiere = (image, h, x, y, l, b, ch) => brute(image && drapeauJuste(image, l, b), h, x, y, l, b, ch)          // 1.67 : jamais étiré
   const calme = (ch) => ({ ...ch, sujet: { type: 'calme' }, vif: false }), rect = (x, y, l, h) => { const p = new Path2D(); p.rect(x, y, l, h); return p }
   const trouver = (ch) => (m.droit ? libre(ch.trous.map((t) => ({ ...t, droit: true })), null, 1) : null)
   const scenes = {
     calme(ch, k) { if (ch.vif && m.vif) return m.vif(ch, k); o.nuit(); m.fond(ch, k, { force: 1, vite: 0, bas: ch.sujet.bas ?? 0 }) },
-    drapeau(ch, k) { const s = ch.sujet; o.nuit(); m.matiere(s.image, ch.h, 0, 0, W, H); voiles(g, W, H, s); if (s.fete) m.fete(ch, k); o.ombrer(k, 0.94, m.ombre) },
+    drapeau(ch, k) { const s = ch.sujet; o.nuit(); m.matiere(s.image, ch.h, 0, 0, W, H, ch); voiles(g, W, H, s); if (s.fete) m.fete(ch, k); o.ombrer(k, 0.94, m.ombre) },
     mosaique(ch, k) {
       o.nuit(); m.fond(calme(ch), new Float32Array(GL * GH).fill(1), { force: 0.7, vite: 0, bas: 0 })
       for (const c of ch.sujet.cases) if (c.age > 0) {

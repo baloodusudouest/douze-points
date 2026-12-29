@@ -9,7 +9,7 @@
 //   - 2021 Rotterdam, « lignes » : un éclat par pays, dans la direction de sa capitale, et un ruban plié ;
 //   - 2020 Rotterdam, « eventail » : un éventail aux couleurs des drapeaux, qui s'ouvre et se referme ;
 //   - 2019 Tel Aviv, « facettes » : des triangles de métal qui tournent, des néons ;
-//   - 2018 Lisbonne, « filaments » : le plancton à la ligne claire, des vagues transparentes ;
+//   - 2018 Lisbonne, « filaments » : le fond de la mer, des filaments qui ondulent dans le courant (1.68) ;
 //   - 2017 Kyiv, « perles » : des colliers de perles brodées qui se balancent et roulent ;
 //   - 2016 Stockholm, « graines » (1.52) : des graines de lumière qui se rassemblent en globe ;
 //   - 2015 Vienne, « ponts » (1.52) : des rubans de boules arc-en-ciel qui se tordent ;

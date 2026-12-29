@@ -91,7 +91,7 @@
     ]
   ],
   "carte": {
-    "modele": "collection",
+    "modele": "photo",
     "detachement": "battement",
     "sortie": "tombe",
     "arrondi": 2.4,

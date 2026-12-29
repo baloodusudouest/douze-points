@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.68.0 — 29/12/2026
+- **Lisbonne 2018 refait** d'après les images de l'année (essai, choix du propriétaire) : le fond de la mer, des milliers de filaments ondulent dans le courant et chaque drapeau est peint dessus. Vu de biais quand le pays est seul à l'écran ; de face sous un tableau, dans une case et sur le podium. Le plancton et les vagues sont partis.
+- **Cartes d'arrivée** : dans toutes les éditions, la photo est entière sur la carte, puis découpée, puis réduite jusqu'à sa place (avant : quelques éditions montraient une carte à collectionner). « Cœurs » suit toujours le choix des Réglages.
+- Jamais essayé sur la télé.
+
 ## 1.67.0 — 29/12/2026
 - **Plus de cadre noir derrière les textes** dans les éditions (essai sur Malmö, choix du propriétaire) : lettres blanches cernées d'une couleur vive propre à chaque édition, violette pour Malmö ; sur les fonds vifs, lettres foncées cernées de blanc. Les tableaux de points gardent leur panneau. « Cœurs » ne change pas.
 - **Le « 12 » du générique** : les cœurs suivent le contour des chiffres, sans carré noir ; le « 12 » en cœurs, juste avant, a la même taille et la même place. Plus de carré sombre derrière lui dans les autres décors.

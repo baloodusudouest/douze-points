@@ -1,7 +1,9 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.67.0.
+À lire en premier. Mis à jour le 29/12/2026, version 1.68.0.
 
+> **1.68.0** : `mondes/lisbonne.js` `filaments` (champ couché ou `face`), peints par lots de couleurs voisines ; `matiere` reçoit `ch` en plein écran. `Sachet.svelte` : carte « photo » pour toute édition.
+>
 > **1.67.0** : `coeurs.contour(peindre)` (cœurs au contour d'une image) ; un trou `plein: true` (photo, carte) n'assombrit pas le décor des éditions ; `mondes/commun.js` `fenetre` ouvre le creux d'un décor (Copenhague, Vienne) à la taille des trous, `ouvre` et `serti` la pilotent dans le film, `encadrer` y pose la photo ; `drapeauJuste.js` : un drapeau jamais étiré ; réglage `signature` ; `Sachet.svelte` `plan` range les cartes. Textes des éditions : `habillage.js` `contourDe` donne `--e-contour` (choix du propriétaire, « blanc, contour violet »), `titres.css` cerne tout `data-trou` quand `html[data-monde]`, sauf dans une `data-boite` ou un tableau ; le canvas (générique) fait pareil dans `texte()`. Un trou `serre` n'assombrit plus le décor.
 >
 > **1.66.0** : `ecran.visages` (YuNet, `app/modeles/`), `ecran.cadrer` cadre sur le visage trouvé ; `ecran.CADRAGE` à augmenter si la façon de cadrer change (recadre les photos choisies, refait le passage du film).

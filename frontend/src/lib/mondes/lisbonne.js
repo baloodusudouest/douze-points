@@ -1,38 +1,15 @@
-// 1.51 : 2018 Lisbonne : le monde qui flotte. Du plancton dessiné à la ligne claire dérive et tourne lentement, chaque être a sa forme ;
-// dessous, des vagues transparentes s'entrelacent, bleues, vertes, jaunes. Dessins originaux.
-import { C } from '../habillage.js'
-import { borne, couvrir, hasard, lisse, mele, monde, nouvelle, rgb, sort, T } from './commun.js'
+// 1.68 (demande du propriétaire du 29/12/2026, essai choisi « A et B selon l'écran ») : le fond de la mer. Des milliers de filaments ondulent dans le
+// courant ; un drapeau est peint dessus : vu de biais quand il est seul à l'écran, de face sous un tableau et sur le podium.
+// Dessins originaux. (De la 1.51 à la 1.67 : du plancton à la ligne claire sur des vagues.)
+import { C, enVrai } from '../habillage.js'
+import { borne, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
 
 export function filaments(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
     const r = hasard(18), CYAN = [96, 226, 244], VERT = [168, 224, 92], JAUNE = [255, 208, 48], BLEU = [70, 150, 255], LILAS = [196, 180, 255], MARINE = [12, 42, 104], BLANC = [255, 255, 255], CIEL = [156, 218, 246]
-    const Z = 340, { sin, cos, PI } = Math, planches = new Map()
+    const { sin, cos, PI } = Math
     const tour = (k, n, f) => { for (let i = 0; i < n; i++) { const a = (i / n) * T; f(i, a, cos(a), sin(a)) } }, point = (k, x, y, R) => { k.beginPath(); k.arc(x, y, R, 0, T); k.fill() }, ligne = (k, ...p) => { k.beginPath(); p.forEach(([x, y], i) => (i ? k.lineTo(x, y) : k.moveTo(x, y))); k.stroke() }
-    // les êtres du plancton, au trait, dans un carré de 200 (centre 0, 0) ; c2 : la seconde couleur
-    const ETRES = [
-      // un radiolaire : une coque à jour et ses épines
-      (k, c, c2) => { tour(k, 18, (i, a, x, y) => { const R = i % 3 ? 74 : 94; ligne(k, [x * 50, y * 50], [x * R, y * R]); point(k, x * R, y * R, i % 3 ? 2.6 : 4.4) }); for (const [R, n, d] of [[50, 12, 0], [35, 9, 0.2], [20, 6, 0.4]]) { k.beginPath(); tour(k, n, (i, a) => k.lineTo(cos(a + d) * R, sin(a + d) * R)); k.closePath(); k.stroke() } tour(k, 12, (i, a, x, y) => { k.beginPath(); k.arc(x * 42, y * 42, 5, 0, T); k.stroke() }); k.fillStyle = c2; point(k, 0, 0, 10) },
-      // une diatomée : une navette et ses côtes
-      (k, c, c2) => { k.fillStyle = c2; k.globalAlpha = 0.35; k.beginPath(); k.ellipse(0, 0, 90, 30, 0, 0, T); k.fill(); k.globalAlpha = 1; for (const q of [1, 0.82]) { k.beginPath(); k.ellipse(0, 0, 90 * q, 30 * q, 0, 0, T); k.stroke() } for (let i = -11; i <= 11; i++) { const x = i * 6.3, y = 24.6 * Math.sqrt(Math.max(0, 1 - (x / 73.8) ** 2)); ligne(k, [x, -y], [x, -5]); ligne(k, [x, 5], [x, y]) } ligne(k, [-72, 0], [72, 0]) },
-      // une étoile de mer larvaire : des bras frangés
-      (k, c, c2) => { tour(k, 7, (i, a) => { k.save(); k.rotate(a); k.beginPath(); k.moveTo(12, -9); k.quadraticCurveTo(60, -13, 92, 0); k.quadraticCurveTo(60, 13, 12, 9); k.stroke(); for (let q = 0; q < 8; q++) { const x = 22 + q * 8.5; ligne(k, [x, -8], [x + 5, -17 + q]); ligne(k, [x, 8], [x + 5, 17 - q]) } k.fillStyle = c2; point(k, 92, 0, 4.5); k.restore() }); k.fillStyle = c; point(k, 0, 0, 12) },
-      // un cténophore : un citron à peignes, deux longs filaments
-      (k, c, c2) => { k.save(); k.translate(0, -24); for (const q of [1, 0.72, 0.42, 0.12]) { k.setLineDash(q === 1 ? [] : [5, 4]); k.beginPath(); k.ellipse(0, 0, 44 * q, 60, 0, 0, T); k.stroke() } k.setLineDash([]); k.fillStyle = c2; k.beginPath(); k.ellipse(0, 6, 9, 22, 0, 0, T); k.fill(); k.restore(); for (const s of [-1, 1]) { k.beginPath(); k.moveTo(s * 16, 30); k.bezierCurveTo(s * 50, 52, s * 4, 72, s * 40, 97); k.stroke(); for (let q = 0; q < 5; q++) ligne(k, [s * (27 - q * 1.5), 50 + q * 9], [s * (43 - q), 52 + q * 9]) } },
-      // une chaîne de cellules à soies
-      (k, c, c2) => { for (let i = -3; i <= 3; i++) { const x = i * 24, y = 10 * sin(i * 0.9); k.beginPath(); k.roundRect(x - 9, y - 15, 18, 30, 8); k.stroke(); k.fillStyle = i % 2 ? c2 : c; point(k, x, y, 4.5); for (const s of [-1, 1]) { k.beginPath(); k.moveTo(x - 6, y + s * 14); k.quadraticCurveTo(x - 14, y + s * 40, x - 24, y + s * 62); k.moveTo(x + 6, y + s * 14); k.quadraticCurveTo(x + 14, y + s * 40, x + 24, y + s * 62); k.stroke() } } },
-      // une méduse, vue de côté
-      (k, c, c2) => { k.save(); k.translate(0, -30); k.fillStyle = c2; k.globalAlpha = 0.3; k.beginPath(); k.moveTo(-62, 6); k.bezierCurveTo(-62, -78, 62, -78, 62, 6); k.closePath(); k.fill(); k.globalAlpha = 1; for (const q of [1, 0.66, 0.33]) { k.beginPath(); k.moveTo(-62 * q, 6); k.bezierCurveTo(-62 * q, -78, 62 * q, -78, 62 * q, 6); k.stroke() } k.beginPath(); for (let i = 0; i < 8; i++) k.arc(-54.200 + i * 15.5, 6, 7.75, PI, 0, true); k.stroke(); for (let i = 0; i < 9; i++) { const x = -52 + i * 13; k.beginPath(); k.moveTo(x, 12); k.bezierCurveTo(x + 14, 45, x - 14, 74, x + 5, 100 + 20 * sin(i * 2)); k.stroke() } k.restore() },
-      // un dinoflagellé : trois cornes, une ceinture
-      (k, c, c2) => { k.beginPath(); k.moveTo(-34, 0); k.quadraticCurveTo(-24, -26, -9, -36); k.quadraticCurveTo(-2, -62, 0, -97); k.quadraticCurveTo(2, -62, 9, -36); k.quadraticCurveTo(24, -26, 34, 0); k.quadraticCurveTo(38, 40, 52, 78); k.quadraticCurveTo(22, 50, 10, 36); k.quadraticCurveTo(-8, 60, -20, 92); k.quadraticCurveTo(-24, 40, -34, 0); k.closePath(); k.stroke(); k.fillStyle = c2; k.beginPath(); k.ellipse(0, 1, 37, 7, 0, 0, T); k.fill(); for (let i = 0; i < 9; i++) point(k, -20 + (i % 3) * 20, -22 + ((i / 3) | 0) * 24 + (i > 2 ? 4 : 0), 2.4) },
-    ]
-    function planche(i, c, c2, e) {
-      const cle = `${i}|${c.map((x) => x >> 4)}|${c2.map((x) => x >> 4)}|${e}`; if (planches.has(cle)) return planches.get(cle)
-      if (planches.size > 160) planches.clear()
-      const [t, k] = nouvelle(Z, Z); k.translate(Z / 2, Z / 2); k.scale(Z / 236, Z / 236); k.lineCap = k.lineJoin = 'round'; k.lineWidth = e; k.strokeStyle = k.fillStyle = rgb(c); ETRES[i](k, rgb(c), rgb(c2)); planches.set(cle, t); return t
-    }
-    // chacun sa place, sa taille, sa dérive ; les grands devant, les petits au fond
-    const flotte = [[0.09, 0.2, 170, 5], [0.9, 0.24, 190, 0], [0.2, 0.62, 118, 3], [0.8, 0.66, 150, 2], [0.68, 0.1, 104, 1], [0.33, 0.09, 96, 6], [0.05, 0.56, 92, 4], [0.95, 0.55, 88, 6], [0.5, 0.05, 74, 0], [0.62, 0.8, 84, 3], [0.38, 0.83, 90, 1], [0.13, 0.42, 58, 0], [0.86, 0.45, 60, 4], [0.24, 0.27, 54, 2], [0.76, 0.3, 52, 5], [0.5, 0.95, 62, 6]].map(([x, y, z, i], j) => ({ x, y, z, i, p: r() * T, v: (0.06 + r() * 0.1) * (j % 2 ? 1 : -1) }))
-    const grains = Array.from({ length: 90 }, () => ({ x: r(), y: r(), r: 1.6 + r() * r() * 8, v: 0.012 + r() * 0.03, p: r() * T, c: (r() * 4) | 0 })), DROIT = new Set([3, 5])
+    const grains = Array.from({ length: 90 }, () => ({ x: r(), y: r(), r: 1.6 + r() * r() * 8, v: 0.012 + r() * 0.03, p: r() * T, c: (r() * 4) | 0 }))
     const eau = (a, clair) => { const d = g.createLinearGradient(0, 0, W * 0.2, H); (clair ? ['#d3eefa', '#a6def5', '#5cc6ec'] : ['#0f86bd', '#0a5796', '#06305f']).forEach((c, i) => d.addColorStop(i / 2, c)); g.globalAlpha = a; g.fillStyle = d; g.fillRect(0, 0, W, H); g.fillStyle = `rgba(255,255,255,${clair ? 0.3 : 0.06})`; for (const [x, l] of [[0.1, 0.17], [0.52, 0.1], [0.78, 0.2]]) { g.beginPath(); g.moveTo(W * x, 0); g.lineTo(W * (x + l), 0); g.lineTo(W * (x + l + 0.22), H); g.lineTo(W * (x + 0.12), H); g.fill() } g.globalAlpha = 1 }
     function grainer(ch, k, a, vite, or, clair) {
       for (const b of grains) {
@@ -40,14 +17,44 @@ export function filaments(toile) {
         const c = or ? C.or[b.c % 2] : clair ? [BLEU, MARINE, [0, 150, 200], BLANC][b.c] : teinte(ch, borne(x), borne(y), [CYAN, BLANC, JAUNE, VERT][b.c]); g.fillStyle = rgb(c, 0.85 * z); g.beginPath(); g.arc(x * W, y * H, X(b.r * (or ? 1.5 : 1)), 0, T); g.fill()
       }
     }
-    function deriver(ch, k, a, { vite = 0, or = false, clair = false, taille = 1 } = {}) {
-      for (const f of flotte) {
-        const h = ch.h, x = (f.x + 0.022 * sin(h * 0.21 + f.p)) * W, y = (f.y + 0.035 * sin(h * 0.27 + f.p * 2)) * H, z = a * lisse((Math.min(ici(k, x, y), ici(k, x + X(f.z * 1.2) * 0.6, y), ici(k, x - X(f.z * 1.2) * 0.6, y), ici(k, x, y + X(f.z * 1.2) * 0.6), ici(k, x, y - X(f.z * 1.2) * 0.6)) - 0.45) * 2.4); if (z < 0.03) continue
-        const base = [CYAN, BLANC, VERT, LILAS, JAUNE, CYAN, BLANC][f.i], c = or ? C.or[0] : clair ? MARINE : teinte(ch, borne(x / W), borne(y / H), base), c2 = or ? BLANC : clair ? [JAUNE, BLEU, JAUNE][f.i % 3] : [JAUNE, BLEU, JAUNE, VERT, BLEU, BLEU, JAUNE][f.i]
-        const t = planche(f.i, c.map((v) => Math.min(255, v)), c2, f.z < 80 ? 5 : 3.4), nage = 1 + 0.05 * sin(h * 1.8 + f.p), d = 2 * X(f.z * 1.2) * taille
-        g.save(); g.globalAlpha = z * (f.z < 80 ? 0.7 : 0.96); g.translate(x, y); g.rotate(DROIT.has(f.i) ? 0.22 * sin(h * 0.4 + f.p) : f.p + h * f.v * (1 + vite * 6)); g.scale(nage, 2 - nage); g.drawImage(t, -d / 2, -d / 2, d, d); g.restore()
-      }
+    // ---- les filaments. Un champ : des rangs, du fond vers l'avant ; tirés une fois
+    const semer = (rangs, pas, taille) => Array.from({ length: rangs }, (_, j) => { const v = (j + 0.5) / rangs, e = taille(v), p = pas * e; return { v, e, rang: Array.from({ length: Math.ceil(2230 / p) }, (_, i) => ({ x: (-154 + (i + r()) * p) / 1920, dy: r() - 0.5, l: 0.6 + r() * 0.75, p: r() * T, t: r(), k: r() })) } })
+    const CHAMP = semer(27, 14, (v) => 0.34 + 1.35 * v ** 1.25), MUR = semer(20, 16, () => 1), lus = new WeakMap(), LU = 120, HU = 90
+    /** Un drapeau lu point par point : (u, v) → sa couleur. */
+    function deDrapeau(image) {
+      let d = lus.get(image)
+      if (!d) { const c = Object.assign(document.createElement('canvas'), { width: LU, height: HU }), k = c.getContext('2d', { willReadFrequently: true }); k.drawImage(image, 0, 0, LU, HU); lus.set(image, (d = k.getImageData(0, 0, LU, HU).data)) }
+      return (u, v) => { const i = (Math.min(HU - 1, Math.max(0, Math.floor(v * HU))) * LU + Math.min(LU - 1, Math.max(0, Math.floor(u * LU)))) * 4; return [d[i], d[i + 1], d[i + 2]] }
     }
+    /** Les nappes de couleur des écrans calmes, ou la couleur du moment (un invité, l'or). */
+    const nappes = (ch, L) => (u, v) => { const t = (((u * 1.5 + v * 0.9 + 0.25 * sin(v * 5 + ch.h * 0.22) + ch.h * 0.03) % 1) + 1) % 1 * L.length, i = Math.floor(t); return teinte(ch, borne(u), borne(v), mele(L[i], L[(i + 1) % L.length], lisse(t - i))) }
+    /** Les filaments d'un champ. `face` : de face, dans le rectangle [x, y, l, b] ; sinon couché, l'horizon à `haut`. `fond` : la teinte de l'ombre.
+     * Un rang se peint en quelques coups : les filaments de couleurs voisines ensemble, le pied sombre puis la pointe claire. */
+    function filaments(couleur, h, { haut = 0.3, a = 1, face = null, fond = [10, 44, 118] } = {}) {
+      const [X0, Y0, L, B] = face ?? [0, 0, W, H], z = face ? Math.max(0.42, Math.min(1, L / W)) : 1, passe = Math.max(1, Math.round(1 / z)), saut = face ? Math.max(1, Math.round((MUR.length * 0.05 * H * z) / B)) : 1
+      g.lineCap = 'round'
+      ;(face ? MUR : CHAMP).forEach(({ v, e, rang }, j) => {
+        if (j % saut) return
+        const lots = new Map(), pointes = new Path2D(), y0 = face ? Y0 + B * (0.06 + 1.06 * v) : H * (haut + (1.12 - haut) * v ** 1.45), pente = face ? 0 : H * 0.24 * (1 - v), brume = face ? 0 : (1 - v) * 0.32
+        for (let i = j % passe; i < rang.length; i += passe) {
+          const f = rang[i]
+          const u0 = f.x, bx = X0 + u0 * L, by = y0 + pente * (0.5 - u0) + f.dy * X(46) * e * z
+          // le courant : une houle lente qui traverse le champ, et un frisson propre à chacun
+          const houle = sin(u0 * 5.2 - h * 1.15 + v * 3.4), l = (face ? H * 0.115 * z : H * 0.15 * e) * f.l, pli = (0.42 + 0.6 * houle + 0.22 * sin(h * 2.1 + f.p)) * l * 0.55, tx = bx + pli, ty = by - l * (1 - 0.13 * Math.abs(houle))
+          const c = face ? couleur((tx - X0) / L, (ty + l * 0.5 - Y0) / B) : couleur(0.5 + (u0 - 0.5) / (0.9 + 0.28 * v) + (0.5 - v) * 0.13, v), jour = Math.round((0.62 + 0.2 * houle + 0.3 * (f.t - 0.5)) * 6) / 6, gros = f.k > 0.5 ? 1 : 0, cle = `${c[0] >> 4},${c[1] >> 4},${c[2] >> 4},${jour},${gros}`
+          let lot = lots.get(cle); if (!lot) lots.set(cle, (lot = { c, jour, gros, pied: new Path2D(), bout: new Path2D() }))
+          const mx = bx + pli * 0.12, my = by - l * 0.55, qx = (mx + tx) / 2, qy = (my + ty) / 2, sx = (bx + 2 * mx + tx) / 4, sy = (by + 2 * my + ty) / 4
+          lot.pied.moveTo(bx, by); lot.pied.quadraticCurveTo((bx + mx) / 2, (by + my) / 2, sx, sy); lot.bout.moveTo(sx, sy); lot.bout.quadraticCurveTo(qx, qy, tx, ty)
+          if (f.t > 0.74) { const q = X((1.5 + 1.8 * f.k) * (face ? 1.5 * z : e)); pointes.moveTo(tx + q, ty); pointes.arc(tx, ty, q, 0, T) }
+        }
+        for (const { c, jour, gros, pied, bout } of lots.values()) {
+          const vif = c.map((x, k) => Math.min(255, (x * (0.66 + 0.5 * jour) + 40 * jour) * (1 - brume) + fond[k] * brume)); g.lineWidth = X((gros ? 4.2 : 2.7) * (face ? 1.7 * z : e))
+          g.strokeStyle = rgb(mele(c.map((x, k) => x * 0.42 + fond[k] * 0.32), vif, 0.12), a); g.stroke(pied); g.strokeStyle = rgb(vif, a); g.stroke(bout)
+        }
+        g.fillStyle = `rgba(255,255,255,${(a * (0.35 + 0.45 * (1 - brume))).toFixed(2)})`; g.fill(pointes)
+      })
+    }
+    const FROID = [CYAN, BLEU, VERT, JAUNE, [60, 170, 250]]
     /** Les vagues : des bandes transparentes qui se croisent, comme une tresse. */
     function vagues(ch, h, a, y0, { or = false, sens = 1, clair = false, ample = 1 } = {}) {
       const L = or ? [C.or[0], C.or[1], [255, 150, 40]] : clair ? [[0, 170, 214], VERT, JAUNE, BLEU] : [CYAN, VERT, BLEU, JAUNE]
@@ -57,24 +64,23 @@ export function filaments(toile) {
         g.strokeStyle = rgb(mele(c, BLANC, 0.55), 0.6 * a); g.lineWidth = X(2.2); g.beginPath(); for (let q = 0; q <= 48; q++) g.lineTo((q / 48) * W, P(q / 48, -1)); g.stroke()
       })
     }
+    const PLEIN_ECRAN = new Float32Array(48 * 27).fill(1)
     return {
       ombre: [4, 36, 72],
-      fond(ch, k, { force, vite, bas }) { eau(force); ombrer(k, 0.72 * force, [4, 40, 78]); grainer(ch, k, force, vite); if (!bas) deriver(ch, k, force, { vite }); vagues(ch, ch.h * (1 + vite), force, 0.95); ombrer(k, 0.9 * force, [5, 42, 82]) },
-      vif(ch, k) { eau(1, true); ombrer(k, 0.9, C.vif.nuit); grainer(ch, k, 0.9, 0, false, true); deriver(ch, k, 1, { clair: true }); vagues(ch, ch.h, 1, 0.93, { clair: true, ample: 1.3 }) },
-      // un drapeau vu à travers l'eau : il ondule, des vagues claires le traversent
-      matiere(image, h, x, y, l, b) {
+      fond(ch, k, { force, vite, bas }) { eau(force); const h = ch.h * (1 + vite * 2); filaments(nappes(ch, FROID), h, { a: force, haut: bas ? 0.62 : 0.3 }); grainer(ch, k, force, vite); ombrer(k, 0.9 * force, [5, 42, 82]) },
+      vif(ch, k) { eau(1, true); filaments(nappes(ch, [[90, 214, 246], [255, 255, 255], [120, 226, 200], [255, 226, 96], [130, 200, 255]]), ch.h, { fond: [120, 196, 230] }); grainer(ch, k, 0.9, 0, false, true); ombrer(k, 0.9, C.vif.nuit) },
+      // un drapeau : peint sur les filaments. Seul à l'écran : le champ couché ; sous un tableau, dans une case, sur une marche : de face
+      matiere(image, h, x, y, l, b, ch) {
         if (!image) return
-        const n = Math.max(18, Math.round(b / X(22))), w = image.width, m = image.height
-        g.imageSmoothingEnabled = true
-        for (let i = 0; i < n; i++) { const dx = X(13) * sin(i * 0.42 - h * 1.7) + X(5) * sin(i * 0.9 + h * 2.3); g.drawImage(image, w * 0.02, (i * m) / n, w * 0.96, m / n, x + dx - X(20), y + (i * b) / n, l + X(40), b / n + 0.8) }
-        g.save(); g.beginPath(); g.rect(x, y, l, b); g.clip()
-        for (let j = 0; j < 4; j++) { const p = new Path2D(), c = y + b * (0.14 + j * 0.25), P = (u, s) => c + b * (0.045 * sin(u * 6 + h * 0.8 + j * 1.8) + s * 0.05 * (0.4 + 0.6 * sin(u * 6 + h * 0.6 + j * 1.8 + 1.5) ** 2)); for (let q = 0; q <= 24; q++) p.lineTo(x + (q / 24) * l, P(q / 24, -1)); for (let q = 24; q >= 0; q--) p.lineTo(x + (q / 24) * l, P(q / 24, 1)); p.closePath(); g.fillStyle = j % 2 ? 'rgba(4,50,110,.2)' : 'rgba(255,255,255,.17)'; g.fill(p) }
-        g.restore()
+        const c = deDrapeau(image), couche = ch && !ch.trous.some((t) => t.droit && !t.serre && !t.plein)
+        g.save(); g.beginPath(); g.rect(x, y, l, b); g.clip(); eau(1)
+        enVrai(() => (couche ? filaments(c, h) : filaments(c, h, { face: [x, y, l, b] })))
+        g.restore(); if (couche) grainer(ch, ch.k ?? PLEIN_ECRAN, 0.8, 0)
       },
-      fete(ch, k) { deriver(ch, k, 1, { or: true, vite: 0.6, taille: 1.1 }); grainer(ch, k, 1, 1, true); vagues(ch, ch.h * 1.6, 1.4, 0.94, { or: true, ample: 1.4 }); vagues(ch, ch.h * 1.6, 1.4, 0.05, { or: true, ample: 1, sens: -1 }) },
+      fete(ch, k) { grainer(ch, k, 1, 1, true); grainer({ ...ch, h: ch.h + 40 }, k, 1, 1.4, true) },
       // le chiffre dans une coque de radiolaire ; à chaque seconde, les épines poussent
       chiffre(ch, n, f) {
-        const plein = new Float32Array(48 * 27).fill(1); eau(1); grainer(ch, plein, 1, 0.3 * (5 - n)); vagues(ch, ch.h * 1.5, 1, 0.94, { ample: 1.3 })
+        const plein = new Float32Array(48 * 27).fill(1); eau(1); filaments(nappes(ch, FROID), ch.h * (1 + 0.12 * (5 - n)), { haut: 0.42 }); grainer(ch, plein, 1, 0.3 * (5 - n))
         const cx = CX(), cy = H * 0.52, R = H * 0.34, o = sort(f / 0.6), c = [CYAN, JAUNE, VERT, LILAS, CYAN, JAUNE][n]
         g.save(); g.translate(cx, cy); g.rotate(ch.h * 0.12 * (n % 2 ? 1 : -1)); g.lineCap = 'round'
         tour(g, 30, (i, a, x, y) => { const L = R * (1.12 + (i % 3 ? 0.2 : 0.42) * o); g.strokeStyle = rgb(c, 0.9); g.lineWidth = X(5); ligne(g, [x * R, y * R], [x * L, y * L]); g.fillStyle = rgb(i % 3 ? BLANC : c); point(g, x * L, y * L, X(i % 3 ? 7 : 13)) })
