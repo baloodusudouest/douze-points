@@ -30,7 +30,7 @@ def test_memes_bords_sur_la_page_des_invites(serveur, navigateur, api):  # noqa:
         cadre, lignes = p.get_by_text("Note chaque chanson sur 20"), p.locator("main ol > li")
         cadre.wait_for()
         assert "compte. Comme au concours" in cadre.inner_text()
-        b = [cadre.bounding_box(), *(lignes.nth(i).bounding_box() for i in range(3)), p.locator("main header").bounding_box()]
+        b = [cadre.bounding_box(), *(lignes.nth(i).bounding_box() for i in range(3)), p.locator("main header").bounding_box(), p.locator("[data-banniere]").bounding_box()]
         assert len({round(x["x"]) for x in b}) == 1 and len({round(x["x"] + x["width"]) for x in b}) == 1, b
         assert round(b[0]["x"]) == round(TELEPHONE["width"] - b[0]["x"] - b[0]["width"])                       # même marge des deux côtés
         assert cadre.evaluate("e => getComputedStyle(e).textAlign") == "justify"

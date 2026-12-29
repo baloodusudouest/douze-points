@@ -4,7 +4,7 @@
 - **Visages centrés dans les cœurs** (remarque du propriétaire : on voyait le plafond) : Immich place parfois un visage trop haut. L'appli cherche maintenant le visage elle-même, sur le NAS (YuNet, OpenCV), et Immich ne dit plus que lequel. Il prend presque la moitié de la photo, au milieu du cœur.
 - Les photos prises au téléphone sont centrées aussi (avant : le milieu de la photo). Sans visage trouvé, rien ne change.
 - Les photos déjà choisies se recadrent seules, une fois. Le film du générique refait le passage des invités.
-- **Page des invités** : un long titre de chanson élargissait la liste et la page débordait à droite. Le cadre, l'en-tête et les listes ont maintenant les mêmes bords ; le texte du cadre est justifié. Une espace manquait entre deux phrases.
+- **Page des invités** : un long titre de chanson élargissait la liste et la page débordait à droite. La bannière, l'en-tête, le cadre et les listes ont maintenant les mêmes bords ; le texte du cadre est justifié. Une espace manquait entre deux phrases.
 - L'image Docker grossit (OpenCV et NumPy). Nouvelle colonne `invite.cadrage`.
 
 ## 1.65.0 — 29/12/2026

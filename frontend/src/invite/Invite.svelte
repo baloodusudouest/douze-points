@@ -304,7 +304,7 @@
     <Attente />
 
   {:else}
-    {#if image('banniere')}<img src={image('banniere')} alt="" class="mx-auto mb-3 block h-auto max-h-36 w-auto max-w-full rounded-xl object-contain" />{/if}
+    {#if image('banniere')}<img src={image('banniere')} alt="" class="mb-3 block h-auto max-h-60 w-full rounded-2xl object-cover" data-banniere />{/if}
     <header class="mb-4 flex items-start gap-3">
       <div class="min-w-0 flex-1">
         <h1 class="text-grand font-light tracking-tight">{e.nom}</h1>
