@@ -320,13 +320,14 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
 
   // 4. le 12 : il couve dans le noir, puis l'accord l'allume en or
   const m12 = tour12?.dedans ?? masque12()
-  moment(d.noir, (t) => ({ sujet: enMonde() && !douze ? { type: 'douze', feu: lin(t, d.noir, d.accord), s: null } : null, couleur: () => C.braise, taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12 }))
+  // 1.67, 1.68 (demandes du propriétaire) : la signature des Réglages, tout en bas : elle arrive dans le noir, avant l'accord, et ne bouge plus jusqu'à la fin
+  const signature = donnees.signature || '', tailleSigne = tenir(signature, 42, 1640, SANS)
+  const signer = (g, t) => texte(g, signature, 960, 1026, tailleSigne, { fonte: SANS, alpha: lin(t, d.noir + 150, d.noir + 500) })
+  moment(d.noir, (t) => ({ sujet: enMonde() && !douze ? { type: 'douze', feu: lin(t, d.noir, d.accord), s: null } : null, couleur: () => C.braise, taille: (i) => 0.06 + 0.3 * m12[i] * lin(t, d.noir, d.accord), fond: 0.12, trous: places([[signature, tailleSigne, 960, 1026, SANS]]) }), signer)
   const nomSoiree = donnees.nom || '', tailleNom = tenir(nomSoiree, 42, 1500, SANS)
   // le tour du 12 reste vide : distance (px, en 1920 × 1080) à sa boîte
   const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 10, 80)
-  // 1.67 (demande du propriétaire) : la signature des Réglages, tout en bas, dans chaque habillage
-  const signature = donnees.signature || '', tailleSigne = tenir(signature, 36, 1500, SANS)
-  const mots12 = places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS], [signature, tailleSigne, 960, 1030, SANS]])
+  const mots12 = places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS], [signature, tailleSigne, 960, 1026, SANS]])
   const tourFin = douze ? contour((g) => { grand12(g); g.fillStyle = '#fff'; for (const q of mots12) g.fillRect(q.x * 1920, q.y * 1080, q.l * 1920, q.h * 1080) }) : null
   moment(d.accord, (t) => {
     const s = (t - d.accord) / 1000
@@ -338,7 +339,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     if (douze) { g.save(); g.globalAlpha *= lin(t, d.accord - 30, d.accord + 90); grand12(g, 760 * battement(t, [d.accord, d.sting], 0.05)); g.restore() }
     texte(g, 'points, la soirée', 960, 850, 92 * battement(t, [d.accord + 380], 0.05), { couleur: OR, alpha: lin(t, d.accord + 380, d.accord + 470) })
     texte(g, nomSoiree, 960, 932, tailleNom, { fonte: SANS, alpha: lin(t, d.accord + 800, d.accord + 900) })
-    texte(g, signature, 960, 1030, tailleSigne, { fonte: SANS, alpha: lin(t, d.accord + 1100, d.accord + 1300) })
+    signer(g, t)
     // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
     if (E === DEPART && FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', 1890, 1050, 18, { align: 'right', alpha: 0.7 * lin(t, d.accord + 600, d.accord + 1200) })
   })
@@ -424,7 +425,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     if (v.ensemble > v.finCartes) pose(v.finCartes, (t) => ({ ...ensemble(t), ecrire: (x, tx) => tx.T('Tous ensemble', 960, 540, 200, { p: s(t, v.finCartes) / 0.3 }) }))
     pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x) => { x.save(); moments.find((q) => q.a === v.ensemble).dessus(x, t); x.restore() } }))
     // le 12 arrive en même temps que l'accord
-    pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => { if (signature) tx.T(signature, 960, 1058, 28, { f: 2, p: (s(t, d.accord) - 1) / 0.4, max: 1700 }); tx.T(nomSoiree, 960, signature ? 1012 : 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) } }))
+    pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => { if (signature) tx.T(signature, 960, 1054, 34, { f: 2, p: (s(t, d.noir) - 0.15) / 0.35, max: 1700 }); tx.T(nomSoiree, 960, signature ? 1004 : 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) } }))
     return (t) => {
       let k = suite.length - 1
       while (k > 0 && t < suite[k].a) k--

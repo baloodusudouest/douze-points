@@ -14,7 +14,7 @@ from tests.test_ecrans_ouverture_121 import api, lieux, ouvrir_accueil  # noqa: 
 
 FIGE = """
 window.quand = 'montee'; window.__DOUZE_POINTS_SPECTACLE = { sans: true }
-window.__DOUZE_POINTS_HYMNE_FIGE = (d) => ({ ensemble: d.invites.ensemble + 1500, montee: d.montee + 900, noir: d.noir + 500, accord: d.accord + 1600 })[window.quand]"""
+window.__DOUZE_POINTS_HYMNE_FIGE = (d) => ({ ensemble: d.invites.ensemble + 1500, montee: d.montee + 900, noir: d.noir + 900, accord: d.accord + 1600 })[window.quand]"""
 
 
 def poser(sid, **champs):

@@ -13,7 +13,7 @@
 - **Turin 2022, Düsseldorf 2011, Vienne 2026** : les haies, le soleil, le cœur de lumière et les strates sont tout en courbes, plus d'angles visibles.
 - **Drapeaux** : ils gardent leurs proportions. Sur le podium, le drapeau entier est posé sur un socle sombre ; en plein écran, ses bords dépassent un peu au lieu de s'étirer.
 - **Accueil** : la place d'un invité absent a un bord épais, le décor animé reste visible dedans.
-- **Signature** : Réglages › Ouverture, une ligne affichée en bas du « 12 » à la fin du générique, dans tous les habillages (vide au départ).
+- **Signature** : Réglages › Ouverture, une ligne en bas de l'écran à la fin du générique, dès le noir qui suit « tous ensemble » et jusqu'au bout du « 12 », dans tous les habillages (vide au départ).
 - **Compte à rebours de Copenhague** : couronne en rubis, émeraude, diamant et lapis, une autre pierre dehors en face de chacune, un quart de tour à chaque seconde.
 - **Plusieurs arrivées** : les cartes se rangent sur deux ou trois lignes, aussi grandes que possible, sans toucher le QR (neuf cartes : deux fois plus grandes).
 - **Photos et cartes** : plus de cadre noir autour, le décor des éditions va jusqu'à leur bord.
