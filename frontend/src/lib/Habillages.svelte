@@ -14,7 +14,7 @@
   import { Button } from './components/ui/button/index.js'
   let { onchange = () => {} } = $props()
 
-  const GROUPES = [['coeurs', "L'habillage principal"], ['perso', 'Les tiens']]
+  const GROUPES = [['themes', 'Thèmes personnels'], ['perso', 'Les tiens']], du = (h) => (h.groupe === 'coeurs' ? 'themes' : h.groupe)
   let tous = $state.raw([]), lieux = $state.raw([]), pret = $state(false), erreur = $state('')
   let vu = $state.raw(null)                 // l'habillage montré en grand
   let demande = $state(''), depart = $state(''), texte = $state(''), occupe = $state(false)
@@ -59,7 +59,7 @@
   {/if}
 
   <Repliable class="mt-3" titre="Voir les habillages" nombre={tous.length} {pret}>
-    {#each GROUPES as [cle, titre] (cle)}{@const ceux = tous.filter((h) => h.groupe === cle)}
+    {#each GROUPES as [cle, titre] (cle)}{@const ceux = tous.filter((h) => du(h) === cle)}
       {#if ceux.length}
         <h3 class="mt-3 px-2 text-secondaire font-medium first:mt-1">{titre}</h3>
         <ul class="mt-2 grid gap-3 px-2 sm:grid-cols-2" aria-label={titre}>

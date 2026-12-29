@@ -27,7 +27,7 @@
     <Button variant="outline" onclick={() => (ouvert = !ouvert)} aria-expanded={ouvert} disabled={!tous.length} data-changer-habillage>{ouvert ? 'Fermer' : 'Changer'}</Button>
   </div>
   {#if ouvert}
-    {#each [['L’habillage principal', tous.filter((h) => h.groupe === 'coeurs')], ['Les tiens', tous.filter((h) => h.groupe === 'perso')]] as [titre, ceux] (titre)}
+    {#each [['Thèmes personnels', tous.filter((h) => h.groupe === 'coeurs' || h.groupe === 'themes')], ['Les tiens', tous.filter((h) => h.groupe === 'perso')]] as [titre, ceux] (titre)}
       {#if ceux.length}
         <h3 class="mt-4 font-medium">{titre}</h3>
         <ul class="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={titre}>

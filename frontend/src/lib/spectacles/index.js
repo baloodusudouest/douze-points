@@ -64,11 +64,36 @@ export async function images(D, { portraits = new Map(), qr = null, drapeaux = n
   return { drapeaux: dr, teintes: te, gens: gens.map(encadre), visages: gens.map(visage), qr }
 }
 
+/** 1.69 : un décor dessiné à plat (canvas 2D, sans carte graphique ni three.js), au même contrat qu'un décor en volume : `g` reste vide,
+ * tout est sur `d`. Le module rend une classe `Dessin` : charger(D, A), rendu(x, m, t, h), textes(m, t), passage(x, u) et `tx`. */
+async function creerPlat(s) {
+  const [mod] = await Promise.all([s.module(), s.polices().then(() => Promise.all(s.fontes.map((f) => document.fonts.load(f, 'Aéėł0')))).catch(() => {})])
+  const g = toile(1, 1), d = toile(1920, 1080), x = d.getContext('2d', { alpha: false }), n = new mod.Dessin(x)
+  await n.preparer?.()
+  let cle = null, debut = -9
+  return {
+    g, d, plat: true, perdu: false, largeur: 1920, taille() {},
+    charger: (D, A) => n.charger(D, A),
+    heure3: (i, u) => n.heure3(i, u),
+    peindre(m, t, h, { passe = true, ecrire = null, propre = true } = {}) {
+      if (m !== cle) { debut = cle !== null && passe && h >= debut ? h : -9; cle = m }
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.setLineDash([])
+      x.save(); n.rendu(m, t, h); if (propre) n.textes?.(m, t); x.restore()
+      if (ecrire) { x.save(); ecrire(x, n.tx); x.restore() }
+      const u = h - debut
+      if (u >= 0 && u < n.PASSE) { x.save(); n.passage(u); x.restore() }
+    },
+    async chauffer() {},
+    detruire() {},
+  }
+}
+
 /** Le spectacle d'un habillage, prêt à dessiner. Lève une erreur si la 3D ou une photo manque : l'écran habituel reprend. */
 export async function creerSpectacle(nom, { largeur = 1280, samples = 4, sans = false } = {}) {
   if (sans) throw new Error('décor en volume refusé (test)')
   const s = SCENES[nom]
   if (!s) throw new Error(`Mise en scène inconnue : ${nom}`)
+  if (s.plat) return creerPlat(s)
   const [mod, , photos] = await Promise.all([s.module(), s.polices().then(() => Promise.all([`700 40px "${s.titre}"`, '700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"'].map((f) => document.fonts.load(f, 'Aéėł0'))).catch(() => {})),
     Promise.all(s.photos.map(async (p) => [p, await charger(`/spectacles/${nom}/${p}.webp`)]))])
   const g = toile(16, 9), d = toile(1920, 1080), n = new mod.Spectacle(g, d, { photos: Object.fromEntries(photos), gens: [], visages: [], drapeaux: {}, teintes: {} }, { largeur, samples })

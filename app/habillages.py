@@ -31,6 +31,8 @@ SCENES = ("malmo-2024", "copenhague-2014", "malmo-2024-notice", "copenhague-2014
 # 1.63 (demande du propriétaire du 29/12/2026) : trois modes par lieu, graphique, 3D et photo réaliste. `habillage` : vide tant qu'il
 # n'est pas fait ; l'écran montre alors son image, « En cours » en filigrane (frontend/public/modes/<image>.webp).
 MODES = ("graphique", "volume", "photo")
+# 1.69 (demande du propriétaire du 29/12/2026) : les thèmes personnels, sans lien avec une édition ni un pays, rangés à côté de « Cœurs »
+THEMES = ("lot-et-garonne",)
 LIEUX = json.loads((Path(__file__).parent / "modes.json").read_text(encoding="utf-8"))
 NATIFS = {d["decor"]["nom"]: k for k, d in FOURNIS.items() if "scene" not in d["decor"]}         # monde → l'édition qui l'a dessiné
 VIFS = {n for n, k in NATIFS.items() if FOURNIS[k]["decor"]["vif"]}
@@ -56,9 +58,10 @@ def a_l_essai(cx) -> set[str]:
 
 
 def liste(cx=None, donnees: bool = False) -> list[dict]:
-    """Ce qui se choisit : « Cœurs », les éditions de la plus récente à la plus ancienne, puis ceux de l'hôte."""
+    """Ce qui se choisit : « Cœurs », les thèmes personnels, les éditions de la plus récente à la plus ancienne, puis ceux de l'hôte."""
     sortie, essais = [dict(COEURS)], a_l_essai(cx) if cx is not None else set()
-    for groupe, tous in (("editions", FOURNIS), ("perso", colles(cx) if cx is not None else {})):
+    themes = {k: FOURNIS[k] for k in THEMES if k in FOURNIS}
+    for groupe, tous in (("themes", themes), ("editions", {k: d for k, d in FOURNIS.items() if k not in themes}), ("perso", colles(cx) if cx is not None else {})):
         for k, d in tous.items():
             sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "ia": ia(d), "sources": d.get("sources") or [], "essai": k in essais,
                            **({"donnees": complet(k, d)} if donnees else {})})
