@@ -1386,8 +1386,8 @@ def _portrait_de(carnet_id: str) -> tuple[bytes, str] | None:
 
 def _reponse_portrait(soiree_id: int, participation_id: int, arrivee: bool = False):
     """`arrivee` (1.61, choix du propriétaire du 29/12/2026) : à l'entrée, la photo d'Immich choisie dans la régie passe devant celle du
-    téléphone, qui sert le reste de la soirée. La photo de la carte d'un invité : la photo prise à l'arrivée (1.19, vignette gardée sur le NAS), sinon le
-    portrait d'Immich de sa personne de carnet ; 404 sinon (la carte montre l'initiale)."""
+    téléphone, qui sert le reste de la soirée. La photo de la carte d'un invité : la photo prise à l'arrivée (1.19, vignette gardée sur le NAS), sinon
+    celle choisie dans la régie (1.62.1), sinon le portrait d'Immich de sa personne de carnet ; 404 sinon (la carte montre l'initiale)."""
     with lecture(cfg().data) as cx:
         r = cx.execute("SELECT i.id, i.carnet_id, i.photo_arrivee FROM participation p JOIN invite i ON i.id=p.invite_id "
                        "WHERE p.id=? AND p.soiree_id=?", (participation_id, soiree_id)).fetchone()
@@ -1401,6 +1401,10 @@ def _reponse_portrait(soiree_id: int, participation_id: int, arrivee: bool = Fal
         chemin = cfg().data / "photos" / str(soiree_id) / prise["ecran"]
         if chemin.is_file():
             return FileResponse(chemin, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+    # 1.62.1 (remarque du propriétaire du 29/12/2026) : sans photo prise, la photo choisie sert aussi le reste de la soirée (générique,
+    # invités, dévoilement) ; le portrait de la fiche Immich ne vient qu'après
+    if r["photo_arrivee"] and _fichier_arrivee(r["id"]).is_file():
+        return FileResponse(_fichier_arrivee(r["id"]), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
     if not r["carnet_id"] or not carnet.regle(cfg()) or not immich.regle(cfg()):
         raise HTTPException(404, "Pas de portrait.")
     trouve = _portrait_de(str(r["carnet_id"]))
@@ -6308,11 +6312,14 @@ def _donnees_ouverture(soiree_id: int) -> dict:
         s = _soiree(cx, soiree_id)
         chansons = _chansons(cx, soiree_id)
         lignes = cx.execute(
-            "SELECT p.id, i.prenom, i.jury, i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
+            "SELECT p.id, i.id AS invite_id, i.prenom, i.jury, i.carnet_id, i.photo_arrivee FROM participation p JOIN invite i ON i.id=p.invite_id "
             "WHERE p.soiree_id=? AND p.etat != 'ecarte' ORDER BY i.prenom COLLATE NOCASE", (soiree_id,)).fetchall()
         # 1.59.1 : la photo prise à l'arrivée est dans le film : elle change son empreinte (et l'adresse du portrait)
         prises = {r["participation_id"]: r["ecran"] for r in cx.execute(
             "SELECT participation_id, ecran FROM photo WHERE soiree_id=? AND arrivee=1 AND ecran IS NOT NULL ORDER BY id", (soiree_id,))}
+    for r in lignes:              # 1.62.1 : sans photo prise, celle choisie dans la régie ; en changer refait le passage du film
+        if r["id"] not in prises and r["photo_arrivee"] and _fichier_arrivee(r["invite_id"]).is_file():
+            prises[r["id"]] = "choisie-" + hashlib.sha256(r["photo_arrivee"].encode()).hexdigest()[:12]
     lieux, chez_moi = {}, None
     if carnet.regle(cfg()):
         try:

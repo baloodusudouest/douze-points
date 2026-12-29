@@ -1,6 +1,7 @@
 # Journal des versions
 
-## À venir
+## 1.62.1 — 29/12/2026
+- **Générique et reste de la soirée** : sans photo prise pendant la soirée, c'est la photo choisie dans « Photos d'arrivée » qui s'affiche, plus celle de la fiche Immich. Changer de photo ne refait que le passage des invités du film.
 - Démarrage : deux ouvertures de la base au même instant ne font plus échouer le serveur (vu seulement pendant les tests).
 
 ## 1.62.0 — 29 décembre 2026 (le « 12 » de la ville hôte)

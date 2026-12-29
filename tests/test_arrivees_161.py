@@ -110,6 +110,26 @@ def test_choix_cadre_et_ordre_des_photos(client, monde):
     assert not list((main.cfg().data / "photos_arrivee").iterdir())
 
 
+def test_sans_photo_prise_la_photo_choisie_sert_toute_la_soiree(client, monde):
+    """1.62.1 (remarque du propriétaire du 29/12/2026) : le film du générique montrait le portrait de la fiche Immich."""
+    s, ids, _ = monde
+    h, part = ids["Hortense"], s.part["Hortense"]
+    lire = lambda: client.get(f"/api/soirees/{s.id}/ouverture").json()
+    adresse = lambda d: next(g["portrait"] for g in d["invites"] if g["id"] == part)
+    avant = lire()
+    client.get(f"/api/invites/{h}/photos-arrivee")
+    client.put(f"/api/invites/{h}/photo-arrivee", json={"photo": "bon"})
+    choisie = lire()
+    assert Image.open(io.BytesIO(client.get(adresse(choisie)).content)).size == (1024, 1024)
+    assert adresse(choisie) != adresse(avant) and "bon" not in adresse(choisie)
+    # le film est à refaire, mais seulement le passage des invités
+    assert choisie["empreinte"] != avant["empreinte"] and choisie["empreinte_socle"] == avant["empreinte_socle"]
+    # la photo prise pendant la soirée passe devant
+    assert client.put(s.url("arrivee"), headers=s.entrer("Hortense"), content=photo(400, 300, (0, 0, 1, 1))).status_code == 200
+    prise = lire()
+    assert Image.open(io.BytesIO(client.get(adresse(prise)).content)).size == (400, 300) and prise["empreinte"] != choisie["empreinte"]
+
+
 def test_seulement_les_photos_proposees(client, monde):
     _, ids, faux = monde
     h = ids["Hortense"]
