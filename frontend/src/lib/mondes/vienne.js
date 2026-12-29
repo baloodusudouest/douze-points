@@ -1,7 +1,7 @@
 // 1.51 : 2026 Vienne : des feuillets empilés, comme les tranches d'un livre, qui changent de couleur en ondulant (indigo, magenta, turquoise) ;
 // une architecture d'or, façon croquis, qui se trace et s'efface ; une feuille blanche et un grand arc de lumière. Dessins originaux.
 import { C } from '../habillage.js'
-import { borne, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
+import { borne, couvrir, encadrer, fenetre, hasard, lisse, mele, monde, rgb, sansTextes, sort, T } from './commun.js'
 
 export function trainees(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
@@ -36,12 +36,14 @@ export function trainees(toile) {
       g.globalCompositeOperation = 'source-over'
     }
     /** Des strates : des contours emboîtés, du dehors au dedans, chacun sa couleur et son ombre, comme la tranche d'un livre rond. */
-    function strates(ch, h, { n = 26, R0, pas, cx = W / 2, cy = H / 2, et = 1.12, ton = 0, nuit: noir = 0, a = 1, creux = 1 }) {
+    function strates(ch, h, { n = 26, R0, pas, cx = W / 2, cy = H / 2, et = 1.12, ton = 0, nuit: noir = 0, a = 1, creux = 1, photo = null }) {
       g.save(); g.translate(cx, cy); g.globalAlpha = a
       for (let i = n; i >= 0; i--) {
         const R = R0 + i * pas, p = new Path2D(); for (let q = 0; q < 90; q++) { const b = (q / 90) * T, d = R * (1 + creux * (0.07 * Math.sin(3 * b + i * 0.13 + h * 0.8) + 0.03 * Math.sin(5 * b - h))); p.lineTo(Math.cos(b) * d * et, Math.sin(b) * d) } p.closePath()
         const u = i / n, c0 = gamme(u * 0.8 + ton), c = mele(teinte(ch, borne(0.5 + 0.4 * Math.sin(i)), u, c0), [14, 4, 78], borne(noir + 0.42 + 0.4 * Math.sin(i * 0.5 - h * 1.4)))
-        g.fillStyle = i ? rgb(c) : rgb([10, 2, 56]); g.fill(p); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = X(2); g.stroke(p)
+        g.fillStyle = i ? rgb(c) : rgb([10, 2, 56]); g.fill(p)
+        if (!i && photo) encadrer(g, photo, p, 0, 0, 2 * R * et * 1.08, 2 * R * 1.08, [10, 2, 56])
+        g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = X(2); g.stroke(p)
       }
       g.restore(); g.globalAlpha = 1
     }
@@ -58,12 +60,15 @@ export function trainees(toile) {
       for (let i = 0; i < 40; i++) { const b = Math.PI * (1 + (i + 0.5) / 40), f = 0.5 + 0.5 * Math.sin(h * 2 - i * 0.45); g.fillStyle = rgb(CREME, a * (0.25 + 0.75 * f)); g.beginPath(); g.arc(W * 0.5 + Math.cos(b) * W * 0.64, H * y + Math.sin(b) * H * 0.325, X(3.6), 0, T); g.fill() }
       g.globalCompositeOperation = 'source-over'
     }
+    // 1.67 : le creux des strates s'ouvre à la taille des textes ; ses bords ondulent de 13 % au plus
+    const ouverture = fenetre(W, H, { base: { rx: 0.35, ry: 0.36 }, photo: { rx: 0.42, ry: 0.35, cy: 0.4 }, bord: 0.86, large: 0.56, haute: 0.53 })
     return {
       ombre: [10, 2, 56],
       fond(ch, k, { force, vite, bas }) {
         const h = ch.h * (1 + vite * 2); salle(force)
         if (bas) { feuillets(ch, h, { n: 16, de: [-0.1, 0.86], vers: [1.1, 0.92], ampl: 0.04, a: force }); arc(h, force * 0.8, 1.12); ombrer(k, 0.96, [10, 2, 56]); return }
-        strates(ch, h * 0.6, { R0: H * 0.36, pas: H * 0.028, et: 1.72, ton: h * 0.02, nuit: -0.1, a: force, creux: 1.3 }); construction(k, h, force, vite); ombrer(k, 0.97, [10, 2, 56])
+        const o = ouverture(ch)
+        strates(ch, h * 0.6, { R0: o.ry, pas: H * 0.028, et: o.rx / o.ry, cy: o.cy, photo: ch.serti, ton: h * 0.02, nuit: -0.1, a: force, creux: 1.3 }); construction(sansTextes(ch.trous), h, force, vite); ombrer(k, 0.97, [10, 2, 56])
         feuille(W * 0.955, H * 1.03, H * 0.25, -0.42, h, force); feuille(W * 0.9, H * 1.04, H * 0.15, -1.02, h + 2, force); feuille(W * 0.045, -H * 0.03, H * 0.22, Math.PI - 0.42, h + 4, force); feuille(W * 0.1, -H * 0.04, H * 0.13, Math.PI - 1.02, h + 6, force)
       },
       // un drapeau sur des feuillets : des tranches qui ondulent, une arête claire, une arête sombre

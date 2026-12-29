@@ -4,6 +4,11 @@
 - **Plus de cadre noir derrière les textes** dans les éditions (essai sur Malmö, choix du propriétaire) : lettres blanches cernées d'une couleur vive propre à chaque édition, violette pour Malmö ; sur les fonds vifs, lettres foncées cernées de blanc. Les tableaux de points gardent leur panneau. « Cœurs » ne change pas.
 - **Le « 12 » du générique** : les cœurs suivent le contour des chiffres, sans carré noir ; le « 12 » en cœurs, juste avant, a la même taille et la même place. Plus de carré sombre derrière lui dans les autres décors.
 - **Copenhague 2014, la pierre** : elle s'ouvre à la taille des textes sur tous les écrans, rien n'est plus écrit sur la couronne. « Tous ensemble » : la photo est dans la pierre, la couronne d'or passe devant.
+- **Vienne 2026** : même principe, le creux des strates s'ouvre à la taille des textes, et la photo « tous ensemble » passe derrière leur bord.
+- **Turin 2022** : tout est en courbes (haies, flammes du soleil, rosaces des portraits), plus d'angles visibles.
+- **Drapeaux** : ils gardent leurs proportions. Sur le podium, le drapeau entier est posé sur un socle sombre ; en plein écran, ses bords dépassent un peu au lieu de s'étirer.
+- **Accueil** : la place d'un invité absent a un bord épais, le décor animé reste visible dedans.
+- **Signature** : Réglages › Ouverture, une ligne affichée en bas du « 12 » à la fin du générique, dans tous les habillages (vide au départ).
 - **Compte à rebours de Copenhague** : couronne en rubis, émeraude, diamant et lapis, une autre pierre dehors en face de chacune, un quart de tour à chaque seconde.
 - **Plusieurs arrivées** : les cartes se rangent sur deux ou trois lignes, aussi grandes que possible, sans toucher le QR (neuf cartes : deux fois plus grandes).
 - **Photos et cartes** : plus de cadre noir autour, le décor des éditions va jusqu'à leur bord.

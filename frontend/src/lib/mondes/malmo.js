@@ -1,4 +1,5 @@
 // 1.51 : 2024 Malmö : une aurore boréale, en rideaux
+import { drapeauJuste } from '../drapeauJuste.js'
 import { C, E, pinceau } from '../habillage.js'
 import { chiffreA, MARCHES, MARCHE_L } from '../coeurs.js'
 import { borne, caseDe, lisse, mele, peindreMonde, rgb, sort, voiles } from './commun.js'
@@ -48,6 +49,7 @@ export function colonnes(toile) {
   /** Un drapeau pris dans l'aurore : ses colonnes glissent l'une contre l'autre, la lumière passe de l'une à l'autre. */
   function flotter(image, h, x, y, l, b, n = N, ample = 1) {
     if (!image) return
+    image = drapeauJuste(image, l, b)
     const w = image.width, m = image.height
     g.imageSmoothingEnabled = true
     for (let c = 0; c < n; c++) {

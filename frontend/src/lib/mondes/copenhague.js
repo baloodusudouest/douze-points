@@ -2,7 +2,7 @@
 // facettes autour, qui prennent la lumière l'une après l'autre quand la pierre tourne, du cyan au magenta. Dehors, ses éclats filent dans le
 // noir. Dessins originaux.
 import { C } from '../habillage.js'
-import { borne, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
+import { borne, couvrir, encadrer, fenetre, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
 
 export function prisme(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
@@ -56,44 +56,12 @@ export function prisme(toile) {
     const nuit = (a) => { const d = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.62); d.addColorStop(0, '#0c1a6e'); d.addColorStop(0.6, '#070a38'); d.addColorStop(1, rgb(NUIT)); g.globalAlpha = a; g.fillStyle = d; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
     /** Un polygone régulier : la forme de la table. */
     const table = (n, R, tour, q = 1) => { const p = new Path2D(); for (let i = 0; i < n; i++) p.lineTo(W / 2 + cos((i / n) * T + tour) * R, H / 2 + sin((i / n) * T + tour) * R * q); p.closePath(); return p }
-    // 1.67 (demande du propriétaire du 29/12/2026) : ce qu'on lit est dans la pierre, jamais sur sa couronne : elle s'ouvre à la taille des textes.
-    // En parts de l'écran : rayons et centre ; la couronne reste visible au bord, même quand un écran est plein.
-    const TABLE = 0.6 * cos(PI / 12) * 0.985, LARGE = 0.78, HAUTE = 0.8, PHOTO = { rx: 0.61, ry: 0.58, cy: 0.4, tient: true }
-    function ajuster(trous) {
-      if (trous === 'photo') return PHOTO
-      const l = (trous ?? []).filter((t) => (t.o ?? 1) > 0.15 && t.l > 0 && t.h > 0), f = { rx: 0.55, ry: 0.63, cy: 0.5, tient: true }
-      if (!l.length) return f
-      const haut = Math.min(...l.map((t) => t.y)), bas = max(...l.map((t) => t.y + t.h)); f.cy = Math.min(0.56, max(0.44, (haut + bas) / 2))
-      for (let n = 0; n < 60; n++) {
-        let pire = 1, u = 0, v = 0
-        for (const t of l) { const x = max(Math.abs(t.x - 0.5), Math.abs(t.x + t.l - 0.5)) / (f.rx * TABLE), y = max(Math.abs(t.y - f.cy), Math.abs(t.y + t.h - f.cy)) / (f.ry * TABLE), d = hypot(x, y); if (d > pire) { pire = d; u = x; v = y } }
-        if (pire <= 1) return f
-        if (f.rx >= LARGE && f.ry >= HAUTE) break
-        if ((u >= v && f.rx < LARGE) || f.ry >= HAUTE) f.rx = Math.min(LARGE, f.rx * 1.02); else f.ry = Math.min(HAUTE, f.ry * 1.02)
-      }
-      f.tient = false
-      return f
-    }
-    const entre = (a, b, p) => ({ rx: a.rx + (b.rx - a.rx) * p, ry: a.ry + (b.ry - a.ry) * p, cy: a.cy + (b.cy - a.cy) * p, tient: b.tient })
-    let posee = null, vue = 0
-    /** L'ouverture du moment. Le film dit d'où elle vient et où elle va (`ouvre`) ; à l'écran elle suit les textes, en douceur. */
-    function ouverture(ch) {
-      let f
-      if (ch.ouvre) f = entre(ajuster(ch.ouvre.de), ajuster(ch.ouvre.vers), lisse(borne(ch.ouvre.o)))
-      else if (ch.sort && posee) f = posee
-      else { const but = ajuster(ch.trous), dt = ch.h - vue; f = posee = posee && dt > 0 && dt < 0.5 ? entre(posee, but, 1 - Math.exp(-dt * 7)) : but; vue = ch.h }
-      return { rx: f.rx * W, ry: f.ry * H, cy: f.cy * H, tient: f.tient }
-    }
-    let floue = null
-    /** La photo dans la table de la pierre. Elle la remplit, sans perdre plus de trois dixièmes de sa taille (une photo en hauteur garde ses gens) : le
-     * reste est la même photo, floue et sombre. */
-    function sertir({ image, alpha, z = 1 }, { cy, rx, ry }, tour) {
-      const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height, l = 1.2 * rx, h = 1.2 * ry, plein = max(l / iw, h / ih), q = Math.min(plein, Math.min(l / iw, h / ih) * 1.42) * z
-      if (floue?.de !== image) { const c = Object.assign(document.createElement('canvas'), { width: 24, height: 16 }), x = c.getContext('2d'); x.drawImage(image, 0, 0, 24, 16); floue = { de: image, c } }
-      g.save(); g.beginPath(); for (let i = 0; i < 12; i++) g.lineTo(W / 2 + cos((i / 12) * T + tour) * rx * 0.66, cy + sin((i / 12) * T + tour) * ry * 0.66)
-      g.clip(); g.globalAlpha = alpha; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
-      if (q < plein * 0.99) { g.drawImage(floue.c, W / 2 - (iw * plein * 1.15) / 2, cy - (ih * plein * 1.15) / 2, iw * plein * 1.15, ih * plein * 1.15); g.fillStyle = rgb(NUIT, 0.45); g.fillRect(0, 0, W, H) }
-      g.drawImage(image, W / 2 - (iw * q) / 2, cy - (ih * q) / 2, iw * q, ih * q); g.restore()
+    // 1.67 (demande du propriétaire du 29/12/2026) : ce qu'on lit est dans la pierre, jamais sur sa couronne : elle s'ouvre à la taille des textes
+    const ouverture = fenetre(W, H, { base: { rx: 0.55, ry: 0.63 }, photo: { rx: 0.61, ry: 0.58, cy: 0.4 }, bord: 0.6 * cos(PI / 12) * 0.985, large: 0.78, haute: 0.8 })
+    /** La photo dans la table de la pierre, la couronne devant. */
+    function sertir(s, { cy, rx, ry }, tour) {
+      const p = new Path2D(); for (let i = 0; i < 12; i++) p.lineTo(W / 2 + cos((i / 12) * T + tour) * rx * 0.66, cy + sin((i / 12) * T + tour) * ry * 0.66)
+      encadrer(g, s, p, W / 2, cy, 1.2 * rx, 1.2 * ry, NUIT)
     }
     return {
       ombre: NUIT,

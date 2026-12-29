@@ -30,7 +30,7 @@ def test_le_generique(serveur, navigateur, api, lieux, nom, habillage, annee, vi
     sid = soiree_finale(api)
     poser(sid, habillage=habillage or None, annee=annee, ville=ville, logo="", **({"apero": ""} if nom == "pierre-mots" else {}))
     assert api.put("/api/sons/hymne", content=wav_de_demo()).status_code == 200
-    assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
+    assert api.put("/api/reglages", json={"ouverture_style": "hymne", "signature": "  Sur une idée d'Aglaé,  réalisation Octave "}).status_code == 200
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
     e.contexte.add_init_script(FAUX_AUDIO + FIGE)
     p = e.page
@@ -51,7 +51,7 @@ def test_le_generique(serveur, navigateur, api, lieux, nom, habillage, annee, vi
                 assert photo(960, 430) and photo(400, 430) and photo(1520, 430) and not photo(360, 150) and not photo(1560, 700)
     finally:
         e.contexte.close()
-        api.put("/api/reglages", json={"ouverture_style": "terre"})
+        api.put("/api/reglages", json={"ouverture_style": "terre", "signature": ""})
         api.delete("/api/sons/hymne")
 
 

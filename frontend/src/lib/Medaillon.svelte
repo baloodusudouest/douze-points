@@ -7,7 +7,12 @@
   const uid = $props.id()
   const T = 2 * Math.PI, f1 = (x) => x.toFixed(1)
   const tour = (nb, R, dec = 0) => Array.from({ length: nb }, (_, i) => { const a = (i / nb) * T + dec; return [50 + Math.cos(a) * R, 50 + Math.sin(a) * R, (a * 180) / Math.PI] })
-  const rosace = (R, lobes, creux, ph) => 'M' + Array.from({ length: 97 }, (_, q) => { const b = (q / 96) * T, d = R * (1 + creux * Math.sin(lobes * b + ph)); return `${f1(50 + Math.cos(b) * d)} ${f1(50 + Math.sin(b) * d)}` }).join('L') + 'Z'
+  // 1.67 : en courbes, par le milieu de chaque segment (avant : des segments droits)
+  const rosace = (R, lobes, creux, ph) => {
+    const n = 96, f2 = (x) => x.toFixed(2), p = Array.from({ length: n }, (_, q) => { const b = (q / n) * T, d = R * (1 + creux * Math.sin(lobes * b + ph)); return [50 + Math.cos(b) * d, 50 + Math.sin(b) * d] })
+    const mi = (i) => { const a = p[i % n], c = p[(i + 1) % n]; return `${f2((a[0] + c[0]) / 2)} ${f2((a[1] + c[1]) / 2)}` }
+    return `M${mi(n - 1)}` + p.map((c, i) => `Q${f2(c[0])} ${f2(c[1])} ${mi(i)}`).join('') + 'Z'
+  }
   const ARC = ['#8c7cff', '#c870f4', '#ff7ac8', '#ff5a74', '#ffa05c', '#ffe06a', '#9cec7c', '#5cdcf0'].map((c) => nuance(c))
   const AIGRETTE = 'M-9 0H0' + Array.from({ length: 12 }, (_, q) => { const b = (q / 12) * T; return `M0 0L${(Math.cos(b) * 5.6).toFixed(2)} ${(Math.sin(b) * 5.6).toFixed(2)}` }).join('')
   const LAMES = [nuance('#ffffff'), nuance('#0b55c4'), nuance('#ffffff'), nuance('#e01b3c'), nuance('#ffd800'), nuance('#0b2a8a'), nuance('#ffffff'), nuance('#12a14b'), nuance('#f7f2e4'), nuance('#e01b3c'), nuance('#0b55c4'), nuance('#ffd800')]

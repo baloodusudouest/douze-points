@@ -7,7 +7,8 @@
   import { untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { bandes, departsOndes, etatFond, planFond, sceneCoeurs, tissu } from './fond.js'
-  import { adoucir, ATTENTE, champRebours, champTrame, DORE, DRAPEAU, hautDrapeau, marcheDe, PLEIN, rangeeDe, rCase, ROSES, uCase, VAGUES, vague } from './coeurs.js'
+  import { lireJuste } from './drapeauJuste.js'
+  import { adoucir, ATTENTE, champRebours, champTrame, DORE, DRAPEAU, hautDrapeau, MARCHE_L, marcheDe, MARCHES, PLEIN, rangeeDe, rCase, ROSES, uCase, VAGUES, vague } from './coeurs.js'
   import { chargerDrapeaux } from './drapeaux.js'
   import { codePays } from './pays.js'
   import { C, enMonde } from './habillage.js'
@@ -64,8 +65,8 @@
           const q = m(i)
           if (q === 'allee') return C.clairiere
           if (!q || q === 'vide' || !marches[q[0]]) return DORE(i, x).map((c) => c * 0.8)
-          const f = tissuDe(marches[q[0]]), o = (Math.min(f.H - 1, Math.max(0, Math.floor(q[2] * f.H))) * f.L + Math.min(f.L - 1, Math.max(0, Math.floor(q[1] * f.L)))) * 3
-          return [f.p[o], f.p[o + 1], f.p[o + 2]]
+          const f = tissuDe(marches[q[0]]), [v, jour] = lireJuste(q[2], (MARCHE_L * 16) / 9 / (1 - MARCHES[q[0]].haut), 4 / 3), o = (Math.min(f.H - 1, Math.max(0, Math.floor(v * f.H))) * f.L + Math.min(f.L - 1, Math.max(0, Math.floor(q[1] * f.L)))) * 3
+          return jour ? [f.p[o], f.p[o + 1], f.p[o + 2]] : C.clairiere.map((c) => c * 0.8)
         } }
     }
     const de = couleurDe(e.de), vers = couleurDe(e.vers), devant = e.passage * 1.25

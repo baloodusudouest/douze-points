@@ -45,7 +45,7 @@
   // relit les réglages du serveur ; avec `bloc`, seules les cases de ce bloc sont remises (les brouillons des autres restent).
   const BLOCS = { pays: ['notre_pays'],
     sons: ['sons', 'volume_sons'], arrivee: ['carte_arrivee'],
-    ouverture: ['ouverture_style', 'hymne_decalage_ms', 'hymne_tag', 'fond_carte', 'zooms_maisons'] }
+    ouverture: ['ouverture_style', 'hymne_decalage_ms', 'hymne_tag', 'signature', 'fond_carte', 'zooms_maisons'] }
   let messageBloc = $state({})        // « Enregistré. » ou l'erreur, par bloc
   let enregistrement = $state('')     // le bloc dont l'envoi est en cours
   function prendre(reponse, bloc = null) {
@@ -64,6 +64,7 @@
       styleOuverture = r.ouverture_style ?? 'terre'
       decalageHymne = r.hymne_decalage_ms ?? 0
       tagHymne = r.hymne_tag ?? '12points'
+      signature = r.signature ?? ''
     }
     charges = true
   }
@@ -71,7 +72,7 @@
     if (bloc === 'pays') return { notre_pays: notrePays }
     if (bloc === 'sons') return { sons: sonsActifs, volume_sons: Number(volumeSons) }
     if (bloc === 'arrivee') return { carte_arrivee: carteArrivee }
-    return { ouverture_style: styleOuverture, hymne_decalage_ms: Math.round(+decalageHymne || 0), hymne_tag: tagHymne, fond_carte: fondCarte, zooms_maisons: zoomsMaisons }
+    return { ouverture_style: styleOuverture, hymne_decalage_ms: Math.round(+decalageHymne || 0), hymne_tag: tagHymne, signature, fond_carte: fondCarte, zooms_maisons: zoomsMaisons }
   }
   async function enregistrer(bloc) {
     enregistrement = bloc
@@ -134,7 +135,7 @@
   }
   function tailleLisible(o) { return o >= 1048576 ? `${Math.round(o / 1048576)} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko` }
   // 1.28 : l'ouverture jouée (La Terre la nuit ou l'hymne), le recalage de l'hymne, le tag Immich des cartes postales
-  let styleOuverture = $state('terre'), decalageHymne = $state(0), tagHymne = $state('12points')
+  let styleOuverture = $state('terre'), decalageHymne = $state(0), tagHymne = $state('12points'), signature = $state('')
   // 1.30 (choix du propriétaire du 19/12/2026) : l'hymne est la seule ouverture ; « La Terre la nuit » revient en choix avec
   // la variable DOUZE_POINTS_TERRE_EN_CHOIX=1 de la stack (explication dépliable en bas de la page)
   let terreEnChoix = $derived(!!session?.terre_en_choix)      // GET /api/session (pas un réglage)
@@ -322,7 +323,7 @@
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
-    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
+    notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
     hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
@@ -578,6 +579,9 @@
           <input class="saisie" type="number" step="10" min="-5000" max="5000" bind:value={decalageHymne} data-decalage-hymne /></label>
         <label class="grid gap-1 text-secondaire">Tag Immich des cartes postales
           <input class="saisie" type="text" maxlength="60" bind:value={tagHymne} data-tag-hymne /></label>
+        <!-- 1.67 -->
+        <label class="grid gap-1 text-secondaire sm:col-span-2">Signature, en bas du « 12 »
+          <input class="saisie" type="text" maxlength="90" placeholder="Sur une idée de …, réalisation …" bind:value={signature} data-signature /></label>
       </div>
       <div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
         <span class="min-w-0 flex-1 basis-48"><span class="block text-secondaire font-medium">Police des textes</span>

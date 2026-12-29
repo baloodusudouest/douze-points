@@ -155,6 +155,7 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # (le son « hymne » de l'hôte, ses quatre parties : ce soir, défilé des drapeaux, invités, 12) ;
                     # décalage des affichages sur la musique (ms) ; tag Immich des photos « carte postale » des invités
                     "ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points",
+                    "signature": "",                # 1.67 : la ligne en bas du « 12 », à la fin de l'ouverture (qui a eu l'idée, qui l'a faite)
                     "hymne_reperes": "",            # 1.31 : repères des écrans calés par l'hôte (JSON), vide : ceux de l'appli
                     "devoilement_reperes": ""}      # 1.41 : pareil pour le dévoilement (Réglages › Calage)
 STYLES_OUVERTURE = ("terre", "hymne")
@@ -187,7 +188,7 @@ REGLAGES_NOMS = {
     "duree_mode_emploi": "Mode d'emploi sur la télé", "sons": "Sons sur la télé", "volume_sons": "Volume des sons",
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
-    "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "hymne_reperes": "Repères de l'hymne",
+    "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
     "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée"}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
@@ -1283,6 +1284,8 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
     if "hymne_tag" in corps:                              # 1.28 : tag Immich des photos « carte postale »
         v = " ".join(str(corps["hymne_tag"] or "").split())[:60]
         propres["hymne_tag"] = v
+    if "signature" in corps:                              # 1.67
+        propres["signature"] = " ".join(str(corps["signature"] or "").split())[:90]
     if "zooms_maisons" in corps:                          # 1.27 : zooms un par un sur chaque maison
         if not isinstance(corps["zooms_maisons"], bool):
             raise HTTPException(400, "Les zooms un par un sont oui ou non (vrai ou faux).")
@@ -6403,6 +6406,7 @@ def _medias_ouverture() -> dict:
             # 1.26 : fond satellite (adresses des tuiles : photos IGN de la France, Sentinel-2 d'EOX pour le monde)
             "fond_carte": _reglage_auto("fond_carte"),
             "zooms_maisons": bool(_reglage_auto("zooms_maisons")),
+            "signature": str(_reglage_auto("signature") or ""),
             # 1.28 : l'ouverture jouée (terre ou hymne), le fichier de l'hymne et le recalage des affichages
             "ouverture_style": _style_ouverture(),
             "terre_en_choix": cfg().terre_en_choix,          # 1.30
@@ -6624,6 +6628,8 @@ def empreinte_film(d: dict) -> str:
         "apero": d.get("apero", ""), "statuts": [p.get("statut", "") for p in d["pays"]],
         "artistes": [p.get("artiste", "") for p in d["pays"]],
     }
+    if d.get("signature"):          # 1.67
+        contenu["signature"] = d["signature"]
     if d.get("hote"):
         contenu["hote"] = d["hote"]["code"]
     if d.get("arrivees"):           # 1.59.1 : rien de plus sans photo d'arrivée : les films déjà tournés restent bons

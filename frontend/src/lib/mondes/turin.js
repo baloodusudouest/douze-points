@@ -7,8 +7,10 @@ export function voiles(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
     const HAIE = [44, 128, 108], BRAISE = [176, 34, 36], MENTHE = [159, 232, 189], FLEUR = [240, 56, 44], ORANGE = [255, 146, 72], CREME = [255, 244, 222], SOL = [22, 17, 42], CX = W / 2, CY = H / 2
     const r = hasard(22), eclats = Array.from({ length: 150 }, () => ({ a: r() * T, d: 0.5 + r() * 0.7, p: r() * T }))
+    /** 1.67 (demande du propriétaire du 29/12/2026 : on voyait des angles) : un tracé fermé tout en courbes, par le milieu de chaque segment. */
+    const courbe = (pts) => { const p = new Path2D(), n = pts.length, mi = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; p.moveTo(...mi(pts[n - 1], pts[0])); for (let i = 0; i < n; i++) p.quadraticCurveTo(...pts[i], ...mi(pts[i], pts[(i + 1) % n])); p.closePath(); return p }
     /** Le bord d'un massif : une fleur de `m` lobes ; le son la fait respirer, l'onde part du centre. */
-    const bord = (R, m, creux, ph, son = 0) => { const p = new Path2D(), n = m * 14; for (let q = 0; q < n; q++) { const a = (q / n) * T, d = R * (1 + creux * Math.cos(m * a + ph) + 0.22 * creux * Math.cos(2 * m * a + ph * 2) + son); p.lineTo(Math.cos(a) * d, Math.sin(a) * d) } p.closePath(); return p }
+    const bord = (R, m, creux, ph, son = 0) => { const p = [], n = m * 16; for (let q = 0; q < n; q++) { const a = (q / n) * T, d = R * (1 + creux * Math.cos(m * a + ph) + 0.22 * creux * Math.cos(2 * m * a + ph * 2) + son); p.push([Math.cos(a) * d, Math.sin(a) * d]) } return courbe(p) }
     // les parterres, du centre vers le dehors : rayon, largeur, lobes, creux ; chacun est une broderie de lignes fines qui se croisent
     const RANGS = [[0.5, 0.05, 12, 0.03, BRAISE, ORANGE], [0.61, 0.1, 8, 0.07, FLEUR, ORANGE], [0.77, 0.08, 16, 0.04, HAIE, MENTHE], [0.9, 0.12, 8, 0.075, BRAISE, FLEUR], [1.07, 0.1, 16, 0.045, FLEUR, ORANGE], [1.23, 0.1, 8, 0.05, HAIE, MENTHE]]
     function jardin(ch, h, a, { z = 1, son = 1, or = false, cx = CX, cy = CY, de = 0 } = {}) {
@@ -25,14 +27,15 @@ export function voiles(toile) {
       })
       g.restore(); g.globalAlpha = 1
     }
-    /** Le soleil : des flammes en couronne, autour du texte. */
+    /** Le soleil : des flammes rondes en couronne, autour du texte. */
     function soleil(h, a, R = 0.4, cy = CY) {
       g.save(); g.translate(CX, cy); g.globalCompositeOperation = 'lighter'
       const d = g.createRadialGradient(0, 0, H * R * 0.4, 0, 0, H * R * 2.3); d.addColorStop(0, rgb(ORANGE, 0.75 * a)); d.addColorStop(0.35, rgb(FLEUR, 0.4 * a)); d.addColorStop(1, rgb(FLEUR, 0)); g.fillStyle = d; g.fillRect(-W, -H, 2 * W, 2 * H); g.globalCompositeOperation = 'source-over'
       const fd = g.createRadialGradient(0, 0, H * R * 0.72, 0, 0, H * R * 1.2); fd.addColorStop(0, '#ffd27a'); fd.addColorStop(0.4, rgb(ORANGE)); fd.addColorStop(0.8, rgb(FLEUR)); fd.addColorStop(1, '#8a1420')
       for (const [n, z, v, o] of [[36, 1.16, 0.04, 0.55], [36, 1.05, -0.05, 1]]) {
-        const p = new Path2D(); for (let i = 0; i < n; i++) { const b = (i / n) * T + h * v, e = (0.5 / n) * T, L = H * R * z * (0.97 + 0.06 * Math.sin(h * 2.4 + i * 1.9) + (i % 2 ? 0.06 : 0)), C0 = H * R * 0.86; if (!i) p.moveTo(Math.cos(b - e) * C0, Math.sin(b - e) * C0); p.quadraticCurveTo(Math.cos(b - e * 0.2) * C0 * 1.08, Math.sin(b - e * 0.2) * C0 * 1.08, Math.cos(b) * L, Math.sin(b) * L); p.quadraticCurveTo(Math.cos(b + e * 0.2) * C0 * 1.08, Math.sin(b + e * 0.2) * C0 * 1.08, Math.cos(b + e) * C0, Math.sin(b + e) * C0) }
-        p.closePath(); g.globalAlpha = a * o; g.fillStyle = fd; g.fill(p)
+        const pts = [], C0 = H * R * 0.9, F = 12
+        for (let q = 0; q < n * F; q++) { const i = Math.floor(q / F), c = (0.5 - 0.5 * Math.cos(((q % F) / F) * T)) ** 1.5, b = (q / (n * F)) * T + h * v, L = H * R * z * (0.97 + 0.06 * Math.sin(h * 2.4 + i * 1.9) + (i % 2 ? 0.06 : 0)), d = C0 + (L - C0) * c; pts.push([Math.cos(b) * d, Math.sin(b) * d]) }
+        const p = courbe(pts); g.globalAlpha = a * o; g.fillStyle = fd; g.fill(p)
       }
       g.restore(); g.globalAlpha = 1
     }

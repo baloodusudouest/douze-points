@@ -1,5 +1,6 @@
 // 1.51 : ce que les mondes des éditions partagent (lib/decors.js) : des outils de dessin, le passage d'un écran à l'autre, et
 // `monde()`, qui monte les six sujets d'une édition à partir de ce qu'elle a de propre.
+import { drapeauJuste } from '../drapeauJuste.js'
 import { C, contourDe, E, nuance, pinceau } from '../habillage.js'
 import { chiffreA, ecartement, GH, GL, MARCHES, MARCHE_L } from '../coeurs.js'
 
@@ -18,6 +19,50 @@ export function libre(trous, avant, p) {
   for (let i = 0; i < k.length; i++) k[i] = avant && p < 1 ? ecartement(i, trous) * p + ecartement(i, avant) * (1 - p) : ecartement(i, trous)
   return k
 }
+/** 1.67 (demande du propriétaire du 29/12/2026) : un décor qui a un creux au milieu (la pierre de Copenhague, les strates de Vienne) l'ouvre à la taille
+ * de ce qui est écrit : rien ne se lit sur son bord. En parts de l'écran : `base`, ses rayons de tous les jours ; `photo`, ceux de « tous ensemble » ;
+ * `bord`, la part du rayon où le creux est sûrement libre ; `large`, `haute` : jamais plus grand, le décor reste dans les coins même d'un écran plein.
+ * Rend `ouverture(ch)` : { rx, ry, cy, tient } en pixels. */
+export function fenetre(W, H, { base, photo, bord, large, haute }) {
+  function ajuster(trous) {
+    if (trous === 'photo') return { ...photo, tient: true }
+    const l = (trous ?? []).filter((t) => (t.o ?? 1) > 0.15 && t.l > 0 && t.h > 0), f = { ...base, cy: 0.5, tient: true }
+    if (!l.length) return f
+    const haut = Math.min(...l.map((t) => t.y)), bas = Math.max(...l.map((t) => t.y + t.h)); f.cy = Math.min(0.56, Math.max(0.44, (haut + bas) / 2))
+    for (let n = 0; n < 80; n++) {
+      let pire = 1, u = 0, v = 0
+      for (const t of l) { const x = Math.max(Math.abs(t.x - 0.5), Math.abs(t.x + t.l - 0.5)) / (f.rx * bord), y = Math.max(Math.abs(t.y - f.cy), Math.abs(t.y + t.h - f.cy)) / (f.ry * bord), d = Math.hypot(x, y); if (d > pire) { pire = d; u = x; v = y } }
+      if (pire <= 1) return f
+      if (f.rx >= large && f.ry >= haute) break
+      if ((u >= v && f.rx < large) || f.ry >= haute) f.rx = Math.min(large, f.rx * 1.02); else f.ry = Math.min(haute, f.ry * 1.02)
+    }
+    f.tient = false
+    return f
+  }
+  const entre = (a, b, p) => ({ rx: a.rx + (b.rx - a.rx) * p, ry: a.ry + (b.ry - a.ry) * p, cy: a.cy + (b.cy - a.cy) * p, tient: b.tient })
+  let posee = null, vue = 0
+  // le film dit d'où elle vient et où elle va (`ouvre`) ; à l'écran elle suit les textes, en douceur
+  return (ch) => {
+    let f
+    if (ch.ouvre) f = entre(ajuster(ch.ouvre.de), ajuster(ch.ouvre.vers), lisse(borne(ch.ouvre.o)))
+    else if (ch.sort && posee) f = posee
+    else { const but = ajuster(ch.trous), dt = ch.h - vue; f = posee = posee && dt > 0 && dt < 0.5 ? entre(posee, but, 1 - Math.exp(-dt * 7)) : but; vue = ch.h }
+    return { rx: f.rx * W, ry: f.ry * H, cy: f.cy * H, tient: f.tient }
+  }
+}
+const floues = new WeakMap()
+/** Une photo dans un tracé, au milieu d'un rectangle `l` × `h`. Elle le remplit sans perdre plus de trois dixièmes de sa taille (une photo en hauteur
+ * garde ses gens) : le reste est la même photo, floue et sombre. */
+export function encadrer(g, { image, alpha = 1, z = 1 }, trace, cx, cy, l, h, nuit) {
+  if (!image || alpha <= 0) return
+  const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height, plein = Math.max(l / iw, h / ih), q = Math.min(plein, Math.min(l / iw, h / ih) * 1.42) * z
+  let c = floues.get(image); if (!c) { c = Object.assign(document.createElement('canvas'), { width: 24, height: 16 }); c.getContext('2d').drawImage(image, 0, 0, 24, 16); floues.set(image, c) }
+  g.save(); g.clip(trace); g.globalAlpha *= alpha; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
+  if (q < plein * 0.99) { const [a, b] = [iw * plein * 1.15, ih * plein * 1.15]; g.drawImage(c, cx - a / 2, cy - b / 2, a, b); g.fillStyle = rgb(nuit, 0.45); g.fillRect(cx - a / 2, cy - b / 2, a, b) }
+  g.drawImage(image, cx - (iw * q) / 2, cy - (ih * q) / 2, iw * q, ih * q); g.restore()
+}
+/** Comme `libre`, mais les textes comptent aussi : pour les traits fins qui passeraient derrière eux. */
+export function sansTextes(trous) { const k = new Float32Array(GL * GH), l = trous.filter((t) => !t.plein); for (let i = 0; i < k.length; i++) k[i] = ecartement(i, l); return k }
 /** Peint un écran, et le passage depuis le précédent. `monde.scene(ch, k)` ; `monde.ouvrir(part)` : la part déjà montrée du nouveau (un tracé
  * à découper) ; `monde.front(part)` : la lumière sur le bord du passage. */
 export function peindreMonde(g, W, H, monde) {
@@ -65,7 +110,8 @@ export function monde(toile, faire) {
     /** La couleur du moment : celle de l'écran (un invité, le jury, l'or qui monte), ou celle de l'édition. */
     teinte(ch, u, v, propre) { const s = ch.sujet; if (!s.couleur || !s.propre) return propre; const c = s.couleur(caseDe(u, v), ch.h), m = Math.max(90, ...c); return mele(propre, c.map((x) => (x * 245) / m), s.propre) },
   }
-  const m = faire(o), calme = (ch) => ({ ...ch, sujet: { type: 'calme' }, vif: false }), rect = (x, y, l, h) => { const p = new Path2D(); p.rect(x, y, l, h); return p }
+  const m = faire(o), brute = m.matiere.bind(m); m.matiere = (image, h, x, y, l, b) => brute(image && drapeauJuste(image, l, b), h, x, y, l, b)          // 1.67 : jamais étiré
+  const calme = (ch) => ({ ...ch, sujet: { type: 'calme' }, vif: false }), rect = (x, y, l, h) => { const p = new Path2D(); p.rect(x, y, l, h); return p }
   const trouver = (ch) => (m.droit ? libre(ch.trous.map((t) => ({ ...t, droit: true })), null, 1) : null)
   const scenes = {
     calme(ch, k) { if (ch.vif && m.vif) return m.vif(ch, k); o.nuit(); m.fond(ch, k, { force: 1, vite: 0, bas: ch.sujet.bas ?? 0 }) },

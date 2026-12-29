@@ -1,5 +1,6 @@
 // 1.44 (demande du propriétaire du 24/12/2026, propositions filmées et choisies par lui) : la trame de cœurs. Une grille de
 // 48 × 27 cœurs qui ne bougent jamais : seules leur taille et leur couleur changent. 1.48 : le décor de tous les écrans de la télé. Calcul pur (`champ…`), puis un peintre sur un canvas.
+import { lireJuste } from './drapeauJuste.js'
 import { C, decoupeCss, DEPART, E, enMonde, rvb, suivre } from './habillage.js'
 export const GL = 48, GH = 27, CASES = GL * GH
 export const BLANC = [255, 250, 242]
@@ -124,7 +125,7 @@ export const deux = (a, b, s = 0) => (i, h) => lissage(a, b, bruit(i, h * 0.7, 1
 /** Un drapeau qui ondule doucement : `p`, l'image de `l` × `m` points, `pas` nombres par point (RVBA ou RVB). */
 export const DRAPEAU = (p, l, m, pas = 4) => (i, h) => {
   const u = borne(U[i] + 0.012 * S(T * (V[i] * 1.1 + h * 0.35))), v = borne(V[i] + 0.05 * S(T * (U[i] * 1.3 - h * 0.4)))
-  const k = (Math.min(m - 1, Math.floor(v * m)) * l + Math.min(l - 1, Math.floor(u * l))) * pas, o = 0.82 + 0.18 * S(T * (U[i] * 1.3 - h * 0.4) + 1)
+  const k = (Math.min(m - 1, Math.floor(lireJuste(v, 16 / 9)[0] * m)) * l + Math.min(l - 1, Math.floor(u * l))) * pas, o = 0.82 + 0.18 * S(T * (U[i] * 1.3 - h * 0.4) + 1)
   return [Math.max(34, p[k] * o), Math.max(30, p[k + 1] * o), Math.max(38, p[k + 2] * o)]
 }
 /** Les tailles : des vagues avec des creux, ou l'écran presque plein. */

@@ -41,6 +41,9 @@ def test_128_reglages_et_donnees(avec_carnet):
     d = c.get(f"/api/soirees/{sid}/ouverture").json()
     assert d["ouverture_style"] == "hymne" and d["hymne"] == {"present": False, "version": 0, "decalage_ms": -120, "police": 0, "reperes": None}
     assert c.get("/api/reglages").json()["reglages"]["hymne_tag"] == "12 points"
+    c.put("/api/reglages", json={"signature": "  Sur une idée   d'Aglaé "})                        # 1.67
+    assert c.get("/api/visite").json()["ouverture"]["signature"] == "Sur une idée d'Aglaé"
+    c.put("/api/reglages", json={"signature": ""})
     assert d["empreinte"] != emp and d["logo"] == "" and d["apero"] == ""
     c.put("/api/reglages", json={"ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points"})
 

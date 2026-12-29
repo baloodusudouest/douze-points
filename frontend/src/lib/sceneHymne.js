@@ -303,8 +303,8 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
   // la photo change (filmHymne.js) : rien ici ne dépend des photos « carte postale ».
   const nbv = invites.length, cote = Math.min(150, 1680 / Math.max(1, nbv) / 1.12)
   const grand = apero ? tailleEntiere(apero, 1500, 690) : [0, 0]
-  // 1.67 (demande du propriétaire du 29/12/2026) : Copenhague 2014, la photo est dans la pierre, sa couronne d'or devant ; sans photo, les mots y tiennent
-  const pierre = enMonde() && E.decor.nom === 'prisme', yTous = pierre ? 432 : 420, tTous = pierre ? tenir('Tous ensemble', 170, 1080) : 170
+  // 1.67 (demande du propriétaire du 29/12/2026) : Copenhague 2014 et Vienne 2026, la photo est dans le creux du décor, son bord devant ; sans photo, les mots y tiennent
+  const pierre = enMonde() && ['prisme', 'trainees'].includes(E.decor.nom), yTous = pierre ? 432 : 420, tTous = pierre ? tenir('Tous ensemble', 170, 1080) : 170
   const zoom = (t) => battement(t, [v.ensemble], 0.04) * (1 + 0.03 * lin(t, v.ensemble, v.fin))
   moment(v.ensemble, (t) => ({ serti: pierre && apero ? { image: apero, alpha: lin(t, v.ensemble - 40, v.ensemble + 200), z: zoom(t) } : null, couleur: DORE, taille: PLEIN, or: true, ondes: ondes(t, [v.ensemble, v.ensemble + 4 * temps]),
     trous: [...(apero && pierre ? [] : apero ? [{ ...image(grand[0] * 1.03, grand[1] * 1.03, 960, 405), plein: true }] : places([['Tous ensemble', tTous, 960, yTous]])), ...invites.flatMap((inv, i) => { const cx = 960 + (i - (nbv - 1) / 2) * cote * 1.12; return [rond(cote, cx, 895), ...places([[inv.prenom || '', Math.max(20, cote * 0.2), cx, 895 + cote * 0.62, SANS]])] })] }), (g, t) => {
@@ -324,18 +324,21 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
   const nomSoiree = donnees.nom || '', tailleNom = tenir(nomSoiree, 42, 1500, SANS)
   // le tour du 12 reste vide : distance (px, en 1920 × 1080) à sa boîte
   const autour = (i) => adoucir(Math.hypot(Math.max(0, Math.abs((uCase(i) - 0.5) * 1920) - 250), Math.max(0, Math.abs(vCase(i) * 1080 - 420) - 250)), 10, 80)
-  const mots12 = places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]])
+  // 1.67 (demande du propriétaire) : la signature des Réglages, tout en bas, dans chaque habillage
+  const signature = donnees.signature || '', tailleSigne = tenir(signature, 36, 1500, SANS)
+  const mots12 = places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS], [signature, tailleSigne, 960, 1030, SANS]])
   const tourFin = douze ? contour((g) => { grand12(g); g.fillStyle = '#fff'; for (const q of mots12) g.fillRect(q.x * 1920, q.y * 1080, q.l * 1920, q.h * 1080) }) : null
   moment(d.accord, (t) => {
     const s = (t - d.accord) / 1000
     // 1.62 : celui de la ville prend la place des cœurs sur l'accord
     if (douze) return { tour: tourFin, taille: (i, h) => PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25), or: true, ondes: ondes(t, [d.accord, d.sting]), trous: enMonde() ? mots12 : [] }
     return { sujet: enMonde() ? { type: 'douze', feu: 1, s } : null, couleur: (i, h) => (m12[i] ? C.douze : FETES(i, h)), taille: (i, h) => (m12[i] ? 1.12 : PLEIN(i, h) * adoucir(s * 1.9 - rCase(i), 0, 0.25) * autour(i)), or: true,
-      ondes: ondes(t, [d.accord, d.sting]), trous: places([['points, la soirée', 92, 960, 850], [nomSoiree, tailleNom, 960, 932, SANS]]) }
+      ondes: ondes(t, [d.accord, d.sting]), trous: mots12 }
   }, (g, t) => {
     if (douze) { g.save(); g.globalAlpha *= lin(t, d.accord - 30, d.accord + 90); grand12(g, 760 * battement(t, [d.accord, d.sting], 0.05)); g.restore() }
     texte(g, 'points, la soirée', 960, 850, 92 * battement(t, [d.accord + 380], 0.05), { couleur: OR, alpha: lin(t, d.accord + 380, d.accord + 470) })
     texte(g, nomSoiree, 960, 932, tailleNom, { fonte: SANS, alpha: lin(t, d.accord + 800, d.accord + 900) })
+    texte(g, signature, 960, 1030, tailleSigne, { fonte: SANS, alpha: lin(t, d.accord + 1100, d.accord + 1300) })
     // 1.28.2 : le crédit que demande la licence d'Arsenica (police déposée)
     if (E === DEPART && FAMILLE !== 'Gloock') texte(g, 'Police : Arsenica, par Zetafonts', 1890, 1050, 18, { align: 'right', alpha: 0.7 * lin(t, d.accord + 600, d.accord + 1200) })
   })
@@ -421,7 +424,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     if (v.ensemble > v.finCartes) pose(v.finCartes, (t) => ({ ...ensemble(t), ecrire: (x, tx) => tx.T('Tous ensemble', 960, 540, 200, { p: s(t, v.finCartes) / 0.3 }) }))
     pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x) => { x.save(); moments.find((q) => q.a === v.ensemble).dessus(x, t); x.restore() } }))
     // le 12 arrive en même temps que l'accord
-    pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => tx.T(nomSoiree, 960, 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) }))
+    pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => { if (signature) tx.T(signature, 960, 1058, 28, { f: 2, p: (s(t, d.accord) - 1) / 0.4, max: 1700 }); tx.T(nomSoiree, 960, signature ? 1012 : 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) } }))
     return (t) => {
       let k = suite.length - 1
       while (k > 0 && t < suite[k].a) k--
