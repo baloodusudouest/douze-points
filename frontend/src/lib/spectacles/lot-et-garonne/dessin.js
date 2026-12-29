@@ -23,7 +23,7 @@ export class Dessin {
     this.charger({ pays: [], gens: [], classement: [], devant: [], appels: [], titre: [], hote: -1 }, {})
   }
   async preparer() { this.douze = await image('/douze/lot-et-garonne.webp') }
-  /** `D` : donnees.js ; `A` : images() d'index.js, et `photos` : Map id → [images]. */
+  /** `D` : donnees.js ; `A` : images() d'index.js, et `cartes` : Map id → [images]. */
   charger(D, A) {
     // la couleur et la rivière d'un invité : son rang parmi tous ceux de la soirée, le même sur tous les écrans
     const gens = D.salle?.length ? D.salle : D.gens, rang = new Map(gens.map((g) => +g.id || 0).sort((a, b) => a - b).map((id, k) => [id, k]))
@@ -32,7 +32,7 @@ export class Dessin {
     this.soiree = {
       D: { ...D, notres: (D.notres ?? []).map(enBandes), duos: (D.duos ?? []).map((d) => ({ ...d, a: place.get(String(d.a)), b: place.get(String(d.b)) })).filter((d) => d.a !== undefined && d.b !== undefined), arrivants: (D.salle?.length ? D.gens : []).map((g) => place.get(String(g.id))).filter((i) => i !== undefined) },
       PAYS: (D.pays ?? []).map(enBandes), GENS,
-      IM: { drapeaux: A.drapeaux ?? {}, portraits: GENS.map((g) => A.bruts?.get(String(g.id)) ?? null), photos: GENS.map((g) => A.photos?.get(String(g.id)) ?? []), qr: A.qr ?? null, douze: this.douze },
+      IM: { drapeaux: A.drapeaux ?? {}, portraits: GENS.map((g) => A.bruts?.get(String(g.id)) ?? null), photos: GENS.map((g) => A.cartes?.get(String(g.id)) ?? []), qr: A.qr ?? null, douze: this.douze },
     }
   }
   /** L'invité `i`, à `u` (0 à 1) de son temps. */

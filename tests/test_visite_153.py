@@ -41,4 +41,4 @@ def test_les_styles_sont_partis(client):
     copie = '{"nom": "Prismatique", "decor": {"nom": "colonnes"}}'
     assert habillages.resolu({"habillage": "style-prismatique", "habillage_fige": copie})["donnees"]["nom"] == "Prismatique"
     connecter(client)
-    assert {h["groupe"] for h in client.get("/api/habillages").json()["habillages"]} == {"coeurs", "editions"}
+    assert {h["groupe"] for h in client.get("/api/habillages").json()["habillages"]} == {"coeurs", "themes", "editions"}

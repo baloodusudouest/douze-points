@@ -32,7 +32,7 @@
   }
   const presents = $derived(gens.filter((g) => g.arrive).length)
   $effect(() => { void presents; void courant?.n; untrack(lirePhotos) })
-  const enrichir = async (A) => { await Promise.race([lecture, new Promise((ok) => setTimeout(ok, 1500))]); return { ...A, photos } }
+  const enrichir = async (A) => { await Promise.race([lecture, new Promise((ok) => setTimeout(ok, 1500))]); return { ...A, cartes: photos } }
 
   const donnees = $derived(deSalle({ salle: gens, cartes: courant?.cartes ?? [], chansons: chansons.map((c) => ({ ...c, code: codePays(c.pays, c.code_pays) })), direct }))
   const version = $derived([courant?.n ?? '', chansons.length, ...gens.map((g) => `${g.id}${g.prenom}${g.jury}${g.arrive}`)].join('|'))
