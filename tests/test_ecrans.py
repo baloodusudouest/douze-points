@@ -348,7 +348,7 @@ def test_une_soiree_entiere(serveur, navigateur):
         assert p.get_by_alt_text(texte).evaluate("i => i.complete && i.naturalWidth > 0")
     regie.verifier("pc-3-accueil")
     # 1.11.0 : la musique d'attente, et le haut-parleur de la télé (muet gardé par l'écran, bien visible)
-    assert "attente" in sons_demandes(p)
+    p.wait_for_function("() => (window.__DOUZE_POINTS_SONS || []).includes('attente')", timeout=9000)          # elle part après la lecture des réglages
     p.get_by_role("button", name="Couper le son").click()
     p.get_by_role("button", name="Remettre le son", pressed=True).wait_for()
     assert p.evaluate("localStorage.getItem('douze-points:muet')") == "1"
