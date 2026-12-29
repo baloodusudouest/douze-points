@@ -11,6 +11,13 @@ export const caseDe = (u, v) => Math.min(GH - 1, Math.max(0, Math.floor(v * GH))
 export const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`
 export const mele = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 export const nouvelle = (W, H) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, pinceau(c)] }
+/** 1.67 (demandes du propriétaire du 29/12/2026, Turin puis Düsseldorf : on voyait des angles) : un tracé tout en courbes, par le milieu de chaque
+ * segment. `pts` : [[x, y]…] ; `ferme` : il revient à son début. */
+export function courbe(pts, ferme = true) {
+  const p = new Path2D(), n = pts.length, mi = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  if (ferme) { p.moveTo(...mi(pts[n - 1], pts[0])); for (let i = 0; i < n; i++) p.quadraticCurveTo(...pts[i], ...mi(pts[i], pts[(i + 1) % n])); p.closePath(); return p }
+  p.moveTo(...pts[0]); for (let i = 1; i < n - 1; i++) p.quadraticCurveTo(...pts[i], ...mi(pts[i], pts[i + 1])); p.lineTo(...pts[n - 1]); return p
+}
 /** La place laissée par les textes, par case : 0 sous un texte, 1 dehors. 1.67 : seulement sous un tableau ou un dessin :
  * les lignes de texte (`serre`) ont leur contour, les photos et les cartes (`plein`) sont opaques. */
 export function libre(trous, avant, p) {

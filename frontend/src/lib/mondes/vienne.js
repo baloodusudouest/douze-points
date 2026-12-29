@@ -1,7 +1,7 @@
 // 1.51 : 2026 Vienne : des feuillets empilés, comme les tranches d'un livre, qui changent de couleur en ondulant (indigo, magenta, turquoise) ;
 // une architecture d'or, façon croquis, qui se trace et s'efface ; une feuille blanche et un grand arc de lumière. Dessins originaux.
 import { C } from '../habillage.js'
-import { borne, couvrir, encadrer, fenetre, hasard, lisse, mele, monde, rgb, sansTextes, sort, T } from './commun.js'
+import { borne, courbe, couvrir, encadrer, fenetre, hasard, lisse, mele, monde, rgb, sansTextes, sort, T } from './commun.js'
 
 export function trainees(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
@@ -18,7 +18,7 @@ export function trainees(toile) {
       for (let i = 0; i < n; i++) {
         const t = i / n, p = t * 2.6 + h * 0.35, P = (q) => { const u = de[0] + (vers[0] - de[0]) * q, v = de[1] + (vers[1] - de[1]) * q; return [(u + pas * i * 0.6 + ampl * 0.7 * Math.sin(q * 4.2 + p)) * W, (v + pas * i + ampl * Math.sin(q * 5.6 - p)) * H] }
         const c0 = or ? mele(C.or[0], C.or[1], 0.5 + 0.5 * Math.sin(i * 0.5 + h)) : teinte(ch, borne(P(0.5)[0] / W), borne(P(0.5)[1] / H), gamme(ton + t * 0.75 + h * 0.03)), jour = 0.5 + 0.5 * Math.sin(i * 0.36 + h * 0.8), c = mele(mele(c0, [8, 0, 50], 0.62), c0, jour)
-        const trace = new Path2D(); for (let q = 0; q <= 26; q++) { const [x, y] = P(q / 26); if (q) trace.lineTo(x, y); else trace.moveTo(x, y) }
+        const trace = new Path2D(); for (let q = 0; q <= 52; q++) { const [x, y] = P(q / 52); if (q) trace.lineTo(x, y); else trace.moveTo(x, y) }
         g.globalAlpha = a; g.strokeStyle = rgb(c); g.lineWidth = e; g.stroke(trace)
         g.translate(0, -e * 0.42); g.strokeStyle = rgb(mele(c, [255, 255, 255], 0.32), 0.55 * a); g.lineWidth = X(2.2); g.stroke(trace); g.translate(0, e * 0.42)
       }
@@ -39,7 +39,7 @@ export function trainees(toile) {
     function strates(ch, h, { n = 26, R0, pas, cx = W / 2, cy = H / 2, et = 1.12, ton = 0, nuit: noir = 0, a = 1, creux = 1, photo = null }) {
       g.save(); g.translate(cx, cy); g.globalAlpha = a
       for (let i = n; i >= 0; i--) {
-        const R = R0 + i * pas, p = new Path2D(); for (let q = 0; q < 90; q++) { const b = (q / 90) * T, d = R * (1 + creux * (0.07 * Math.sin(3 * b + i * 0.13 + h * 0.8) + 0.03 * Math.sin(5 * b - h))); p.lineTo(Math.cos(b) * d * et, Math.sin(b) * d) } p.closePath()
+        const R = R0 + i * pas, pts = []; for (let q = 0; q < 90; q++) { const b = (q / 90) * T, d = R * (1 + creux * (0.07 * Math.sin(3 * b + i * 0.13 + h * 0.8) + 0.03 * Math.sin(5 * b - h))); pts.push([Math.cos(b) * d * et, Math.sin(b) * d]) } const p = courbe(pts)
         const u = i / n, c0 = gamme(u * 0.8 + ton), c = mele(teinte(ch, borne(0.5 + 0.4 * Math.sin(i)), u, c0), [14, 4, 78], borne(noir + 0.42 + 0.4 * Math.sin(i * 0.5 - h * 1.4)))
         g.fillStyle = i ? rgb(c) : rgb([10, 2, 56]); g.fill(p)
         if (!i && photo) encadrer(g, photo, p, 0, 0, 2 * R * et * 1.08, 2 * R * 1.08, [10, 2, 56])

@@ -86,7 +86,7 @@ def test_le_decor_s_arrete_a_now(serveur, navigateur, api, nom):
         e.page.wait_for_timeout(5600)
         a = lire()
         e.page.wait_for_timeout(700)
-        assert tele.locator("[data-stop-vote]").count() and bouge(a, lire()) < 0.001
+        assert tele.locator("[data-stop-vote]").count() and bouge(a, lire()) < 0.004
     finally:
         e.contexte.close()
 

@@ -9,7 +9,7 @@ export function houle(toile) {
     const dans = (L, t) => { t = borne(t) * (L.length - 1); const i = Math.min(L.length - 2, Math.floor(t)); return mele(L[i], L[i + 1], t - i) }
     const r = hasard(27), ecume = Array.from({ length: 120 }, () => ({ a: r(), j: (r() * 9) | 0, z: 1.5 + r() * r() * 5, p: r() * T, c: r() > 0.5 }))
     /** Le bord d'une lame : un grand arc qui ondule ; la crête avance plus vite par endroits. */
-    const front = (cx, cy, R, a0, a1, h, i) => { const p = new Path2D(), n = a1 - a0 > 3 ? 132 : 44; for (let q = 0; q <= n; q++) { const a = a0 + (a1 - a0) * (q / n), d = R * (1 + 0.035 * Math.sin(a * 5 + h * 0.7 + i * 0.35) + 0.014 * Math.sin(a * 11 - h * 0.9 + i * 0.6)); p.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d) } p.lineTo(cx, cy); p.closePath(); return p }
+    const front = (cx, cy, R, a0, a1, h, i) => { const p = new Path2D(), n = a1 - a0 > 3 ? 200 : 80; for (let q = 0; q <= n; q++) { const a = a0 + (a1 - a0) * (q / n), d = R * (1 + 0.035 * Math.sin(a * 5 + h * 0.7 + i * 0.35) + 0.014 * Math.sin(a * 11 - h * 0.9 + i * 0.6)); p.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d) } p.lineTo(cx, cy); p.closePath(); return p }
     /** Une mer : des lames de la plus lointaine à la plus proche du coin ; elles naissent dans le coin et s'éteignent au large. */
     function mer(ch, h, a, { cx, cy, a0, a1, L, portee = 1.05, n = 8, v = 0.1, or = false }) {
       const av = (h * v) % 1, tour = Math.floor(h * v)

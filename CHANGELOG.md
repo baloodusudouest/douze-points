@@ -10,7 +10,7 @@
 - **Le « 12 » du générique** : les cœurs suivent le contour des chiffres, sans carré noir ; le « 12 » en cœurs, juste avant, a la même taille et la même place. Plus de carré sombre derrière lui dans les autres décors.
 - **Copenhague 2014, la pierre** : elle s'ouvre à la taille des textes sur tous les écrans, rien n'est plus écrit sur la couronne. « Tous ensemble » : la photo est dans la pierre, la couronne d'or passe devant.
 - **Vienne 2026** : même principe, le creux des strates s'ouvre à la taille des textes, et la photo « tous ensemble » passe derrière leur bord.
-- **Turin 2022** : tout est en courbes (haies, flammes du soleil, rosaces des portraits), plus d'angles visibles.
+- **Turin 2022, Düsseldorf 2011, Vienne 2026** : les haies, le soleil, le cœur de lumière et les strates sont tout en courbes, plus d'angles visibles.
 - **Drapeaux** : ils gardent leurs proportions. Sur le podium, le drapeau entier est posé sur un socle sombre ; en plein écran, ses bords dépassent un peu au lieu de s'étirer.
 - **Accueil** : la place d'un invité absent a un bord épais, le décor animé reste visible dedans.
 - **Signature** : Réglages › Ouverture, une ligne affichée en bas du « 12 » à la fin du générique, dans tous les habillages (vide au départ).

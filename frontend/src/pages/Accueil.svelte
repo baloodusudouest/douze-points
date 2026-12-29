@@ -134,6 +134,7 @@
   let colles = $state(new Set())
   let pose = $state([])
   let cases = $state({})
+  let hauteurBarre = $state(0)               // la barre des boutons, hors de la télé : le QR code reste au-dessus
   let qrDansLeCoin = $derived(!!soiree.lien && (presents > 0 || !!courant))
   let cibles = $state({})
   let minutePose, minuteCibles
@@ -397,7 +398,7 @@
 {/if}
   <!-- 1.10.3 : la barre des boutons a sa propre place sous la scène (elle flottait par-dessus le QR code) -->
   {#if !tele}
-  <div class="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+  <div class="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]" bind:clientHeight={hauteurBarre}>
     {#if soiree.lien}
       <input bind:this={champLien} readonly value={soiree.lien} aria-label="Lien des invités" class="saisie w-56 text-petit" style="min-height: 2.25rem; font-size: 0.75rem" />
       <Button variant="outline" size="sm" onclick={copier}>Copier le lien</Button>
@@ -416,7 +417,7 @@
   {/if}
 {#if qrDansLeCoin && !ouverture && !modeEmploi}
   <!-- 1.67 (demande du propriétaire du 29/12/2026) : dès qu'une personne est là, le QR code est en bas à droite et n'en bouge plus : même place et même taille que pendant une carte -->
-  <div class="qr-coin" data-qr-coin><img src={qr} alt="QR code du lien des invités" /><span>Scanne pour noter</span></div>
+  <div class="qr-coin" data-qr-coin style:bottom={hauteurBarre ? `calc(3vmin + ${hauteurBarre}px)` : null}><img src={qr} alt="QR code du lien des invités" /><span>Scanne pour noter</span></div>
 {/if}
 {#if courant}
   {#key courant.n}{#if courant.genre}<ArriveeSpectacle genre={courant.genre} cartes={courant.cartes} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} onpanne={enPanne} ondebut={commence} />{:else if enScene && courant.volume}<Arrivee cartes={courant.cartes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={genreDe(reglages.carte_arrivee) ? 'photo' : reglages.carte_arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}

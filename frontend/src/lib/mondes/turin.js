@@ -1,14 +1,12 @@
 // 1.51 : 2022 Turin : un jardin à l'italienne vu du ciel, la nuit. Ses haies suivent les figures qu'un son dessine dans le sable ; un soleil
 // brûle au centre, et chaque note y fait une onde. Dessins originaux.
 import { C } from '../habillage.js'
-import { borne, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
+import { borne, courbe, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
 
 export function voiles(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
     const HAIE = [44, 128, 108], BRAISE = [176, 34, 36], MENTHE = [159, 232, 189], FLEUR = [240, 56, 44], ORANGE = [255, 146, 72], CREME = [255, 244, 222], SOL = [22, 17, 42], CX = W / 2, CY = H / 2
     const r = hasard(22), eclats = Array.from({ length: 150 }, () => ({ a: r() * T, d: 0.5 + r() * 0.7, p: r() * T }))
-    /** 1.67 (demande du propriétaire du 29/12/2026 : on voyait des angles) : un tracé fermé tout en courbes, par le milieu de chaque segment. */
-    const courbe = (pts) => { const p = new Path2D(), n = pts.length, mi = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; p.moveTo(...mi(pts[n - 1], pts[0])); for (let i = 0; i < n; i++) p.quadraticCurveTo(...pts[i], ...mi(pts[i], pts[(i + 1) % n])); p.closePath(); return p }
     /** Le bord d'un massif : une fleur de `m` lobes ; le son la fait respirer, l'onde part du centre. */
     const bord = (R, m, creux, ph, son = 0) => { const p = [], n = m * 16; for (let q = 0; q < n; q++) { const a = (q / n) * T, d = R * (1 + creux * Math.cos(m * a + ph) + 0.22 * creux * Math.cos(2 * m * a + ph * 2) + son); p.push([Math.cos(a) * d, Math.sin(a) * d]) } return courbe(p) }
     // les parterres, du centre vers le dehors : rayon, largeur, lobes, creux ; chacun est une broderie de lignes fines qui se croisent

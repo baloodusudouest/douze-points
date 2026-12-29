@@ -1,14 +1,14 @@
 // 1.53 : 2011 Düsseldorf : les traits de lumière. Comme une photo en pose longue, des lampes laissent leur trace dans le noir et dessinent
 // un grand cœur qui bat : deux coups, puis il se repose. Violet, rouge, jaune, le milieu presque blanc. Dessins originaux.
 import { C } from '../habillage.js'
-import { borne, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
+import { borne, courbe, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
 
 export function battements(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
     const { sin, cos, exp, max, PI } = Math, r = hasard(11), BLANC = [255, 255, 255], NUIT = [6, 3, 12]
     const VIOLET = [122, 48, 220], LILAS = [196, 140, 255], ROUGE = [255, 40, 82], ORANGE = [255, 122, 40], JAUNE = [255, 206, 40], GAMME = [VIOLET, LILAS, ROUGE, ORANGE, JAUNE, ROUGE]
     // le contour du cœur : de la pointe (0) à la pointe (1), dans un carré de -1 à 1
-    const N = 60, CONTOUR = Array.from({ length: N + 1 }, (_, i) => { const t = PI + (i / N) * T; return [(16 * sin(t) ** 3) / 16.4, -(13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t) + 2.4) / 15] })
+    const N = 96, contour = (i) => { const t = PI + (i / N) * T; return [(16 * sin(t) ** 3) / 16.4, -(13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t) + 2.4) / 15] }
     /** Le battement : deux coups par seconde et quart. */
     const bat = (h) => { const t = h % 1.25; return exp(-((t - 0.1) ** 2) / 0.005) + 0.7 * exp(-((t - 0.36) ** 2) / 0.008) }
     const TRAITS = Array.from({ length: 17 }, (_, i) => ({ c: i % 6, z: 0.9 + r() * 0.24, dx: (r() - 0.5) * 0.09, dy: (r() - 0.5) * 0.09, a: (r() - 0.5) * 0.16, e: i % 5 ? 1.6 + 5 * r() ** 2 : 9, p: r() * T, d: r(), l: 0.5 + r() * 0.5, v: 0.02 + r() * 0.05 }))
@@ -17,7 +17,7 @@ export function battements(toile) {
       const h = ch.h; g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round'
       for (const t of TRAITS) {
         const z = t.z * (1 + 0.045 * coup) + 0.02 * sin(h * 0.6 + t.p), b = t.a + 0.03 * sin(h * 0.4 + t.p), cs = cos(b), sn = sin(b), de = ((t.d + h * t.v) % 1) * N, n = Math.round((plein ? 1 : t.l) * N)
-        const p = new Path2D(); for (let i = 0; i <= n; i++) { const [x, y] = CONTOUR[Math.floor(de + i) % N]; p.lineTo(cx + ((x * cs - y * sn) * z + t.dx) * rx, cy + ((x * sn + y * cs) * z + t.dy) * ry) }
+        const p = courbe(Array.from({ length: n + 1 }, (_, i) => { const [x, y] = contour(de + i); return [cx + ((x * cs - y * sn) * z + t.dx) * rx, cy + ((x * sn + y * cs) * z + t.dy) * ry] }), false)
         const c = or ? C.or[t.c % 2] : teinte(ch, 0.5 + 0.4 * t.dx * 10, t.d, GAMME[t.c]), q = a * (0.55 + 0.45 * borne(coup))
         if (t.e > 5) { g.strokeStyle = rgb(c, 0.2 * q); g.lineWidth = X(62) * gros; g.stroke(p) } g.strokeStyle = rgb(mele(c, BLANC, 0.12), 0.62 * q); g.lineWidth = X(t.e + 1.6) * gros; g.stroke(p)
         if (t.e > 3) { g.strokeStyle = rgb(mele(c, BLANC, 0.88), 0.9 * q); g.lineWidth = X(t.e * 0.42) * gros; g.stroke(p) }
@@ -43,7 +43,7 @@ export function battements(toile) {
       }
     }
     const halo = (ch, a, or = false) => { const b = 0.7 + 0.3 * borne(bat(ch.h)); g.globalCompositeOperation = 'lighter'; for (const [x, y, c] of [[0.14, 0.24, VIOLET], [0.86, 0.24, ROUGE], [0.5, 1, VIOLET], [0.04, 0.86, ROUGE], [0.97, 0.86, ORANGE]]) { const q = or ? C.or[0] : teinte(ch, x, y, c), d = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, H * 0.6); d.addColorStop(0, rgb(q, 0.34 * a * b)); d.addColorStop(1, rgb(q, 0)); g.fillStyle = d; g.fillRect(0, 0, W, H) } g.globalCompositeOperation = 'source-over' }
-    const forme = (R, cx = W / 2, cy = H / 2) => { const p = new Path2D(); for (const [x, y] of CONTOUR) p.lineTo(cx + x * R, cy + y * R); p.closePath(); return p }
+    const forme = (R, cx = W / 2, cy = H / 2) => courbe(Array.from({ length: N }, (_, i) => { const [x, y] = contour(i); return [cx + x * R, cy + y * R] }))
     const passe = (p) => lisse(p) * H * 2.5
     return {
       ombre: NUIT,
