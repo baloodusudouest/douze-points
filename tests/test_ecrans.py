@@ -1169,7 +1169,7 @@ def test_sachet_a_l_arrivee_116(serveur, navigateur):
                              headers={"X-Telephone": tel.json()["jeton_telephone"]})
         assert entrer("Ondine").status_code == 200             # déjà là au chargement : pas salué
         # une photo pour Prosper : le portrait passe par la route de l'hôte (faux Immich derrière)
-        p.route(f"**/api/soirees/{sid}/invites/{part['Prosper']}/portrait",
+        p.route(f"**/api/soirees/{sid}/invites/{part['Prosper']}/portrait*",
                 lambda route: route.fulfill(status=200, content_type="image/png",
                                             body=image_de_demo("40x40", "portrait")["buffer"]))
         p.goto(f"{serveur}/#/soiree/{sid}")
