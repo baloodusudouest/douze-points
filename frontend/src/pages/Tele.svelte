@@ -20,6 +20,9 @@
   import Lancement from './Lancement.svelte'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
+  import EcranDessin from '$lib/EcranDessin.svelte'
+  import { estPlat, M } from '$lib/spectacles/index.js'
+  import { deEcran } from '$lib/spectacles/donnees.js'
   import EcranJumeaux from './EcranJumeaux.svelte'
   import * as generique from '$lib/generique.js'
 
@@ -103,6 +106,22 @@
   let actif = $derived(apercu || (allume && !repris))
   let ecran = $derived(etat && actif ? etat.ecran : null)
   let mode = $derived(visite ? 'visite' : apercu ? 'apercu' : 'ecran')
+
+  // 1.69 : la préparation, l'essai du salon et « Place à l'émission », joués par un décor dessiné à plat ; rien sinon
+  let finBascule = 0
+  $effect.pre(() => { if (etat?.deroule?.phase === 'bascule') finBascule = Date.now() + (etat.deroule.reste_ms ?? 0) })
+  const cleMessage = $derived.by(() => {
+    if (!etat || !['ecran', 'visite'].includes(mode) || !habillage || !estPlat(E.decor.scene)) return ''
+    if (ecran === 'preparation') return `preparation|${etat.deroule?.phase === 'preparation_devoilement' ? 'devoilement' : 'soiree'}`
+    if (ecran === 'controle') return `controle|${etat.controle?.etape === 'son' ? 'son' : 'image'}`
+    return ecran === 'emission' ? `emission|${etat.deroule?.phase === 'bascule' ? etat.deroule.appli : ''}` : ''
+  })
+  const message = $derived.by(() => {
+    if (!cleMessage) return null
+    const [quoi, v] = cleMessage.split('|')
+    return { cle: cleMessage, moment: quoi === 'emission' ? M.emission : M.preparation, donnees: deEcran(quoi === 'emission'
+      ? { appli: v, consigne: v ? '' : 'Remets la télé et choisis le direct.', direct: { reste: () => (v ? Math.max(0, (finBascule - Date.now()) / 1000) : null) } } : { variante: v }) }
+  })
 </script>
 
 <svelte:document onvisibilitychange={visibilite} />
@@ -151,6 +170,8 @@
         {/if}
       </div>
     </div>
+    <!-- 1.69 : un décor dessiné à plat joue aussi ces écrans -->
+    {#if message}{#key message.cle}<EcranDessin moment={message.moment} donnees={message.donnees} nom={ecran} />{/key}{/if}
   {:else if ecran === 'jumeaux' && soiree}          <!-- la visite seulement : ailleurs, le dévoilement y passe lui-même -->
     <EcranJumeaux soiree={soiree.id} tele={mode} debout={etat.debout} />
   {:else if ecran === 'devoilement' && soiree}

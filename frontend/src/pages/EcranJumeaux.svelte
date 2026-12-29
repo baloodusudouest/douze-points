@@ -12,7 +12,11 @@
   import Camera from '@lucide/svelte/icons/camera'
   import { api, image } from '$lib/api.js'
   import Trame from '$lib/Trame.svelte'
-  import { aVif, ID } from '$lib/habillage.js'
+  import { aVif, E, ID } from '$lib/habillage.js'
+  import { etat as volume } from '$lib/spectacles/direct.svelte.js'
+  import EcranDessin from '$lib/EcranDessin.svelte'
+  import { estPlat, M } from '$lib/spectacles/index.js'
+  import { deEcran } from '$lib/spectacles/donnees.js'
   import PhotoCoeur from '$lib/PhotoCoeur.svelte'
   // 1.9 : le temps du selfie en grand se règle (Réglages › Dévoilement, « Selfie d'un duo en grand »)
   let { soiree, onferme = () => {}, dureeSelfie = 5, tele = '', debout = 0 } = $props()      // 1.20 : écran télé, sans bouton
@@ -74,20 +78,32 @@
   onMount(() => { lire(); minuterie = setInterval(() => { if (!document.hidden) lire() }, 3000) })
   onDestroy(() => { clearInterval(minuterie); clearTimeout(minuteGrand) })
   let immortalises = $derived(j ? j.duos.filter((d) => d.photos > 0).length : 0)
+  // 1.69 : un décor dessiné à plat joue « Tout le monde debout ! » puis les duos, un par un ; le selfie qui arrive passe toujours en grand par-dessus
+  const plat = ['ecran', 'visite'].includes(tele) && estPlat(E.decor.scene)
+  let gens = $state([]), dessine = $state(false)
+  const ouvertA = performance.now(), direct = { reste: () => Math.max(0, debout - (performance.now() - ouvertA) / 1000) }
+  onMount(() => { if (plat) api.get(`/api/soirees/${soiree}`).then((s) => (gens = s.participants.filter((g) => g.etat !== 'ecarte'))).catch(() => {}) })
+  const tous = $derived(gens.length ? gens : [...new Map((j?.duos ?? []).flatMap((d) => d.invites).map((g) => [g.id, g])).values()])
+  const montree = (d) => (d.photo && rangees.has(d.cle) && !illisibles.has(d.cle) ? adresse(d) : null)
+  const scene = $derived(plat ? deEcran({ gens: tous, direct, prets: !!j, selfies: !!j?.photos.possibles, duos: (j?.duos ?? []).map((d) => ({ ...d, selfie: montree(d) })) }) : null)
+  const versionScene = $derived(plat ? [!!j, tous.length, ...(j?.duos ?? []).map((d) => `${d.cle}${montree(d) ?? ''}`)].join('|') : 0)
+  const image_ = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
+  const enrichir = async (A, D) => { await Promise.all(D.duos.map(async (d) => { if (typeof d.selfie === 'string') d.selfie = await image_(d.selfie) })); return A }
   const noms = (d) => `${d.invites[0].prenom} et ${d.invites[1].prenom}`
 </script>
 
 <!-- 1.48 : la trame de cœurs, et un duo en deux cœurs qui se rejoignent ; leur selfie prend la place, en cœur lui aussi -->
 <div class="fixed inset-0 z-30 bg-[var(--e-nuit,#0b0a09)]" class:ton-vif={aVif()}>
 <Trame dessin={() => ({ vif: true })} leger={tele !== 'ecran' && tele !== 'visite'} nom="jumeaux" cle={reste > 0 ? 'debout' : 'jumeaux'} />
+{#if plat && tous.length}<EcranDessin moment={reste > 0 ? M.debout : M.jumeaux} donnees={scene} version={versionScene} portraits={tous.map((g) => ({ id: g.id, portrait: portrait(g) }))} {enrichir} onpret={() => (dessine = true)} nom="jumeaux" z={0} />{/if}
 {#if reste > 0}
-<div class="cadre" data-trou data-debout>
+<div class="cadre" class:sous={dessine && !volume.panne} data-trou data-debout>
   <h1 class="titre-tele debout">Tout le monde<br />debout !</h1>
   <p class="consigne">Les jumeaux de vote arrivent.</p>
   {#key reste}<p class="titre-tele or-tele compte" role="timer">{reste}</p>{/key}
 </div>
 {:else}
-<div class="cadre" class:dense={ID && j?.duos.length > 4} data-trou>
+<div class="cadre" class:sous={dessine && !volume.panne} class:dense={ID && j?.duos.length > 4} data-trou>
   <h1 class="titre-tele">Les jumeaux de vote</h1>
 
   {#if erreur}<p class="mt-6" role="alert">{erreur}</p>
@@ -144,6 +160,8 @@
 
 <style>
   :global(.nu-ecranjumeaux-commande) { min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); padding: 0 1rem; color: var(--muted-foreground); }
+  /* le décor à plat a pris l'écran : seul le selfie en grand passe devant */
+  .sous > :global(:not(.voile)) { visibility: hidden; }
   .cadre { position: absolute; left: 50%; top: 50%; display: grid; max-width: 88vw; max-height: 92vh; transform: translate(-50%, -50%); justify-items: center; gap: 2.6vh; text-align: center; }
   h1 { font-size: clamp(1.6rem, 10vh, 7.5rem); white-space: nowrap; }
   .mosaique { display: grid; grid-template-columns: repeat(var(--n), auto); gap: 2vh 2.4vw; }

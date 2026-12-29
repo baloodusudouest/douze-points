@@ -3,7 +3,7 @@ import { NOMS } from '../pays.js'
 /** Les moments, par leur numéro de scène. */
 export const M = { arrivee: 0, soir: 1, defile: 2, invites: 3, douze: 4, stop: 5, jury: 6, public: 7, rebours: 8, remontee: 9, vainqueur: 10, podium: 11, fond: 12,
   // 1.69 : les écrans qu'un décor dessiné à plat joue aussi ; un décor en volume ne les a pas et garde l'écran habituel
-  preparation: 13, accueil: 14, mode: 15, depart: 16, emission: 17, notre: 18, debout: 19, jumeaux: 20 }
+  preparation: 13, accueil: 14, mode: 15, depart: 16, emission: 17, notre: 18, debout: 19, jumeaux: 20, ensemble: 21 }
 const VIDE = { pays: [], ordreJury: [], classement: [], dernier: 0, devant: [], appels: [], gagne: false, gens: [], hote: -1, titre: [], mot: 'FINALE', avecJury: true }
 const lignePays = (c, k) => ({ id: c.id, code: c.code, nom: c.nom || c.pays || NOMS[c.code] || c.code, artiste: c.artiste || '', titre: c.titre || '', rang: k + 1, jury: 0, pub: 0, total: 0, douze: [] })
 
@@ -53,3 +53,20 @@ export function deOuverture(donnees, cartons) {
 }
 /** Les invités qui arrivent (le sachet) ; sans personne : les écrans d'attente. */
 export const deArrivee = (cartes = []) => ({ ...VIDE, gens: cartes.map((c) => ({ id: c.id, prenom: c.prenom || '', jury: c.jury })) })
+
+// 1.69 : les écrans qu'un décor dessiné à plat joue aussi (EcranDessin.svelte, AccueilDessin.svelte)
+const REPLI = [['it', 'Italie'], ['se', 'Suède'], ['gr', 'Grèce'], ['pt', 'Portugal']].map(([code, nom]) => ({ code, nom }))
+const personne = (v) => ({ id: v.id, prenom: v.prenom || '', jury: !!v.jury })
+/** L'accueil, les arrivées, le mode d'emploi, le départ : `salle` : tous les invités ; `cartes` : ceux qui arrivent ; `direct` : ce qui
+ * bouge (venu(i), grand(), reste()). */
+export const deSalle = ({ salle = [], cartes = [], chansons = [], direct = null }) => ({ ...VIDE, salle: salle.map(personne), gens: cartes.map(personne), direct,
+  pays: (chansons.length > 3 ? chansons : REPLI).slice(0, 4).map((c, k) => lignePays({ ...c, code: c.code || c.code_pays, nom: c.nom || c.pays }, k)) })
+/** « Et notre pays ? » : les bilans du serveur, avec `pays` et `code`. */
+const notre = (b) => ({ code: b.code, nom: b.pays || NOMS[b.code] || b.code, moyenne: b.moyenne, place: b.place_notes, sur: b.sur })
+export const notresDe = (bilans) => bilans.map(notre)
+/** Un écran seul : la préparation, l'essai du salon, l'émission (`variante`, `appli`), « Et notre pays ? » (`bilans`), les jumeaux (`duos`). */
+export function deEcran({ variante = '', appli = '', consigne = '', direct = null, bilans = [], gens = [], duos = [], selfies = false, prets = true }) {
+  const notres = notresDe(bilans)
+  return { ...VIDE, variante, appli, consigne, direct, notres, pays: notres.map(lignePays), gens: gens.map(personne), selfies, prets,
+    duos: duos.map((d) => ({ a: d.invites[0].id, b: d.invites[1].id, tranche: d.tranche, reciproques: d.reciproques, selfie: d.selfie ?? null })) }
+}

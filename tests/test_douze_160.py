@@ -11,10 +11,10 @@ IMAGES = Path(main.__file__).parent.parent / "frontend" / "public" / "douze"
 
 
 def test_chaque_douze_a_ses_deux_images_et_son_texte():
-    assert {p.name for p in IMAGES.iterdir()} == {f"{i}{s}.webp" for i in main.DOUZE for s in ("", "-petit")} and len(main.DOUZE) == 65
+    assert {p.name for p in IMAGES.iterdir()} == {f"{i}{s}.webp" for i in main.DOUZE for s in ("", "-petit")} and len(main.DOUZE) == 66
     for i, d in main.DOUZE.items():
         assert set(d) == {"ville", "pourquoi"} and 40 <= len(d["pourquoi"]) <= 170 and d["pourquoi"][-1] in ".?", i
-        assert main.PAYS_DES_VILLES[main.cle_ville(d["ville"])] in main.CODES_PAYS.values(), i
+        assert i in main.habillages.THEMES or main.PAYS_DES_VILLES[main.cle_ville(d["ville"])] in main.CODES_PAYS.values(), i          # 1.69 : un thème personnel a le sien
         if i[0].isdigit() and int(i[:4]) in main.HOTES:
             assert main.PAYS_DES_VILLES[main.cle_ville(d["ville"])] == main.HOTES[int(i[:4])], i
         with Image.open(IMAGES / f"{i}.webp") as g, Image.open(IMAGES / f"{i}-petit.webp") as p:

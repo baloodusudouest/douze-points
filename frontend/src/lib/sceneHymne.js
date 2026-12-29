@@ -411,7 +411,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     pose(d.finDefile, (t) => ({ m: M.fond, t: s(t, d.finDefile), ecrire: (x, tx) => { const a = s(t, v.titre); tx.T('Les invités', 960, 480, 210, { p: a / 0.3 }); tx.T(`${invites.length} à la maison ce soir`, 960, 650, 70, { p: (a - 0.2) / 0.3, c: GOLD }) } }))
     invites.forEach((inv, i) => {
       const a = debuts[i], b = debuts[i + 1] ?? v.finCartes, photos = (cartes.get(String(inv.id)) ?? []).slice(0, 4), pas = ((v.finCartes - v.cartes) / 48) * 0.5
-      pose(a, (t) => ({ m: M.invites, t: spectacle.heure3(i, Math.min(0.999, lin(t, a, b))), ecrire: (x, tx) => {
+      pose(a, (t) => ({ m: M.invites, t: spectacle.heure3(i, Math.min(0.999, lin(t, a, b))), ecrire: spectacle.plat ? null : (x, tx) => {
         // les photos « carte postale » en haut, au-dessus des têtes ; elles s'en vont avec l'invité
         const fin = lin(t, b - 180, b)
         photos.forEach((img, j) => {
@@ -421,9 +421,17 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
         tx.T(`${inv.prenom}, ${inv.jury ? 'au jury' : 'dans le public'}`, 1860, 1010, 62, { al: 'd', p: s(t, a) / 0.25, q: fin, c: inv.jury ? GOLD : '#ffffff', max: 900 })
       } }))
     })
-    const ensemble = (t) => ({ m: M.fond, t: 4 + s(t, v.finCartes) })
-    if (v.ensemble > v.finCartes) pose(v.finCartes, (t) => ({ ...ensemble(t), ecrire: (x, tx) => tx.T('Tous ensemble', 960, 540, 200, { p: s(t, v.finCartes) / 0.3 }) }))
-    pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x) => { x.save(); moments.find((q) => q.a === v.ensemble).dessus(x, t); x.restore() } }))
+    // 1.69 : un décor à plat a sa scène pour « Tous ensemble » (les photos et les noms des invités aussi)
+    const plat = spectacle.plat, ensemble = (t) => ({ m: M.fond, t: 4 + s(t, v.finCartes) })
+    if (v.ensemble > v.finCartes && plat) pose(v.finCartes, (t) => ({ m: M.ensemble, t: s(t, v.finCartes) }))
+    else if (v.ensemble > v.finCartes) pose(v.finCartes, (t) => ({ ...ensemble(t), ecrire: (x, tx) => tx.T('Tous ensemble', 960, 540, 200, { p: s(t, v.finCartes) / 0.3 }) }))
+    if (plat && images.apero) pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x, tx) => {
+      const [w, h] = tailleEntiere(images.apero, 1500, 800), e = doux(lin(t, v.ensemble - 20, v.ensemble + 420)) * (1 + 0.02 * lin(t, v.ensemble, v.fin))
+      x.save(); x.translate(960, 440); x.scale(e, e); x.fillStyle = '#fff6df'; x.fillRect(-w / 2 - 12, -h / 2 - 12, w + 24, h + 24); x.drawImage(images.apero, -w / 2, -h / 2, w, h); x.restore()
+      x.fillStyle = '#14235c'; x.beginPath(); x.roundRect(960 - 590, 880, 1180, 168, 84); x.fill()
+      tx.T('Tous ensemble', 960, 966, 120, { p: s(t, v.ensemble) / 0.5 })
+    } }))
+    else if (!plat) pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x) => { x.save(); moments.find((q) => q.a === v.ensemble).dessus(x, t); x.restore() } }))
     // le 12 arrive en même temps que l'accord
     pose(d.noir, (t) => ({ m: M.douze, t: t < d.accord ? long(t, d.noir, d.accord, 0, 3.7) : 3.7 + s(t, d.accord), ecrire: (x, tx) => { if (signature) tx.T(signature, 960, 1054, 34, { f: 2, p: (s(t, d.noir) - 0.15) / 0.35, max: 1700 }); tx.T(nomSoiree, 960, signature ? 1004 : 1052, 40, { f: 2, p: (s(t, d.accord) - 0.6) / 0.4, max: 1700 }) } }))
     return (t) => {

@@ -111,7 +111,7 @@ def test_garder_choisir_supprimer(client):
     url = f"/api/soirees/{s.id}/habillage"
     assert client.put(url, json={"habillage": ident}).status_code == 200
     liste = {h["id"]: h for h in client.get("/api/habillages?donnees=1").json()["habillages"]}
-    assert liste[ident]["prise"] and liste[ident]["donnees"]["decor"]["nom"] == "motif" and list(liste)[:2] == ["", "2027-burgas"] and list(liste)[-1].startswith("perso-")
+    assert liste[ident]["prise"] and liste[ident]["donnees"]["decor"]["nom"] == "motif" and list(liste)[:3] == ["", "lot-et-garonne", "2027-burgas"] and list(liste)[-1].startswith("perso-")
     essai = client.post(f"/api/soirees/{s.id}/test").json()["id"]
     assert client.delete(f"/api/habillages/{ident}").status_code == 200                       # la soirée et son test gardent leur copie
     for x in (s.id, essai):

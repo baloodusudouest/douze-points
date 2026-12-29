@@ -2,26 +2,41 @@
   // 1.59 : une scène en volume, plein écran, par-dessus l'écran habituel (lib/spectacles). `donnees` : la soirée vue par les scènes
   // (spectacles/donnees.js) ; `quand()` rend { m, t, ecrire } (le moment, son heure en secondes), ou null (on garde la dernière image) ;
   // `portraits` : [{ id, portrait }] ; `qr` : son adresse ; `scenes` : celles à préparer d'avance. `onpret` : la première image est là.
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { chargerPortraits } from './dessinPhotos.js'
   import { E } from './habillage.js'
   import { images } from './spectacles/index.js'
   import { casse, envoyerVue, preparer } from './spectacles/direct.svelte.js'
-  let { donnees, quand, portraits = [], qr = null, scenes = [], onpret = () => {}, nom = 'spectacle' } = $props()
-  let boite = $state(null), pret = $state(false), moment = $state('')
+  // 1.69 : `version` : à chaque changement, les données et les images sont relues sans arrêter l'écran (`onrelu` : c'est fait) ;
+  // `enrichir(images, donnees)` : ce que cet écran ajoute aux images.
+  let { donnees, quand, portraits = [], qr = null, scenes = [], onpret = () => {}, nom = 'spectacle', version = 0, enrichir = (a) => a, onrelu = () => {} } = $props()
+  let boite = $state(null), pret = $state(false), fige = $state(false), moment = $state('')
   const lent = globalThis.__DOUZE_POINTS_SPECTACLE?.lent ?? true          // les tests d'écran, sans carte graphique : pas de mesure
   const image = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
 
+  let relire = () => {}
+  $effect(() => { const v = version; untrack(() => relire(v)) })
   onMount(() => {
     let fini = false, boucle = 0, avant = 0, mesures = [], derniere = null, vu = 0
     ;(async () => {
       const m = await preparer(E.decor.scene)
       if (!m || fini) return
+      // un décor à plat garde sa dernière image d'un écran à l'autre : elle reste là pendant que le suivant se prépare
+      if (m.plat && m.peint) { boite.append(m.d); m.d.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; fige = true }
       try {
-        const [p, q] = await Promise.all([chargerPortraits(portraits), image(qr)])
-        m.charger(donnees, await images(donnees, { portraits: p, qr: q }))
+        const lire = async () => { const D = donnees, [p, q] = await Promise.all([chargerPortraits(portraits), image(qr)]); return [D, await enrichir(await images(D, { portraits: p, qr: q }), D)] }
+        let lue = version
+        m.charger(...await lire())
         if (fini) return
+        relire = async (v) => {
+          if (v === lue) return
+          lue = v
+          const lu = await lire()
+          if (fini || v !== lue) return          // une version plus récente est en route
+          m.charger(...lu); onrelu(v)
+        }
+        relire(version)
         boite.append(m.g, m.d)
         for (const c of [m.g, m.d]) c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
         const calme = prefersReducedMotion.current
@@ -68,7 +83,7 @@
   })
 </script>
 
-<div bind:this={boite} class="boite" class:pret data-spectacle={nom} data-moment={moment} aria-hidden="true"></div>
+<div bind:this={boite} class="boite" class:pret={pret || fige} data-spectacle={nom} data-moment={moment} aria-hidden="true"></div>
 
 <style>
   .boite { position: absolute; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; visibility: hidden; background: #04040c; }

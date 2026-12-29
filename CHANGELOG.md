@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.69.0 — 29/12/2026
+- **Nouvel habillage « Lot-et-Garonne »** (maquette du propriétaire), rangé à côté de « Cœurs » dans un groupe « Thèmes personnels » : il n'est lié à aucune édition ni à aucun pays. Le pont-canal d'Agen pour l'accueil, les arrivées et le podium ; les vraies rivières pour l'hymne, les points, la remontée et le vainqueur ; une île au milieu du fleuve pour le défilé des pays.
+- Il joue les **vingt-cinq écrans** de la télé, y compris l'essai du salon, le mode d'emploi, « Tout le monde est là », « Place à l'émission », « Et notre pays ? » et les jumeaux de vote (les décors en 3D gardent là l'écran habituel).
+- **Un invité, une rivière, une couleur**, la même toute la soirée : seize rivières, puis deux invités par rivière. À son arrivée, une arche du pont s'ouvre pour lui, avec ses photos autour ; sans photo, l'arche se remplit d'eau.
+- **Son propre « 12 »** et son texte « Pourquoi ce décor ? ».
+- Le film du générique est à refaire pour une soirée qui prend cet habillage. Jamais essayé sur la télé.
+
 ## 1.68.0 — 29/12/2026
 - **Lisbonne 2018 refait** d'après les images de l'année (essai, choix du propriétaire) : le fond de la mer, des milliers de filaments ondulent dans le courant et chaque drapeau est peint dessus. Vu de biais quand le pays est seul à l'écran ; de face sous un tableau, dans une case et sur le podium. Le plancton et les vagues sont partis.
 - **Düsseldorf 2011** : les textes tiennent dans le cœur, qui grandit et se déplace pour eux ; « Stop voting now! » y est un peu plus petit.

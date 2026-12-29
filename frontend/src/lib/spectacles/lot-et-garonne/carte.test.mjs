@@ -1,0 +1,30 @@
+// 1.69 : la remontée sur le fleuve, les rivières des invités, les prénoms du jury.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }) }
+const { poser } = await import('./outils.js'), { bassinDe, etape, lignes, rangs, score } = await import('./carte.js'), { bandes, INVITES } = await import('./couleurs.js')
+const soiree = (points, dernier) => {
+  const PAYS = points.map(([jury, pub], i) => ({ i, code: 'fr', c: [], jury, pub, total: jury + pub })), idx = PAYS.map((_, i) => i), classement = [...idx].sort((a, b) => PAYS[b].total - PAYS[a].total)
+  const D = { dernier, classement, gagne: classement[0] === dernier, devant: idx.filter((i) => i !== dernier && PAYS[i].total > PAYS[dernier].jury).sort((a, b) => PAYS[a].total - PAYS[b].total) }
+  poser(null, { D, PAYS, GENS: [], IM: {} }); return D
+}
+test('la remontée : sur la ligne d’un pays quand il a ses points, devant quand il l’a passé', () => {
+  const D = soiree([[20, 30], [10, 12], [5, 25]], 0)
+  assert.deepEqual(D.devant, [1, 2])
+  assert.equal(etape(22, D.devant), 1); assert.equal(etape(30, D.devant), 2); assert.ok(etape(31, D.devant) > 2)
+  assert.equal(score(0), 20); assert.equal(score(14), 50); assert.ok(score(12) <= 31)
+})
+test('personne devant : une descente droite, du jury au total', () => {
+  const D = soiree([[40, 10], [3, 2]], 0)
+  assert.deepEqual([etape(40, D.devant), etape(45, D.devant), etape(50, D.devant)], [0, 0.5, 1])
+  soiree([[40, 0]], 0); assert.equal(Number.isFinite(etape(40, [])), true)
+})
+test('égalité : l’ordre du classement final', () => { const D = soiree([[1, 1], [2, 5], [2, 9]], 0); assert.deepEqual(rangs([4, 7, 7]), [2, 1, 0]); assert.equal(D.classement[0], 2) })
+test('une rivière par invité, de huit à seize, chacune sa couleur', () => {
+  for (const [n, m] of [[1, 8], [8, 8], [9, 9], [16, 16], [20, 16]]) assert.equal(bassinDe(n).length, m)
+  assert.equal(new Set(INVITES).size, 16); assert.ok(bassinDe(16).every((r) => r.c.p.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))))
+})
+test('les prénoms du jury et les bandes des pays', () => {
+  assert.deepEqual(lignes(['A', 'B', 'C', 'D']), ['A, B,', 'C et D']); assert.deepEqual(lignes(['A', 'B']), ['A et B']); assert.deepEqual(lignes([]), [''])
+  assert.equal(bandes('FR')[1], '#FFFFFF'); assert.deepEqual(bandes('zz', { zz: ['rgb(255,0,16)', 'rgb(1,2,3)'] }), ['#ff0010', '#010203', '#ff0010'])
+})

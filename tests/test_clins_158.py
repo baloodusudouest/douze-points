@@ -12,7 +12,7 @@ def test_chaque_habillage_fourni_a_ses_clins_d_oeil():
         assert set(c) == {"ville", "annee", "hote", "lien", "clins"} and c["hote"] and c["lien"] and len(c["clins"]) >= 3, identifiant
         assert len({x["quand"] for x in c["clins"]}) == len(c["clins"]), identifiant          # la clé de la liste à l'écran
         assert all(set(x) == {"quand", "quoi"} and 20 < len(x["quoi"]) < 260 for x in c["clins"]), identifiant
-        if identifiant:
+        if identifiant and identifiant not in habillages.THEMES:
             annee = int(identifiant[:4])
             assert c["annee"] == annee and habillages.FOURNIS[identifiant]["nom"].startswith(str(annee))
             # la ville racontée est bien celle du pays hôte de cette année-là

@@ -22,7 +22,8 @@
   import Trame from '$lib/Trame.svelte'
   import Spectacle from '$lib/Spectacle.svelte'
   import { etat as volume } from '$lib/spectacles/direct.svelte.js'
-  import { deDevoilement } from '$lib/spectacles/donnees.js'
+  import { deDevoilement, notresDe } from '$lib/spectacles/donnees.js'
+  import { estPlat, M } from '$lib/spectacles/index.js'
   import { momentDevoilement } from '$lib/spectacles/temps.js'
   import { planFond } from '$lib/fond.js'
   import { image as adresse } from '$lib/api.js'
@@ -245,14 +246,20 @@
   // 1.48 : la télé (et la régie sur un PC, recopiée comme elle) : tout en cœurs, sans panneau. Le téléphone garde les siens.
   let grand = $derived(surFond && !serre)
   // 1.59 : un habillage à photo joue tout le dévoilement en volume, par-dessus l'écran habituel, qui reste dessous et reprend en cas de panne
+  const plat = estPlat(E.decor.scene), ouvertA = performance.now()
+  let debutNotre = 0
   const vueVolume = $derived.by(() => {
     if (!d || !enDirect || serre || tele === 'apercu' || !E.decor.scene) return null          // dès la mise en place des lampes : les scènes ont le temps de se préparer
     const donnees = deDevoilement(d, (c) => codePays(c.pays, c.code_pays)), plan = planFond(d)
-    return { donnees, quand: () => { const ms = msMusique(); return ms === null ? null : momentDevoilement(ms / 1000, plan, donnees) },
+    // 1.69 : un décor dessiné à plat joue aussi « Et notre pays ? », et la mise en place des lampes
+    if (plat) Object.assign(donnees, { variante: 'devoilement', notres: notresDe((d.notre_pays ?? []).map((b) => { const c = d.notres.find((x) => x.id === b.chanson) ?? {}; return { ...b, pays: c.pays, code: codePays(c.pays, c.code_pays) } })) })
+    return { donnees, quand: () => { if (plat && vueNotre) return { m: M.notre, t: (performance.now() - debutNotre) / 1000 }
+               const ms = msMusique(); if (ms === null) return plat && preparation ? { m: M.preparation, t: (performance.now() - ouvertA) / 1000 } : null
+               return momentDevoilement(ms / 1000, plan, donnees) },
              portraits: d.invites.map((v) => ({ id: v.id, portrait: adresse(`/api/soirees/${soiree}/invites/${v.id}/portrait`) })) }
   })
   let enVolume = $state(false)
-  const joue = $derived(!!vueVolume && !volume.panne && !jumeaux && !vueNotre)
+  const joue = $derived(!!vueVolume && !volume.panne && !jumeaux && (!vueNotre || plat))
   $effect(() => { if (!joue) enVolume = false })
   let jauge = $state(null)                // où en est la remontée (DernierVote), pour le fond
   const COEURS = $derived((d?.pas, `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${tuilePoints() || `<path d='${MOTIF_SVG}'/>`}</svg>`)}")`))
@@ -380,7 +387,7 @@
   let vueNotre = $state(false)
   let attenteNotre
   const aNotre = () => !!d?.notre_pays?.length
-  function voirNotre() { if (!aNotre()) return; vueNotre = true; if (enDirect) revenirAttente(true) }
+  function voirNotre() { if (!aNotre()) return; vueNotre = true; debutNotre = performance.now(); if (enDirect) revenirAttente(true) }
   $effect(() => {
     clearTimeout(attenteNotre)
     if (!fini) { vueNotre = false; return }

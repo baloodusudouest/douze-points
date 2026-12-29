@@ -17,6 +17,8 @@
   import * as sons from '$lib/sons.js'
   import Sachet from '$lib/Sachet.svelte'
   import Arrivee from '$lib/Arrivee.svelte'
+  import AccueilDessin from '$lib/AccueilDessin.svelte'
+  import { estPlat } from '$lib/spectacles/index.js'
   import ArriveeSpectacle from '$lib/ArriveeSpectacle.svelte'
   import { dureeDe, GENRES, genreDe } from '$lib/arrivees/temps.js'
   import { etat as volume, preparer } from '$lib/spectacles/direct.svelte.js'
@@ -253,6 +255,9 @@
   }
   // 1.59 : la mise en scène de l'habillage se charge dès cet écran, prête pour la première arrivée
   const enScene = !!E.decor.scene && (tele === 'ecran' || tele === 'visite')
+  // 1.69 : un décor dessiné à plat joue tout l'accueil (lib/AccueilDessin.svelte), par-dessus l'écran habituel
+  const dessine = $derived(enScene && estPlat(E.decor.scene) && !volume.panne && !ouverture)
+  const parLui = $derived(dessine && !!courant?.volume && !courant.genre)
   onMount(async () => {
     if (enScene) preparer(E.decor.scene)
     // 1.41 : les valeurs sont dans `reglages` depuis la 1.33 ; lues au premier niveau, elles étaient ignorées
@@ -415,11 +420,15 @@
     {#if message}<p class="basis-full text-center text-petit text-muted-foreground" role="status">{message}</p>{/if}
   </div>
   {/if}
-{#if qrDansLeCoin && !ouverture && !modeEmploi}
+{#if dessine}
+  <AccueilDessin soireeId={soiree.id} gens={gensAlbum} {colles} courant={parLui ? courant : null} {chansons} qr={soiree.lien ? qr : null} coin={qrDansLeCoin} mode={modeEmploi} depart={toutLeMonde} {portrait}
+    reste={() => (deroule?.reste_ms == null ? null : Math.max(0, (finDepart - Date.now()) / 1000))} onpose={poser} onfini={suivant} />
+{/if}
+{#if qrDansLeCoin && !ouverture && !modeEmploi && !(dessine && volume.pret)}
   <!-- 1.67 (demande du propriétaire du 29/12/2026) : dès qu'une personne est là, le QR code est en bas à droite et n'en bouge plus : même place et même taille que pendant une carte -->
   <div class="qr-coin" data-qr-coin style:bottom={hauteurBarre ? `calc(3vmin + ${hauteurBarre}px)` : null}><img src={qr} alt="QR code du lien des invités" /><span>Scanne pour noter</span></div>
 {/if}
-{#if courant}
+{#if courant && !parLui}
   {#key courant.n}{#if courant.genre}<ArriveeSpectacle genre={courant.genre} cartes={courant.cartes} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} onpanne={enPanne} ondebut={commence} />{:else if enScene && courant.volume}<Arrivee cartes={courant.cartes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={genreDe(reglages.carte_arrivee) ? 'photo' : reglages.carte_arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}
 {/if}
 {#if ouverture}
@@ -430,7 +439,7 @@
     <p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
   </div>
 {/if}
-{#if modeEmploi}
+{#if modeEmploi && !(dessine && volume.pret)}
   <BoutonNu class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></BoutonNu>
   <ModeEmploi {chansons} cran={0.25} {presents} {attendus} leger={tele !== 'ecran' && tele !== 'visite'} />
 {/if}

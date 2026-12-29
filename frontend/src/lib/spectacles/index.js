@@ -13,7 +13,12 @@ export const SCENES = {
   // 1.64 : tout en 3D, sans photo
   'malmo-2024-notice': { module: () => import('./malmo-notice.js'), polices: () => Promise.all([import('@fontsource/outfit/600.css'), import('@fontsource/outfit/700.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Outfit', photos: [] },
   'copenhague-2014-papier': { module: () => import('./copenhague-papier.js'), polices: () => Promise.all([import('@fontsource/gloock/400.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Gloock', photos: [] },
+  // 1.69 : dessiné à plat (canvas 2D) : aussi l'accueil, le mode d'emploi, le départ, l'émission, notre pays et les jumeaux
+  'lot-et-garonne': { plat: true, module: () => import('./lot-et-garonne/dessin.js'), polices: () => Promise.all([import('@fontsource/syne/600.css'), import('@fontsource/syne/800.css'), import('@fontsource-variable/bricolage-grotesque/wdth.css')]),
+    fontes: ['600 60px Syne', '800 60px Syne', '800 condensed 60px "Bricolage Grotesque Variable"'], titre: 'Syne', photos: [] },
 }
+/** Un décor dessiné à plat joue tous les écrans de la télé, pas seulement ceux du dévoilement. */
+export const estPlat = (nom) => !!SCENES[nom]?.plat
 export { M } from './donnees.js'
 
 const charger = (src) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => non(new Error(`Photo illisible : ${src}`)); i.src = src })
@@ -53,35 +58,37 @@ const sansDrapeau = () => { const c = toile(200, 150), g = c.getContext('2d'); g
 
 /** Les images d'une soirée : `D` (donnees.js), `portraits` : Map id → image (null : pas de photo), `qr` : image ou null. */
 export async function images(D, { portraits = new Map(), qr = null, drapeaux = null } = {}) {
-  const codes = [...new Set([...D.pays.map((p) => p.code), 'dk', 'se'])],          // le Danemark et la Suède : des bateaux et des trains du décor
+  const codes = [...new Set([...D.pays.map((p) => p.code), ...(D.notres ?? []).map((p) => p.code), 'dk', 'se'])],          // le Danemark et la Suède : des bateaux et des trains du décor
     lus = drapeaux ?? await chargerDrapeaux(codes.filter(Boolean), { largeur: DR[0], hauteur: DR[1] }).catch(() => new Map()), dr = {}, te = {}
   for (const c of codes) {
     let i = lus.get(c) ?? sansDrapeau()
     if (i.width !== DR[0] || i.height !== DR[1]) { const q = toile(...DR), g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, ...DR); i = q }
     dr[c] = i; te[c] = teintesDe(i)
   }
+  const bruts = new Map([...(D.salle ?? []), ...D.gens].map((v) => [String(v.id), portraits.get(v.id) || portraits.get(String(v.id)) || null]))
   const gens = D.gens.map((v, k) => portraits.get(v.id) || portraits.get(String(v.id)) || initiale(v.prenom, k))
-  return { drapeaux: dr, teintes: te, gens: gens.map(encadre), visages: gens.map(visage), qr }
+  return { drapeaux: dr, teintes: te, gens: gens.map(encadre), visages: gens.map(visage), bruts, qr }
 }
 
 /** 1.69 : un décor dessiné à plat (canvas 2D, sans carte graphique ni three.js), au même contrat qu'un décor en volume : `g` reste vide,
- * tout est sur `d`. Le module rend une classe `Dessin` : charger(D, A), rendu(x, m, t, h), textes(m, t), passage(x, u) et `tx`. */
+ * tout est sur `d`. Le module rend une classe `Dessin` : charger(D, A), rendu(x, m, t, h), textes(m, t), rideau(avant, m), passage(u, garde) et `tx`. */
 async function creerPlat(s) {
   const [mod] = await Promise.all([s.module(), s.polices().then(() => Promise.all(s.fontes.map((f) => document.fonts.load(f, 'Aéėł0')))).catch(() => {})])
   const g = toile(1, 1), d = toile(1920, 1080), x = d.getContext('2d', { alpha: false }), n = new mod.Dessin(x)
   await n.preparer?.()
   let cle = null, debut = -9
+  const garde = toile(1920, 1080), gx = garde.getContext('2d', { alpha: false })
   return {
-    g, d, plat: true, perdu: false, largeur: 1920, taille() {},
+    g, d, plat: true, perdu: false, largeur: 1920, taille() {}, get peint() { return cle !== null },
     charger: (D, A) => n.charger(D, A),
     heure3: (i, u) => n.heure3(i, u),
     peindre(m, t, h, { passe = true, ecrire = null, propre = true } = {}) {
-      if (m !== cle) { debut = cle !== null && passe && h >= debut ? h : -9; cle = m }
+      if (m !== cle) { if (cle !== null && passe && h >= debut && n.rideau(cle, m)) { gx.drawImage(d, 0, 0); debut = h } else debut = -9; cle = m }
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.setLineDash([])
       x.save(); n.rendu(m, t, h); if (propre) n.textes?.(m, t); x.restore()
       if (ecrire) { x.save(); ecrire(x, n.tx); x.restore() }
       const u = h - debut
-      if (u >= 0 && u < n.PASSE) { x.save(); n.passage(u); x.restore() }
+      if (u >= 0 && u < n.PASSE) { x.save(); n.passage(u, garde); x.restore() }
     },
     async chauffer() {},
     detruire() {},

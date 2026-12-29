@@ -1,0 +1,130 @@
+{
+ "format": "douze-points-habillage",
+ "version": 2,
+ "nom": "Lot-et-Garonne",
+ "description": "Le pont-canal d'Agen, ses arches et les rivières qui rejoignent la Garonne. Chaque invité a son courant ; les points descendent vers l'océan.",
+ "sources": [],
+ "motif": {
+  "nom": "arche",
+  "trace": "M12 98L12 50C12 29 29 12 50 12C71 12 88 29 88 50L88 98L66 98L66 52C66 43 59 36 50 36C41 36 34 43 34 52L34 98Z"
+ },
+ "decoupe": {
+  "nom": "arche pleine",
+  "trace": "M8 98L8 44C8 21 27 2 50 2C73 2 92 21 92 44L92 98Z"
+ },
+ "mouvement": {
+  "style": "diagonale",
+  "vitesse": 1,
+  "creux": 0.12,
+  "plein": 1.05
+ },
+ "decor": {
+  "nom": "photo",
+  "passage_forme": "balayage",
+  "nuit": "#14235c",
+  "clairiere": "#0c1742",
+  "lumiere": 0.3,
+  "attente": [
+   "#f4623a",
+   "#3fb6a8",
+   "#3d86e8"
+  ],
+  "passage": [
+   "#3d86e8",
+   "#3fb6a8"
+  ],
+  "or": [
+   "#ffd15c",
+   "#ff9f45"
+  ],
+  "fetes": [
+   "#fff6df",
+   "#ffd15c",
+   "#f4623a",
+   "#9be0cf",
+   "#3d86e8"
+  ],
+  "rebours": {
+   "fond": "#14235c",
+   "chiffre": "#fff6df"
+  },
+  "vif": null,
+  "scene": "lot-et-garonne"
+ },
+ "textes": {
+  "texte": "#fff6df",
+  "texte_doux": "#c9d6f5",
+  "or": "#ffd15c",
+  "accent": "#9be0cf",
+  "police": {
+   "famille": "Syne",
+   "graisse": 800
+  }
+ },
+ "invites": [
+  [
+   "#f4623a",
+   "#5a1a10"
+  ],
+  [
+   "#ff9f45",
+   "#6a3408"
+  ],
+  [
+   "#d8455a",
+   "#4a0f20"
+  ],
+  [
+   "#ffd15c",
+   "#6a4a08"
+  ],
+  [
+   "#3fb6a8",
+   "#0c4440"
+  ],
+  [
+   "#3d86e8",
+   "#0f2c60"
+  ],
+  [
+   "#9be0cf",
+   "#1c5248"
+  ]
+ ],
+ "carte": {
+  "modele": "photo",
+  "detachement": "lumiere",
+  "sortie": "glisse",
+  "arrondi": 2.0,
+  "semis": 0.14,
+  "cadre_public": [
+   "#fff6df",
+   "#9be0cf",
+   "#fff6df"
+  ],
+  "cadre_jury": [
+   "#ffe9a8",
+   "#ffd15c",
+   "#ff9f45"
+  ],
+  "encre": "#14235c",
+  "pointilles": "#fff6df",
+  "lumiere": "#ffd15c"
+ },
+ "sachet": {
+  "matiere": [
+   "#3d86e8",
+   "#5a9cf0",
+   "#3d86e8",
+   "#3370c8",
+   "#22509a"
+  ],
+  "reflets": [
+   "#ffd15c",
+   "#fff6df",
+   "#9be0cf"
+  ],
+  "encre": "#fff6df",
+  "lueur": "#ffd15c"
+ }
+}

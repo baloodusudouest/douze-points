@@ -9,6 +9,8 @@ const FONDS = {
   // 1.64 : les décors tout en 3D n'ont pas de photo ; quatre vues prises dans leurs propres scènes
   'malmo-2024-notice': { attente: ['01-chaise', '02-chaise', '03-chaise'], fort: '04-bloc' },
   'copenhague-2014-papier': { attente: ['01-mer', '02-chateau', '03-cygnes'], fort: '04-soldats' },
+  // 1.69 : dessiné à plat ; quatre vues de ses propres scènes, sans texte
+  'lot-et-garonne': { attente: ['01-pont', '02-lune', '03-riviere'], fort: '04-courants' },
 }
 const TOUR = 24, lues = new Map()
 function photo(scene, nom) {

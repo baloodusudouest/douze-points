@@ -6358,7 +6358,9 @@ for _i, _f in _DOUZE_FORMES:
 
 def douze_de(s) -> dict | None:
     """Le « 12 » de la soirée : celui de l'édition, sinon de la ville, sinon de la capitale du pays hôte. Une ville écrite dont on n'a pas
-    d'image garde le « 12 » de l'appli (None)."""
+    d'image garde le « 12 » de l'appli (None). 1.69 : un thème personnel qui a le sien le met à la place."""
+    if (theme := dict(s).get("habillage") or "") in habillages.THEMES and theme in DOUZE:
+        return {"id": theme, "ville": DOUZE[theme]["ville"]}
     c, annee, ville = cle_pays(s["concours"] or ""), int(s["annee"] or 0), cle_ville(s["ville"] or "")
     grand = "eurovision" in c and not re.search("junior|asia|asie", c)
     if ville:

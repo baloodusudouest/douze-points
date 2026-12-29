@@ -542,5 +542,37 @@
     "quoi": "« Le vilain petit canard » est devenu un cygne, et ses ailes sont un drapeau."
    }
   ]
+ },
+ "lot-et-garonne": {
+  "ville": "",
+  "annee": "",
+  "hote": "Cet habillage n'appartient à aucune édition : il parle d'ici, du Lot-et-Garonne.",
+  "lien": "Le pont-canal d'Agen fait passer un canal, et ses bateaux, au-dessus de la Garonne : vingt-trois arches de pierre. Tout autour, les rivières descendent vers le fleuve, et le fleuve vers l'océan.",
+  "clins": [
+   {
+    "quand": "Les arrivées",
+    "quoi": "Une arche s'ouvre pour toi, et ton courant rejoint la Garonne. Il garde sa couleur toute la soirée."
+   },
+   {
+    "quand": "Les invités",
+    "quoi": "Chacun arrive par une vraie rivière : le Lot, le Tarn, la Dordogne, le Gers…"
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Le fleuve se sépare autour d'une île, et prend les couleurs de chaque pays."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "L'écluse se ferme : l'eau n'a plus d'issue."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Plus un pays a de points, plus il descend vers l'océan."
+   },
+   {
+    "quand": "Les jumeaux",
+    "quoi": "Deux rivières se rejoignent, à un vrai confluent."
+   }
+  ]
  }
 }
