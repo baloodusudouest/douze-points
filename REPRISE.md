@@ -1,6 +1,6 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.66.0 (en préparation, branche `visage-coeur`).
+À lire en premier. Mis à jour le 29/12/2026, version 1.66.0.
 
 > **1.66.0** : `ecran.visages` (YuNet, `app/modeles/`), `ecran.cadrer` cadre sur le visage trouvé ; `ecran.CADRAGE` à augmenter si la façon de cadrer change (recadre les photos choisies, refait le passage du film).
 > **1.65.0** : `immich.pour_arrivee` rend un objet (`photos`, `reconnues`, `taguees`) ; `_taguer_pour` pose le tag `hymne_tag` et fait monter `invite.cartes_version`, qui entre dans `arrivees` (donc l'empreinte du film, pas le socle).

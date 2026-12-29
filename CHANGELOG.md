@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 1.66.0 — en préparation
+## 1.66.0 — 29/12/2026
 - **Visages centrés dans les cœurs** (remarque du propriétaire : on voyait le plafond) : Immich place parfois un visage trop haut. L'appli cherche maintenant le visage elle-même, sur le NAS (YuNet, OpenCV), et Immich ne dit plus que lequel. Il prend presque la moitié de la photo, au milieu du cœur.
 - Les photos prises au téléphone sont centrées aussi (avant : le milieu de la photo). Sans visage trouvé, rien ne change.
 - Les photos déjà choisies se recadrent seules, une fois. Le film du générique refait le passage des invités.
