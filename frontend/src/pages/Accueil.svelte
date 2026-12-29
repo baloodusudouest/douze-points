@@ -134,6 +134,7 @@
   let colles = $state(new Set())
   let pose = $state([])
   let cases = $state({})
+  let qrDansLeCoin = $derived(!!soiree.lien && (presents > 0 || !!courant))
   let cibles = $state({})
   let minutePose, minuteCibles
   // centre de chaque case par rapport au centre de l'écran, sa largeur et son inclinaison (pour le vol de la carte)
@@ -387,7 +388,8 @@
   </div>
   {#if soiree.lien}
     <!-- 1.10.3 : le QR code tient dans la place qui reste -->
-    <div class="qr" data-trou><img src={qr} alt="QR code du lien des invités" /></div>
+    <!-- 1.67 : en grand jusqu'à la première arrivée ; ensuite sa place reste vide (rien ne bouge) et il est dans le coin -->
+    <div class="qr" class:parti={qrDansLeCoin} data-trou={qrDansLeCoin ? null : ''}>{#if !qrDansLeCoin}<img src={qr} alt="QR code du lien des invités" />{/if}</div>
   {:else}
     <p class="max-w-xs rounded-2xl bg-[#0b0a09e6] p-5 text-secondaire" data-trou>Aucune adresse pour les invités : l'Anneau ne répond pas, ou sa tuile « Douze points » n'a pas d'adresse locale. Pas de QR code ni de lien.</p>
   {/if}
@@ -412,6 +414,10 @@
     {#if message}<p class="basis-full text-center text-petit text-muted-foreground" role="status">{message}</p>{/if}
   </div>
   {/if}
+{#if qrDansLeCoin && !ouverture && !modeEmploi}
+  <!-- 1.67 (demande du propriétaire du 29/12/2026) : dès qu'une personne est là, le QR code est en bas à droite et n'en bouge plus : même place et même taille que pendant une carte -->
+  <div class="qr-coin" data-qr-coin><img src={qr} alt="QR code du lien des invités" /><span>Scanne pour noter</span></div>
+{/if}
 {#if courant}
   {#key courant.n}{#if courant.genre}<ArriveeSpectacle genre={courant.genre} cartes={courant.cartes} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} onpanne={enPanne} ondebut={commence} />{:else if enScene && courant.volume}<Arrivee cartes={courant.cartes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={genreDe(reglages.carte_arrivee) ? 'photo' : reglages.carte_arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}
 {/if}
@@ -439,6 +445,11 @@
   .aide { margin-top: 1.6vh; font-size: clamp(0.85rem, 3.1vh, 2.1rem); color: var(--e-doux,#e4d8d1); }
   .qr { display: grid; }
   .qr img { width: auto; height: min(46vh, 34vw); aspect-ratio: 1; border-radius: 3vh; }
+  .qr.parti { width: min(46vh, 34vw); }
+  .qr-coin { position: fixed; right: 3vmin; bottom: 3vmin; z-index: 40; width: min(26vh, 20vw); padding: calc(min(26vh, 20vw) * 0.07); border-radius: 1.4vmin; background: #fff;
+    display: flex; flex-direction: column; align-items: center; gap: 0.6vh; box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.45); }
+  .qr-coin img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  .qr-coin span { font-size: clamp(0.7rem, 2vh, 1.1rem); font-weight: 700; color: #120f22; }
   .depart { text-align: center; }
   .depart .titre-tele { font-size: clamp(1.8rem, 10.4vh, 8rem); }
   .suite { margin-top: 1.4vh; font-size: clamp(1rem, 3.8vh, 2.6rem); color: #f1e7e0; }

@@ -13,6 +13,9 @@
 - **Plusieurs arrivées** : les cartes se rangent sur deux ou trois lignes, aussi grandes que possible, sans toucher le QR (neuf cartes : deux fois plus grandes).
 - **Photos et cartes** : plus de cadre noir autour, le décor des éditions va jusqu'à leur bord.
 - **« Et notre pays ? »** : le nom du pays s'écrivait en noir sur noir avec un habillage à fond vif ; ses petites lignes sont plus grandes sur la télé.
+- **Compte à rebours de Tel-Aviv** : un grand triangle aux côtés d'or, de cuivre et d'argent tourne d'un tiers de tour à chaque chiffre et renvoie sa lumière sur la salle.
+- **« Stop voting now! »** : le décor ralentit à chaque mot et ne bouge plus à « now! » (les décors en 3D gardent leur mouvement).
+- **QR code de l'accueil** : en grand jusqu'à la première arrivée, puis toujours en bas à droite, à la même place que pendant une carte. « Bienvenue » s'affiche à droite des photos, plus par-dessus.
 - Le film du générique est à refaire. Jamais essayé sur la télé.
 
 ## 1.66.0 — 29/12/2026

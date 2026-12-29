@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bandes, etatFond, planFond, vif, OR } from './fond.js'
+import { bandes, etatFond, heureDuStop, planFond, vif, OR } from './fond.js'
 
 const R = [255, 64, 77], B = [21, 128, 255], W = [255, 235, 210]
 const reperes = { jury: 10000, public: 23000, revelation: 122000, remontee: 135000, victoire: 149650, podium: 154650, fin: 168000 }
@@ -59,4 +59,11 @@ test('les bandes de secours, dans le sens du drapeau', () => {
   const v = bandes(d.bords.drapeaux[6]), h = bandes(d.bords.drapeaux[5]), lu = ({ L, p }, x, y) => [...p.slice((y * L + x) * 3, (y * L + x) * 3 + 3)]
   assert.deepEqual([lu(v, 1, 13), lu(v, 46, 13)], [vif(...B), vif(...R)].map((c) => c.map(Math.round)))
   assert.deepEqual(lu(h, 24, 1), vif(...R).map(Math.round))
+})
+
+test('« Stop voting now! » : le décor ralentit à chaque mot, puis ne bouge plus à « now! »', () => {
+  const v = (t) => (heureDuStop(t + 0.01) - heureDuStop(t)) / 0.01
+  let avant = 1.001
+  for (const t of [0.1, 1, 1.6, 2.2, 3, 3.7, 4.4]) { const x = v(t); assert.ok(x < avant && x > 0, `${t} : ${x}`); avant = x }
+  assert.equal(heureDuStop(4.8), heureDuStop(9))
 })

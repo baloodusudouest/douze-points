@@ -192,6 +192,8 @@
   /* « Bienvenue … » sur l'accueil, quand le cœur est à sa place (à gauche du QR) */
   .bienvenue { position: absolute; left: 4vw; right: calc(min(26vh, 20vw) + 8vmin); bottom: 4vh; z-index: 6; text-align: center; opacity: 0; animation: bienvenue var(--t) both; }
   .bienvenue span { display: inline-block; padding: 1.6vh 3.8vh; border-radius: 999px; font-family: var(--e-police, Gloock), Georgia, serif; font-weight: var(--e-graisse, 400); font-size: 5vh; color: var(--e-texte,#fffaf2); background: color-mix(in srgb, var(--e-clairiere, #12060f) 90%, transparent); }
+  /* 1.67 : à droite des invités, au-dessus du QR code (avant : par-dessus la deuxième rangée des photos) */
+  @media (orientation: landscape) { .bienvenue { left: 61vw; right: 3vw; top: 6vh; bottom: calc(min(26vh, 20vw) + 12vmin); display: grid; place-items: center; } .bienvenue span { max-width: 100%; padding: 1.6vh 2vh; border-radius: 3vh; text-wrap: balance; } }
   @keyframes bienvenue { 0%, 85% { opacity: 0; transform: translateY(3.3vh) scale(.9) } 88% { opacity: 1; transform: translateY(0) scale(1.04) } 90% { transform: scale(1) } 97% { opacity: 1 } 100% { opacity: 0 } }
 
   .qr-arrivee { position: fixed; right: 3vmin; bottom: 3vmin; z-index: 46; width: min(26vh, 20vw);

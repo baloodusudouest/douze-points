@@ -11,6 +11,13 @@ const doux = (x) => { const v = borne(x); return v * v * (3 - 2 * v) }
 const eclat = (t, t0, duree) => (t >= t0 ? Math.exp(-(t - t0) / duree) : 0)
 // les mots de « Stop voting » (StopVote.svelte) : [début, force]
 const MOTS = [[0.3, 0.45], [1.4, 0.35], [1.95, 0.35], [2.6, 0.55], [3.4, 1], [4.1, 0.75], [4.8, 1]]
+/** 1.67 (demande du propriétaire du 29/12/2026) : pendant « Stop voting now! », le décor ralentit d'un cran à chaque mot et ne bouge plus du tout à « now! ».
+ * L'heure du décor (s), `t` secondes après le début du dévoilement. */
+export function heureDuStop(t) {
+  let h = Math.min(t, MOTS[0][0])
+  MOTS.forEach(([a], i) => { const b = MOTS[i + 1]?.[0]; if (b !== undefined && t > a) h += (Math.min(t, b) - a) * (1 - (i + 1) / MOTS.length) })
+  return h
+}
 const TOTAL = 1.35                         // le total d'un pays s'affiche (Devoilement.svelte, TOTAL_POSE)
 
 /** Une couleur sombre (bleu de la Serbie) allume mal une lampe : même teinte, plus vive. Le noir devient une lueur. */

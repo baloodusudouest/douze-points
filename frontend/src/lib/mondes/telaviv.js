@@ -40,12 +40,31 @@ export function facettes(toile) {
       // un drapeau en facettes : la lumière passe d'un triangle à l'autre
       matiere(image, h, x, y, l, b) { couvrir(g, image, x, y, l, b); g.save(); g.beginPath(); g.rect(x, y, l, b); g.clip(); pavage(X(190), x, y, l, b, (p, cx, cy, n) => { const z = Math.sin(h * 1.3 - (cx * 0.004 + cy * 0.006) / (H / 1080) + (n % 3) * 1.4); g.fillStyle = z > 0 ? `rgba(255,255,255,${(z * 0.3).toFixed(3)})` : `rgba(4,8,28,${(-z * 0.36).toFixed(3)})`; g.beginPath(); g.moveTo(...p[0]); g.lineTo(...p[1]); g.lineTo(...p[2]); g.closePath(); g.fill() }); g.restore() },
       fete(ch, k) { voler({ ...ch, h: ch.h * 1.6 }, k, 1, 0.6, true) },
-      // un néon en triangle s'efface pendant la seconde
+      // 1.67 (demande du propriétaire du 29/12/2026) : un grand triangle aux trois côtés de métal, or, cuivre et argent. À chaque chiffre il tourne d'un tiers de
+      // tour : chaque côté change de place, son métal accroche la lumière au passage et la renvoie sur la salle. (Avant : un néon.)
       chiffre(ch, n, f) {
         this.fond(ch, new Float32Array(48 * 27).map((_, i) => (Math.abs((i % 48) - 23.5) < 13 ? 0 : 1)), { force: 0.9, vite: 0.25 * (5 - n), bas: 1 })
-        const p = equi(W / 2, H * 0.62, H * 0.56), d = g.createLinearGradient(0, H * 0.06, 0, H); d.addColorStop(0, 'rgba(10,24,60,.96)'); d.addColorStop(1, 'rgba(5,12,34,.96)'); g.fillStyle = d; g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.fill()
-        neon(p, 0.16); neon(p, 1, Math.max(0.004, 1 - f))
-        const o = g.createLinearGradient(0, H * 0.4, 0, H * 0.86); o.addColorStop(0, '#ffe9b8'); o.addColorStop(0.5, '#e9a94c'); o.addColorStop(1, '#d9793f'); g.fillStyle = o; ecrire(String(n), X(520), W / 2, H * 0.65, 1 + 0.1 * (1 - sort(f / 0.2)))
+        const o = sort(f / 0.55), tour = ((5 - n) - 1 + o) * (T / 3), vif = 1 - borne(f / 0.8), cx = W / 2, cy = H * 0.61, R = H * 0.62, OR = [[92, 52, 8], [236, 172, 70], [255, 244, 206]], CUIVRE = [[86, 30, 12], [214, 112, 62], [255, 214, 184]], ARGENT = [[62, 70, 92], [188, 198, 218], [255, 255, 255]]
+        const de = (r) => equi(cx, cy, r, tour), [A, B, D] = [de(R), de(R * 0.87), de(R * 0.72)], COTES = [OR, ARGENT, CUIVRE]
+        // la lumière que chaque côté renvoie dehors : un éventail de sa couleur, plus fort quand il tourne
+        g.save(); g.globalCompositeOperation = 'lighter'
+        COTES.forEach((m, i) => { const p = A[i], q = A[(i + 1) % 3], mx = (p[0] + q[0]) / 2 - cx, my = (p[1] + q[1]) / 2 - cy, l = Math.hypot(mx, my), ux = mx / l, uy = my / l
+          for (const [e, z] of [[0.34, 0.16], [0.2, 0.2], [0.07, 0.3]]) { const L = H * 1.5, vx = -uy, vy = ux, x0 = cx + ux * l, y0 = cy + uy * l, w0 = l * 1.6 * e, w1 = l * 5 * e, d = g.createLinearGradient(x0, y0, x0 + ux * L, y0 + uy * L); d.addColorStop(0, rgb(m[1], z * (0.55 + 0.9 * vif))); d.addColorStop(1, rgb(m[1], 0)); g.fillStyle = d; g.beginPath(); g.moveTo(x0 - vx * w0, y0 - vy * w0); g.lineTo(x0 + vx * w0, y0 + vy * w0); g.lineTo(x0 + ux * L + vx * w1, y0 + uy * L + vy * w1); g.lineTo(x0 + ux * L - vx * w1, y0 + uy * L - vy * w1); g.fill() } })
+        g.restore()
+        const trace = (l) => { g.beginPath(); l.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.closePath() }
+        const noir = g.createLinearGradient(0, H * 0.06, 0, H); noir.addColorStop(0, 'rgb(10,24,60)'); noir.addColorStop(1, 'rgb(5,12,34)'); g.fillStyle = noir; trace(D); g.fill()
+        // chaque côté : deux facettes qui se rejoignent sur une arête ; un reflet les parcourt
+        COTES.forEach((m, i) => { const j = (i + 1) % 3, a = -Math.PI / 2 + ((i + 0.5) / 3) * T + tour, face = 0.5 + 0.5 * Math.cos(a + 2.2), pos = (((ch.h * 0.35 + i * 0.37 + tour * 0.6) % 1.4) + 1.4) % 1.4 - 0.2
+          for (const [U, V, jour] of [[A, B, 0.25 + 0.6 * face], [B, D, 0.85 - 0.6 * face]]) {
+            const d = g.createLinearGradient(...U[i], ...U[j]), corps = mele(m[0], m[1], borne(jour + 0.15)), haut = mele(m[1], m[2], borne(0.35 + 0.5 * jour + 0.4 * vif)); d.addColorStop(0, rgb(corps)); d.addColorStop(1, rgb(mele(corps, m[0], 0.35)))
+            for (const [w, c] of [[0.2, corps], [0.07, haut], [0, m[2]], [-0.07, haut], [-0.2, corps]]) { const x = pos - w; if (x > 0 && x < 1) d.addColorStop(x, rgb(c)) }
+            g.fillStyle = d; trace([U[i], U[j], V[j], V[i]]); g.fill(); g.strokeStyle = rgb(m[2], 0.35); g.lineWidth = X(1.6); g.stroke()
+          }
+          g.strokeStyle = rgb(m[2], 0.8); g.lineWidth = X(3); g.beginPath(); g.moveTo(...B[i]); g.lineTo(...B[j]); g.stroke() })
+        // un éclair sur chaque sommet quand le triangle s'arrête
+        const e = borne(1 - Math.abs(f - 0.42) / 0.2)
+        if (e > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rgb([255, 255, 255], e); for (const [x, y] of B) { g.beginPath(); for (let i = 0; i < 8; i++) { const b = (i / 8) * T + 0.2, r1 = X(i % 2 ? 9 : i % 4 ? 70 : 130) * (0.6 + 0.4 * e); g.lineTo(x + Math.cos(b) * r1, y + Math.sin(b) * r1) } g.fill() } g.restore() }
+        const c = g.createLinearGradient(0, H * 0.42, 0, H * 0.82); c.addColorStop(0, '#ffffff'); c.addColorStop(1, '#ffe2ae'); g.fillStyle = c; ecrire(String(n), X(430), cx, cy, 1 + 0.1 * (1 - sort(f / 0.2)))
       },
       marche: (x, y, l) => { const p = new Path2D(), d = l * 0.58; p.moveTo(x, y); p.lineTo(x + d, H + 2); p.lineTo(x - d, H + 2); p.closePath(); return p },
       sommet(x, y, l, h, m) { neon([[x, y], [x + l * 0.58, H + X(8)], [x - l * 0.58, H + X(8)]], 1, 1, m ? [207, 224, 255] : [255, 200, 120]) },

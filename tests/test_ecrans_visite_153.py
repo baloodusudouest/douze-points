@@ -66,6 +66,31 @@ def test_tous_les_ecrans(serveur, navigateur, api, lequel):
     assert (api.get("/api/tele").json()["version"], len(api.get("/api/soirees").json()), api.get("/api/journal").json()["total"]) == avant
 
 
+@pytest.mark.parametrize("nom", ["Cœurs", "2026 Vienne", "2021 Rotterdam"])
+def test_le_decor_s_arrete_a_now(serveur, navigateur, api, nom):
+    """1.67 : à « now! », plus rien ne bouge dans le décor."""
+    connecter(api)
+    e = Ecran(navigateur, {"width": 1600, "height": 1000})
+    try:
+        bloc, tele = ouvrir(e, serveur, nom)
+        bloc.locator("[data-visite-ecran]").select_option(str(list(PREUVES).index("stop")))
+        tele.locator("[data-stop-vote]").wait_for(state="attached", timeout=15000)
+        toile = tele.locator("canvas[data-coeurs]").first
+        # la lumière du dernier mot s'éteint encore un peu : on compte les points qui changent franchement
+        lire = lambda: toile.evaluate("c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const r = []; for (let i = 0; i < d.length; i += 404) r.push(d[i], d[i + 1], d[i + 2]); return r }")  # noqa: E731
+        bouge = lambda x, y: sum(abs(i - j) > 12 for i, j in zip(x, y)) / len(x)  # noqa: E731
+        e.page.wait_for_timeout(700)
+        a = lire()
+        e.page.wait_for_timeout(500)
+        assert bouge(a, lire()) > 0.01
+        e.page.wait_for_timeout(5600)
+        a = lire()
+        e.page.wait_for_timeout(700)
+        assert tele.locator("[data-stop-vote]").count() and bouge(a, lire()) < 0.001
+    finally:
+        e.contexte.close()
+
+
 def test_la_visite_avance_seule(serveur, navigateur, api):
     """Sur le téléphone, sans toucher : des derniers points au podium, puis les jumeaux."""
     e = Ecran(navigateur, TELEPHONE)

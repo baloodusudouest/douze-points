@@ -6,7 +6,7 @@
   // Sans `d` : l'attente (les jumeaux). `leger` : téléphone, miniature de la télécommande.
   import { untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
-  import { bandes, departsOndes, etatFond, planFond, sceneCoeurs, tissu } from './fond.js'
+  import { heureDuStop, bandes, departsOndes, etatFond, planFond, sceneCoeurs, tissu } from './fond.js'
   import { lireJuste } from './drapeauJuste.js'
   import { adoucir, ATTENTE, champRebours, champTrame, DORE, DRAPEAU, hautDrapeau, MARCHE_L, marcheDe, MARCHES, PLEIN, rangeeDe, rCase, ROSES, uCase, VAGUES, vague } from './coeurs.js'
   import { chargerDrapeaux } from './drapeaux.js'
@@ -50,13 +50,18 @@
   const mele = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : a.map((x, c) => x + (b[c] - x) * k))
 
   let t = null, niveau = 0
-  function dessin(h) {
+  // 1.67 : le retard pris par le décor pendant « Stop voting now! » ; il le garde ensuite : le mouvement reprend où il s'était arrêté
+  function dessin(heure) {
+    const x = (plan && (ms() ?? t)) ?? null, fige = x === null || prefersReducedMotion.current ? 0 : Math.min(x / 1000, plan.rep.jury), h = heure - (fige - heureDuStop(fige))
+    return { ...dessiner(h), h }
+  }
+  function dessiner(h) {
     if (!plan) return {}
     const calme = prefersReducedMotion.current
     t = ms() ?? t
     if (t === null) return { couleur: ROSES }
     const s = t / 1000, scene = sceneCoeurs(s, plan), e = etatFond(s, plan, { calme })
-    const ondes = departsOndes(scene, plan, s).map((x) => s - x)
+    const ondes = departsOndes(scene, plan, s).map((x) => (scene === 'stop' ? heureDuStop(s) - heureDuStop(x) : s - x)).filter((x) => x > 0)
     if (scene === 'rebours') return { scene, peint: (ch) => champRebours(ch, Math.min(5.999, s - plan.rep.revelation), h, { calme }) }
     if (scene === 'podium' && marches) {
       const k = calme ? 9 : s - plan.rep.podium, m = (i) => marcheDe(i, k)
@@ -94,7 +99,8 @@
       }
     } else niveau = 0
     const gagne = scene === 'victoire' || scene === 'podium'
-    if (enMonde()) return { scene, vif: scene === 'stop', sujet: { ...sujetDe(e.vers, e), fete: gagne }, prec: e.passage < 1 ? { sujet: sujetDe(e.de, { ...e, dose: 0 }) } : null, part: e.passage }
+    // la place de tous les mots de « Stop voting now! », dès le premier : un creux de décor s'ouvre une fois et ne bouge plus
+    if (enMonde()) return { scene, vif: scene === 'stop', trous: scene === 'stop' ? [{ x: 0.2, y: 0.3, l: 0.6, h: 0.35, plein: true }, { x: 0.25, y: 0.13, l: 0.5, h: 0.74, plein: true }] : [], sujet: { ...sujetDe(e.vers, e), fete: gagne }, prec: e.passage < 1 ? { sujet: sujetDe(e.de, { ...e, dose: 0 }) } : null, part: e.passage }
     return { scene, ondes, or: gagne, fond: 0.55, taille: PLEIN,
              couleur: gagne ? (i, x) => mele(plein(i, x), DORE(i, x), 0.55 * adoucir(vague(i, x * 1.6, 1.3, 4), 0.62, 0.8)) : plein }
   }

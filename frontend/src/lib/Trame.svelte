@@ -87,7 +87,7 @@
       const age = s - change, h = calme ? 0 : s, o = dessin(h, age)
       toile.dataset.scene = o.scene ?? ''
       if (o.peint) o.peint(ch, trous)
-      else champTrame(ch, h, { ...o, trous: [...(o.trous ?? []), ...trous], ondes: calme ? [] : o.ondes })
+      else champTrame(ch, o.h ?? h, { ...o, trous: [...(o.trous ?? []), ...trous], ondes: calme ? [] : o.ondes })
       if (!calme && age < PASSAGE_S) passer(avant, ch, age, vite)
       dernier = { ch: age < PASSAGE_S && !calme ? copier(ch) : ch, le: s }
       if (pour !== ID) { pour = ID; peindre = creerPeintre(toile) }                     // 1.51 : l'habillage a changé
