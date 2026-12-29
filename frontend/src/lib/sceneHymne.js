@@ -428,8 +428,8 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     if (plat && images.apero) pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x, tx) => {
       const [w, h] = tailleEntiere(images.apero, 1500, 800), e = doux(lin(t, v.ensemble - 20, v.ensemble + 420)) * (1 + 0.02 * lin(t, v.ensemble, v.fin))
       x.save(); x.translate(960, 440); x.scale(e, e); x.fillStyle = '#fff6df'; x.fillRect(-w / 2 - 12, -h / 2 - 12, w + 24, h + 24); x.drawImage(images.apero, -w / 2, -h / 2, w, h); x.restore()
-      x.fillStyle = '#14235c'; x.beginPath(); x.roundRect(960 - 590, 880, 1180, 168, 84); x.fill()
-      tx.T('Tous ensemble', 960, 966, 120, { p: s(t, v.ensemble) / 0.5 })
+      x.fillStyle = '#14235c'; x.beginPath(); x.roundRect(960 - 700, 880, 1400, 168, 84); x.fill()
+      tx.T('Tous ensemble', 960, 964, 108, { max: 1260, p: s(t, v.ensemble) / 0.5 })
     } }))
     else if (!plat) pose(v.ensemble, (t) => ({ ...ensemble(t), ecrire: (x) => { x.save(); moments.find((q) => q.a === v.ensemble).dessus(x, t); x.restore() } }))
     // le 12 arrive en même temps que l'accord
