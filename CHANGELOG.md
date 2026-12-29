@@ -1,5 +1,8 @@
 # Journal des versions
 
+## À venir
+- Démarrage : deux ouvertures de la base au même instant ne font plus échouer le serveur (vu seulement pendant les tests).
+
 ## 1.62.0 — 29 décembre 2026 (le « 12 » de la ville hôte)
 - **Un « 12 » par ville** (demande du propriétaire) : 65 matières, une par édition de 2010 à 2027 et une par capitale. Celui de la ville hôte prend la place du « 12 » partout dans la soirée, même en « Cœurs » : accueil, sachets, dos et coin des cartes, générique, dévoilement. Avant le démarrage, l'écran éteint et la page d'attente des invités gardent le « 12 » classique.
 - Dans le générique, le logo entier : le « 12 », « points, la soirée » et la ville sur la même largeur ; à la fin, le « 12 » de la ville sur l'accord. Les décors en 3D gardent leur « 12 » de fin à eux.

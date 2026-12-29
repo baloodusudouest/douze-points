@@ -6865,7 +6865,8 @@ def _pris(p: dict) -> bool:
 def _tele_joue() -> bool:
     """1.62 (remarque du propriétaire du 29/12/2026 : l'arrivée saccadait) : une arrivée ou le générique est à l'écran, peut-être dans une
     autre fenêtre du même PC : le film attend, la carte graphique est à la télé."""
-    return horloge_tele() - _tele()["joue"] < 4.0
+    t = ETAT.get("tele")                     # demandé sans arrêt par le PC : jamais de lecture de la base pour ça
+    return t is not None and horloge_tele() - t["joue"] < 4.0
 
 
 def _film_a_tourner() -> dict:

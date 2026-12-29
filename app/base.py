@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -61,7 +62,16 @@ ATTENTE = 30          # 1.7.1 : secondes d'attente de son tour d'écriture (avan
 def ouvrir(data: Path) -> sqlite3.Connection:
     cx = sqlite3.connect(fichier(data), timeout=ATTENTE)
     cx.row_factory = sqlite3.Row
-    cx.execute("PRAGMA journal_mode=WAL")
+    # 1.62 : au tout premier passage en WAL, SQLite n'attend pas son tour (« database is locked » tout de suite) : on réessaie
+    for essai in range(50):
+        try:
+            cx.execute("PRAGMA journal_mode=WAL")
+            break
+        except sqlite3.OperationalError:
+            if essai == 49:
+                cx.close()
+                raise
+            time.sleep(0.1)
     cx.execute("PRAGMA foreign_keys=ON")
     return cx
 
