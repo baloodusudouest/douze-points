@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 1.69.1 — 29/12/2026
+- **Lot-et-Garonne** : « En compétition » sortait de l'écran pendant l'hymne (remarque du propriétaire). Aucun texte de l'hymne ne peut plus dépasser les bords.
+
 ## 1.69.0 — 29/12/2026
 - **Nouvel habillage « Lot-et-Garonne »** (maquette du propriétaire), rangé à côté de « Cœurs » dans un groupe « Thèmes personnels » : il n'est lié à aucune édition ni à aucun pays. Le pont-canal d'Agen pour l'accueil, les arrivées et le podium ; les vraies rivières pour l'hymne, les points, la remontée et le vainqueur ; une île au milieu du fleuve pour le défilé des pays.
 - Il joue les **vingt-cinq écrans** de la télé, y compris l'essai du salon, le mode d'emploi, « Tout le monde est là », « Place à l'émission », « Et notre pays ? » et les jumeaux de vote (les décors en 3D gardent là l'écran habituel).

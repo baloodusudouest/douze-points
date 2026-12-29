@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.69.0.
+À lire en premier. Mis à jour le 29/12/2026, version 1.69.1.
+
+> **1.69.1** : `dessin.js` `place` : largeur maximale des textes de l'appli (`tx.T`) dans un décor à plat.
 
 > **1.69.0** : habillage « Lot-et-Garonne », un décor **dessiné à plat** (`plat: true` dans `spectacles/index.js` `SCENES`, `creerPlat`, canvas 2D, pas de three.js). `spectacles/lot-et-garonne/` : `dessin.js` (moment → scène, couleurs des invités par rang d'identifiant), `outils.js` (chemins, courants, textes ; contexte et soirée posés par `poser`), `carte.js` (rivières, points, remontée, jumeaux), `pont.js` (accueil, arrivées, mode d'emploi, podium), `hymne.js` (défilé, « 12 », écluse), `fleuves.js` (tracés). Un décor à plat joue aussi les moments 13 à 21 de `M` : `AccueilDessin.svelte` (accueil et arrivées, un seul écran), `EcranDessin.svelte` (`Tele`, `EcranJumeaux`), `Devoilement` (`vueNotre`). `Spectacle` : `version` relit données et images sans arrêter l'écran. `habillages.THEMES` : les thèmes personnels ; `douze_de` prend leur « 12 ». Piège : esbuild écrit mal `?.()` dans la valeur par défaut d'un paramètre.
 

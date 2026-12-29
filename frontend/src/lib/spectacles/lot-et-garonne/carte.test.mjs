@@ -28,3 +28,12 @@ test('les prénoms du jury et les bandes des pays', () => {
   assert.deepEqual(lignes(['A', 'B', 'C', 'D']), ['A, B,', 'C et D']); assert.deepEqual(lignes(['A', 'B']), ['A et B']); assert.deepEqual(lignes([]), [''])
   assert.equal(bandes('FR')[1], '#FFFFFF'); assert.deepEqual(bandes('zz', { zz: ['rgb(255,0,16)', 'rgb(1,2,3)'] }), ['#ff0010', '#010203', '#ff0010'])
 })
+test('1.69.1 : un texte de l’appli ne dépasse jamais l’écran', async () => {
+  const { Dessin, place } = await import('./dessin.js')
+  assert.deepEqual([place(960, 'c'), place(90, 'g'), place(1860, 'd'), place(400, 'c')], [1760, 1750, 1780, 640])
+  // une police très large : la taille baisse jusqu'à tenir
+  let police = 0, large = 0
+  const x = new Proxy({ measureText: (t) => ({ width: t.length * police }), fillText: (t) => { large = t.length * police } }, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { if (k === 'font') police = +/([\d.]+)px/.exec(v)[1]; return true } })
+  const d = new Dessin(x); d.rendu(99, 0); d.tx.T('En compétition', 960, 480, 190)
+  assert.ok(large > 1700 && large <= 1761, String(large))
+})

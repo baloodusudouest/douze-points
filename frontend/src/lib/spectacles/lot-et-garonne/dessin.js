@@ -14,12 +14,15 @@ const MOMENTS = { [M.arrivee]: pont.arrivee, [M.soir]: carte.soir, [M.defile]: h
 const SANS = new Set([M.stop, M.rebours, M.remontee, M.vainqueur, M.defile, M.douze, M.ensemble])
 const image = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
 
+// Syne est large : un texte de l'appli ne dépasse jamais l'écran, à quatre-vingts pixels du bord
+export const place = (X, al) => (al === 'c' ? 2 * Math.min(X, 1920 - X) : al === 'd' ? X : 1920 - X) - (al === 'c' ? 160 : 80)
+
 export class Dessin {
   PASSE = 0.7
   constructor(x) {
     this.x = x; this.douze = null; this.soiree = null
     // les textes des écrans de l'appli (temps.js, sceneHymne.js), dans notre police
-    this.tx = { T: (s, X, Y, px, o = {}) => T(s, X, Y, px, { c: o.c, p: o.p, q: o.q, max: o.max, al: o.al ?? 'c', g: o.f === 2 ? 600 : 800 }), puce: (code, X, Y, h) => drapeau(code, X, Y, h), score: (t) => Math.round(carte.score(t)) }
+    this.tx = { T: (s, X, Y, px, o = {}) => T(s, X, Y, px, { c: o.c, p: o.p, q: o.q, max: Math.min(o.max ?? 9999, place(X, o.al ?? 'c')), al: o.al ?? 'c', g: o.f === 2 ? 600 : 800 }), puce: (code, X, Y, h) => drapeau(code, X, Y, h), score: (t) => Math.round(carte.score(t)) }
     this.charger({ pays: [], gens: [], classement: [], devant: [], appels: [], titre: [], hote: -1 }, {})
   }
   async preparer() { this.douze = await image('/douze/lot-et-garonne.webp') }
