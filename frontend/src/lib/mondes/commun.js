@@ -29,12 +29,14 @@ export function libre(trous, avant, p) {
 /** 1.67 (demande du propriétaire du 29/12/2026) : un décor qui a un creux au milieu (la pierre de Copenhague, les strates de Vienne) l'ouvre à la taille
  * de ce qui est écrit : rien ne se lit sur son bord. En parts de l'écran : `base`, ses rayons de tous les jours ; `photo`, ceux de « tous ensemble » ;
  * `bord`, la part du rayon où le creux est sûrement libre ; `large`, `haute` : jamais plus grand, le décor reste dans les coins même d'un écran plein.
- * Rend `ouverture(ch)` : { rx, ry, cy, tient } en pixels. */
-export function fenetre(W, H, { base, photo, bord, large, haute }) {
+ * `chercher(l)` : pour un creux qui n'est pas ovale (le cœur de Düsseldorf), rend { rx, ry, cy } ou null. Rend `ouverture(ch)` : { rx, ry, cy, tient } en pixels. */
+export function fenetre(W, H, { base, photo, bord, large, haute, chercher = null }) {
+  let demande = '', trouve = null
   function ajuster(trous) {
     if (trous === 'photo') return { ...photo, tient: true }
     const l = (trous ?? []).filter((t) => (t.o ?? 1) > 0.15 && t.l > 0 && t.h > 0), f = { ...base, cy: 0.5, tient: true }
     if (!l.length) return f
+    if (chercher) { const cle = l.map((t) => [t.x, t.y, t.l, t.h].map((v) => v.toFixed(2))).join(); if (cle !== demande) { demande = cle; trouve = chercher(l) } return trouve ? { ...trouve, tient: true } : { ...f, tient: false } }
     const haut = Math.min(...l.map((t) => t.y)), bas = Math.max(...l.map((t) => t.y + t.h)); f.cy = Math.min(0.56, Math.max(0.44, (haut + bas) / 2))
     for (let n = 0; n < 80; n++) {
       let pire = 1, u = 0, v = 0

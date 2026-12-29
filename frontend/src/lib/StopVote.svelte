@@ -9,7 +9,9 @@
   import { fade } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
   import * as sons from '$lib/sons.js'
-  import { aVif } from './habillage.js'
+  import { aVif, E } from './habillage.js'
+  import { placeStop } from './placeStop.js'
+  const place = placeStop(E.decor.nom)
   let { fond = false, ecoule = 0, jury = true } = $props()
   const depart = untrack(() => ecoule)        // l'animation court seule ensuite
   if (typeof document !== 'undefined') document.fonts?.load('40px "Permanent Marker"', 'LE SALON, euh…').catch(() => {})
@@ -19,7 +21,7 @@
 
 <div class="stop" class:ton-vif={fond && aVif()} class:fond class:reduit={prefersReducedMotion.current} style="--e: {-depart}ms" role="status" aria-label="Europe, euh… le salon, stop voting now!"
      data-stop-vote out:fade={{ duration: prefersReducedMotion.current ? 0 : 350 }}>
-  <div class="texte" data-trou>
+  <div class="texte" data-trou style:transform={place.taille < 1 ? `translateY(${place.haut * 100}vh) scale(${place.taille})` : null}>
   <p class="europe"><span>Europe,</span><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 13 C 22 5, 40 15, 62 8 S 90 6, 99 11" /></svg></p>
   <p class="salon"><small>euh…</small><span>LE SALON,</span></p>
   <p class="gros">Stop</p>

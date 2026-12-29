@@ -2,6 +2,7 @@
 
 ## 1.68.0 — 29/12/2026
 - **Lisbonne 2018 refait** d'après les images de l'année (essai, choix du propriétaire) : le fond de la mer, des milliers de filaments ondulent dans le courant et chaque drapeau est peint dessus. Vu de biais quand le pays est seul à l'écran ; de face sous un tableau, dans une case et sur le podium. Le plancton et les vagues sont partis.
+- **Düsseldorf 2011** : les textes tiennent dans le cœur, qui grandit et se déplace pour eux ; « Stop voting now! » y est un peu plus petit.
 - **Cartes d'arrivée** : dans toutes les éditions, la photo est entière sur la carte, puis découpée, puis réduite jusqu'à sa place (avant : quelques éditions montraient une carte à collectionner). « Cœurs » suit toujours le choix des Réglages.
 - Jamais essayé sur la télé.
 

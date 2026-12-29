@@ -7,11 +7,12 @@
   import { untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { heureDuStop, bandes, departsOndes, etatFond, planFond, sceneCoeurs, tissu } from './fond.js'
+  import { placeStop } from './placeStop.js'
   import { lireJuste } from './drapeauJuste.js'
   import { adoucir, ATTENTE, champRebours, champTrame, DORE, DRAPEAU, hautDrapeau, MARCHE_L, marcheDe, MARCHES, PLEIN, rangeeDe, rCase, ROSES, uCase, VAGUES, vague } from './coeurs.js'
   import { chargerDrapeaux } from './drapeaux.js'
   import { codePays } from './pays.js'
-  import { C, enMonde } from './habillage.js'
+  import { C, E, enMonde } from './habillage.js'
   import { remontee } from './decors.js'
   import Trame from './Trame.svelte'
   let { d = null, ms = () => null, jauge = () => null, marches = null, leger = false } = $props()
@@ -100,7 +101,7 @@
     } else niveau = 0
     const gagne = scene === 'victoire' || scene === 'podium'
     // la place de tous les mots de « Stop voting now! », dès le premier : un creux de décor s'ouvre une fois et ne bouge plus
-    if (enMonde()) return { scene, vif: scene === 'stop', trous: scene === 'stop' ? [{ x: 0.2, y: 0.3, l: 0.6, h: 0.35, plein: true }, { x: 0.25, y: 0.13, l: 0.5, h: 0.74, plein: true }] : [], sujet: { ...sujetDe(e.vers, e), fete: gagne }, prec: e.passage < 1 ? { sujet: sujetDe(e.de, { ...e, dose: 0 }) } : null, part: e.passage }
+    if (enMonde()) return { scene, vif: scene === 'stop', trous: scene === 'stop' ? placeStop(E.decor.nom).trous : [], sujet: { ...sujetDe(e.vers, e), fete: gagne }, prec: e.passage < 1 ? { sujet: sujetDe(e.de, { ...e, dose: 0 }) } : null, part: e.passage }
     return { scene, ondes, or: gagne, fond: 0.55, taille: PLEIN,
              couleur: gagne ? (i, x) => mele(plein(i, x), DORE(i, x), 0.55 * adoucir(vague(i, x * 1.6, 1.3, 4), 0.62, 0.8)) : plein }
   }

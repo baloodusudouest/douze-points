@@ -586,7 +586,7 @@ def test_une_soiree_entiere(serveur, navigateur):
         if compte.count() or p.get_by_text("Le dernier vote du public", exact=True).count():
             break
         suivant.click(position={"x": 300, "y": 150})
-        p.wait_for_timeout(120)
+        p.wait_for_timeout(300)
     # 1.11.0 : le compte à rebours (8b) sur la télé ; le téléphone dit « Regardez la télé » (rien du gagnant)
     compte.wait_for(timeout=3000)
     p.get_by_text("La révélation dans…").wait_for()

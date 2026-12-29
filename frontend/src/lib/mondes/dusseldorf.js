@@ -1,7 +1,7 @@
 // 1.53 : 2011 Düsseldorf : les traits de lumière. Comme une photo en pose longue, des lampes laissent leur trace dans le noir et dessinent
 // un grand cœur qui bat : deux coups, puis il se repose. Violet, rouge, jaune, le milieu presque blanc. Dessins originaux.
 import { C } from '../habillage.js'
-import { borne, courbe, couvrir, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
+import { borne, courbe, couvrir, fenetre, hasard, lisse, mele, monde, rgb, sort, T } from './commun.js'
 
 export function battements(toile) {
   return monde(toile, ({ g, W, H, X, ici, ecrire, teinte, ombrer }) => {
@@ -44,13 +44,21 @@ export function battements(toile) {
     }
     const halo = (ch, a, or = false) => { const b = 0.7 + 0.3 * borne(bat(ch.h)); g.globalCompositeOperation = 'lighter'; for (const [x, y, c] of [[0.14, 0.24, VIOLET], [0.86, 0.24, ROUGE], [0.5, 1, VIOLET], [0.04, 0.86, ROUGE], [0.97, 0.86, ORANGE]]) { const q = or ? C.or[0] : teinte(ch, x, y, c), d = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, H * 0.6); d.addColorStop(0, rgb(q, 0.34 * a * b)); d.addColorStop(1, rgb(q, 0)); g.fillStyle = d; g.fillRect(0, 0, W, H) } g.globalCompositeOperation = 'source-over' }
     const forme = (R, cx = W / 2, cy = H / 2) => courbe(Array.from({ length: N }, (_, i) => { const [x, y] = contour(i); return [cx + x * R, cy + y * R] }))
+    // 1.68 (demande du propriétaire du 29/12/2026) : ce qu'on lit est dans le cœur. Il grandit et se déplace, le moins possible, jusqu'à ce que chaque ligne tienne
+    // dedans, sans que ses côtés sortent de l'écran. Un écran plein (l'accueil, un tableau) garde le cœur de tous les jours.
+    const POINTS = Array.from({ length: N }, (_, i) => contour(i)), dedans = (x, y) => { let d = false; for (let i = 0, j = N - 1; i < N; j = i++) { const [a, b] = POINTS[i], [c, e] = POINTS[j]; if ((b > y) !== (e > y) && x < ((c - a) * (y - b)) / (e - b) + a) d = !d } return d }
+    const tient = (l, rx, ry, cy) => l.every((t) => { for (let i = 0; i <= 6; i++) for (const q of [0, 1]) if (!dedans((t.x + (t.l * i) / 6 - 0.5) / rx / 0.87, (t.y + t.h * q - cy) / ry / 0.87)) return false; return true })
+    const ouverture = fenetre(W, H, { base: { rx: 0.47, ry: 0.5 }, photo: { rx: 0.47, ry: 0.5, cy: 0.5 }, chercher(l) {
+      for (let s = 0; s <= 8; s++) { const rx = Math.min(0.53, 0.47 + s * 0.01), ry = 0.5 + s * 0.016; for (let e = 0; e <= 16; e++) { const cy = 0.5 + (e % 2 ? 1 : -1) * Math.ceil(e / 2) * 0.02; if (tient(l, rx, ry, cy)) return { rx, ry, cy } } }
+      return null
+    } })
     const passe = (p) => lisse(p) * H * 2.5
     return {
       ombre: NUIT,
       fond(ch, k, { force, vite, bas }) {
         halo(ch, force)
         if (bas) { poussiere(ch, k, force); files(ch, force * 0.7, { vite }); ombrer(k, 0.94, NUIT); return }
-        poussiere(ch, k, force); files(ch, force, { vite }); coeur(ch, force, { rx: W * 0.47, ry: H * 0.5 }); ombrer(k, 0.94 * force, NUIT)
+        const o = ouverture(ch); poussiere(ch, k, force); files(ch, force, { vite }); coeur(ch, force, { rx: o.rx, ry: o.ry, cy: o.cy }); ombrer(k, 0.94 * force, NUIT)
       },
       // un drapeau pris dans les traces : la lumière y passe en arcs, au rythme du cœur
       matiere(image, h, x, y, l, b) {
