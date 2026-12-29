@@ -1,4 +1,4 @@
-// 1.60 : le son des arrivées en grand spectacle, fabriqué par le navigateur (aucun fichier, aucun droit), dans la tonalité de l'appli
+// 1.61 : le son des arrivées en grand spectacle, fabriqué par le navigateur (aucun fichier, aucun droit), dans la tonalité de l'appli
 // (ré). Il passe par le volume et le « muet » des Réglages. Tout est programmé d'avance sur l'horloge audio, d'après temps.js.
 import * as sons from '../sons.js'
 import { finDe, PAR_INVITE, REVELE } from './temps.js'

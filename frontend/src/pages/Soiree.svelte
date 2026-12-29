@@ -68,7 +68,7 @@
   let telecommande = $state(false) // 1.20 : la télécommande de l'écran télé est ouverte
   let vraisVotes = $state(null)   // 1.33 : une soirée passée dont on refait les vrais votes (clôturer à nouveau)
   let message = $state('')
-  let photosArrivee = $state(false)     // 1.60 : choisir la photo montrée quand chacun entre
+  let photosArrivee = $state(false)     // 1.61 : choisir la photo montrée quand chacun entre
   let inviter = $state(false)     // 1.34 : l'écran « Inviter » (message d'invitation et billets) est à l'écran
   let grille = $state(false)      // 1.3 : la grille papier à imprimer est à l'écran
   let aSaisir = $state(null)      // 1.3 : invité dont on va recopier la grille (confirmation si son téléphone le tient)

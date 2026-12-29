@@ -1,4 +1,4 @@
-// 1.60 : les temps des arrivées en grand spectacle, en secondes. Tout l'écran ne dépend que de l'heure donnée (essais, tests).
+// 1.61 : les temps des arrivées en grand spectacle, en secondes. Tout l'écran ne dépend que de l'heure donnée (essais, tests).
 // R : le visage est net. Un invité de plus : la scène repart pour lui (P secondes), son nom reste au moins deux secondes.
 export const REVELE = { coffre: 7.6, coulee: 8.4 }
 export const PAR_INVITE = 2.9, PASSAGE = 0.9, TENUE = 2.7, SORTIE = 1.5

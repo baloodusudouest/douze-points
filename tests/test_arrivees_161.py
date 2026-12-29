@@ -1,4 +1,4 @@
-"""1.60 : la photo d'arrivée choisie dans Immich par l'hôte (faux carnet, faux Immich, aucun réseau, personnes inventées)."""
+"""1.61 : la photo d'arrivée choisie dans Immich par l'hôte (faux carnet, faux Immich, aucun réseau, personnes inventées)."""
 import dataclasses
 import io
 from datetime import date

@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 1.60.0 — 29 décembre 2026 (arrivées en grand spectacle : Le Coffre et La Coulée ; photo d'arrivée choisie dans Immich)
+## 1.61.0 — 29 décembre 2026 (arrivées en grand spectacle : Le Coffre et La Coulée ; photo d'arrivée choisie dans Immich)
 - **Demande du propriétaire** : une arrivée bien plus spectaculaire que le sachet. Réglages › Arrivée des invités propose trois choix de plus :
   - **Le Coffre** : une porte de coffre, la photo découpée dans ses anneaux, qui se verrouillent un à un ; le dernier dépasse, revient, et le visage apparaît. 12 secondes.
   - **La Coulée** : une rivière de métal, un moule de pierre qui se fend, et la photo dans une plaque d'or ou d'argent. 13 secondes.

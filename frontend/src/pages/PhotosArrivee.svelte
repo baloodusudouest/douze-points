@@ -1,5 +1,5 @@
 <script>
-  // 1.60 (choix du propriétaire du 29/12/2026) : la photo montrée à la télé quand chacun entre. L'appli propose des photos d'Immich
+  // 1.61 (choix du propriétaire du 29/12/2026) : la photo montrée à la télé quand chacun entre. L'appli propose des photos d'Immich
   // (seul, visage grand et entier, récentes), l'hôte touche la bonne. Sans choix : la photo prise sur le téléphone, puis le
   // portrait d'Immich, puis l'initiale. La photo du téléphone sert le reste de la soirée.
   import { onMount } from 'svelte'

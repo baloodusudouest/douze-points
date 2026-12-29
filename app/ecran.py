@@ -48,7 +48,7 @@ def vignette(source: Path, cible: Path, cote: int = COTE) -> bool:
 
 
 def cadrer(contenu: bytes, cible: Path, cadre: tuple[float, float, float, float] | None, cote: int = 1024) -> bool:
-    """1.60 : un carré autour du visage (`cadre` : gauche, haut, droite, bas en fractions de l'image), pour l'arrivée d'un invité à
+    """1.61 : un carré autour du visage (`cadre` : gauche, haut, droite, bas en fractions de l'image), pour l'arrivée d'un invité à
     la télé. La photo n'est jamais déformée. Sans `cadre`, le carré du haut. Rend False si l'image ne se lit pas."""
     if Image is None:
         return False

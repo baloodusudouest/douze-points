@@ -1,4 +1,4 @@
-"""1.60 à l'écran : « Le Coffre » et « La Coulée » jouées par la vraie télé, le sachet en secours, et le choix des photos dans la régie."""
+"""1.61 à l'écran : « Le Coffre » et « La Coulée » jouées par la vraie télé, le sachet en secours, et le choix des photos dans la régie."""
 from __future__ import annotations
 
 import io
@@ -87,13 +87,13 @@ def test_une_arrivee_en_grand_spectacle(serveur, navigateur, api, genre):  # noq
         assert p.locator("[data-qr-arrivee] img").is_visible()
         for k, t in enumerate((4000, 5400, 3300)):
             p.wait_for_timeout(t)
-            e.verifier(f"160-{genre}-{k}")
+            e.verifier(f"161-{genre}-{k}")
         assert "Aglaé" in scene.get_attribute("aria-label") and "Barnabé" in scene.get_attribute("aria-label")
         nom, qr = (p.locator(x).bounding_box() for x in ("[data-nom-arrivee]", "[data-qr-arrivee]"))
         assert nom["height"] > 100 and nom["y"] + nom["height"] < qr["y"]             # grand, et loin du QR code
         scene.wait_for(state="detached", timeout=30000)
         assert p.locator(".case.pleine").count() == 2
-        e.verifier(f"160-{genre}-fin")
+        e.verifier(f"161-{genre}-fin")
     finally:
         e.contexte.close()
         api.put("/api/reglages", json={"carte_arrivee": "photo"})
@@ -113,7 +113,7 @@ def test_le_sachet_prend_la_suite(serveur, navigateur, api):  # noqa: F811
         assert p.locator("[data-arrivee-spectacle]").count() == 0
         p.locator("[data-sachet]").wait_for(state="detached", timeout=30000)
         assert p.locator(".case.pleine").count() == 1
-        e.verifier("160-secours")
+        e.verifier("161-secours")
     finally:
         e.contexte.close()
         api.put("/api/reglages", json={"carte_arrivee": "photo"})
@@ -137,7 +137,7 @@ def test_choisir_la_photo_dans_la_regie(serveur, navigateur, api, monkeypatch, t
         p.get_by_text("Photo choisie pour Aglaé").wait_for(timeout=8000)
         assert p.locator("[data-photo-proposee]").nth(1).get_attribute("aria-pressed") == "true"
         p.wait_for_timeout(500)
-        e.verifier(f"160-photos-{nom}")
+        e.verifier(f"161-photos-{nom}")
         p.locator("[data-sans-photo]").click()
         p.get_by_text("arrivera avec la photo de son téléphone").wait_for(timeout=8000)
     finally:
@@ -156,7 +156,7 @@ def test_essayer_dans_les_reglages(serveur, navigateur, api):  # noqa: F811
             p.get_by_role("button", name="Essayer l'arrivée").click()
             p.locator(f"[data-arrivee-spectacle={genre}].pret").wait_for(timeout=15000)
             p.locator("[data-arrivee-spectacle]").wait_for(state="detached", timeout=20000)
-        e.verifier("160-reglages")
+        e.verifier("161-reglages")
         assert api.get("/api/reglages").json()["reglages"]["carte_arrivee"] == "photo"       # essayé, pas enregistré
     finally:
         e.contexte.close()

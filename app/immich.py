@@ -149,7 +149,7 @@ def au_hasard(cfg, personne: str | None, tag: str, n: int) -> list[str]:
 
 
 def _cadre(face: dict) -> tuple[float, float, float, float] | None:
-    """1.60 : le visage en fractions de l'image (gauche, haut, droite, bas), ou None si Immich ne donne pas de quoi le placer."""
+    """1.61 : le visage en fractions de l'image (gauche, haut, droite, bas), ou None si Immich ne donne pas de quoi le placer."""
     try:
         l, h = float(face["imageWidth"]), float(face["imageHeight"])
         x1, y1, x2, y2 = (float(face[k]) for k in ("boundingBoxX1", "boundingBoxY1", "boundingBoxX2", "boundingBoxY2"))
@@ -161,7 +161,7 @@ def _cadre(face: dict) -> tuple[float, float, float, float] | None:
 
 
 def pour_arrivee(cfg, personne: str, n: int = 12) -> list[dict]:
-    """1.60 : les photos d'Immich proposées pour l'arrivée d'un invité, les plus appropriées d'abord : la personne seule, un
+    """1.61 : les photos d'Immich proposées pour l'arrivée d'un invité, les plus appropriées d'abord : la personne seule, un
     visage assez grand pour la télé et entier, une photo favorite, une photo récente. Un seul tirage (120 photos au plus)."""
     r = _json(_appel(cfg, "POST", "/api/search/random",
                      json={"personIds": [personne], "type": "IMAGE", "size": 120, "withPeople": True}), 200) or []
@@ -188,7 +188,7 @@ def pour_arrivee(cfg, personne: str, n: int = 12) -> list[dict]:
 
 
 def cadre_de(cfg, asset: str, personne: str) -> tuple[float, float, float, float] | None:
-    """1.60 : la place du visage de `personne`, quand le tirage ne l'a pas donnée (permission face.read, facultative)."""
+    """1.61 : la place du visage de `personne`, quand le tirage ne l'a pas donnée (permission face.read, facultative)."""
     r = _json(_appel(cfg, "GET", "/api/faces", params={"id": asset}), 200) or []
     return next((_cadre(f) for f in r if isinstance(f, dict) and str((f.get("person") or {}).get("id")) == personne), None)
 

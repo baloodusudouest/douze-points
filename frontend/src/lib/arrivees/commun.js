@@ -1,4 +1,4 @@
-// 1.60 : ce que les deux scènes partagent. `L` : largeur d'une photo de décor quand sa hauteur vaut 1 (1920 × 1086).
+// 1.61 : ce que les deux scènes partagent. `L` : largeur d'une photo de décor quand sa hauteur vaut 1 (1920 × 1086).
 export const L = 1920 / 1086
 export const TETE = `#version 300 es
 precision highp float;

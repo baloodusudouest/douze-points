@@ -1,5 +1,5 @@
 <script>
-  // 1.60 (demande du propriétaire du 29/12/2026) : l'arrivée d'un invité en grand spectacle, à la place du sachet : « Le Coffre » ou « La
+  // 1.61 (demande du propriétaire du 29/12/2026) : l'arrivée d'un invité en grand spectacle, à la place du sachet : « Le Coffre » ou « La
   // Coulée » (lib/arrivees). Mêmes appels que lib/Sachet.svelte (`onpose`, `onfini`, `cibles`) : la soirée ne voit pas la différence.
   // `onpanne` : pas de carte graphique, décor illisible ou trop long à charger : le sachet prend la suite, rien n'a encore été montré.
   import { onDestroy, onMount } from 'svelte'

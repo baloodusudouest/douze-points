@@ -1,4 +1,4 @@
-// 1.60 : « Le Coffre ». La photo est découpée dans les anneaux d'une porte de coffre ; ils se verrouillent un à un, du centre vers le
+// 1.61 : « Le Coffre ». La photo est découpée dans les anneaux d'une porte de coffre ; ils se verrouillent un à un, du centre vers le
 // bord ; le dernier dépasse, revient, et le visage est entier. La photo n'est que tournée, jamais déformée.
 import { TETE } from './commun.js'
 export const decors = ['coffre']

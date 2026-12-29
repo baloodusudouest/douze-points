@@ -104,7 +104,7 @@
   let file = $state([])             // groupes d'arrivées à montrer : [[{ id, prenom, jury, portrait }]]
   let courant = $state(null)        // { n, cartes } en cours
   let numero = 0
-  const portrait = (g) => adresse(`/api/soirees/${soiree.id}/invites/${g.id}/portrait?arrivee=1`)      // 1.60 : la photo d'Immich choisie dans la régie d'abord
+  const portrait = (g) => adresse(`/api/soirees/${soiree.id}/invites/${g.id}/portrait?arrivee=1`)      // 1.61 : la photo d'Immich choisie dans la régie d'abord
   // 1.48 : un cœur par invité sur l'écran du QR code (lib/CoeursInvites.svelte ; avant : l'album Panini) ; chaque carte du sachet
   // vole jusqu'au sien. `colles` : déjà arrivés ; `pose` : ceux qui viennent de l'être.
   let hauteur = $state(typeof innerHeight === 'number' ? innerHeight : 900), largeurGauche = $state(800)
@@ -160,7 +160,7 @@
     sons.boucle('attente', reprise === null ? {} : { depuis: reprise, montee: 1.5 })
     reprise = null
   }
-  // 1.60 : si la carte graphique ou une image manque, le sachet prend la suite, pour cette arrivée et les suivantes
+  // 1.61 : si la carte graphique ou une image manque, le sachet prend la suite, pour cette arrivée et les suivantes
   let panneSpectacle = $state(false)
   function enPanne() {
     panneSpectacle = true
@@ -179,7 +179,7 @@
       musiqueAttente()
       await tick()                                     // les cases existent : on sait où faire voler les cartes
       cibles = mesurer(cartes)
-      // décidé à l'arrivée : une panne en route ne rejoue rien. 1.60 : le grand spectacle choisi dans les Réglages passe devant l'habillage
+      // décidé à l'arrivée : une panne en route ne rejoue rien. 1.61 : le grand spectacle choisi dans les Réglages passe devant l'habillage
       const genre = panneSpectacle || (tele === 'visite' && cartes.length > 2) ? null : genreDe(reglages.carte_arrivee, numero), ms = genre ? dureeDe(genre, cartes.length) * 1000 : 13000 + 90 * (cartes.length - 1)
       courant = { n: ++numero, cartes, volume: volume.pret, genre }
       // 1.58 : le serveur attend la fin des cartes avant le mode d'emploi (durées de lib/Sachet.svelte)
@@ -252,7 +252,7 @@
     if (enScene) preparer(E.decor.scene)
     // 1.41 : les valeurs sont dans `reglages` depuis la 1.33 ; lues au premier niveau, elles étaient ignorées
     try { reglages = { ...reglages, ...(await api.get('/api/reglages')).reglages }; sons.regler(reglages) } catch { /* défauts */ }
-    const genres = reglages.carte_arrivee === 'alterne' ? GENRES : [genreDe(reglages.carte_arrivee)].filter(Boolean)       // 1.60 : décors prêts avant la première arrivée
+    const genres = reglages.carte_arrivee === 'alterne' ? GENRES : [genreDe(reglages.carte_arrivee)].filter(Boolean)       // 1.61 : décors prêts avant la première arrivée
     if (genres.length) import('$lib/arrivees/moteur.js').then((m) => genres.forEach((g) => m.precharger(g).catch(() => {})))
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)

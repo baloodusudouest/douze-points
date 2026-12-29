@@ -169,7 +169,7 @@ def _hymne_manquant() -> bool:
     """1.30 : l'hymne est la seule ouverture et son fichier n'est pas déposé : pas d'ouverture, un avertissement."""
     return _style_ouverture() == "hymne" and not cfg().terre_en_choix and not _fichier_son("hymne")
 FONDS_CARTE = ("satellite", "dessin")
-CARTES_ARRIVEE = ("photo", "collection", "coeur", "metal", "coffre", "coulee", "alterne")      # 1.60 : les trois dernières, en grand spectacle
+CARTES_ARRIVEE = ("photo", "collection", "coeur", "metal", "coffre", "coulee", "alterne")      # 1.61 : les trois dernières, en grand spectacle
 MODE_EMPLOI_S = 30.0         # 1.50 : le mode d'emploi sur la télé, figé à la valeur du propriétaire (réglable de la 1.9 à la 1.49)
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
 # 1.33 (charte § 3.9) : l'adresse du webhook de Home Assistant (son identifiant vaut secret) n'est JAMAIS renvoyée au
@@ -1385,7 +1385,7 @@ def _portrait_de(carnet_id: str) -> tuple[bytes, str] | None:
 
 
 def _reponse_portrait(soiree_id: int, participation_id: int, arrivee: bool = False):
-    """`arrivee` (1.60, choix du propriétaire du 29/12/2026) : à l'entrée, la photo d'Immich choisie dans la régie passe devant celle du
+    """`arrivee` (1.61, choix du propriétaire du 29/12/2026) : à l'entrée, la photo d'Immich choisie dans la régie passe devant celle du
     téléphone, qui sert le reste de la soirée. La photo de la carte d'un invité : la photo prise à l'arrivée (1.19, vignette gardée sur le NAS), sinon le
     portrait d'Immich de sa personne de carnet ; 404 sinon (la carte montre l'initiale)."""
     with lecture(cfg().data) as cx:
@@ -1416,7 +1416,7 @@ def portrait_invite(soiree_id: int, participation_id: int, arrivee: bool = False
     return _reponse_portrait(soiree_id, participation_id, arrivee)
 
 
-# ================================================================ 1.60 : la photo d'arrivée, choisie dans Immich par l'hôte
+# ================================================================ 1.61 : la photo d'arrivée, choisie dans Immich par l'hôte
 # L'appli propose, l'hôte choisit (jamais de choix automatique devant tout le salon). La photo choisie est cadrée sur le visage et
 # gardée sur le NAS : la soirée n'attend pas Immich. Rien n'est écrit dans Immich.
 ARRIVEES_PROPOSEES: dict[int, dict[str, dict]] = {}     # invite_id → {photo Immich : {cadre, …}} de la dernière liste rendue

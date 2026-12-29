@@ -1,4 +1,4 @@
-// 1.60 : le dessin des arrivées en grand spectacle. Une seule surface, un seul programme par scène (WebGL 2, sans three.js : rien à
+// 1.61 : le dessin des arrivées en grand spectacle. Une seule surface, un seul programme par scène (WebGL 2, sans three.js : rien à
 // charger de plus). Les décors sont des images générées une fois pour toutes ; la photo de l'invité ne quitte jamais la maison.
 import * as coffre from './coffre.js'
 import * as coulee from './coulee.js'

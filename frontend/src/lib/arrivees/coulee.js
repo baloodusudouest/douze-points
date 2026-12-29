@@ -1,4 +1,4 @@
-// 1.60 : « La Coulée ». Une rivière de métal, un moule de pierre fermé, une fissure de lumière, et la photo dans une plaque d'or ou d'argent.
+// 1.61 : « La Coulée ». Une rivière de métal, un moule de pierre fermé, une fissure de lumière, et la photo dans une plaque d'or ou d'argent.
 // Le visage n'est jamais en métal : la chaleur le cache, puis s'éteint.
 import { TETE } from './commun.js'
 export const decors = ['riviere', 'moule', 'forge']
