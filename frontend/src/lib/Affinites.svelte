@@ -13,7 +13,7 @@
   let rien = $derived(!a || (!a.clivante && !a.proches && !a.severe && !a.coups_de_coeur.length && !a.contre_note.length))
 </script>
 
-{#snippet pays(id)}{@const x = c(id)}<span class="whitespace-nowrap"><Drapeau pays={x.pays} code={x.code_pays} />{x.pays}</span>{/snippet}
+{#snippet pays(id)}{@const x = c(id)}<span class={compact ? '' : 'whitespace-nowrap'}><Drapeau pays={x.pays} code={x.code_pays} />{x.pays}</span>{/snippet}
 
 {#if !rien}
   <div class="grille" class:compact>
@@ -78,13 +78,15 @@
 
 <style>
   .grille { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
-  .grille.compact { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .grille.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .grille :global(*) { overflow-wrap: anywhere; }
   .tuile { display: flex; flex-direction: column; gap: 0.2rem; border: 1px solid var(--border); border-radius: 1rem;
     background: var(--card); padding: 0.85rem 1rem; break-inside: avoid; }
   .large { grid-column: 1 / -1; }
   .etiquette { font-size: 0.75rem; letter-spacing: 0.02em; color: var(--muted-foreground); }
   .fort { font-size: 1.1rem; font-weight: 600; }
-  .compact .fort { font-size: 1rem; }
+  .compact .fort { font-size: 0.95rem; }
+  .grille.compact > :global(*) { padding: 0.8rem; }
   .detail { font-size: 0.85rem; color: var(--muted-foreground); }
   .detail li + li { margin-top: 0.3rem; }
   .detail strong { color: var(--foreground); font-weight: 600; }

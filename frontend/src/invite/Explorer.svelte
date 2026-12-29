@@ -132,7 +132,7 @@
   </section>
 {:else}<p class="py-10 text-center text-secondaire text-muted-foreground">Aucune note ce soir.</p>{/if}
 
-<nav class="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur" aria-label="Explorer la soirée">
+<nav class="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur" aria-label="Explorer la soirée">
   <div class="mx-auto grid max-w-lg auto-cols-fr grid-flow-col gap-1">
     {#each ONGLETS as [cle, nom] (cle)}
       <BoutonNu class="nu-invite-onglet" aria-current={vue === cle ? 'page' : undefined} onclick={() => aller(cle)}>{nom}</BoutonNu>

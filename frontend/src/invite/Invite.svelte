@@ -424,7 +424,7 @@
         {#if !ordre.length}
           <p class="rounded-2xl border bg-card p-4 text-secondaire text-muted-foreground">Ton classement apparaîtra ici dès ta première note.</p>
         {:else}
-          <p class="mb-3 text-secondaire text-muted-foreground">Rangé d'après tes notes. Glisse une ligne par sa poignée, ou utilise les flèches : tes notes ne changent pas.</p>
+          <p class="text-justify hyphens-auto mb-3 text-secondaire text-muted-foreground">Rangé d'après tes notes. Glisse une ligne par sa poignée, ou utilise les flèches : tes notes ne changent pas.</p>
           <ol class="grid" style="touch-action: pan-y; grid-template-columns: minmax(0, 1fr)">
             {#each ordre as id, i (id)}
               {@const c = parId[id]}
@@ -539,11 +539,11 @@
 {/snippet}
 
 {#if fiche}
-  <div class="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-background px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
+  <div class="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-background px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
     {#if precedent}<Precedent chanson={precedent} valeur={notes[precedent.id].valeur} commentaire={notes[precedent.id].commentaire} corriger={() => corriger(precedent)} />{/if}
     <p class="text-secondaire text-muted-foreground">Chanson {fiche.ordre} sur {chansons.length}</p>
     <h2 class="text-titre font-light tracking-tight"><Drapeau pays={fiche.pays} code={fiche.code_pays} />{fiche.pays}</h2>
-    <p class="text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
+    <p class="wrap-anywhere text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
 
     <!-- 1.9 (choix du propriétaire, visuel 6b) : la chanson en grande carte, entre ses voisines déjà notées -->
     <div class="my-auto">

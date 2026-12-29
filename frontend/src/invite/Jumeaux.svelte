@@ -30,7 +30,7 @@
       </div>
     {/each}
     <!-- 1.8 : le selfie d'un duo s'affiche sur la télé (choix du propriétaire) : on le dit avant la photo -->
-    {#if photos}<p class="text-petit text-muted-foreground">Votre selfie s'affiche sur la télé, puis part dans l'album de la soirée, chez l'hôte. Personne d'autre ne le voit sur son téléphone.</p>{/if}
+    {#if photos}<p class="text-justify hyphens-auto text-petit text-muted-foreground">Votre selfie s'affiche sur la télé, puis part dans l'album de la soirée, chez l'hôte. Personne d'autre ne le voit sur son téléphone.</p>{/if}
   </section>
 {:else if !jumeaux.a_jumeau}
   <p class="mb-6 rounded-2xl border bg-card p-4 text-secondaire text-muted-foreground">Pas de jumeau de vote ce soir : trop peu de chansons notées en commun avec les autres.</p>

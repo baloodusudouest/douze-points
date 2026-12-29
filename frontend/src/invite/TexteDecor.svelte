@@ -8,7 +8,7 @@
   <p class="text-petit text-muted-foreground">Le décor de la télé ce soir</p>
   <h2 class="text-titre font-light">{d.ville ? `${d.ville} ${d.annee}` : d.nom}</h2>
 {/if}
-{#if d.hote}<p class="mt-3">{d.hote}</p>{/if}
+{#if d.hote}<p class="text-justify hyphens-auto mt-3">{d.hote}</p>{/if}
 {#if d.douze}
   <!-- 1.62 : le « 12 » de la ville, et pourquoi il est fait ainsi -->
   <div class="mt-4 flex items-center gap-4 rounded-xl border bg-background p-4" data-pourquoi-douze>
@@ -18,7 +18,7 @@
 {/if}
 {#if d.lien}
 <h3 class="mt-5 font-semibold">{d.ville ? "D'où vient l'idée" : 'Pourquoi des cœurs'}</h3>
-<p class="mt-1">{d.lien}</p>
+<p class="text-justify hyphens-auto mt-1">{d.lien}</p>
 {/if}
 {#if d.clins.length}
 <h3 class="mt-5 font-semibold">Les clins d'œil à repérer</h3>

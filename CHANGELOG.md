@@ -5,6 +5,8 @@
 - Les photos prises au téléphone sont centrées aussi (avant : le milieu de la photo). Sans visage trouvé, rien ne change.
 - Les photos déjà choisies se recadrent seules, une fois. Le film du générique refait le passage des invités.
 - **Page des invités** : un long titre de chanson élargissait la liste et la page débordait à droite. La bannière, l'en-tête, le cadre et les listes ont maintenant les mêmes bords ; le texte du cadre est justifié. Une espace manquait entre deux phrases.
+- **Tous les écrans des invités vérifiés** avec des noms et des titres très longs : un titre sans espace ne sort plus de la fiche de note, « Écarts et affinités » a deux colonnes égales, les onglets des résultats sont au même bord que le reste, les textes longs sont justifiés.
+- Tests : le contrôle de débordement compare enfin à la largeur du téléphone (sur mobile, la fenêtre s'élargissait avec ce qui dépassait).
 - L'image Docker grossit (OpenCV et NumPy). Nouvelle colonne `invite.cadrage`.
 
 ## 1.65.0 — 29/12/2026

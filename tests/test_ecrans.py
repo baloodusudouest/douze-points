@@ -181,7 +181,8 @@ class Ecran:
 
     def verifier(self, nom):
         assert self.erreurs == [], (nom, self.erreurs)
-        largeur, fenetre = self.page.evaluate("[document.scrollingElement.scrollWidth, window.innerWidth]")
+        # 1.66 : la taille voulue, pas window.innerWidth : sur mobile, la fenêtre s'élargit avec ce qui dépasse et ne disait jamais rien
+        largeur, fenetre = self.page.evaluate("document.scrollingElement.scrollWidth"), self.page.viewport_size["width"]
         assert largeur <= fenetre, f"{nom} : débordement horizontal ({largeur} > {fenetre})"
         if CAPTURES:
             self.page.screenshot(path=f"{CAPTURES}/{nom}.png")
