@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 1.63.0 — en préparation
+- **Habillages : trois modes par édition**, graphique, 3D et photo réaliste, une ligne par édition puis les capitales. Ce qui n'est pas encore fait se voit déjà, avec « En cours » en filigrane, et ne se choisit pas. Même grille dans la soirée et dans les Réglages.
+
 ## 1.62.1 — 29/12/2026
 - **Générique et reste de la soirée** : sans photo prise pendant la soirée, c'est la photo choisie dans « Photos d'arrivée » qui s'affiche, plus celle de la fiche Immich. Changer de photo ne refait que le passage des invités du film.
 - Démarrage : deux ouvertures de la base au même instant ne font plus échouer le serveur (vu seulement pendant les tests).

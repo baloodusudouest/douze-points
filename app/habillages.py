@@ -28,6 +28,10 @@ def _charger(dossier: Path) -> dict[str, dict]:
 FOURNIS = _charger(DOSSIER)                                         # les éditions, de la plus récente à la plus ancienne
 # 1.59 : les mises en scène en volume, sur les photos du lieu (frontend/src/lib/spectacles) ; leur décor s'appelle « photo »
 SCENES = ("malmo-2024", "copenhague-2014")
+# 1.63 (demande du propriétaire du 29/12/2026) : trois modes par lieu, graphique, 3D et photo réaliste. `habillage` : vide tant qu'il
+# n'est pas fait ; l'écran montre alors son image, « En cours » en filigrane (frontend/public/modes/<image>.webp).
+MODES = ("graphique", "volume", "photo")
+LIEUX = json.loads((Path(__file__).parent / "modes.json").read_text(encoding="utf-8"))
 NATIFS = {d["decor"]["nom"]: k for k, d in FOURNIS.items() if "scene" not in d["decor"]}         # monde → l'édition qui l'a dessiné
 VIFS = {n for n, k in NATIFS.items() if FOURNIS[k]["decor"]["vif"]}
 
@@ -59,6 +63,11 @@ def liste(cx=None, donnees: bool = False) -> list[dict]:
             sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "ia": ia(d), "sources": d.get("sources") or [], "essai": k in essais,
                            **({"donnees": complet(k, d)} if donnees else {})})
     return sortie
+
+
+def lieux() -> list[dict]:
+    """Les éditions puis les capitales, avec leurs trois modes. Un habillage annoncé mais absent des éditions reste « en cours »."""
+    return [{**x, **{m: [{**v, "habillage": v["habillage"] if v["habillage"] in FOURNIS else None} for v in x[m]] for m in MODES}} for x in LIEUX]
 
 
 def ia(d: dict) -> str:

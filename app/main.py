@@ -5530,7 +5530,7 @@ def habillages_liste(donnees: bool = False):
     with lecture(cfg().data) as cx:
         prises = {r["habillage"] for r in cx.execute("SELECT DISTINCT habillage FROM soiree WHERE habillage IS NOT NULL AND test=0 "
                                                      "AND etat IN ('brouillon', 'ouverte')")}
-        return {"habillages": [{**h, "prise": h["id"] in prises} for h in habillages.liste(cx, donnees)]}
+        return {"habillages": [{**h, "prise": h["id"] in prises} for h in habillages.liste(cx, donnees)], "lieux": habillages.lieux()}
 
 
 # ---- 1.53 (demande du propriétaire du 26/12/2026) : « Voir animé » montre tous les écrans, avec une soirée inventée (app/visite.py)

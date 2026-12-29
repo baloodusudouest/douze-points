@@ -1,15 +1,17 @@
 <script>
   // 1.52 (demande du propriétaire du 26/12/2026) : l'habillage de la télé se choisit dans la soirée, au-dessus des images de l'évènement,
   // avec des vignettes. 1.53 : Cœurs d'abord, puis l'Eurovision de la plus récente à la plus ancienne, puis ceux de l'hôte (l'ordre du serveur). Vraie soirée ou soirée test, jusqu'au dévoilement ; la télé le prend dans la seconde.
+  // 1.63 : trois modes par édition (ModesHabillage.svelte).
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import ApercuHabillage from './ApercuHabillage.svelte'
+  import ModesHabillage from './ModesHabillage.svelte'
   import { Button } from './components/ui/button/index.js'
   let { soiree, onchange = async () => {} } = $props()
-  let tous = $state.raw([]), ouvert = $state(false), occupe = $state(''), erreur = $state('')
+  let tous = $state.raw([]), lieux = $state.raw([]), ouvert = $state(false), occupe = $state(''), erreur = $state('')
   const choisi = $derived(soiree.habillage?.id ?? '')
   const actuel = $derived(soiree.habillage ? { id: choisi, nom: soiree.habillage.donnees.nom, description: soiree.habillage.donnees.description, donnees: soiree.habillage.donnees } : { id: '', nom: 'Cœurs', description: "La trame de cœurs de l'appli." })
-  onMount(async () => { try { tous = (await api.get('/api/habillages?donnees=1')).habillages } catch (x) { erreur = x.message } })
+  onMount(async () => { try { const r = await api.get('/api/habillages?donnees=1'); tous = r.habillages; lieux = r.lieux } catch (x) { erreur = x.message } })
   async function prendre(h) {
     erreur = ''; occupe = h.id || 'coeurs'
     try { await api.put(`/api/soirees/${soiree.id}/habillage`, { habillage: h.id }); await onchange(); ouvert = false } catch (x) { erreur = x.message } finally { occupe = '' }
@@ -25,14 +27,20 @@
     <Button variant="outline" onclick={() => (ouvert = !ouvert)} aria-expanded={ouvert} disabled={!tous.length} data-changer-habillage>{ouvert ? 'Fermer' : 'Changer'}</Button>
   </div>
   {#if ouvert}
-    <ul class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Habillages">
-      {#each tous as h (h.id)}
-        <li><Button variant="outline" class="h-auto w-full flex-col items-stretch gap-2 rounded-xl p-2 text-left font-normal whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10" aria-pressed={h.id === choisi} disabled={!!occupe} onclick={() => prendre(h)} data-habillage={h.id || 'coeurs'}>
-          <ApercuHabillage habillage={h} />
-          <span class="text-secondaire">{h.nom}{#if h.essai}<span class="text-petit text-muted-foreground">, à l'essai</span>{/if}</span>
-        </Button></li>
-      {/each}
-    </ul>
+    {#each [['L’habillage principal', tous.filter((h) => h.groupe === 'coeurs')], ['Les tiens', tous.filter((h) => h.groupe === 'perso')]] as [titre, ceux] (titre)}
+      {#if ceux.length}
+        <h3 class="mt-4 font-medium">{titre}</h3>
+        <ul class="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={titre}>
+          {#each ceux as h (h.id)}
+            <li><Button variant="outline" class="h-auto w-full flex-col items-stretch gap-2 rounded-xl p-2 text-left font-normal whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10" aria-pressed={h.id === choisi} disabled={!!occupe} onclick={() => prendre(h)} data-habillage={h.id || 'coeurs'}>
+              <ApercuHabillage habillage={h} />
+              <span class="text-secondaire">{h.nom}{#if h.essai}<span class="text-petit text-muted-foreground">, à l'essai</span>{/if}</span>
+            </Button></li>
+          {/each}
+        </ul>
+      {/if}
+    {/each}
+    <ModesHabillage {lieux} {tous} {choisi} occupe={!!occupe} onprendre={prendre} />
     <p class="mt-3 text-petit text-muted-foreground">Une vidéo de l'ouverture déjà tournée est à refaire si tu changes. Pour en ajouter un avec une IA : Réglages › Habillages de la télé.</p>
   {/if}
   {#if erreur}<p class="mt-2 text-secondaire" role="alert">{erreur}</p>{/if}

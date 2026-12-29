@@ -1,8 +1,10 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.62.1.
+À lire en premier. Mis à jour le 29/12/2026, version 1.63.0 (en préparation, branche `trois-modes`).
 
-> **1.62.1** (29/12/2026) : ordre des photos d'un invité : prise pendant la soirée, sinon choisie dans la régie, sinon fiche Immich (à l'entrée, la choisie d'abord) ; démarrage plus solide.
+> **1.63.0** : la grille des habillages vient de `app/modes.json` (lieu, trois modes, nom, phrase, image dans `frontend/public/modes/`, `habillage` vide = « En cours »). Un habillage fait : remplir `habillage` et c'est tout.
+
+**1.62.1** (29/12/2026) : ordre des photos d'un invité : prise pendant la soirée, sinon choisie dans la régie, sinon fiche Immich (à l'entrée, la choisie d'abord) ; démarrage plus solide.
 
 **1.62.0** : `douze_de(s)` (`app/main.py`, textes `app/douze.json`) choisit le « 12 » de la ville ; `lib/douze.svelte.js` le garde pour l'écran (`poserDouze`) et dessine le logo entier (`peindreDouze`) ; `Logo.svelte` le montre partout. Images : `frontend/public/douze/<id>.webp` et `<id>-petit.webp`, toutes cadrées pareil. La télé dit `joue=1` à `/api/tele` (arrivée, ouverture) : `_tele_joue()` retient le tournage (`attendre` dans la réponse d'`avance`). `POST/GET /api/tele/vue` : la scène 3D pour la télécommande (`envoyerVue`), en mémoire. `pc_programme.cmd` v2 : `Un-Seul-Ecran`.
 

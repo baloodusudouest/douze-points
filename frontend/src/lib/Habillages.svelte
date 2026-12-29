@@ -7,22 +7,24 @@
   import { api } from './api.js'
   import { copier as copierTexte, lireFichier } from './copier.js'
   import ApercuHabillage from './ApercuHabillage.svelte'
+  import ModesHabillage from './ModesHabillage.svelte'
   import VisiteHabillage from './VisiteHabillage.svelte'
   import BoutonMaintenu from './components/BoutonMaintenu.svelte'
   import Repliable from './components/Repliable.svelte'
   import { Button } from './components/ui/button/index.js'
   let { onchange = () => {} } = $props()
 
-  const GROUPES = [['coeurs', "L'habillage principal"], ['editions', 'Eurovision, de la plus récente à la plus ancienne'], ['perso', 'Les tiens']]
-  let tous = $state.raw([]), pret = $state(false), erreur = $state('')
+  const GROUPES = [['coeurs', "L'habillage principal"], ['perso', 'Les tiens']]
+  let tous = $state.raw([]), lieux = $state.raw([]), pret = $state(false), erreur = $state('')
   let vu = $state.raw(null)                 // l'habillage montré en grand
   let demande = $state(''), depart = $state(''), texte = $state(''), occupe = $state(false)
   let resultat = $state.raw(null)           // { ok, erreurs, donnees, correction }
+  const montrer = (h) => { vu = h; document.querySelector('[data-habillages]')?.scrollIntoView({ block: 'start' }) }
   const colle = $derived(resultat?.ok ? { id: 'apercu', nom: resultat.donnees.nom, donnees: resultat.donnees } : null)
   let dit = $state(''), zone = $state(null), aCopier = $state('')
 
   async function lire() {
-    try { tous = (await api.get('/api/habillages?donnees=1')).habillages; pret = true } catch (x) { erreur = x.message }
+    try { const r = await api.get('/api/habillages?donnees=1'); tous = r.habillages; lieux = r.lieux; pret = true } catch (x) { erreur = x.message }
   }
   onMount(lire)
   const essayer = () => faire(async () => { const r = await api.post('/api/habillages/essayer', { texte }); location.hash = `#/soiree/${r.soiree}` })
@@ -71,12 +73,13 @@
               {#if h.ia}<p class="text-petit text-muted-foreground" data-ia>Fait par {h.ia}.</p>{/if}
               {#if h.essai}<p class="text-petit text-muted-foreground">À l'essai.</p>{/if}
               {#if h.prise && cle === 'perso'}<p class="text-petit text-muted-foreground">Une soirée à venir s'en sert.</p>{/if}
-              <Button variant="outline" size="sm" onclick={() => { vu = h; document.querySelector('[data-habillages]')?.scrollIntoView({ block: 'start' }) }} aria-label={`Voir « ${h.nom} » animé`}>Voir animé</Button>
+              <Button variant="outline" size="sm" onclick={() => montrer(h)} aria-label={`Voir « ${h.nom} » animé`}>Voir animé</Button>
             </li>
           {/each}
         </ul>
       {/if}
     {/each}
+    <div class="px-2"><ModesHabillage {lieux} {tous} nom={(h) => `Voir « ${h.nom} » animé`} onprendre={montrer} /></div>
   </Repliable>
 
   <h3 class="mt-5 font-medium">Ajouter un habillage avec une IA</h3>
