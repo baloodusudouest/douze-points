@@ -528,8 +528,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     assert "Italie" in lignes.nth(0).text_content() and "France" in lignes.nth(1).text_content()
     assert t.get_by_role("dialog").count() == 0                              # la poignée n'ouvre pas la feuille
     t.get_by_role("button", name="Descendre Italie").click()                 # … et redescend : l'ordre d'avant
-    t.wait_for_timeout(300)
-    assert "France" in lignes.nth(0).text_content()
+    lignes.nth(0).filter(has_text="France").wait_for()                       # une machine lente met plus de 0,3 s
     t.get_by_role("button", name="Envoyer mon classement").first.click()
     t.get_by_text("elles ne recevront aucun point de toi").wait_for()
     invite.verifier("tel-6-confirmer")
