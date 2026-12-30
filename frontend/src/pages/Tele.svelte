@@ -20,6 +20,7 @@
   import Lancement from './Lancement.svelte'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
+  import { precharger } from '$lib/VideoDevoilement.svelte'
   import EcranDessin from '$lib/EcranDessin.svelte'
   import { estPlat, M } from '$lib/spectacles/index.js'
   import { deEcran } from '$lib/spectacles/donnees.js'
@@ -83,6 +84,9 @@
   function visibilite() { if (!document.hidden && allume) { garderEcran(); lire() } }
 
   $effect(() => { if (!apercu && allume) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase) })
+
+  // 1.70 : la vidéo du dévoilement est prête : elle est lue d'avance, pour partir sans attendre le réseau
+  $effect(() => { const v = etat?.deroule?.video; if (!apercu && allume && !repris && v?.etat === 'prete' && etat.soiree_id) precharger(etat.soiree_id, v.version) })
 
   // 1.48 : l'essai du salon : un son toutes les trois secondes, jusqu'à la réponse sur le téléphone
   $effect(() => {

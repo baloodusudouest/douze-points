@@ -21,6 +21,7 @@
   import Fond from '$lib/Fond.svelte'
   import Trame from '$lib/Trame.svelte'
   import Spectacle from '$lib/Spectacle.svelte'
+  import VideoDevoilement from '$lib/VideoDevoilement.svelte'
   import { etat as volume } from '$lib/spectacles/direct.svelte.js'
   import { deDevoilement, notresDe } from '$lib/spectacles/donnees.js'
   import { estPlat, M } from '$lib/spectacles/index.js'
@@ -259,7 +260,12 @@
              portraits: d.invites.map((v) => ({ id: v.id, portrait: adresse(`/api/soirees/${soiree}/invites/${v.id}/portrait`) })) }
   })
   let enVolume = $state(false)
-  const joue = $derived(!!vueVolume && !volume.panne && !jumeaux && (!vueNotre || plat))
+  // 1.70 : la vidéo préparée pendant l'émission (`d.film` : le serveur a vérifié qu'elle porte ces points-là) ; sans elle, ou au moindre
+  // ennui, l'écran en direct, comme avant. Il reste monté dessous : textes, sons et pas suivent le serveur.
+  let videoPanne = $state(false), videoJoue = $state(false)
+  const enVideo = $derived(!!d?.film && enDirect && !essai && !serre && !apercu && !videoPanne && !jumeaux && !vueNotre)
+  $effect(() => { if (!enVideo) videoJoue = false })
+  const joue = $derived(!!vueVolume && !volume.panne && !jumeaux && (!vueNotre || plat) && !videoJoue)
   $effect(() => { if (!joue) enVolume = false })
   let jauge = $state(null)                // où en est la remontée (DernierVote), pour le fond
   const COEURS = $derived((d?.pas, `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${tuilePoints() || `<path d='${MOTIF_SVG}'/>`}</svg>`)}")`))
@@ -414,14 +420,15 @@
 <svelte:window onresize={mesurer} onkeydown={touche} />
 <svelte:document onvisibilitychange={visibilite} />
 
-<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:en-volume={joue && enVolume && surFond} class:grand class:serre data-tele-devoilement={tele || 'regie'} style={grand ? `--jury: var(--e-jury, #ff9cc9); --public: var(--e-or,#ffc93c); --coeur: ${COEURS}` : '--jury: #7aa2e3; --public: var(--primary)'}
+<div class="fixed inset-0 z-30 bg-background" class:sur-fond={surFond} class:en-volume={((joue && enVolume) || videoJoue) && surFond} class:grand class:serre data-tele-devoilement={tele || 'regie'} style={grand ? `--jury: var(--e-jury, #ff9cc9); --public: var(--e-or,#ffc93c); --coeur: ${COEURS}` : '--jury: #7aa2e3; --public: var(--primary)'}
      ontouchstart={doigtPose} ontouchend={doigtLeve}>
   {#if erreur}
     <div class="grid h-full place-items-center p-6 text-center">
       <div><p role="alert">{erreur}</p>{#if !tele}<Button variant="outline" class="pastille mt-4" onclick={onferme}>Fermer</Button>{/if}</div>
     </div>
   {:else if d}
-    {#if surFond && !jumeaux && !enVolume}<Fond {d} ms={msMusique} jauge={() => (dernierPas && !compte ? jauge : null)} marches={fini && !vueNotre ? tableau.slice(0, 3).map((l) => l.chanson) : null} leger={tele === 'apercu' || serre} />{/if}
+    {#if enVideo}<VideoDevoilement {soiree} film={d.film} ms={msMusique} onpret={() => (videoJoue = true)} onpanne={() => (videoPanne = true)} />{/if}
+    {#if surFond && !jumeaux && !enVolume && !videoJoue}<Fond {d} ms={msMusique} jauge={() => (dernierPas && !compte ? jauge : null)} marches={fini && !vueNotre ? tableau.slice(0, 3).map((l) => l.chanson) : null} leger={tele === 'apercu' || serre} />{/if}
     {#if joue}<Spectacle donnees={vueVolume.donnees} portraits={vueVolume.portraits} quand={vueVolume.quand} scenes={[6, 7, 8, 9, 10, 11]} onpret={() => (enVolume = true)} nom="devoilement" />{/if}
     <!-- Toute la surface avance d'un pas ; les trois commandes discrètes sont posées par-dessus -->
     <BoutonNu class="absolute inset-0 cursor-default" aria-label="Pas suivant" onclick={() => (fini ? null : agir('suivant'))}></BoutonNu>
@@ -649,7 +656,7 @@
 
 <style>
   /* 1.59 : la scène en volume dit tout : l'écran habituel reste monté dessous (il tient les sons et les temps), sans se voir */
-  .en-volume > :global(:not([data-spectacle])) { visibility: hidden; }
+  .en-volume > :global(:not([data-spectacle], [data-video-devoilement])) { visibility: hidden; }
   /* 1.43 : sur le fond animé, des panneaux sombres ; 10 % libres à gauche, 5 % en haut et en bas, davantage autour de la carte */
   .sur-fond .panneau, .sur-fond .remontee { border-radius: 1.6vh; background: rgba(10, 8, 12, 0.84); }
   .sur-fond .rangee:not(.recu, .en-tete) { background: transparent; }

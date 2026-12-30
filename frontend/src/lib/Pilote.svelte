@@ -55,6 +55,23 @@
     try { await api.post(`/api/soirees/${soiree}/test/${quoi}`); await lire(); onchange(d) } catch (e) { erreur = e.message }
     occupe = false
   }
+  // 1.70 : la vidéo du dévoilement, faite par le PC dès le dernier vote
+  async function preparerVideo() {
+    if (occupe) return
+    erreur = ''
+    occupe = true
+    try { await api.post(`/api/soirees/${soiree}/devoilement/film/preparer`); await lire() } catch (e) { erreur = e.message }
+    occupe = false
+  }
+  const videoDit = $derived(({
+    attente: 'La vidéo du dévoilement se fera au dernier vote.',
+    cherche: 'La vidéo du dévoilement va commencer.',
+    sans_pc: "La vidéo du dévoilement attend le PC : ouvre l'appli dans son navigateur, en https.",
+    tournage: `La vidéo du dévoilement se prépare (${d?.video?.pourcent ?? 0} %). Si tu lances avant la fin, le dévoilement passe en direct.`,
+    prete: 'La vidéo du dévoilement est prête.',
+    perimee: 'Un vote a changé depuis la vidéo : prépare-la de nouveau, ou lance en direct.',
+    echec: 'La vidéo du dévoilement a échoué : il passera en direct.',
+  })[d?.video?.etat])
   let minuterie
   onMount(() => { lire(); minuterie = setInterval(lire, 1000) })
   onDestroy(() => clearInterval(minuterie))
@@ -80,6 +97,15 @@
     d.pc?.installe ? ['PC', pcPret ? 'prêt' : d.pc.present ? 'verrouillé' : 'ne répond pas', pcPret] : ['Écran de la télé', d.ecran ? 'allumé' : 'à ouvrir sur le PC', d.ecran]] : [])
   const aChoisir = $derived(d?.appli === 'Plex' ? 'la vidéo' : 'le direct')      // Plex : un enregistrement, pas un direct
 </script>
+
+{#snippet videoDevoilement()}
+  {#if d.video}
+    <div class="flex flex-wrap items-center gap-3" data-video-etat={d.video.etat}>
+      <p class="phrase mr-auto">{videoDit}</p>
+      {#if ['perimee', 'echec'].includes(d.video.etat) || (d.video.etat === 'attente' && d.envoyes)}<Button variant="outline" disabled={occupe} onclick={preparerVideo} data-preparer-video>Préparer la vidéo{d.video.etat === 'attente' ? ' maintenant' : ''}</Button>{/if}
+    </div>
+  {/if}
+{/snippet}
 
 {#snippet reponse()}
   {#if pcDit}<p class="phrase" data-pc={d.pc.etat}>{pcDit}</p>{/if}
@@ -166,6 +192,7 @@
           {#if d.salon?.quoi !== 'emission' || ['refus', 'muet'].includes(salon)}<Button variant="outline" disabled={occupe} onclick={() => geste('tele')} data-geste="tele">Passer à la télé</Button>{/if}
         </div>
       {/if}
+      {@render videoDevoilement()}
       {#if prenoms.length}
         <p class="phrase">{d.maison ? '' : 'Remets la télé et choisis le direct. '}Il manque {prenoms.length > 1 ? 'les classements' : 'le classement'} de {liste(prenoms)}.</p>
         <Button size="lg" class="w-full" disabled data-geste="devoiler">Lancer le dévoilement</Button>
@@ -188,6 +215,7 @@
       {/if}
     {:else if phase === 'preparation_devoilement'}
       <p class="phrase">{pcPret ? '' : 'Relance la recopie avec AirParrot. '}{salon === 'attente' ? 'Le dévoilement part seul dès que l\'écran et les lampes sont prêts.' : 'Rien ne part tant que tu n\'as pas touché le bouton.'}</p>
+      {@render videoDevoilement()}
       {@render reponse()}
       <Button size="lg" variant={salon === 'attente' ? 'outline' : 'default'} class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('partir')} data-geste="partir">C'est sur la télé, on dévoile</Button>
       <Button variant="outline" class="w-full" disabled={occupe} onclick={() => geste('annuler')} data-geste="annuler">Revenir à l'émission</Button>

@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.70.0 — 30/12/2026
+- **Le dévoilement en vidéo** (demande du propriétaire) : dès que tous les classements sont là, le PC filme tout le dévoilement, du « Stop voting now! » au podium, et la télé joue cette vidéo au lieu de dessiner en direct. Musique, cloches et lampes ne changent pas : la vidéo suit la musique, y compris avec Pause, Revenir et Suivant.
+- **Télécommande** : elle dit où en est la vidéo (au dernier vote, en cours avec son pourcentage, prête). « Préparer la vidéo maintenant » la fait avec les votes du moment. Le lancement reste toujours possible.
+- **Le direct reste derrière** : vidéo pas prête, vote changé depuis, lecture qui bloque ou qui traîne, le dévoilement passe en direct tout seul. Réglages › Dévoilement › « Jouer le dévoilement en vidéo » : décoché, tout reste en direct.
+- « Cœurs », Lot-et-Garonne et les décors en photo ou en 3D ; les éditions dessinées se jouent en direct. « Et notre pays ? » et les jumeaux de vote aussi.
+- L'ordre de passage des classements est tiré de la même façon à chaque essai d'une même soirée (il le fallait pour que la vidéo et le dévoilement soient pareils).
+
 ## 1.69.2 — 30/12/2026
 - **Cœurs, arrivée d'un invité** : les cœurs du décor viennent jusqu'au bord de la carte, puis jusqu'au bord de la photo quand la carte tombe (avant : un grand ovale noir, remarque du propriétaire).
 - **« Tout le monde est là »** part un peu avant la fin de la vidéo, dès que son décompte de trente secondes couvre ce qui reste (avant : une fois la vidéo finie). Si la vidéo prend du retard, l'écran dit « On commence bientôt » et l'attend, trente secondes au plus.

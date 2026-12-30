@@ -35,7 +35,7 @@ const peinture = () => (document.hidden ? ceder() : new Promise((ok) => {
 }))
 
 /** Dessine et encode les images [a, b[ ; rend [{ donnees, cle }] et les métadonnées du décodeur, ou null si arrêté. */
-async function encoder({ scene, config, reglage, a, b, cles, continuer, surImage, menager }) {
+export async function encoder({ scene, config, reglage, a, b, cles, continuer, surImage, menager }) {
   const { largeur: L, hauteur: H, fps } = reglage
   const images = []
   let meta = null, erreur = null
@@ -111,7 +111,7 @@ async function encoderSon(brut, d, duree) {
   } finally { try { if (encodeur.state !== 'closed') encodeur.close() } catch { /* rien */ } }
 }
 
-function monter({ reglage, piste, images, meta, son }) {
+export function monter({ reglage, piste, images, meta, son }) {
   const muxer = new Muxer({
     target: new ArrayBufferTarget(), firstTimestampBehavior: 'offset',
     video: { codec: piste, width: reglage.largeur, height: reglage.hauteur, frameRate: reglage.fps },
@@ -173,10 +173,10 @@ async function entier(donnees, reglage, outils) {
   return { film: monter({ reglage, piste: codec.piste, images: neuf.images, meta: neuf.meta, son }), d, partiel: false }
 }
 
-export function envoyerFilm(soireeId, film, params, surEnvoi = () => {}) {
+export function envoyerFilm(soireeId, film, params, surEnvoi = () => {}, quoi = 'ouverture') {
   return new Promise((ok, ko) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('PUT', `/api/soirees/${soireeId}/ouverture/film?${new URLSearchParams(params)}`)
+    xhr.open('PUT', `/api/soirees/${soireeId}/${quoi}/film?${new URLSearchParams(params)}`)
     xhr.withCredentials = true
     xhr.setRequestHeader('Content-Type', 'video/webm')
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) surEnvoi(Math.round((e.loaded / e.total) * 100)) }

@@ -258,13 +258,20 @@
   }
   let soirees = $state.raw([]), tousReglages = $state.raw({})          // 1.69.1 : pour « Un habillage » (lib/ReglagesHabillage.svelte)
   const lireSoirees = () => api.get('/api/soirees').then((r) => (soirees = r)).catch(() => {})
+  let videoErreur = $state('')
+  async function basculerVideo(e) {
+    const c = e.currentTarget, v = c.checked
+    videoErreur = ''
+    try { const r = await api.put('/api/reglages', { devoilement_video: v }); tousReglages = r.reglages ?? r; journal?.lire() }
+    catch (x) { c.checked = !v; videoErreur = x.message }
+  }
   // 1.2 : restaurer les réglages depuis une sauvegarde gardée par l'Anneau (réglages seulement)
   const NOMS = { pas_note: 'Pas de la note', devoilement_auto: 'Dévoilement automatique',
     duree_depart: 'Temps du départ', duree_jury: 'Temps du jury', duree_public: 'Temps par pays du public',
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
-    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage' }
+    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -543,6 +550,13 @@
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
   <h2 class="text-intertitre font-semibold">Dévoilement</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, juste en dessous ; l'essai est plus bas, avec l'habillage de ton choix.</p>
+  <!-- 1.70 : la vidéo préparée pendant l'émission ; enregistré au toucher : c'est le retour arrière du soir même -->
+  <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2" data-devoilement-video>
+    <input type="checkbox" class="size-5 shrink-0 accent-primary" checked={tousReglages.devoilement_video !== false} disabled={!charges} onchange={basculerVideo} />
+    <span><span class="block text-secondaire font-medium">Jouer le dévoilement en vidéo</span>
+      <span class="block text-petit text-muted-foreground">Le PC la prépare dès que tous les classements sont là ; la télécommande dit quand elle est prête. Pas prête, ou décochée : le dévoilement passe en direct.</span></span>
+  </label>
+  {#if videoErreur}<p class="mt-2 text-secondaire" role="alert">{videoErreur}</p>{/if}
   {#if charges && listeSons.length && !listeSons.some((x) => x.nom === 'devoilement' && x.fichier)}
     <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Musique du dévoilement » (Sons sur la télé, plus haut). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
   {/if}

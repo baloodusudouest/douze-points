@@ -1,7 +1,9 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 30/12/2026, version 1.69.2.
+À lire en premier. Mis à jour le 30/12/2026, version 1.70.0.
 
+> **1.70.0** : dévoilement en vidéo. Serveur (main.py, « 1.70 ») : `_geler` (le calcul des points, commun au lancement et à l'aperçu), `_video_apercu` (copie de la base en mémoire, rien d'écrit), `_empreinte_video` (tout ce qui se voit ; augmenter `format` si le dessin change), fichiers `films/devoilement-<id>.webm/.json`, `/api/ouverture/a-tourner` rend `devoilement`, `_video_etat` pour la télécommande. Navigateur : `filmDevoilement.js` (tournage), `devoilementCoeurs.js` (l'écran « Cœurs » redessiné sur un canvas : **à tenir pareil que `Devoilement.svelte`, `StopVote`, `DernierVote`, `Donneurs` et `Fond`**), `VideoDevoilement.svelte` (lecture calée sur `msMusique`, `onpanne` : retour au direct). Réglage `devoilement_video`.
+>
 > **1.69.2** : `Sachet.svelte` `autour(age)` : la place de la carte dans la trame de cœurs, en vh. `_film_reste` (main.py) estime la fin du tournage d'après les 12 dernières secondes ; `deroule.suivante` s'en sert.
 >
 > **1.69.1** : `dessin.js` `place` : largeur maximale des textes de l'appli (`tx.T`) dans un décor à plat. `Spectacle.svelte` : à plat, portraits attendus 400 ms puis rechargés. `ReglagesHabillage.svelte` : réglages et essais d'un habillage ; `arrivees` (JSON : habillage → arrivée, « decor » pour sa mise en scène), lu par `arriveeDe` (`arrivees/temps.js`) ; les essais prennent `habillage` (`_habillage_essai`, `_porter`). `_film_d_avance` : le film demandé d'avance ; `invite_arrivee` le redemande à chaque photo.

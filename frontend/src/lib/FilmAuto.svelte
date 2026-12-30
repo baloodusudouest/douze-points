@@ -14,8 +14,8 @@
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms))
   const occupe = () => !!document.querySelector('[data-sachet], [data-arrivee], [data-ouverture], [data-tele][data-ecran="devoilement"], [data-tele][data-ecran="projecteurs"]')
 
-  async function tourner(soireeId) {
-    const chemin = `/api/soirees/${soireeId}/ouverture/film/tournage`
+  async function tourner(soireeId, quoi = 'ouverture') {
+    const chemin = `/api/soirees/${soireeId}/${quoi}/film/tournage`, devoilement = quoi === 'devoilement'
     const pris = await api.post(chemin, { action: 'prendre', onglet })
     if (!pris.continuer) { await attendre(1000); return }
     const demande = pris.demande
@@ -31,16 +31,18 @@
       return bon && !fini
     }
     try {
-      suivi = { texte: 'Vidéo de l’ouverture : ajout de la photo apéro', pourcent: 0 }
-      const donnees = await api.get(`/api/soirees/${soireeId}/ouverture`)
-      if (!donnees.film.raccord) suivi = { texte: 'Vidéo de l’ouverture en cours', pourcent: 0 }
+      suivi = { texte: devoilement ? 'Vidéo du dévoilement' : 'Vidéo de l’ouverture : ajout de la photo apéro', pourcent: 0 }
+      const donnees = await api.get(`/api/soirees/${soireeId}/${devoilement ? 'devoilement/apercu' : 'ouverture'}`)
+      if (devoilement) { /* rien à dire de plus : ni pays, ni points */ }
+      else if (!donnees.film.raccord) suivi = { texte: 'Vidéo de l’ouverture en cours', pourcent: 0 }
       else if (donnees.film.raccord === 'invites') suivi = { texte: 'Vidéo de l’ouverture : ajout des photos de la soirée', pourcent: 0 }
-      const r = await (await import('./filmHymne.js')).tournerHymne(donnees, {
+      const filmer = devoilement ? (await import('./filmDevoilement.js')).tournerDevoilement : (await import('./filmHymne.js')).tournerHymne
+      const r = await filmer(donnees, {
         continuer, menager: tele,
         surImage: (n, total) => { pourcent = Math.floor((n / total) * 95); if (suivi) suivi.pourcent = pourcent },
         surEnvoi: () => { if (Date.now() - dernier > 5000) nouvelles() },
       })
-      if (r) { suivi = { texte: 'Vidéo de l’ouverture prête', pourcent: 100 }; await attendre(4000) }
+      if (r) { suivi = { texte: devoilement ? 'Vidéo du dévoilement prête' : 'Vidéo de l’ouverture prête', pourcent: 100 }; await attendre(4000) }
       else await api.post(chemin, { action: 'lacher', onglet, demande }).catch(() => {})
     } catch (e) {
       await api.post(chemin, { action: 'echec', onglet, demande, erreur: e?.message || String(e) }).catch(() => {})
@@ -54,7 +56,13 @@
       while (!fini) {
         try {
           const r = await api.get('/api/ouverture/a-tourner?attendre=8')
-          if (fini || !r.soiree_id) continue
+          if (fini) continue
+          if (r.devoilement) {              // 1.70 : tous les classements sont là : le dévoilement se filme
+            if (tele) { await attendre(2500); if (!(await api.get('/api/ouverture/a-tourner')).devoilement) continue }
+            if (!fini) await tourner(r.devoilement.soiree_id, 'devoilement')
+            continue
+          }
+          if (!r.soiree_id) continue
           // la régie d'abord ; l'écran télé ne prend le film que si personne d'autre ne l'a pris
           if (tele) { await attendre(2500); if (!(await api.get('/api/ouverture/a-tourner')).soiree_id) continue }
           if (!fini) await tourner(r.soiree_id)

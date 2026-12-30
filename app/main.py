@@ -58,9 +58,9 @@ PUBLIQUES = ("/api/connexion", "/api/session")
 # 1.47 : ce que l'écran télé ouvert par le programme du PC peut lire et dire (session `auth.COOKIE_ECRAN`), rien de plus
 ECRAN_PERMIS = {
     "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/generique|ouverture/a-tourner"
-                      r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
+                      r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement(/apercu|/film)?|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
-    "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|(regard|terminer|pas|deroule/sachet)))"),
+    "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/sachet)))"),
 }
 
 
@@ -136,6 +136,7 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # musique (REPERES_DEVOILEMENT). 1.50 : plus aucun temps réglable (MODE_EMPLOI_S)
                     # 1.50 : la carte d'un invité qui arrive (choix du propriétaire, 25/12/2026 : la photo, cœur découpé dedans)
                     "carte_arrivee": "photo",
+                    "devoilement_video": True,     # 1.70 : le dévoilement filmé d'avance par le PC ; non : toujours en direct
                     "arrivees": "",                # 1.69.1 : l'arrivée choisie pour chaque habillage (JSON : identifiant → choix) ; « decor » : sa mise en scène
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
                     "sons": True, "volume_sons": 70,
@@ -190,7 +191,7 @@ REGLAGES_NOMS = {
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
-    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage"}
+    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo"}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -602,6 +603,7 @@ PHRASES = {
     "prenom_libere": (lambda s, c, d: f"Un prénom libéré dans {s} : le téléphone qui le tenait perd la main.", None, None),
     "soiree_ouverte": (lambda s, c, d: f"Soirée {s} ouverte aux invités.", None, None),
     "ouverture": (lambda s, c, d: f"Ouverture de {s} rejouée." if (d or {}).get("rejouee") else f"Ouverture de {s} jouée.", None, None),
+    "film_devoilement": (lambda s, c, d: f"Vidéo du dévoilement de {s} prête.", None, None),
     "film_ouverture": (lambda s, c, d: f"Film de l'ouverture de {s} tourné.", None, None),
     "soiree_lancee": (lambda s, c, d: f"Lancement de {s}.", None, None),
     "etape_precedente": (lambda s, c, d: f"{s} : retour à une étape précédente (Dépannage).", None, None),
@@ -1284,6 +1286,10 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         if corps["carte_arrivee"] not in CARTES_ARRIVEE:
             raise HTTPException(400, "L'arrivée est « photo », « collection », « coeur », « metal », « coffre », « coulee » ou « alterne ».")
         propres["carte_arrivee"] = corps["carte_arrivee"]
+    if "devoilement_video" in corps:                      # 1.70
+        if not isinstance(corps["devoilement_video"], bool):
+            raise HTTPException(400, "Le dévoilement en vidéo est oui ou non (vrai ou faux).")
+        propres["devoilement_video"] = corps["devoilement_video"]
     if "arrivees" in corps:                               # 1.69.1
         propres["arrivees"] = _arrivees(corps["arrivees"])
     if "ouverture_style" in corps:                        # 1.28 : La Terre la nuit ou l'hymne
@@ -2936,6 +2942,40 @@ def forcer_apercu(soiree_id: int):
                 "papier": [g["prenom"] for g in retards if g["papier"]]}      # 1.17 : grilles papier pas recopiées
 
 
+def _geler(cx, s, retenus: list, ecartes: list, jures: set, forcer: bool, mode: str, depart: float) -> None:
+    """Calcule et écrit les points une fois pour toutes, et passe la soirée au dévoilement. 1.70 : aussi sur une copie en mémoire, pour
+    préparer la vidéo (`_video_apercu`) : le même calcul, sans rien changer à la soirée."""
+    soiree_id = s["id"]
+    chansons = _chansons(cx, soiree_id)
+    hors = exclues(s, chansons)           # 1.12 : notre pays, figé ici pour toujours
+    cx.execute("UPDATE chanson SET hors_points=0 WHERE soiree_id=?", (soiree_id,))
+    cx.executemany("UPDATE chanson SET hors_points=1 WHERE id=?", [(c,) for c in hors])
+    cx.execute("UPDATE soiree SET habillage_fige=? WHERE id=?", (habillages.fige(s), soiree_id))       # 1.51
+    cx.execute("DELETE FROM points WHERE soiree_id=?", (soiree_id,))
+    for p in retenus:
+        ordre = _ordre(cx, p, chansons)
+        cx.executemany("INSERT INTO points(soiree_id, participation_id, chanson_id, rang, points) VALUES(?,?,?,?,?)",
+                       [(soiree_id, p["id"], c, ordre.index(c) + 1, pts)
+                        for c, pts in points_du_classement(ordre, hors).items()])
+        _ecrire_ordre(cx, p["id"], ordre)           # le classement retenu est figé lui aussi
+        cx.execute("UPDATE participation SET jury=? WHERE id=?", (1 if p["invite_id"] in jures else 0, p["id"]))
+    for p in ecartes:
+        cx.execute("UPDATE participation SET etat='ecarte' WHERE id=?", (p["id"],))
+    passage = sorted(p["id"] for p in retenus)
+    random.Random(f"{soiree_id}-{passage}").shuffle(passage)          # 1.70 : le même tirage pour la vidéo et pour le dévoilement
+    # 1.3.1 : un double appui ne relance pas le tirage pendant l'animation
+    if not cx.execute("UPDATE soiree SET etat='devoilement', forcee=?, mode_devoilement=?, ordre_devoilement=?, "
+                      "pas_devoilement=0, pas_le=?, pause_auto=0, vu_le=? WHERE id=? AND etat='ouverte'",
+                      (1 if forcer else 0, mode, json.dumps(passage), depart, horloge(), soiree_id)).rowcount:
+        raise HTTPException(409, "Le dévoilement est déjà lancé.")
+
+
+def _mode_auto(cx, retenus: list) -> tuple[str, set]:
+    """1.0 : jury puis public dès qu'il y a un jury et un public, sinon tout le monde ensemble. Rend le mode et les jurés."""
+    jures = {r["id"] for r in cx.execute("SELECT id FROM invite WHERE jury=1")}
+    return ("jury" if 0 < sum(1 for p in retenus if p["invite_id"] in jures) < len(retenus) else "court"), jures
+
+
 @app.post("/api/soirees/{soiree_id}/devoiler")
 def devoiler(soiree_id: int, corps: dict = Body(default={})):
     """Gèle les points : calculés une fois, enregistrés, plus jamais recalculés. Sauvegarde la base avant."""
@@ -2949,37 +2989,15 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
         retenus, ecartes = _retenus(cx, soiree_id, forcer)
         if not retenus:
             raise HTTPException(409, "Personne n'a noté : rien à dévoiler.")
-        jures = {r["id"] for r in cx.execute("SELECT id FROM invite WHERE jury=1")}
+        auto, jures = _mode_auto(cx, retenus)
         nb_jury = sum(1 for p in retenus if p["invite_id"] in jures)
-        if mode == "auto":          # 1.0 : jury puis public dès qu'il y a un jury et un public, sinon tout le monde ensemble
-            mode = "jury" if 0 < nb_jury < len(retenus) else "court"
+        mode = auto if mode == "auto" else mode
         if mode == "jury" and not 0 < nb_jury < len(retenus):
             raise HTTPException(409, "Pour « jury puis public », il faut au moins un membre du jury et un du public "
                                      "parmi ceux qui ont noté (Réglages › Invités).")
     sauvegarder(cfg().data, f"soiree-{soiree_id}-avant-devoilement.db")
     with base(cfg().data) as cx:
-        chansons = _chansons(cx, soiree_id)
-        hors = exclues(s, chansons)           # 1.12 : notre pays, figé ici pour toujours
-        cx.execute("UPDATE chanson SET hors_points=0 WHERE soiree_id=?", (soiree_id,))
-        cx.executemany("UPDATE chanson SET hors_points=1 WHERE id=?", [(c,) for c in hors])
-        cx.execute("UPDATE soiree SET habillage_fige=? WHERE id=?", (habillages.fige(s), soiree_id))       # 1.51
-        cx.execute("DELETE FROM points WHERE soiree_id=?", (soiree_id,))
-        for p in retenus:
-            ordre = _ordre(cx, p, chansons)
-            cx.executemany("INSERT INTO points(soiree_id, participation_id, chanson_id, rang, points) VALUES(?,?,?,?,?)",
-                           [(soiree_id, p["id"], c, ordre.index(c) + 1, pts)
-                            for c, pts in points_du_classement(ordre, hors).items()])
-            _ecrire_ordre(cx, p["id"], ordre)           # le classement retenu est figé lui aussi
-            cx.execute("UPDATE participation SET jury=? WHERE id=?", (1 if p["invite_id"] in jures else 0, p["id"]))
-        for p in ecartes:
-            cx.execute("UPDATE participation SET etat='ecarte' WHERE id=?", (p["id"],))
-        passage = [p["id"] for p in retenus]
-        random.shuffle(passage)
-        # 1.3.1 : un double appui ne relance pas le tirage pendant l'animation
-        if not cx.execute("UPDATE soiree SET etat='devoilement', forcee=?, mode_devoilement=?, ordre_devoilement=?, "
-                          "pas_devoilement=0, pas_le=?, pause_auto=0, vu_le=? WHERE id=? AND etat='ouverte'",
-                          (1 if forcer else 0, mode, json.dumps(passage), horloge() + _attente_lumieres(), horloge(), soiree_id)).rowcount:
-            raise HTTPException(409, "Le dévoilement est déjà lancé.")
+        _geler(cx, s, retenus, ecartes, jures, forcer, mode, horloge() + _attente_lumieres())
         journal(cx, "devoilement_lance", str(soiree_id),
                 {"force": forcer, "retenus": len(retenus), "ecartes": len(ecartes)})
     _preparer_lumieres(soiree_id)             # 1.43 : les lampes se mettent en place avant le départ
@@ -3247,6 +3265,7 @@ def devoilement(soiree_id: int):
         if s["etat"] not in ("devoilement", "devoilee", "archivee"):
             raise HTTPException(409, "Le dévoilement n'a pas commencé.")
         d = _devoilement(cx, s)
+        d["film"] = _video_jouable(cx, s, d) if s["etat"] == "devoilement" else None          # 1.70
     _signaler_lumieres(s, d)                  # 1.15 : hors de la connexion à la base
     return d
 
@@ -3627,6 +3646,7 @@ def soiree_supprimer(soiree_id: int, corps: dict = Body(default={})):
             (cfg().data / "images" / s[sorte]).unlink(missing_ok=True)
     # 1.6 : les photos encore en attente sont effacées ; celles déjà dans Immich y restent
     shutil.rmtree(cfg().data / "photos" / str(soiree_id), ignore_errors=True)
+    _effacer_video(soiree_id)                    # 1.70
     _effacer_films(soiree_id)                    # 1.22 : le film de l'ouverture ; 1.58 : ceux des autres habillages aussi
     return {"ok": True}
 
@@ -6106,7 +6126,7 @@ def _deroule_public(soiree_id: int) -> dict:
             "absents": [g["prenom"] for g in d["gens"] if not g["arrive"]],
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
-            "film": film and {k: film[k] for k in ("etat", "pourcent")},
+            "film": film and {k: film[k] for k in ("etat", "pourcent")}, "video": _video_etat(soiree_id, d),
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
@@ -7058,6 +7078,8 @@ def _tele_joue() -> bool:
 def _film_a_tourner() -> dict:
     if _tele_joue():
         return {"soiree_id": None}
+    if (video := _video_a_tourner()):          # 1.70 : pendant l'émission, elle passe devant
+        return {"soiree_id": None, "devoilement": video}
     with lecture(cfg().data) as cx:
         rangs = cx.execute("SELECT id, film_demande FROM soiree WHERE film_demande IS NOT NULL AND cloturee_le IS NULL "
                            f"AND etat IN ({','.join('?' * len(TOURNAGE_ETATS))}) ORDER BY id DESC", TOURNAGE_ETATS).fetchall()
@@ -7109,12 +7131,13 @@ async def film_a_tourner(request: Request, attendre: float = 0):
     un onglet à l'arrière-plan, dont le navigateur ralentit les minuteries, l'apprend quand même tout de suite."""
     fin = time.monotonic() + (min(max(attendre, 0.0), ATTENTE_DEMANDE_MAX_S) if math.isfinite(attendre) else 0.0)
     if "cfg" in ETAT:
+        ETAT["film_guet"] = time.monotonic()
         await asyncio.to_thread(_film_d_avance)
     while True:
         if "cfg" not in ETAT:                          # le serveur s'arrête
             return JSONResponse({"soiree_id": None}, headers=AUCUN_CACHE)
         r = await asyncio.to_thread(_film_a_tourner)
-        if r["soiree_id"] is not None or time.monotonic() >= fin or await request.is_disconnected():
+        if r["soiree_id"] is not None or r.get("devoilement") or time.monotonic() >= fin or await request.is_disconnected():
             return JSONResponse(r, headers=AUCUN_CACHE)
         await asyncio.sleep(0.5)
 
@@ -7168,6 +7191,231 @@ def tournage_suivre(soiree_id: int, corps: dict = Body(...)):
         p.update(onglet=onglet, vu=time.monotonic())
         p["mesures"] = [x for x in p.get("mesures", []) if x[0] > p["vu"] - 12][-30:] + [(p["vu"], p["pourcent"])]
         return {"continuer": True, "demande": demande, "attendre": _tele_joue()}
+
+
+# ================================================================ 1.70 : le dévoilement en vidéo
+# Demande du propriétaire (30/12/2026) : dès que tous les classements sont là, un écran du PC filme le dévoilement (lib/filmDevoilement.js) ; la
+# télécommande dit où il en est. Au lancement, si la vidéo est là et porte la même empreinte que les points figés, la télé la joue ; sinon,
+# et au moindre ennui, le direct, comme avant. Réglage `devoilement_video` : non, tout reste en direct.
+VIDEO_PHASES = ("emission", "preparation_devoilement")
+VIDEO_CACHE_S = 4.0
+VIDEO_VERROU = threading.Lock()
+
+
+def _fichiers_video(soiree_id: int):
+    return _dossier_films() / f"devoilement-{soiree_id}.webm", _dossier_films() / f"devoilement-{soiree_id}.json"
+
+
+def _effacer_video(soiree_id: int) -> None:
+    for x in _fichiers_video(soiree_id):
+        x.unlink(missing_ok=True)
+
+
+def _video_possible(s) -> bool:
+    """« Cœurs » et les décors en scène ; les éditions dessinées se jouent en direct."""
+    h = habillages.resolu(s)
+    return bool(_reglage_auto("devoilement_video")) and (h is None or habillages.a_scene(h))
+
+
+def _empreinte_video(cx, soiree_id: int, d: dict) -> str:
+    """Tout ce qui se voit dans la vidéo : les points, les pays, l'ordre, les temps, les photos, l'habillage."""
+    photos = {str(r["participation_id"]): r["ecran"] for r in cx.execute(
+        "SELECT participation_id, ecran FROM photo WHERE soiree_id=? AND arrivee=1 AND ecran IS NOT NULL ORDER BY id", (soiree_id,))}
+    choisies = {str(r["id"]): r["photo_arrivee"] for r in cx.execute(
+        "SELECT p.id, i.photo_arrivee FROM participation p JOIN invite i ON i.id=p.invite_id WHERE p.soiree_id=?", (soiree_id,)) if r["photo_arrivee"]}
+    contenu = {"format": 1, "mode": d["mode"], "invites": [(i["id"], i["prenom"], i["jury"], [(p["chanson"], p["points"]) for p in i["points"]]) for i in d["invites"]],
+               "chansons": [(c["id"], c["ordre"], c["pays"], c.get("code_pays"), c["artiste"], c["titre"], bool(c.get("hors_points"))) for c in d["chansons"]],
+               "classement": [c["chanson"] for c in d["classement"]], "marche": d["marche"], "reperes": d["bords"]["reperes"], "revelation": d["revelation"],
+               "habillage": (d["habillage"] or {}).get("id", ""), "photos": photos, "choisies": choisies, "cadrage": ecran.CADRAGE}
+    return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+def _video_apercu(soiree_id: int) -> dict | None:
+    """Le dévoilement tel qu'il serait si on le lançait maintenant, calculé sur une copie de la base en mémoire ; None : rien à filmer."""
+    garde = ETAT.setdefault("video_apercu", {})
+    with VIDEO_VERROU:
+        if soiree_id in garde and time.monotonic() - garde[soiree_id][0] < VIDEO_CACHE_S:
+            return garde[soiree_id][1]
+        d, copie = None, sqlite3.connect(":memory:", check_same_thread=False)
+        try:
+            with lecture(cfg().data) as cx:
+                s = cx.execute("SELECT * FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+                possible = bool(s) and s["etat"] == "ouverte" and _video_possible(s)
+                if possible:
+                    cx.backup(copie)
+            if possible:
+                copie.row_factory = sqlite3.Row
+                retenus, ecartes = _retenus(copie, soiree_id, True)
+                if retenus:
+                    mode, jures = _mode_auto(copie, retenus)
+                    _geler(copie, s, retenus, ecartes, jures, False, mode, horloge())
+                    d = _devoilement(copie, _soiree(copie, soiree_id))
+                    d["empreinte"], d["soiree_id"] = _empreinte_video(copie, soiree_id, d), soiree_id
+        finally:
+            copie.close()
+        garde.clear()
+        garde[soiree_id] = (time.monotonic(), d)
+        return d
+
+
+def _video_meta(soiree_id: int) -> dict:
+    f, m = _fichiers_video(soiree_id)
+    try:
+        return {**json.loads(m.read_text(encoding="utf-8")), "version": int(f.stat().st_mtime)}
+    except (OSError, ValueError):
+        return {}
+
+
+def _video_jouable(cx, s, d: dict) -> dict | None:
+    """La vidéo à jouer pour ce dévoilement figé, ou None : en direct."""
+    m = _video_meta(s["id"]) if _reglage_auto("devoilement_video") else {}
+    return {"version": m["version"], "duree": m["duree"]} if m and m.get("empreinte") == _empreinte_video(cx, s["id"], d) else None
+
+
+def _video_voulue(soiree_id: int, tous: bool) -> dict | None:
+    """L'aperçu à filmer maintenant : tous les classements sont là, ou l'hôte l'a demandé pour ces votes-là. None : rien."""
+    demandee = ETAT.setdefault("video_demandes", {}).get(soiree_id)
+    d = _video_apercu(soiree_id) if tous or demandee else None
+    return d if d and (tous or demandee == d["empreinte"]) else None
+
+
+def _video_a_tourner() -> dict | None:
+    with lecture(cfg().data) as cx:
+        ids = [r["id"] for r in cx.execute("SELECT id FROM soiree WHERE etat='ouverte' AND cloturee_le IS NULL ORDER BY id DESC LIMIT 4")]
+    for sid in ids:
+        d = _deroule_ligne(sid)
+        if d["phase"] not in VIDEO_PHASES:
+            continue
+        a = _video_voulue(sid, not _manquants(d["gens"]))
+        if not a or _video_meta(sid).get("empreinte") == a["empreinte"]:
+            continue
+        t = _tournages()
+        with t["verrou"]:
+            p = _suivi(t, f"d{sid}", a["empreinte"])
+            if not _pris(p) and p["essais"] < TOURNAGE_ESSAIS:
+                return {"soiree_id": sid, "demande": a["empreinte"]}
+    return None
+
+
+def _video_etat(soiree_id: int, d: dict) -> dict | None:
+    """Pour la télécommande : { etat: attente | cherche | sans_pc | tournage | prete | perimee | echec, pourcent }, ou None (en direct)."""
+    if d["phase"] not in VIDEO_PHASES:
+        return None
+    with lecture(cfg().data) as cx:
+        if not _video_possible(_soiree(cx, soiree_id)):
+            return None
+    tous, m = not _manquants(d["gens"]), _video_meta(soiree_id)
+    if not tous and soiree_id not in ETAT.setdefault("video_demandes", {}):
+        return {"etat": "attente", "pourcent": 0}
+    a = _video_apercu(soiree_id)
+    if a is None:
+        return {"etat": "attente", "pourcent": 0}
+    if m.get("empreinte") == a["empreinte"]:
+        return {"etat": "prete", "pourcent": 100, "version": m["version"]}
+    if _video_voulue(soiree_id, tous) is None:
+        return {"etat": "perimee", "pourcent": 0}
+    t = _tournages()
+    with t["verrou"]:
+        p = _suivi(t, f"d{soiree_id}", a["empreinte"])
+        if _pris(p):
+            return {"etat": "tournage", "pourcent": int(p["pourcent"])}
+        if p["essais"] >= TOURNAGE_ESSAIS:
+            return {"etat": "echec", "pourcent": 0, "erreur": p["erreur"]}
+    return {"etat": "cherche" if time.monotonic() - ETAT.get("film_guet", -1e9) < 25 else "sans_pc", "pourcent": 0}
+
+
+@app.get("/api/soirees/{soiree_id}/devoilement/apercu")
+def video_apercu(soiree_id: int):
+    """Ce que le PC filme (session de l'hôte ou écran télé). Aucune note, aucun commentaire."""
+    d = _video_apercu(soiree_id)
+    if not d:
+        raise HTTPException(409, "Rien à filmer pour l'instant.")
+    gens = [{**{k: i[k] for k in ("id", "prenom", "jury")}, "points": [{"chanson": p["chanson"], "points": p["points"]} for p in i["points"]],
+             "portrait": f"/api/soirees/{soiree_id}/invites/{i['id']}/portrait?v={d['empreinte']}"} for i in d["invites"]]
+    return JSONResponse({**{k: d[k] for k in ("mode", "habillage", "douze", "chansons", "classement", "marche", "revelation", "bords", "empreinte", "soiree_id")}, "invites": gens}, headers=AUCUN_CACHE)
+
+
+@app.post("/api/soirees/{soiree_id}/devoilement/film/preparer")
+def video_preparer(soiree_id: int):
+    """Le bouton de la télécommande : filmer avec les votes du moment, ou recommencer."""
+    ETAT.setdefault("video_apercu", {}).pop(soiree_id, None)
+    d = _video_apercu(soiree_id)
+    if not d:
+        raise HTTPException(409, "Personne n'a encore noté, ou cet habillage se joue en direct.")
+    ETAT.setdefault("video_demandes", {})[soiree_id] = d["empreinte"]
+    if _video_meta(soiree_id).get("empreinte") == d["empreinte"]:
+        _effacer_video(soiree_id)              # « Refaire »
+    _tournages()["par_soiree"].pop(f"d{soiree_id}", None)
+    return {"ok": True}
+
+
+@app.post("/api/soirees/{soiree_id}/devoilement/film/tournage")
+def video_suivre(soiree_id: int, corps: dict = Body(...)):
+    """La page qui filme : `prendre`, `avance`, `echec`, `lacher`, comme pour l'ouverture. Un vote qui change, ou le dévoilement lancé : elle arrête."""
+    action, onglet = str(corps.get("action") or ""), str(corps.get("onglet") or "")[:64]
+    if action not in ("prendre", "avance", "echec", "lacher") or not onglet:
+        raise HTTPException(422, "Demande inconnue.")
+    try:
+        ligne = _deroule_ligne(soiree_id)
+        d = _video_voulue(soiree_id, not _manquants(ligne["gens"])) if ligne["phase"] in VIDEO_PHASES else None
+    except HTTPException:
+        d = None
+    demande = str(corps.get("demande") or (d or {}).get("empreinte") or "")
+    if not d or demande != d["empreinte"]:
+        return {"continuer": False}
+    t = _tournages()
+    with t["verrou"]:
+        p = _suivi(t, f"d{soiree_id}", demande)
+        if _pris(p) and p["onglet"] != onglet:
+            return {"continuer": False}
+        if action in ("echec", "lacher"):
+            p.update(onglet="", pourcent=0)
+            if action == "echec":
+                p["erreur"] = str(corps.get("erreur") or "")[:200]
+            return {"continuer": False}
+        if action == "prendre":
+            p["essais"] += 1
+        p.update(onglet=onglet, vu=time.monotonic(), pourcent=int(_nombre(corps.get("pourcent") or 0, "Avancement", 100)))
+        return {"continuer": True, "demande": demande}
+
+
+@app.put("/api/soirees/{soiree_id}/devoilement/film")
+async def video_deposer(soiree_id: int, request: Request, empreinte: str = "", duree: str = "0"):
+    with lecture(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+    if not re.fullmatch(r"[0-9a-f]{20}", empreinte or ""):
+        raise HTTPException(422, "Empreinte invalide.")
+    d, dossier = _nombre(duree, "Durée", 3600), _dossier_films()
+    dossier.mkdir(parents=True, exist_ok=True)
+    f, m = _fichiers_video(soiree_id)
+    temporaire, taille, debut = dossier / f".envoi-d{soiree_id}-{secrets.token_hex(6)}", 0, b""
+    try:
+        with open(temporaire, "wb") as sortie:
+            async for morceau in request.stream():
+                taille += len(morceau)
+                if taille > FILM_MAX:
+                    raise HTTPException(413, "Vidéo trop lourde : 400 Mo au plus.")
+                if len(debut) < 4:
+                    debut += morceau[:4]
+                sortie.write(morceau)
+        if _type_video(debut + b"\0" * 8) != "webm":
+            raise HTTPException(415, "La vidéo doit être en WebM.")
+        m.unlink(missing_ok=True)
+        temporaire.replace(f)
+    finally:
+        temporaire.unlink(missing_ok=True)
+    m.write_text(json.dumps({"empreinte": empreinte, "duree": round(d, 3), "fait_le": maintenant()}), encoding="utf-8")
+    with base(cfg().data) as cx:
+        journal(cx, "film_devoilement", str(soiree_id), {"taille": taille, "duree": round(d, 1)})
+    return {"ok": True, "taille": taille}
+
+
+@app.get("/api/soirees/{soiree_id}/devoilement/film")
+def video_lire(soiree_id: int):
+    f, _ = _fichiers_video(soiree_id)
+    if not f.is_file():
+        raise HTTPException(404, "Pas de vidéo du dévoilement.")
+    return FileResponse(f, media_type="video/webm", headers={"Cache-Control": "private, no-cache"})
 
 
 # ---------------------------------------------------------------- 1.21 : la vidéo du générique
