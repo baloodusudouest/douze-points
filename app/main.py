@@ -3041,10 +3041,10 @@ def _devoilement(cx, s) -> dict:
 LUMIERES = lumieres.Lumieres()            # remplacé dans les tests (faux Home Assistant)
 
 
-def _avec_pilote(sc: dict | None, habillage: dict | None) -> dict | None:
-    """1.59.1 (demande du propriétaire du 28/12/2026) : avec un décor en photo et en 3D, l'écran ne remplit plus la pièce de couleur :
-    Home Assistant prend toutes les lampes, sans la synchro Hue. Champ en plus ; un ancien fichier de Home Assistant l'ignore."""
-    return {**sc, "pilote": "ha"} if sc and habillages.lampes_a_ha(habillage) else sc
+def _avec_pilote(sc: dict | None) -> dict | None:
+    """1.69.2 (demande du propriétaire du 30/12/2026) : dans tous les habillages, Home Assistant met le vrai drapeau sur toutes les lampes, sans
+    la synchro Hue (1.59.1 : seulement avec un décor en scène). Un ancien fichier de Home Assistant ignore ce champ."""
+    return {**sc, "pilote": "ha"} if sc else sc
 
 
 def _signaler_lumieres(s, d: dict) -> None:
@@ -3054,7 +3054,7 @@ def _signaler_lumieres(s, d: dict) -> None:
     if not url:
         return
     try:
-        LUMIERES.signaler(s["id"], _avec_pilote(lumieres.scene(d, code_de, int(COMPTE_REBOURS * 1000), horloge()), d.get("habillage")), url)
+        LUMIERES.signaler(s["id"], _avec_pilote(lumieres.scene(d, code_de, int(COMPTE_REBOURS * 1000), horloge())), url)
     except Exception:                       # les lumières ne doivent jamais casser le dévoilement
         logging.getLogger("douze_points").exception("Lumières du salon : scène non calculée")
 
@@ -3087,12 +3087,7 @@ def _preparer_lumieres(cle: int) -> None:
         base_url = adresse()
     except Exception:                       # noqa: BLE001 — Anneau injoignable : pas de retour, le délai suffit
         base_url = ""
-    with lecture(cfg().data) as cx:
-        s = cx.execute("SELECT * FROM soiree WHERE id=?", (abs(cle),)).fetchone()
-        if s and cle < 0:                    # 1.69.1 : l'essai, dans son habillage à lui
-            s = {**dict(s), **ETAT.get("essais_devoilement", {}).get(-cle, {})}
-        pilote = "ha" if s and habillages.lampes_a_ha(habillages.resolu(s)) else ""
-    LUMIERES.preparer(cle, f"{base_url.rstrip('/')}/ha/lumieres-pretes/{jeton}" if base_url else "", url, pilote)
+    LUMIERES.preparer(cle, f"{base_url.rstrip('/')}/ha/lumieres-pretes/{jeton}" if base_url else "", url, "ha")
 
 
 def _finir_lumieres(cle: int) -> None:

@@ -13,7 +13,7 @@ l'interrupteur « Lumières du salon » (`lumieres_salon`) est oui :
      "pays": {"code": "SE", "couleurs": [[0, 106, 167], [254, 204, 0]], "sens": "horizontal"}
                                      (classement : le pays qui reçoit les points du public ; vainqueur : le gagnant)
      "suspense": {"debut_ts": 1796400123.4, "compte_ms": 6000},
-     "pilote": "ha"}                 (1.59.1 : décor en photo et en 3D ; toutes les lampes à Home Assistant, sans la synchro)
+     "pilote": "ha"}                 (1.59.1 ; 1.69.2 : toujours ; toutes les lampes à Home Assistant, sans la synchro)
 
 - `preparation` : Home Assistant garde l'état du salon, règle l'espace Hue et la synchro, puis appelle `retour` (une seule
   fois) : le dévoilement part. Sans réponse, il part quand même (main.ATTENTE_LUMIERES).
