@@ -43,6 +43,12 @@ def a_scene(d: dict | None) -> bool:
     return bool(((d or {}).get("donnees", d or {}).get("decor") or {}).get("scene"))
 
 
+def lampes_a_ha(d: dict | None) -> bool:
+    """1.69.2 (choix du propriétaire du 30/12/2026) : Home Assistant met le vrai drapeau sur toutes les lampes, sans la synchro Hue : les décors en
+    scène, et « Cœurs » (None), où le violet du tableau déteignait sur le blanc et le jaune des drapeaux."""
+    return d is None or a_scene(d)
+
+
 def colles(cx) -> dict[str, dict]:
     sortie = {}
     for r in cx.execute("SELECT id, donnees FROM habillage ORDER BY cree_le DESC, id"):

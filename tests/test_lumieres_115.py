@@ -182,10 +182,11 @@ def test_143_l_essai_avec_les_lumieres(client, soiree, ha, temps):
     assert client.post(racine, json={"lumieres": True}).status_code == 409
 
 
-def test_1591_decor_en_photo_home_assistant_tient_toutes_les_lampes(client, soiree, ha, temps):
+@pytest.mark.parametrize("habillage", ["2014-copenhague-photo", None, "2016-stockholm"])
+def test_1591_decor_en_photo_home_assistant_tient_toutes_les_lampes(client, soiree, ha, temps, habillage):
     """Un décor en photo et en 3D ne remplit pas l'écran : chaque scène, de la préparation au vainqueur, dit « pilote »: « ha »."""
     with main.base(main.cfg().data) as cx:
-        cx.execute("UPDATE soiree SET habillage='2014-copenhague-photo' WHERE id=?", (soiree.id,))
+        cx.execute("UPDATE soiree SET habillage=? WHERE id=?", (habillage, soiree.id))
     jury_puis_public(client, soiree)
     for p in (0, 1, 2, 13, 14):
         action(client, soiree, "aller", pas=p)
@@ -193,7 +194,8 @@ def test_1591_decor_en_photo_home_assistant_tient_toutes_les_lampes(client, soir
     client.post(f"/api/soirees/{soiree.id}/terminer")
     r = recu(ha)
     assert {x["phase"] for x in r} == {"preparation", "attente", "classement", "suspense", "vainqueur", "fin"} and r[0]["phase"] == "preparation"
-    assert all(x["pilote"] == "ha" for x in r if x["phase"] != "fin") and all(x["contrat"] == 2 for x in r)
+    # 1.69.2 : « Cœurs » (None) aussi ; une édition dessinée garde la synchro
+    assert all(x.get("pilote") == (None if habillage == "2016-stockholm" else "ha") for x in r if x["phase"] != "fin") and all(x["contrat"] == 2 for x in r)
 
 
 # ---------------------------------------------------------------- l'envoi, avec un faux Home Assistant
@@ -289,7 +291,7 @@ def test_aucune_donnee_personnelle_dans_les_scenes(client, soiree, ha, temps):
     for interdit in PRENOMS + ["Avis de", "commentaire", "note", "prenom", "Artiste", "Titre"]:
         assert interdit not in texte, interdit
     for r in recu(ha):
-        assert set(r) <= {"type", "contrat", "soiree", "debut_ts", "version", "phase", "pays", "jury", "retour", "suspense"}
+        assert set(r) <= {"type", "contrat", "soiree", "debut_ts", "version", "phase", "pays", "jury", "retour", "suspense", "pilote"}
         assert r["contrat"] == 2 and r["type"] == "douze_points"
         if "pays" in r:
             assert set(r["pays"]) == {"code", "couleurs", "sens"}

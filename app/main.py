@@ -3044,7 +3044,7 @@ LUMIERES = lumieres.Lumieres()            # remplacé dans les tests (faux Home 
 def _avec_pilote(sc: dict | None, habillage: dict | None) -> dict | None:
     """1.59.1 (demande du propriétaire du 28/12/2026) : avec un décor en photo et en 3D, l'écran ne remplit plus la pièce de couleur :
     Home Assistant prend toutes les lampes, sans la synchro Hue. Champ en plus ; un ancien fichier de Home Assistant l'ignore."""
-    return {**sc, "pilote": "ha"} if sc and habillages.a_scene(habillage) else sc
+    return {**sc, "pilote": "ha"} if sc and habillages.lampes_a_ha(habillage) else sc
 
 
 def _signaler_lumieres(s, d: dict) -> None:
@@ -3091,7 +3091,7 @@ def _preparer_lumieres(cle: int) -> None:
         s = cx.execute("SELECT * FROM soiree WHERE id=?", (abs(cle),)).fetchone()
         if s and cle < 0:                    # 1.69.1 : l'essai, dans son habillage à lui
             s = {**dict(s), **ETAT.get("essais_devoilement", {}).get(-cle, {})}
-        pilote = "ha" if s and habillages.a_scene(habillages.resolu(s)) else ""
+        pilote = "ha" if s and habillages.lampes_a_ha(habillages.resolu(s)) else ""
     LUMIERES.preparer(cle, f"{base_url.rstrip('/')}/ha/lumieres-pretes/{jeton}" if base_url else "", url, pilote)
 
 
