@@ -7380,7 +7380,7 @@ def video_suivre(soiree_id: int, corps: dict = Body(...)):
 
 
 @app.put("/api/soirees/{soiree_id}/devoilement/film")
-async def video_deposer(soiree_id: int, request: Request, empreinte: str = "", duree: str = "0"):
+async def video_devoilement_deposer(soiree_id: int, request: Request, empreinte: str = "", duree: str = "0"):
     with lecture(cfg().data) as cx:
         _soiree(cx, soiree_id)
     if not re.fullmatch(r"[0-9a-f]{20}", empreinte or ""):
@@ -7411,7 +7411,7 @@ async def video_deposer(soiree_id: int, request: Request, empreinte: str = "", d
 
 
 @app.get("/api/soirees/{soiree_id}/devoilement/film")
-def video_lire(soiree_id: int):
+def video_devoilement_lire(soiree_id: int):
     f, _ = _fichiers_video(soiree_id)
     if not f.is_file():
         raise HTTPException(404, "Pas de vidéo du dévoilement.")
