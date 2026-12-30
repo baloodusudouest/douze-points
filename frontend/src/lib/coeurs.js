@@ -259,16 +259,16 @@ export { doux as adoucir }
 /** Le podium : trois marches de cœurs (centre, sommet, retard en s : la troisième d'abord, le vainqueur en dernier). Les noms sont
  * posés par la page aux mêmes places (parts de l'écran). */
 export const MARCHES = [{ x: 0.5, haut: 0.26, dans: 2 }, { x: 10 / 48, haut: 0.43, dans: 1.2 }, { x: 38 / 48, haut: 0.56, dans: 0.4 }]
-export const MARCHE_L = 0.25        // 12 colonnes ; 1.50 (demande du propriétaire du 26/12/2026) : deux colonnes sombres entre deux marches
-/** La marche qui couvre une case, `s` secondes après l'arrivée du podium : [rang, u, v] dans la marche, 'vide' (pas encore montée), 'allee' (entre deux marches : les
- * drapeaux voisins ne se mélangent pas), ou null. */
+export const MARCHE_L = 0.25        // 12 colonnes ; 1.50 (demande du propriétaire du 26/12/2026) : deux colonnes entre deux marches ; 1.69.2 : dorées, comme tout le tour
+/** La marche qui couvre une case, `s` secondes après l'arrivée du podium : [rang, u, v] dans la marche, ou null : autour, au-dessus et entre
+ * les marches, tout est en cœurs dorés (1.69.2, demande du propriétaire du 30/12/2026 ; avant : le vide au-dessus et entre elles). */
 export function marcheDe(i, s) {
   for (let k = 0; k < MARCHES.length; k++) {
     const { x, haut, dans } = MARCHES[k]
     if (Math.abs(U[i] - x) > MARCHE_L / 2) continue
-    return V[i] > 1 - (1 - haut) * doux(s, dans, dans + 0.6) ? [k, (U[i] - x) / MARCHE_L + 0.5, (V[i] - haut) / (1 - haut)] : 'vide'
+    return V[i] > 1 - (1 - haut) * doux(s, dans, dans + 0.6) ? [k, (U[i] - x) / MARCHE_L + 0.5, (V[i] - haut) / (1 - haut)] : null
   }
-  return V[i] > MARCHES[0].haut && Math.abs(U[i] - 0.5) < 0.3 ? 'allee' : null
+  return null
 }
 
 /** Le « 12 » dessiné en cœurs (les traits du logo, sur 48 × 27 cases). `document` seulement ici. */

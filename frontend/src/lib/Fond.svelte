@@ -66,11 +66,10 @@
     if (scene === 'rebours') return { scene, peint: (ch) => champRebours(ch, Math.min(5.999, s - plan.rep.revelation), h, { calme }) }
     if (scene === 'podium' && marches) {
       const k = calme ? 9 : s - plan.rep.podium, m = (i) => marcheDe(i, k)
-      return { scene, ondes, sujet: enMonde() ? { type: 'podium', k, images: marches.map(imageDe) } : null, prec: { sujet: { ...sujetDe(e.vers, e), fete: true }, trous: [] }, part: k / 0.7, vif: true, or: true, fond: 0.5, taille: (i, x) => { const q = m(i); return q === 'vide' || q === 'allee' ? 0.03 : q ? 1.02 + 0.1 * vague(i, x) : 0.12 + 0.35 * VAGUES(i, x) },
+      return { scene, ondes, sujet: enMonde() ? { type: 'podium', k, images: marches.map(imageDe) } : null, prec: { sujet: { ...sujetDe(e.vers, e), fete: true }, trous: [] }, part: k / 0.7, vif: true, or: true, fond: 0.5, taille: (i, x) => { const q = m(i); return q ? 1.02 + 0.1 * vague(i, x) : 0.42 + 0.4 * VAGUES(i, x) },
         couleur: (i, x) => {
           const q = m(i)
-          if (q === 'allee') return C.clairiere
-          if (!q || q === 'vide' || !marches[q[0]]) return DORE(i, x).map((c) => c * 0.8)
+          if (!q || !marches[q[0]]) return DORE(i, x).map((c) => c * 0.8)
           const f = tissuDe(marches[q[0]]), [v, jour] = lireJuste(q[2], (MARCHE_L * 16) / 9 / (1 - MARCHES[q[0]].haut), 4 / 3), o = (Math.min(f.H - 1, Math.max(0, Math.floor(v * f.H))) * f.L + Math.min(f.L - 1, Math.max(0, Math.floor(q[1] * f.L)))) * 3
           return jour ? [f.p[o], f.p[o + 1], f.p[o + 2]] : C.clairiere.map((c) => c * 0.8)
         } }

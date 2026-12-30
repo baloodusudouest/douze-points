@@ -75,8 +75,8 @@ test('le drapeau dans son sens ; la jauge monte depuis le bas ; trois marches, l
   const haut = (x) => { for (let y = 0; y < GH; y++) { const m = marcheDe(y * GL + x, 9); if (Array.isArray(m)) return [m[0], y] } }
   const [g, m, d] = [12, 24, 36].map(haut)
   assert.deepEqual([g[0], m[0], d[0]], [1, 0, 2]); assert.ok(m[1] < g[1] && g[1] < d[1])
-  assert.equal(marcheDe(20 * GL + 24, 0.5), 'vide'); assert.equal(marcheDe(20 * GL, 9), null)
-  assert.deepEqual([15, 16, 17, 18, 29, 30, 31, 32].map((x) => (marcheDe(20 * GL + x, 9) === 'allee' ? 1 : 0)), [0, 1, 1, 0, 0, 1, 1, 0])
+  assert.equal(marcheDe(20 * GL + 24, 0.5), null); assert.equal(marcheDe(20 * GL, 9), null)
+  assert.ok([15, 16, 17, 18, 29, 30, 31, 32].every((x) => Array.isArray(marcheDe(20 * GL + x, 9)) === [15, 18, 29, 32].includes(x)))          // 1.69.2 : entre deux marches, l'or continue
 })
 
 test('la remontée : le drapeau entier dès 3 rangées, puis une de plus à la fois', () => {

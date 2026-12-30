@@ -2,6 +2,7 @@
 
 ## 1.69.2 — 30/12/2026
 - **Cœurs, arrivée d'un invité** : les cœurs du décor viennent jusqu'au bord de la carte, puis jusqu'au bord de la photo quand la carte tombe (avant : un grand ovale noir, remarque du propriétaire).
+- **Cœurs, podium** : des cœurs dorés tout autour des marches, au-dessus et entre elles (avant : du vide). Les noms sont un peu plus hauts : ils n'effacent plus le haut des drapeaux.
 
 ## 1.69.1 — 29/12/2026
 - **Lot-et-Garonne** : « En compétition » sortait de l'écran pendant l'hymne (remarque du propriétaire). Aucun texte de l'hymne ne peut plus dépasser les bords.
