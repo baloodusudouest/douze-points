@@ -115,3 +115,48 @@ def test_depot_refuse_et_effacee_avec_la_soiree(emission):
     filmer(s)
     main._effacer_video(s.id)
     assert s.c.get(u).status_code == 404
+
+
+def test_un_invite_qui_n_a_note_que_notre_pays(client, temps, monkeypatch):  # noqa: F811
+    """1.71.1 : il ne donne aucun point : l'émission, le dévoilement et la suite tournent quand même (avant : erreur 500 partout)."""
+    monkeypatch.setattr(main, "VIDEO_CACHE_S", 0)
+    s = Soiree(client, n=4, ouvrir=False)
+    client.put(f"/api/soirees/{s.id}/chansons", json={"texte": "\n".join(f"{p}\tArtiste\tTitre {p}" for p in ("France", "Suède", "Italie", "Grèce"))})
+    chansons = client.get(f"/api/soirees/{s.id}").json()["chansons"]
+    s.chansons = [c["id"] for c in chansons]
+    assert client.post(f"/api/soirees/{s.id}/ouvrir").status_code == 200
+    allumer(s)
+    geste(s, "etape", cible="emission")
+    s.noter(PRENOMS[0], {1: 18})
+    s.envoyer(PRENOMS[0])
+    for p in PRENOMS[1:]:
+        s.noter(p, {1: 5, 2: 12, 3: 14, 4: 8})
+        s.envoyer(p)
+    assert etat(s)["video"]["etat"] != "attente" and s.c.get(f"/api/soirees/{s.id}/devoilement/apercu").status_code == 200
+    assert client.post(f"/api/soirees/{s.id}/devoiler", json={}).status_code == 200
+    d = client.get(f"/api/soirees/{s.id}/devoilement")
+    assert d.status_code == 200 and [i["points"] for i in d.json()["invites"] if i["prenom"] == PRENOMS[0]] == [[]]
+    assert client.post(f"/api/soirees/{s.id}/terminer").status_code == 200
+    for u in (f"/api/soirees/{s.id}", f"/api/soirees/{s.id}/jumeaux", f"/api/soirees/{s.id}/fiche", f"/api/soirees/{s.id}/deroule"):
+        assert client.get(u).status_code in (200, 404), u
+    for p in PRENOMS:
+        assert client.get(s.url("etat"), headers=s.tel[p]).status_code == 200
+
+
+def test_un_apercu_en_panne_ne_coupe_pas_la_tele(emission, monkeypatch):
+    s = emission
+    tout_envoyer(s)
+    monkeypatch.setattr(main, "_devoilement", lambda *a: 1 / 0)
+    assert etat(s)["video"] == {"etat": "attente", "pourcent": 0}
+    assert s.c.get("/api/ouverture/a-tourner").status_code == 200
+
+
+def test_sans_session_rien(emission):
+    s = emission
+    tout_envoyer(s)
+    s.c.cookies.clear()
+    for u in ("apercu", "film"):
+        assert s.c.get(f"/api/soirees/{s.id}/devoilement/{u}").status_code == 401
+    assert s.c.put(f"/api/soirees/{s.id}/devoilement/film?empreinte={'a' * 20}&duree=1", content=WEBM).status_code == 401
+    assert s.c.post(f"/api/soirees/{s.id}/deroule/chanson", json={"etat": "finie", "version": 1}).status_code == 401
+    assert s.c.put("/api/videos/mode_emploi", content=WEBM).status_code == 401

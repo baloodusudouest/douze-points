@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.71.1 — 30/12/2026
+- **Un invité qui n'a noté que notre pays** ne bloque plus la soirée : il ne donne aucun point, et le dévoilement tombait en panne au lancement (trouvé par l'audit, sur 40 soirées tirées au hasard ; les points, eux, étaient tous justes).
+- Un aperçu de la vidéo du dévoilement qui échoue ne coupe plus la télécommande ni la télé : le dévoilement passe en direct.
+- Mode d'emploi en chanson : si le NAS est trop occupé pour lire sa durée, l'appli réessaie au lieu de l'oublier jusqu'au redémarrage.
+
 ## 1.71.0 — 30/12/2026
 - **Le mode d'emploi en chanson** (demande du propriétaire) : une vidéo déposée dans Réglages › Ouverture remplace le mode d'emploi dessiné et l'écran « Tout le monde est là ». À sa dernière image, le générique part tout seul ; s'il se prépare encore, elle l'attend 30 secondes au plus.
 - Avant elle, dix secondes de « Regardez la télé ! », avec un décompte, pour que chacun s'installe.

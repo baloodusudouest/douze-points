@@ -3024,7 +3024,8 @@ def _devoilement(cx, s) -> dict:
     points: dict[int, dict[int, int]] = defaultdict(dict)
     for r in cx.execute("SELECT participation_id, chanson_id, points FROM points WHERE soiree_id=?", (s["id"],)):
         points[r["participation_id"]][r["chanson_id"]] = r["points"]
-    notes = {p: _notes(cx, p) for p in points}
+    # 1.71.1 : aussi celui qui n'a noté que notre pays : il ne donne aucun point, et le dévoilement tombait en panne
+    notes = {p: _notes(cx, p) for p in json.loads(s["ordre_devoilement"] or "[]")}
     invites = []
     for pid in json.loads(s["ordre_devoilement"] or "[]"):
         p = cx.execute("SELECT p.etat, p.jury, i.prenom FROM participation p JOIN invite i ON i.id=p.invite_id WHERE p.id=?",
@@ -6015,12 +6016,13 @@ def _chanson() -> dict | None:
         return None
     version = _version_fichier(f)
     garde = ETAT.get("chanson")
-    if not garde or garde["cle"] != version:
+    if not garde or garde["cle"] != version or (not garde["duree"] and time.monotonic() - garde["lue"] > 20):      # 1.71.1 : NAS occupé : on réessaie
         try:
             duree = montage.decrire(f)["duree"]
-        except (montage.MontageErreur, ValueError):
+        except (montage.MontageErreur, ValueError) as e:
+            logging.getLogger("douze-points").warning("Mode d'emploi en chanson : durée non lue : %s", e)
             duree = 0.0
-        garde = ETAT["chanson"] = {"cle": version, "duree": duree, "version": f.stat().st_mtime_ns // 1_000_000}
+        garde = ETAT["chanson"] = {"cle": version, "duree": duree, "version": f.stat().st_mtime_ns // 1_000_000, "lue": time.monotonic()}
     return garde if garde["duree"] > 1 else None
 
 
@@ -7304,6 +7306,9 @@ def _video_apercu(soiree_id: int) -> dict | None:
                     _geler(copie, s, retenus, ecartes, jures, False, mode, horloge())
                     d = _devoilement(copie, _soiree(copie, soiree_id))
                     d["empreinte"], d["soiree_id"] = _empreinte_video(copie, soiree_id, d), soiree_id
+        except Exception:                   # noqa: BLE001 — 1.71.1 : la télé et la télécommande passent par ici chaque seconde : jamais une panne pour une vidéo
+            logging.getLogger("douze-points").exception("Vidéo du dévoilement : aperçu non calculé")
+            d = None
         finally:
             copie.close()
         garde.clear()

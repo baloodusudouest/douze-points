@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 30/12/2026, version 1.71.0.
+À lire en premier. Mis à jour le 30/12/2026, version 1.71.1.
+
+> **1.71.1** : `_devoilement` compte aussi un invité sans aucun point (`ordre_devoilement`, pas seulement `points`) ; `_video_apercu` n'échoue jamais ; `_chanson` relit une durée manquée.
 
 > **1.71.0** : mode d'emploi en chanson. Vidéo `<données>/videos/mode_emploi.<ext>` (jamais dans le dépôt), `_chanson` (durée lue par ffprobe), `deroule.suivante(chanson_s, chanson_finie)` : `mode_emploi` → `ouverture` sans passer par `depart`. L'étape commence par `CHANSON_AVANT_S` (« Regardez la télé ! »). La télé dit `finie` ou `panne` à `POST …/deroule/chanson` avec la version de l'étape. `ModeEmploiChanson.svelte` (lecture, dernière image gardée jusqu'au générique, état `chanson` dans `Accueil.svelte`), `DepotChanson.svelte` (Réglages).
 
