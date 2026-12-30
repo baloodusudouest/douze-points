@@ -10,11 +10,13 @@ from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, PC, TELEPHONE, Ecran, na
 from tests.test_ecrans_ouverture_121 import TELE, api  # noqa: F401
 
 PETIT = "window.__DOUZE_POINTS_TOURNAGE = " + os.environ.get("FILM_REGLAGE", "{ largeur: 320, hauteur: 180, fps: 3, debit: 300000 }")
+OUVERTES = []
 PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse"]
 
 
 def page(serveur, navigateur, chemin, taille, *scripts):  # noqa: F811
     e = Ecran(navigateur, taille)
+    OUVERTES.append(e)
     for s in (FAUX_AUDIO, *scripts):
         e.contexte.add_init_script(s)
     e.page.goto(serveur + chemin)
@@ -32,6 +34,15 @@ def en_emission(api, nom):  # noqa: F811
     r = api.put(f"/api/soirees/{sid}/attendus", json={"invites": gens})
     assert r.status_code == 200, r.text
     return api.post(f"/api/soirees/{sid}/test").json()["id"]
+
+
+@pytest.fixture(autouse=True)
+def fermer():
+    """Une page laissée ouverte par le test d'avant prendrait le tournage du suivant."""
+    OUVERTES.clear()
+    yield
+    for e in OUVERTES:
+        e.contexte.close()
 
 
 @pytest.mark.parametrize("casse", [False, True], ids=["la-video", "elle-ne-se-lit-pas"])
