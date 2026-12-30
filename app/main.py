@@ -5713,6 +5713,7 @@ def _visite() -> dict:
     d["revelation"] = {"compte_ms": int(COMPTE_REBOURS * 1000), "entree_ms": rep["remontee"] - rep["revelation"] - int(COMPTE_REBOURS * 1000),
                        "remontee_ms": rep["victoire"] - rep["remontee"]}
     d["podium_ms"], d["auto"] = visite.PODIUM_MS, None
+    d["film"] = None                                       # 1.70 : pas de vidéo dans la visite
     d["bords"] = {"debuts": _debuts(d["marche"], rep), "reperes": rep, "drapeaux": {c["id"]: lumieres.drapeau(code_de(c)) for c in chansons}}
     gens = [{"id": i["id"], "prenom": i["prenom"], "jury": i["jury"], "etat": "attendu", "arrive": False} for i in invites]
     prenoms = {g["id"]: g["prenom"] for g in gens}
@@ -7261,7 +7262,7 @@ def _video_apercu(soiree_id: int) -> dict | None:
 def _video_meta(soiree_id: int) -> dict:
     f, m = _fichiers_video(soiree_id)
     try:
-        return {**json.loads(m.read_text(encoding="utf-8")), "version": int(f.stat().st_mtime)}
+        return {**json.loads(m.read_text(encoding="utf-8")), "version": f.stat().st_mtime_ns // 1_000_000}
     except (OSError, ValueError):
         return {}
 

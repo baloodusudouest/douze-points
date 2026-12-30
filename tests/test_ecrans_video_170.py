@@ -65,8 +65,9 @@ def test_filmer_puis_jouer(serveur, navigateur, api, casse):  # noqa: F811
     tel.verifier("video-prete")
     if casse:
         t.route("**/devoilement/film*", lambda r: r.fulfill(status=200, content_type="video/webm", body=b"rien"))
-        api.put(f"/api/soirees/{sid}/devoilement/film?empreinte={api.get(f'/api/soirees/{sid}/devoilement/apercu').json()['empreinte']}&duree=60",
-                content=b"\x1a\x45\xdf\xa3" + b"0" * 64)
+        v = api.get(f"/api/soirees/{sid}/devoilement/apercu").json()["empreinte"]
+        with t.expect_request("**/devoilement/film*", timeout=20000):              # la télé relit la nouvelle version d'avance
+            api.put(f"/api/soirees/{sid}/devoilement/film?empreinte={v}&duree=60", content=b"\x1a\x45\xdf\xa3" + b"0" * 64)
     time.sleep(2)                                                     # la télé la lit d'avance
     tel.page.locator('[data-geste="devoiler"]').click()
     partir = tel.page.locator('[data-geste="partir"]')
