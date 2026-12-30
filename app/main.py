@@ -6014,11 +6014,12 @@ def _deroule_avancer(soiree_id: int) -> None:
             d = _deroule_ligne(soiree_id)
         except HTTPException:                  # soirée supprimée : l'écran revient en veille (_tele_etat)
             return
+        film = _film_se_prepare(soiree_id) if d["phase"] in ("mode_emploi", "depart") else None
         suite = deroule.suivante(
             d["phase"], horloge() - d["depuis"], tous_la=bool(d["gens"]) and all(g["arrive"] for g in d["gens"]),
             attendre=d["attendre"], ecran=_ecran_present(soiree_id), ouverture_finie=_ouverture(soiree_id)["etape"] == "fini",
             depart_s=DEPART_S, mode_s=MODE_EMPLOI_S, sans=d["sans"], plus_s=MODE_PLUS_S,
-            sachets=d["phase"] == "accueil" and _sachets_en_cours(soiree_id, d["cartes"]), film=d["phase"] == "mode_emploi" and _film_se_prepare(soiree_id),
+            sachets=d["phase"] == "accueil" and _sachets_en_cours(soiree_id, d["cartes"]), film=bool(film), film_reste=_film_reste(film),
             pret=(_salon_etat(soiree_id) or {}).get("etat") == "pret",
             bascule_s=BASCULE_S if _reglage_auto("ha_webhook") else None)
         if suite == "ouverture":
@@ -6100,6 +6101,9 @@ def _deroule_public(soiree_id: int) -> dict:
     duree = {"depart": DEPART_S, "bascule": BASCULE_S, "mode_emploi": MODE_EMPLOI_S}.get(d["phase"])
     if d["phase"] == "depart" and d["attendre"]:
         duree = None                           # « Attendre » : plus de décompte, le générique part au bouton
+    film = _film_se_prepare(soiree_id) if d["phase"] in ("accueil", "mode_emploi", "depart") else None
+    if d["phase"] == "depart" and film and duree is not None and ecoule >= duree:
+        duree = None                           # 1.69.2 : le film finit quelques secondes trop tard : « On commence bientôt », pas un zéro
     manquants, t = _manquants(d["gens"]), _tele()
     return {"phase": d["phase"], "etape": deroule.PHASES[d["phase"]][0], "version": d["version"], "attendre": d["attendre"],
             "reste_ms": None if duree is None else int(max(0.0, duree - ecoule) * 1000),
@@ -6107,7 +6111,7 @@ def _deroule_public(soiree_id: int) -> dict:
             "absents": [g["prenom"] for g in d["gens"] if not g["arrive"]],
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
-            "film": _film_se_prepare(soiree_id) if d["phase"] in ("accueil", "mode_emploi", "depart") else None,
+            "film": film and {k: film[k] for k in ("etat", "pourcent")},
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
@@ -6854,7 +6858,23 @@ def _film_se_prepare(soiree_id: int) -> dict | None:
     t = _tournages()
     with t["verrou"]:
         p = _suivi(t, soiree_id, r["film_demande"])
-        return {"etat": "tournage", "pourcent": int(p["pourcent"])} if _pris(p) else None
+        return {"etat": "tournage", "pourcent": int(p["pourcent"]), "mesures": list(p.get("mesures", ()))} if _pris(p) else None
+
+
+FILM_FIN_S = 5.0          # 1.69.2 : après la dernière image : l'envoi au NAS et le collage du générique
+
+
+def _film_reste(film: dict | None) -> float | None:
+    """1.69.2 : les secondes qu'il faut encore au film, d'après son avancée des douze dernières ; None : on ne sait pas dire."""
+    if not film:
+        return None
+    if film["etat"] == "montage":
+        return FILM_FIN_S
+    m = film.get("mesures") or []
+    if len(m) < 2 or m[-1][0] - m[0][0] < 2 or m[-1][1] - m[0][1] < 3:
+        return None
+    (t0, p0), (t1, p1) = m[0], m[-1]
+    return max(0.0, (95 - p1) * (t1 - t0) / (p1 - p0) - (time.monotonic() - t1)) + FILM_FIN_S          # 95 % : toutes les images sont faites
 
 
 def _archives_film(soiree_id: int) -> list:
@@ -7145,12 +7165,13 @@ def tournage_suivre(soiree_id: int, corps: dict = Body(...)):
                 p["erreur"] = str(corps.get("erreur") or "")[:200]
             return {"continuer": False}
         if action == "prendre":
-            p.update(essais=p["essais"] + 1, pourcent=0)
+            p.update(essais=p["essais"] + 1, pourcent=0, mesures=[])
         try:
             p["pourcent"] = max(0, min(100, int(corps.get("pourcent") or 0)))
         except (TypeError, ValueError, OverflowError):
             raise HTTPException(422, "Avancement invalide.")
         p.update(onglet=onglet, vu=time.monotonic())
+        p["mesures"] = [x for x in p.get("mesures", []) if x[0] > p["vu"] - 12][-30:] + [(p["vu"], p["pourcent"])]
         return {"continuer": True, "demande": demande, "attendre": _tele_joue()}
 
 

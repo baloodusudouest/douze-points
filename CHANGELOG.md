@@ -2,6 +2,7 @@
 
 ## 1.69.2 — 30/12/2026
 - **Cœurs, arrivée d'un invité** : les cœurs du décor viennent jusqu'au bord de la carte, puis jusqu'au bord de la photo quand la carte tombe (avant : un grand ovale noir, remarque du propriétaire).
+- **« Tout le monde est là »** part un peu avant la fin de la vidéo, dès que son décompte de trente secondes couvre ce qui reste (avant : une fois la vidéo finie). Si la vidéo prend du retard, l'écran dit « On commence bientôt » et l'attend, trente secondes au plus.
 - **Cœurs, podium** : des cœurs dorés tout autour des marches, au-dessus et entre elles (avant : du vide). Les noms sont un peu plus hauts : ils n'effacent plus le haut des drapeaux.
 
 ## 1.69.1 — 29/12/2026

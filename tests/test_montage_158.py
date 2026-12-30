@@ -131,4 +131,4 @@ def test_le_lancement_demande_le_film_une_seule_fois(client, monkeypatch):
     assert demande() == premiere                                                 # un tournage commencé n'est pas relancé
     assert main._film_se_prepare(s.id) is None                                   # personne ne tourne : on n'attend pas
     r = client.post(f"/api/soirees/{s.id}/ouverture/film/tournage", json={"action": "prendre", "onglet": "pc"})
-    assert r.json()["continuer"] is True and main._film_se_prepare(s.id) == {"etat": "tournage", "pourcent": 0}
+    assert r.json()["continuer"] is True and main._film_se_prepare(s.id)["etat"] == "tournage" and main._film_se_prepare(s.id)["pourcent"] == 0

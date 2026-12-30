@@ -2,7 +2,7 @@
 
 À lire en premier. Mis à jour le 30/12/2026, version 1.69.2.
 
-> **1.69.2** : `Sachet.svelte` `autour(age)` : la place de la carte dans la trame de cœurs, en vh.
+> **1.69.2** : `Sachet.svelte` `autour(age)` : la place de la carte dans la trame de cœurs, en vh. `_film_reste` (main.py) estime la fin du tournage d'après les 12 dernières secondes ; `deroule.suivante` s'en sert.
 >
 > **1.69.1** : `dessin.js` `place` : largeur maximale des textes de l'appli (`tx.T`) dans un décor à plat. `Spectacle.svelte` : à plat, portraits attendus 400 ms puis rechargés. `ReglagesHabillage.svelte` : réglages et essais d'un habillage ; `arrivees` (JSON : habillage → arrivée, « decor » pour sa mise en scène), lu par `arriveeDe` (`arrivees/temps.js`) ; les essais prennent `habillage` (`_habillage_essai`, `_porter`). `_film_d_avance` : le film demandé d'avance ; `invite_arrivee` le redemande à chaque photo.
 

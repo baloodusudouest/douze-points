@@ -221,11 +221,44 @@ def test_le_mode_d_emploi_attend_le_film_mais_pas_sans_fin(client, temps, monkey
     attendre(s, temps, 1)
     assert etat(s)["phase"] == "depart"                          # prêt : on enchaîne aussitôt
     geste(s, "reculer")
-    monkeypatch.setattr(main, "_film_se_prepare", lambda _i: {"etat": "montage", "pourcent": 100})
+    monkeypatch.setattr(main, "_film_se_prepare", lambda _i: {"etat": "tournage", "pourcent": 40})
     attendre(s, temps, 59)
     assert etat(s)["phase"] == "mode_emploi"
     attendre(s, temps, 1)
     assert etat(s)["phase"] == "depart"                          # trente secondes de plus, jamais davantage
+
+
+def test_tout_le_monde_est_la_part_avant_la_fin_du_film(client, temps, monkeypatch):
+    """1.69.2 : le décompte couvre la fin du tournage ; mal estimé, le générique attend encore un peu, sans afficher zéro."""
+    s, reste = Soiree(client, n=3), {"s": 60.0}
+    allumer(s)
+    commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
+    arriver(s, *PRENOMS)
+    monkeypatch.setattr(main, "_film_se_prepare", lambda _i: {"etat": "tournage", "pourcent": 40})
+    monkeypatch.setattr(main, "_film_reste", lambda f: reste["s"] if f else None)
+    lire(client, "pc")
+    attendre(s, temps, 29)
+    reste["s"] = 20.0
+    assert etat(s)["phase"] == "mode_emploi"                     # le mode d'emploi garde ses trente secondes
+    reste["s"] = 26.0
+    attendre(s, temps, 5)
+    assert etat(s)["phase"] == "mode_emploi"
+    reste["s"] = 24.0
+    attendre(s, temps, 1)
+    assert etat(s)["phase"] == "depart" and etat(s)["reste_ms"] > 25000
+    attendre(s, temps, 35)
+    assert etat(s)["phase"] == "depart" and etat(s)["reste_ms"] is None and etat(s)["film"] == {"etat": "tournage", "pourcent": 40}
+    monkeypatch.setattr(main, "_film_se_prepare", lambda _i: None)
+    attendre(s, temps, 1)
+    assert etat(s)["phase"] == "ouverture"
+
+
+def test_ce_qu_il_reste_au_film(monkeypatch):
+    monkeypatch.setattr(main.time, "monotonic", lambda: 110.0)
+    film = lambda *m: main._film_reste({"etat": "tournage", "pourcent": 0, "mesures": list(m)})            # noqa: E731
+    assert film((100.0, 35), (110.0, 65)) == 10.0 + main.FILM_FIN_S
+    assert film((100.0, 35)) is None and film((100.0, 35), (110.0, 35)) is None                            # en pause : on ne sait pas
+    assert main._film_reste(None) is None and main._film_reste({"etat": "montage", "pourcent": 100}) == main.FILM_FIN_S
 
 
 def test_l_accueil_attend_la_fin_des_cartes(client, temps):
