@@ -4,7 +4,7 @@ import pytest
 from tests.test_chanson_171 import video
 from tests.test_ecrans import TELEPHONE, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_ouverture_121 import TELE, api  # noqa: F401
-from tests.test_ecrans_video_170 import en_emission, page
+from tests.test_ecrans_video_170 import en_emission, fermer, page  # noqa: F401 — `fermer` : les pages, après chaque test
 
 
 @pytest.mark.parametrize("casse", [False, True], ids=["elle-se-lit", "elle-ne-se-lit-pas"])
