@@ -95,7 +95,8 @@
     untrack(() => {
       if (tele !== 'ecran') return
       if (p === 'mode_emploi' && !c) chanson = null
-      else if (p === 'mode_emploi' && la && chanson?.etape !== dit) chanson = { ...c, etape: dit, debut: c.duree_ms - reste }
+      else if (p === 'mode_emploi' && la && chanson?.etape !== dit) chanson = { ...c, etape: dit, debut: c.duree_ms - reste }          // négatif : « Regardez la télé », le temps de s'installer
+     
       else if (p === 'mode_emploi' && !la) chanson = null
       else if (p !== 'mode_emploi' && (p !== 'ouverture' || ouverture)) chanson = null
     })

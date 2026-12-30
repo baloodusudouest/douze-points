@@ -6006,6 +6006,9 @@ def _entrer_mode_emploi(soiree_id: int, sans: bool) -> None:
 # 1.71 (demande du propriétaire du 30/12/2026) : le mode d'emploi en chanson, une vidéo déposée dans les Réglages. Elle remplace les deux
 # téléphones et « Tout le monde est là » : elle finit sur « Générique », et le générique part. Sans elle, ou si la télé n'arrive pas à la
 # lire, le mode d'emploi et le décompte d'avant.
+CHANSON_AVANT_S = 10.0     # « Regardez la télé » : le temps de s'installer (demande du propriétaire)
+
+
 def _chanson() -> dict | None:
     f = _fichier_video("mode_emploi")
     if not f:
@@ -6080,7 +6083,7 @@ def _deroule_avancer(soiree_id: int) -> None:
             sachets=d["phase"] == "accueil" and _sachets_en_cours(soiree_id, d["cartes"]), film=bool(film), film_reste=_film_reste(film),
             pret=(_salon_etat(soiree_id) or {}).get("etat") == "pret",
             bascule_s=BASCULE_S if _reglage_auto("ha_webhook") else None,
-            chanson_s=chanson and chanson["duree"], chanson_finie=_chanson_dite(d, soiree_id) == "finie")
+            chanson_s=chanson and CHANSON_AVANT_S + chanson["duree"], chanson_finie=_chanson_dite(d, soiree_id) == "finie")
         if suite == "ouverture":
             _entrer_ouverture(soiree_id, d["sans"])
         elif suite == "mode_emploi":
@@ -6160,7 +6163,7 @@ def _deroule_public(soiree_id: int) -> dict:
     duree = {"depart": DEPART_S, "bascule": BASCULE_S, "mode_emploi": MODE_EMPLOI_S}.get(d["phase"])
     chanson = _chanson_jouee(d, soiree_id) if d["phase"] in ("accueil", "mode_emploi") else None
     if d["phase"] == "mode_emploi" and chanson:
-        duree = chanson["duree"]
+        duree = CHANSON_AVANT_S + chanson["duree"]
     if d["phase"] == "depart" and d["attendre"]:
         duree = None                           # « Attendre » : plus de décompte, le générique part au bouton
     film = _film_se_prepare(soiree_id) if d["phase"] in ("accueil", "mode_emploi", "depart") else None

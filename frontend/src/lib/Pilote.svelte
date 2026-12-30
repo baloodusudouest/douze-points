@@ -72,6 +72,7 @@
     perimee: 'Un vote a changé depuis la vidéo : prépare-la de nouveau, ou lance en direct.',
     echec: 'La vidéo du dévoilement a échoué : il passera en direct.',
   })[d?.video?.etat])
+  const avantChanson = $derived(d?.phase === 'mode_emploi' && d.chanson ? Math.ceil(secondes - d.chanson.duree_ms / 1000) : 0)
   let minuterie
   onMount(() => { lire(); minuterie = setInterval(lire, 1000) })
   onDestroy(() => clearInterval(minuterie))
@@ -177,7 +178,7 @@
       <p class="phrase">Le générique et la présentation des invités passent à la télé.</p>
       <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer à l'émission</Button>
     {:else if phase === 'mode_emploi'}
-      <p class="phrase">Mode d'emploi {d.chanson ? 'en chanson ' : ''}à la télé{#if secondes > 0}, encore <strong class="tabular-nums">{secondes} s</strong>{/if}.{d.chanson ? ' Le générique part tout seul à la fin.' : ''}{d.film ? ` ${filmDit}` : ''}</p>
+      <p class="phrase">{#if avantChanson > 0}« Regardez la télé » : le mode d'emploi en chanson commence dans <strong class="tabular-nums">{avantChanson} s</strong>{:else}Mode d'emploi {d.chanson ? 'en chanson ' : ''}à la télé{#if secondes > 0}, encore <strong class="tabular-nums">{secondes} s</strong>{/if}{/if}.{d.chanson ? ' Le générique part tout seul à la fin.' : ''}{d.film ? ` ${filmDit}` : ''}</p>
       <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer au générique</Button>
     {:else if phase === 'bascule'}
       <p class="phrase">La télé passe sur {d.appli} dans <strong class="tabular-nums">{secondes} s</strong>. Il te restera à choisir {aChoisir}.</p>

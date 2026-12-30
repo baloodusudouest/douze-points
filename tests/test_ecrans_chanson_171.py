@@ -29,10 +29,13 @@ def test_chanson(serveur, navigateur, api, tmp_path, casse):  # noqa: F811
     r = api.post(f"/api/soirees/{sid}/deroule", json={"action": "maintenant", "sans": True})
     assert r.status_code == 200, r.text
     if casse:
-        t.locator(".mode").wait_for(timeout=20000)
+        t.locator(".mode").wait_for(timeout=30000)
         assert api.get(f"/api/soirees/{sid}/deroule").json()["phase"] == "mode_emploi"
         assert t.locator("[data-chanson]").count() == 0
     else:
+        t.get_by_text("Regardez la télé !").wait_for(timeout=15000)
+        t.wait_for_timeout(1500)
+        tele.verifier("chanson-avant")
         t.locator('[data-chanson="joue"]').wait_for(timeout=15000)
         assert t.evaluate("document.querySelector('[data-chanson] video').muted") is False
         tel.page.get_by_text("Mode d'emploi en chanson à la télé").wait_for(timeout=5000)

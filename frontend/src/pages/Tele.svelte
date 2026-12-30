@@ -84,7 +84,7 @@
 
   function visibilite() { if (!document.hidden && allume) { garderEcran(); lire() } }
 
-  $effect(() => { if (!apercu && allume) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase === 'mode_emploi' && etat.deroule.chanson ? null : etat?.deroule?.phase) })
+  $effect(() => { if (!apercu && allume) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase === 'mode_emploi' && etat.deroule.chanson && etat.deroule.reste_ms < etat.deroule.chanson.duree_ms + 1200 ? null : etat?.deroule?.phase) })
 
   // 1.71 : la chanson du mode d'emploi, lue d'avance pendant les arrivées
   $effect(() => { const c = etat?.deroule?.chanson; if (!apercu && allume && !repris && c) chansonDAvance(c.version) })

@@ -36,9 +36,9 @@ def dire(s, quoi, version=None):
 
 def test_finie_le_generique_part_sans_decompte(pret, temps):  # noqa: F811
     s = pret
-    assert 19000 <= etat(s)["reste_ms"] <= 21000
+    assert 29000 <= etat(s)["reste_ms"] <= 31000
     dire(s, "finie", 999)                                         # une autre étape : sans effet
-    attendre(s, temps, 20)
+    attendre(s, temps, 30)
     assert etat(s)["phase"] == "mode_emploi", "la télé n'a pas fini"
     dire(s, "finie")
     lire(s.c, "pc")
@@ -48,7 +48,7 @@ def test_finie_le_generique_part_sans_decompte(pret, temps):  # noqa: F811
 def test_finie_elle_attend_le_film(pret, temps, monkeypatch):  # noqa: F811
     s = pret
     monkeypatch.setattr(main, "_film_se_prepare", lambda i: {"etat": "tournage", "pourcent": 60, "mesures": []})
-    attendre(s, temps, 21)
+    attendre(s, temps, 31)
     dire(s, "finie")
     attendre(s, temps, 20)
     assert etat(s)["phase"] == "mode_emploi"
@@ -58,7 +58,7 @@ def test_finie_elle_attend_le_film(pret, temps, monkeypatch):  # noqa: F811
 
 
 def test_la_tele_ne_dit_rien(pret, temps):  # noqa: F811
-    attendre(pret, temps, 52)
+    attendre(pret, temps, 62)
     lire(pret.c, "pc")
     assert etat(pret)["phase"] == "ouverture"
 

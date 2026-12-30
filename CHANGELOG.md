@@ -2,6 +2,7 @@
 
 ## 1.71.0 — 30/12/2026
 - **Le mode d'emploi en chanson** (demande du propriétaire) : une vidéo déposée dans Réglages › Ouverture remplace le mode d'emploi dessiné et l'écran « Tout le monde est là ». À sa dernière image, le générique part tout seul ; s'il se prépare encore, elle l'attend 30 secondes au plus.
+- Avant elle, dix secondes de « Regardez la télé ! », avec un décompte, pour que chacun s'installe.
 - La télé la lit d'avance pendant les arrivées. Si elle ne se lit pas ou se fige, l'ancien mode d'emploi et son décompte prennent la suite.
 - Télécommande : le temps qui reste, et « Passer au générique » qui y va directement. Réglages : « Voir », « Remplacer » et « Retirer » la vidéo.
 - Sans vidéo déposée, rien ne change.
