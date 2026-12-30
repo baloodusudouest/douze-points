@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 
 import pytest
+from playwright.sync_api import expect
 from PIL import Image
 
 from tests.conftest import connecter
@@ -25,16 +26,16 @@ def test_la_ville_choisit_le_pays(serveur, navigateur, api, taille):
                 p.get_by_role("button", name=nom).click()
         ville, pays = p.get_by_label("Ville du concours"), p.get_by_label("Pays hôte")
         ville.fill("Vienna")
-        assert pays.input_value() == "AT"
+        expect(pays).to_have_value("AT", timeout=10000)
         ville.fill("Trifouilly")
-        assert pays.input_value() == ""                                      # deviné, il s'efface avec la ville
+        expect(pays).to_have_value("", timeout=10000)                                      # deviné, il s'efface avec la ville
         p.get_by_text("Ville inconnue : choisis son pays.").wait_for()
         e.verifier(f"155-inconnue-{taille[0]}")
         pays.select_option("BE")
         ville.fill("Trifouilly-les-Oies")
-        assert pays.input_value() == "BE"                                    # choisi à la main, il reste
+        expect(pays).to_have_value("BE", timeout=10000)                                    # choisi à la main, il reste
         ville.fill("malmo")
-        assert pays.input_value() == "SE"
+        expect(pays).to_have_value("SE", timeout=10000)
         p.get_by_role("button", name="Créer la soirée", exact=True).click()
         p.get_by_role("button", name="Modifier la soirée").click()
         bloc = p.locator("[data-modifier-soiree]")
