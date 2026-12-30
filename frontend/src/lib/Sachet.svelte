@@ -28,7 +28,7 @@
   import Logo from '$lib/Logo.svelte'
   import Trame from '$lib/Trame.svelte'
   import { adoucir, ATTENTE, deux, enRvb, rCase, teintes, VAGUES } from '$lib/coeurs.js'
-  import { DEPART, E } from '$lib/habillage.js'
+  import { DEPART, E, enMonde } from '$lib/habillage.js'
   import * as sons from '$lib/sons.js'
   let { cartes = [], modele = 'photo', titre = '', qr = null, logo = null, plaque = '', cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
 
@@ -79,9 +79,22 @@
   // sachet s'ouvre (3,9 s : deux ondes), les cœurs prennent les couleurs de l'invité, puis tout rend la place à l'accueil (9,9 s)
   const NAIT = 3.95, REND = 9.9
   const invite = $derived(deux(...teintes(cartes[0]?.prenom).map(enRvb), 2))
+  // 1.69.2 (demande du propriétaire du 30/12/2026) : les cœurs du décor viennent jusqu'au bord de la carte (50 × 71,1 vh), puis, quand elle
+  // tombe, jusqu'au bord de la photo découpée (avant : un grand ovale noir). Une édition dessine son propre décor : sa place d'avant.
+  function autour(age) {
+    if (n > 1) return plan.boites
+    if (enMonde()) return [{ x: 0.32, y: 0.06, l: 0.36, h: 0.84 }]
+    const vh = innerHeight / innerWidth / 100, boite = (l, h, y, plus) => ({ x: 0.5 - (l * vh) / 2, y: (y - h / 2) / 100, l: l * vh, h: h / 100, ...plus })
+    if (modele === 'coeur') {
+      const mots = { serre: true, o: adoucir(age, 6.3, 6.8) * (1 - adoucir(age, 9.7, 10.1)) }
+      return [boite(50, 50, 40.5, { rond: true }), boite(Math.min(66, 5.6 * (cartes[0]?.prenom ?? '').length), 9, 72.5, mots), boite(12, 5, 82, mots)]
+    }
+    const carte = boite(51, 72, 50, { droit: true })
+    return modele === 'metal' ? [carte] : [{ ...carte, o: 1 - adoucir(age, 9.3, 9.8) }, boite(50.4, 50.4, 44, { rond: true })]
+  }
   function decor(h, age) {
     const trous = age < 2.9 ? [{ x: -0.2, y: 0.17, l: 1.4, h: 0.68, droit: true }] : age < NAIT + 0.15 ? [{ x: 0.37, y: 0.2, l: 0.26, h: 0.66 }]
-      : n === 1 ? [{ x: 0.32, y: 0.06, l: 0.36, h: 0.84 }] : plan.boites
+      : autour(age)
     const part = (i) => adoucir((age - NAIT) * 1.5 - rCase(i), -0.03, 0.12) * (1 - adoucir(age, REND, REND + 0.8))
     return { trous: age < REND ? trous.map((t) => ({ ...t, plein: true })) : [], ondes: [age - NAIT, age - NAIT - 0.4], couleur: (i, t) => { const a = ATTENTE(i, t), k = part(i); if (!k) return a; const b = invite(i, t); return a.map((x, c) => x + (b[c] - x) * k) },
              taille: (i, t) => VAGUES(i, t) }

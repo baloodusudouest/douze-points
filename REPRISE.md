@@ -1,7 +1,9 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 29/12/2026, version 1.69.1.
+À lire en premier. Mis à jour le 30/12/2026, version 1.69.2.
 
+> **1.69.2** : `Sachet.svelte` `autour(age)` : la place de la carte dans la trame de cœurs, en vh.
+>
 > **1.69.1** : `dessin.js` `place` : largeur maximale des textes de l'appli (`tx.T`) dans un décor à plat. `Spectacle.svelte` : à plat, portraits attendus 400 ms puis rechargés. `ReglagesHabillage.svelte` : réglages et essais d'un habillage ; `arrivees` (JSON : habillage → arrivée, « decor » pour sa mise en scène), lu par `arriveeDe` (`arrivees/temps.js`) ; les essais prennent `habillage` (`_habillage_essai`, `_porter`). `_film_d_avance` : le film demandé d'avance ; `invite_arrivee` le redemande à chaque photo.
 
 > **1.69.0** : habillage « Lot-et-Garonne », un décor **dessiné à plat** (`plat: true` dans `spectacles/index.js` `SCENES`, `creerPlat`, canvas 2D, pas de three.js). `spectacles/lot-et-garonne/` : `dessin.js` (moment → scène, couleurs des invités par rang d'identifiant), `outils.js` (chemins, courants, textes ; contexte et soirée posés par `poser`), `carte.js` (rivières, points, remontée, jumeaux), `pont.js` (accueil, arrivées, mode d'emploi, podium), `hymne.js` (défilé, « 12 », écluse), `fleuves.js` (tracés). Un décor à plat joue aussi les moments 13 à 21 de `M` : `AccueilDessin.svelte` (accueil et arrivées, un seul écran), `EcranDessin.svelte` (`Tele`, `EcranJumeaux`), `Devoilement` (`vueNotre`). `Spectacle` : `version` relit données et images sans arrêter l'écran. `habillages.THEMES` : les thèmes personnels ; `douze_de` prend leur « 12 ». Piège : esbuild écrit mal `?.()` dans la valeur par défaut d'un paramètre.

@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 1.69.2 — 30/12/2026
+- **Cœurs, arrivée d'un invité** : les cœurs du décor viennent jusqu'au bord de la carte, puis jusqu'au bord de la photo quand la carte tombe (avant : un grand ovale noir, remarque du propriétaire).
+
 ## 1.69.1 — 29/12/2026
 - **Lot-et-Garonne** : « En compétition » sortait de l'écran pendant l'hymne (remarque du propriétaire). Aucun texte de l'hymne ne peut plus dépasser les bords.
 - **Fin du générique** : le nom de la soirée et la signature sont un peu plus hauts et plus lisibles sous le « 12 ».
