@@ -183,7 +183,7 @@ def test_essai_invente_et_essai_d_une_soiree(avec_carnet):
 
 def test_video_du_generique(client, tmp_path):
     connecter(client)
-    assert client.get("/api/videos").json() == [{"nom": "generique", "fichier": False, "taille": 0, "format": "", "version": 0}]
+    assert client.get("/api/videos").json() == [{"nom": n, "fichier": False, "taille": 0, "format": "", "version": 0} for n in ("generique", "mode_emploi")]
     assert client.get("/api/videos/generique").status_code == 404
     assert client.put("/api/videos/autre", content=MP4).status_code == 404
     r = client.put("/api/videos/generique", content=b"pas une video du tout", headers={"Content-Type": "video/mp4"})

@@ -18,6 +18,7 @@
   import ReglagesHabillage from '$lib/ReglagesHabillage.svelte'
   import Habillages from '$lib/Habillages.svelte'
   import * as generique from '$lib/generique.js'
+  import DepotChanson from '$lib/DepotChanson.svelte'
   let { session, deconnecter, onversion = () => {} } = $props()
   let journal = $state(null)          // le Journal se relit par journal.lire(), jamais en le recréant
   let concours = $state([])
@@ -225,7 +226,7 @@
     lirePolice()
   }
   async function retirerPolice() { try { await api.del('/api/polices/hymne'); policeMessage = 'Police retirée : Gloock.' } catch (x) { policeMessage = x.message } lirePolice() }
-  async function lireVideo() { try { video = (await api.get('/api/videos'))[0] } catch (x) { videoMessage = x.message } }
+  async function lireVideo() { try { video = (await api.get('/api/videos')).find((v) => v.nom === 'generique') } catch (x) { videoMessage = x.message } }
   function deposerVideo(ev) {
     const fichier = ev.currentTarget.files?.[0]
     ev.currentTarget.value = ''
@@ -543,6 +544,7 @@
     <p class="mt-1 text-petit text-muted-foreground">Avant la vue de toutes les maisons (3,5 s par lieu au plus, pris sur le temps des pays : l'ouverture dure toujours une minute). Le film est à refaire.</p>
   </fieldset>
   {/if}
+  <DepotChanson />
   {@render enregistrerBloc('ouverture')}
   {#if videoMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{videoMessage}</p>{/if}
 </section>

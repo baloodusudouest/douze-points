@@ -54,13 +54,14 @@ from .points import (ECHELLE, affinites, classement_groupe, classement_par_notes
                      points_du_classement)
 
 ETAT: dict = {}
+NOMS_VIDEOS = {"generique": "générique", "mode_emploi": "mode d'emploi"}
 PUBLIQUES = ("/api/connexion", "/api/session")
 # 1.47 : ce que l'écran télé ouvert par le programme du PC peut lire et dire (session `auth.COOKIE_ECRAN`), rien de plus
 ECRAN_PERMIS = {
-    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/generique|ouverture/a-tourner"
+    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/(generique|mode_emploi)|ouverture/a-tourner"
                       r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement(/apercu|/film)?|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
-    "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/sachet)))"),
+    "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/(sachet|chanson))))"),
 }
 
 
@@ -580,8 +581,8 @@ PHRASES = {
     "son_garde_supprime": (lambda s, c, d: f"Un fichier gardé pour le son « {_sons(c)} » supprimé.", None, None),
     "police_deposee": (lambda s, c, d: "Police de l'hymne déposée.", None, None),
     "police_retiree": (lambda s, c, d: "Police de l'hymne retirée : Gloock revient.", None, None),
-    "video_deposee": (lambda s, c, d: "Vidéo du générique déposée.", None, None),
-    "video_retiree": (lambda s, c, d: "Vidéo du générique retirée : l'ouverture commence sans elle.", None, None),
+    "video_deposee": (lambda s, c, d: f"Vidéo « {NOMS_VIDEOS.get(s, s)} » déposée.", None, None),
+    "video_retiree": (lambda s, c, d: f"Vidéo « {NOMS_VIDEOS.get(s, s)} » retirée.", None, None),
     "concours_retire": (lambda s, c, d: f"Concours « {(d or {}).get('nom', '?')} » retiré de la liste proposée.", None, None),
     "image_retiree": (lambda s, c, d: f"Image « {(d or {}).get('sorte', '?')} » retirée de {s}.", None, None),
     "film_retire": (lambda s, c, d: f"Film de l'ouverture de {s} retiré.", None, None),
@@ -6002,6 +6003,46 @@ def _entrer_mode_emploi(soiree_id: int, sans: bool) -> None:
     _film_en_fond(soiree_id)
 
 
+# 1.71 (demande du propriétaire du 30/12/2026) : le mode d'emploi en chanson, une vidéo déposée dans les Réglages. Elle remplace les deux
+# téléphones et « Tout le monde est là » : elle finit sur « Générique », et le générique part. Sans elle, ou si la télé n'arrive pas à la
+# lire, le mode d'emploi et le décompte d'avant.
+def _chanson() -> dict | None:
+    f = _fichier_video("mode_emploi")
+    if not f:
+        return None
+    version = _version_fichier(f)
+    garde = ETAT.get("chanson")
+    if not garde or garde["cle"] != version:
+        try:
+            duree = montage.decrire(f)["duree"]
+        except (montage.MontageErreur, ValueError):
+            duree = 0.0
+        garde = ETAT["chanson"] = {"cle": version, "duree": duree, "version": f.stat().st_mtime_ns // 1_000_000}
+    return garde if garde["duree"] > 1 else None
+
+
+def _chanson_dite(d: dict, soiree_id: int) -> str:
+    """Ce que la télé a dit de la chanson de cette étape : « finie », « panne », ou rien encore."""
+    dit = ETAT.get("chansons", {}).get(soiree_id)
+    return dit["etat"] if dit and dit["version"] == d["version"] else ""
+
+
+def _chanson_jouee(d: dict, soiree_id: int) -> dict | None:
+    """La chanson, si c'est elle qui sert de mode d'emploi à cette étape."""
+    return None if _chanson_dite(d, soiree_id) == "panne" else _chanson()
+
+
+@app.post("/api/soirees/{soiree_id}/deroule/chanson")
+def deroule_chanson(soiree_id: int, corps: dict = Body(...)):
+    """L'écran de la télé : la chanson est finie, ou ne se lit pas (`panne` : l'ancien mode d'emploi prend la suite)."""
+    if corps.get("etat") not in ("finie", "panne"):
+        raise HTTPException(422, "État inconnu.")
+    d = _deroule_ligne(soiree_id)
+    if d["phase"] == "mode_emploi" and corps.get("version") == d["version"]:
+        ETAT.setdefault("chansons", {})[soiree_id] = {"version": d["version"], "etat": corps["etat"]}
+    return {"ok": True}
+
+
 CARTE_LUE_S = 4.5          # 1.58 : la télé lit la salle toutes les trois secondes : le temps de voir la dernière arrivée
 
 
@@ -6031,13 +6072,15 @@ def _deroule_avancer(soiree_id: int) -> None:
         except HTTPException:                  # soirée supprimée : l'écran revient en veille (_tele_etat)
             return
         film = _film_se_prepare(soiree_id) if d["phase"] in ("mode_emploi", "depart") else None
+        chanson = _chanson_jouee(d, soiree_id) if d["phase"] == "mode_emploi" else None
         suite = deroule.suivante(
             d["phase"], horloge() - d["depuis"], tous_la=bool(d["gens"]) and all(g["arrive"] for g in d["gens"]),
             attendre=d["attendre"], ecran=_ecran_present(soiree_id), ouverture_finie=_ouverture(soiree_id)["etape"] == "fini",
             depart_s=DEPART_S, mode_s=MODE_EMPLOI_S, sans=d["sans"], plus_s=MODE_PLUS_S,
             sachets=d["phase"] == "accueil" and _sachets_en_cours(soiree_id, d["cartes"]), film=bool(film), film_reste=_film_reste(film),
             pret=(_salon_etat(soiree_id) or {}).get("etat") == "pret",
-            bascule_s=BASCULE_S if _reglage_auto("ha_webhook") else None)
+            bascule_s=BASCULE_S if _reglage_auto("ha_webhook") else None,
+            chanson_s=chanson and chanson["duree"], chanson_finie=_chanson_dite(d, soiree_id) == "finie")
         if suite == "ouverture":
             _entrer_ouverture(soiree_id, d["sans"])
         elif suite == "mode_emploi":
@@ -6115,6 +6158,9 @@ def _deroule_public(soiree_id: int) -> dict:
     d = _deroule_ligne(soiree_id)
     ecoule = max(0.0, horloge() - d["depuis"])
     duree = {"depart": DEPART_S, "bascule": BASCULE_S, "mode_emploi": MODE_EMPLOI_S}.get(d["phase"])
+    chanson = _chanson_jouee(d, soiree_id) if d["phase"] in ("accueil", "mode_emploi") else None
+    if d["phase"] == "mode_emploi" and chanson:
+        duree = chanson["duree"]
     if d["phase"] == "depart" and d["attendre"]:
         duree = None                           # « Attendre » : plus de décompte, le générique part au bouton
     film = _film_se_prepare(soiree_id) if d["phase"] in ("accueil", "mode_emploi", "depart") else None
@@ -6128,6 +6174,7 @@ def _deroule_public(soiree_id: int) -> dict:
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
             "film": film and {k: film[k] for k in ("etat", "pourcent")}, "video": _video_etat(soiree_id, d),
+            "chanson": chanson and {"version": chanson["version"], "duree_ms": int(chanson["duree"] * 1000)},
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
@@ -6221,8 +6268,10 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
                 o = _ouverture(soiree_id)
                 with o["verrou"]:
                     o.update(etape="fini")
-            suite = "depart" if phase == "mode_emploi" else _apres_ouverture()
-            _deroule_poser(soiree_id, suite, sans=d["sans"])
+            if phase == "mode_emploi" and _ecran_present(soiree_id) and _chanson_jouee(d, soiree_id):          # 1.71 : pas de décompte après elle
+                _entrer_ouverture(soiree_id, d["sans"])
+            else:
+                _deroule_poser(soiree_id, "depart" if phase == "mode_emploi" else _apres_ouverture(), sans=d["sans"])
         elif action == "rester":               # « Rester ici » : la télé garde l'écran, le bouton « Passer à la télé » reste
             exiger("bascule")
             _deroule_poser(soiree_id, "emission", sans=d["sans"])
@@ -6283,7 +6332,7 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
 
 OUVERTURE_ETAPES = ("generique", "carte", "zooms", "convergence", "douze", "fini")
 OUVERTURE_GESTES = ("etape", "tout", "rejouer")
-VIDEOS = ("generique",)
+VIDEOS = ("generique", "mode_emploi")          # 1.71 : le mode d'emploi en chanson
 VIDEO_MAX = 400 * 1024 * 1024
 TYPES_VIDEO = {"mp4": "video/mp4", "webm": "video/webm"}
 VIDEO_MORCEAU = 1024 * 1024
@@ -7488,6 +7537,12 @@ async def video_deposer(nom: str, request: Request):
                     sortie.write(morceau)
         if ext is None:
             raise HTTPException(415, "Format non reconnu : il faut une vidéo mp4 ou webm.")
+        if nom == "mode_emploi":                 # 1.71 : sa durée mène la soirée : illisible, elle n'entre pas
+            try:
+                if (await asyncio.to_thread(montage.decrire, temporaire))["duree"] <= 1:
+                    raise montage.MontageErreur("durée inconnue")
+            except montage.MontageErreur as e:
+                raise HTTPException(415, "Cette vidéo ne se lit pas : dépose un mp4 ou un webm complet.") from e
         for autre in TYPES_VIDEO:                # une seule vidéo par nom
             (dossier / f"{nom}.{autre}").unlink(missing_ok=True)
         temporaire.replace(dossier / f"{nom}.{ext}")
@@ -7495,7 +7550,8 @@ async def video_deposer(nom: str, request: Request):
         temporaire.unlink(missing_ok=True)
     with base(cfg().data) as cx:
         journal(cx, "video_deposee", nom, {"format": ext, "taille": taille})
-    _preparer_generique()                      # 1.58
+    if nom == "generique":
+        _preparer_generique()                  # 1.58
     return {"nom": nom, "fichier": True, "taille": taille, "format": ext}
 
 

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.71.0 — 30/12/2026
+- **Le mode d'emploi en chanson** (demande du propriétaire) : une vidéo déposée dans Réglages › Ouverture remplace le mode d'emploi dessiné et l'écran « Tout le monde est là ». À sa dernière image, le générique part tout seul ; s'il se prépare encore, elle l'attend 30 secondes au plus.
+- La télé la lit d'avance pendant les arrivées. Si elle ne se lit pas ou se fige, l'ancien mode d'emploi et son décompte prennent la suite.
+- Télécommande : le temps qui reste, et « Passer au générique » qui y va directement. Réglages : « Voir », « Remplacer » et « Retirer » la vidéo.
+- Sans vidéo déposée, rien ne change.
+
 ## 1.70.0 — 30/12/2026
 - **Le dévoilement en vidéo** (demande du propriétaire) : dès que tous les classements sont là, le PC filme tout le dévoilement, du « Stop voting now! » au podium, et la télé joue cette vidéo au lieu de dessiner en direct. Musique, cloches et lampes ne changent pas : la vidéo suit la musique, y compris avec Pause, Revenir et Suivant.
 - **Télécommande** : elle dit où en est la vidéo (au dernier vote, en cours avec son pourcentage, prête). « Préparer la vidéo maintenant » la fait avec les votes du moment. Le lancement reste toujours possible.

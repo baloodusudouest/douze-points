@@ -96,13 +96,16 @@ def recaler(phase: str, etat: str, cloturee: bool) -> str:
 def suivante(phase: str, ecoule: float, *, tous_la: bool, attendre: bool, ecran: bool, ouverture_finie: bool,
              depart_s: float, mode_s: float, pret: bool = False, bascule_s: float | None = None, sans: bool = False,
              sachets: bool = False, film: bool = False, plus_s: float = 0.0,
-             film_reste: float | None = None, marge_s: float = 5.0, retard_s: float = 30.0) -> str | None:
+             film_reste: float | None = None, marge_s: float = 5.0, retard_s: float = 30.0,
+             chanson_s: float | None = None, chanson_finie: bool = False) -> str | None:
     """La phase où passer toute seule, ou None. Sans écran télé allumé, rien ne part seul : personne ne le verrait.
     `pret` : Home Assistant voit la recopie à la télé ; `bascule_s` : None quand personne ne peut ouvrir l'émission ;
     `sans` : commencée sans attendre les absents ; `sachets` : une carte d'arrivée est encore à l'écran ; `film` : le film de
     l'ouverture se prépare (on l'attend `plus_s` de plus, jamais davantage).
     1.69.2 (demande du propriétaire du 30/12/2026) : `film_reste` : ce qu'il lui faut encore, en secondes, si on sait l'estimer. « Tout le monde
-    est là » part avant la fin, dès que son décompte la couvre avec `marge_s` d'avance ; mal estimé, le décompte attend `retard_s` au plus."""
+    est là » part avant la fin, dès que son décompte la couvre avec `marge_s` d'avance ; mal estimé, le décompte attend `retard_s` au plus.
+    1.71 (demande du propriétaire du 30/12/2026) : `chanson_s` : la durée du mode d'emploi en chanson, None sans elle. Elle remplace le mode
+    d'emploi et « Tout le monde est là » : finie (la télé le dit), le générique part, ou attend son film `plus_s` au plus."""
     if phase == "preparation" and pret and ecran:
         return "accueil"
     if phase == "preparation_devoilement" and pret and ecran:
@@ -111,6 +114,9 @@ def suivante(phase: str, ecoule: float, *, tous_la: bool, attendre: bool, ecran:
         return "mode_emploi"
     if phase in ("mode_emploi", "depart") and not tous_la and not sans:      # un invité ajouté entre-temps : on l'attend
         return "accueil"
+    if phase == "mode_emploi" and chanson_s is not None:
+        limite = chanson_s + plus_s
+        return "ouverture" if ecran and ((chanson_finie and not film) or ecoule >= limite) else None
     if phase == "mode_emploi" and ecran and ecoule >= mode_s + (
             plus_s if film and not (film_reste is not None and film_reste <= depart_s - marge_s) else 0.0):
         return "depart"

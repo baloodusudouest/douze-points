@@ -177,7 +177,7 @@
       <p class="phrase">Le générique et la présentation des invités passent à la télé.</p>
       <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer à l'émission</Button>
     {:else if phase === 'mode_emploi'}
-      <p class="phrase">Mode d'emploi à la télé{#if secondes > 0}, encore <strong class="tabular-nums">{secondes} s</strong>{/if}.{d.film ? ` ${filmDit}` : ''}</p>
+      <p class="phrase">Mode d'emploi {d.chanson ? 'en chanson ' : ''}à la télé{#if secondes > 0}, encore <strong class="tabular-nums">{secondes} s</strong>{/if}.{d.chanson ? ' Le générique part tout seul à la fin.' : ''}{d.film ? ` ${filmDit}` : ''}</p>
       <Button size="lg" variant="outline" class="w-full" disabled={occupe} onclick={() => geste('passer')} data-geste="passer">Passer au générique</Button>
     {:else if phase === 'bascule'}
       <p class="phrase">La télé passe sur {d.appli} dans <strong class="tabular-nums">{secondes} s</strong>. Il te restera à choisir {aChoisir}.</p>

@@ -20,6 +20,7 @@
   import Lancement from './Lancement.svelte'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
+  import { chansonDAvance } from '$lib/ModeEmploiChanson.svelte'
   import { precharger } from '$lib/VideoDevoilement.svelte'
   import EcranDessin from '$lib/EcranDessin.svelte'
   import { estPlat, M } from '$lib/spectacles/index.js'
@@ -83,7 +84,10 @@
 
   function visibilite() { if (!document.hidden && allume) { garderEcran(); lire() } }
 
-  $effect(() => { if (!apercu && allume) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase) })
+  $effect(() => { if (!apercu && allume) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase === 'mode_emploi' && etat.deroule.chanson ? null : etat?.deroule?.phase) })
+
+  // 1.71 : la chanson du mode d'emploi, lue d'avance pendant les arrivées
+  $effect(() => { const c = etat?.deroule?.chanson; if (!apercu && allume && !repris && c) chansonDAvance(c.version) })
 
   // 1.70 : la vidéo du dévoilement est prête : elle est lue d'avance, pour partir sans attendre le réseau
   $effect(() => { const v = etat?.deroule?.video; if (!apercu && allume && !repris && v?.etat === 'prete' && etat.soiree_id) precharger(etat.soiree_id, v.version) })

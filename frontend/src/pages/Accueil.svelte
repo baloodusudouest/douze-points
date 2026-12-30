@@ -13,6 +13,7 @@
   import { onMount, onDestroy, untrack } from 'svelte'
   import { api, image as adresse } from '$lib/api.js'
   import ModeEmploi from '$lib/ModeEmploi.svelte'
+  import ModeEmploiChanson from '$lib/ModeEmploiChanson.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
   import * as sons from '$lib/sons.js'
   import Sachet from '$lib/Sachet.svelte'
@@ -86,6 +87,21 @@
   let modeEmploi = $state(false)
   // 1.58 : sur la télé, jamais par-dessus une carte d'arrivée
   $effect(() => { if (phase) modeEmploi = phase === 'mode_emploi' && salleLue && !courant && !lancement && !file.length })
+  // 1.71 (demande du propriétaire du 30/12/2026) : le mode d'emploi en chanson, à la place du mode d'emploi et de « Tout le monde est là ».
+  // Sa dernière image (« Générique ») reste jusqu'à ce que le générique soit là : jamais un retour à l'accueil entre les deux.
+  let chanson = $state(null)            // { version, duree_ms, etape, debut } en cours sur cet écran
+  $effect(() => {
+    const c = deroule?.chanson, dit = deroule?.version, la = modeEmploi, p = phase, reste = deroule?.reste_ms ?? 0
+    untrack(() => {
+      if (tele !== 'ecran') return
+      if (p === 'mode_emploi' && !c) chanson = null
+      else if (p === 'mode_emploi' && la && chanson?.etape !== dit) chanson = { ...c, etape: dit, debut: c.duree_ms - reste }
+      else if (p === 'mode_emploi' && !la) chanson = null
+      else if (p !== 'mode_emploi' && (p !== 'ouverture' || ouverture)) chanson = null
+    })
+  })
+  $effect(() => { if (ouverture) chanson = null })
+  const direChanson = (etat) => api.post(`/api/soirees/${soiree.id}/deroule/chanson`, { etat, version: chanson?.etape }).catch(() => {})
   let presents = $state(0), attendus = $state(0)
   let chansons = $state([])          // pour les exemples du mode d'emploi
   let reglages = $state({ carte_arrivee: 'photo' })
@@ -366,7 +382,7 @@
 <svelte:window bind:innerHeight={hauteur} />
 
 <div class="fixed inset-0 z-30 flex flex-col bg-[var(--e-nuit,#0b0a09)]">
-  <Trame leger={tele !== 'ecran' && tele !== 'visite'} nom="accueil" cle={toutLeMonde ? 'depart' : 'accueil'} dessin={decor} />
+  {#if !chanson}<Trame leger={tele !== 'ecran' && tele !== 'visite'} nom="accueil" cle={toutLeMonde ? 'depart' : 'accueil'} dessin={decor} />{/if}
   {#if !tele}<div class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10"><BoutonSon /></div>{/if}
 {#if toutLeMonde}
   <!-- 1.46 : tout le monde est là : le temps de s'asseoir. 1.48 : l'or monte dans les cœurs jusqu'au générique -->
@@ -440,7 +456,11 @@
     <p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Ouverture : {NOMS_ETAPES[ouvertureTele.etape]}</p>
   </div>
 {/if}
-{#if modeEmploi && !(dessine && volume.pret)}
+{#if chanson}
+  {#key chanson.etape}<ModeEmploiChanson version={chanson.version} debut={chanson.debut} onfin={() => direChanson('finie')} onpanne={() => direChanson('panne')} />{/key}
+{:else if tele === 'apercu' && modeEmploi && deroule?.chanson}
+  <div class="fixed inset-0 z-50 grid place-items-center bg-[var(--e-nuit,#0b0a09)]"><p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Mode d'emploi en chanson</p></div>
+{:else if modeEmploi && !(dessine && volume.pret)}
   <BoutonNu class="fixed inset-0 z-50 cursor-default" aria-label="Fermer le mode d'emploi" onclick={() => (modeEmploi = false)}></BoutonNu>
   <ModeEmploi {chansons} cran={0.25} {presents} {attendus} leger={tele !== 'ecran' && tele !== 'visite'} />
 {/if}
