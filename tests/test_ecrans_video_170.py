@@ -10,6 +10,7 @@ from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, PC, TELEPHONE, Ecran, na
 from tests.test_ecrans_ouverture_121 import TELE, api  # noqa: F401
 
 PETIT = "window.__DOUZE_POINTS_TOURNAGE = " + os.environ.get("FILM_REGLAGE", "{ largeur: 320, hauteur: 180, fps: 3, debit: 300000 }")
+SANS_FILM = "try { delete window.VideoEncoder } catch (e) {}"          # seul le PC filme : un vrai téléphone ne le peut pas
 OUVERTES = []
 PAYS = ["Suède", "Italie", "Ukraine", "Grèce", "Suisse"]
 
@@ -48,11 +49,11 @@ def fermer():
 @pytest.mark.parametrize("casse", [False, True], ids=["la-video", "elle-ne-se-lit-pas"])
 def test_filmer_puis_jouer(serveur, navigateur, api, casse):  # noqa: F811
     sid = en_emission(api, "Vidéo du dévoilement" + (" (cassée)" if casse else ""))
-    tele = page(serveur, navigateur, "/#/tele", TELE, "try { delete window.VideoEncoder } catch (e) {}")
+    tele = page(serveur, navigateur, "/#/tele", TELE, SANS_FILM)
     t = tele.page
     api.post("/api/tele", json={"action": "accueil", "soiree_id": sid})
     t.locator("[data-allumer]").click()
-    tel = page(serveur, navigateur, f"/#/soiree/{sid}", TELEPHONE)
+    tel = page(serveur, navigateur, f"/#/soiree/{sid}", TELEPHONE, SANS_FILM)
     r = api.post(f"/api/soirees/{sid}/deroule", json={"action": "etape", "cible": "emission"})
     assert r.status_code == 200, r.text
     tel.page.locator('[data-pilote="emission"] [data-video-etat="attente"]').wait_for(timeout=10000)
