@@ -198,6 +198,15 @@ def pour_arrivee(cfg, personne: str, tag: str | None = None, n: int = 12) -> dic
             "reconnues": len(lues), "plafond": len(toutes) >= TIRAGE_INVITE, "taguees": len(marque)}
 
 
+def completer(cfg, personne: str, n: int) -> list[str]:
+    """1.72 : jusqu'à `n` photos de la personne, sans regarder le tag, les plus appropriées d'abord (seule, visage grand et entier).
+    Un refus d'Immich ici ne fait pas perdre les photos choisies : rien de plus, c'est tout."""
+    try:
+        return [p["id"] for p in pour_arrivee(cfg, personne, None, n)["photos"]]
+    except (ImmichErreur, httpx.HTTPError):
+        return []
+
+
 def _nom_nu(nom) -> str:
     return " ".join("".join(c for c in unicodedata.normalize("NFD", str(nom or "")) if not unicodedata.combining(c)).casefold().split())
 

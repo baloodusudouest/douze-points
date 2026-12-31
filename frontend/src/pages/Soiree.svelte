@@ -267,10 +267,10 @@
   let envoyes = $derived(s ? s.participants.filter((p) => p.etat === 'envoye').length : 0)
   let passees = $derived((soirees || []).filter(estPassee))
   const actionsPassee = (p) => [
-    { id: 'fiche', nom: `Fiche : ${p.nom}`, icone: FileText, onclick: () => (fiche = p.id) },
-    { id: 'rejouer', nom: `Rejouer le dévoilement : ${p.nom}`, icone: Play, onclick: () => (rejouer = p.id) },
-    { id: 'votes', nom: `Vrais votes, clôturer à nouveau : ${p.nom}`, icone: ClipboardCheck, onclick: () => (vraisVotes = p) },
-    ...(p.etat !== 'archivee' ? [{ id: 'ouvrir', nom: `Ouvrir : ${p.nom}`, icone: DoorOpen, onclick: () => ouvrirSoiree(p.id) }] : []),
+    { id: 'fiche', nom: `Fiche : ${p.nom}`, court: 'Fiche de la soirée', icone: FileText, onclick: () => (fiche = p.id) },
+    { id: 'rejouer', nom: `Rejouer le dévoilement : ${p.nom}`, court: 'Rejouer le dévoilement', icone: Play, onclick: () => (rejouer = p.id) },
+    { id: 'votes', nom: `Vrais votes, clôturer à nouveau : ${p.nom}`, court: 'Vrais votes, clôturer à nouveau', icone: ClipboardCheck, onclick: () => (vraisVotes = p) },
+    ...(p.etat !== 'archivee' ? [{ id: 'ouvrir', nom: `Ouvrir : ${p.nom}`, court: 'Ouvrir la soirée', icone: DoorOpen, onclick: () => ouvrirSoiree(p.id) }] : []),
     { id: 'supprimer', nom: `Supprimer : ${p.nom}`, supprimer: true, onclick: () => supprimer(p) },
   ]
 </script>
@@ -293,7 +293,7 @@
 <!-- 1.46 : la frise des cinq étapes et le bouton de l'étape, les mêmes que sur la télécommande -->
 {#snippet frise()}
   <div class="mb-4 grid gap-2">
-    {#key s.id}<Pilote soiree={s.id} avant={() => fileAttendus} onchange={lire} />{/key}
+    {#key s.id}<Pilote soiree={s.id} avant={() => fileAttendus} onchange={lire} onphotos={() => (photosArrivee = true)} />{/key}
     <p class="flex justify-end"><Button variant="outline" onclick={() => (telecommande = true)} data-ouvrir-telecommande><Tv class="size-4" aria-hidden="true" /> Télécommande et dépannage</Button></p>
   </div>
 {/snippet}
@@ -369,7 +369,7 @@
       </ul>
     {/if}
     {#if essai}
-    <form class="mt-4 grid max-w-md gap-4 rounded-2xl border bg-card p-5" onsubmit={creerEssai} data-form-test>
+    <form class="mt-4 grid gap-4 rounded-2xl border bg-card p-5" onsubmit={creerEssai} data-form-test>
       <h2 class="text-intertitre font-semibold">Soirée test</h2>
       <label class="champ">Copier la soirée
         <select bind:value={modele}>{#each vraies as x (x.id)}<option value={x.id}>{x.nom}</option>{/each}</select>
@@ -384,8 +384,9 @@
       </div>
     </form>
     {:else if creation || !actives.length}
-    <form class="grid max-w-md gap-4 rounded-2xl border bg-card p-5" onsubmit={creer}>
-      <h2 class="text-intertitre font-semibold">Nouvelle soirée</h2>
+    <!-- 1.72 : aussi large que « Passées » ; sur PC, deux colonnes -->
+    <form class="grid items-start gap-4 rounded-2xl border bg-card p-5 lg:grid-cols-2 lg:gap-x-6" onsubmit={creer} data-nouvelle-soiree>
+      <h2 class="text-intertitre font-semibold lg:col-span-2">Nouvelle soirée</h2>
       <label class="champ">Concours
         <select bind:value={nouvelle.concours}>{#each concours as c}<option>{c}</option>{/each}</select>
         <span class="text-petit text-muted-foreground">Un autre concours ? Ajoute-le dans les Réglages.</span>
@@ -406,14 +407,14 @@
         <label class="champ">Date de la soirée<input type="date" bind:value={nouvelle.date} /></label>
         <label class="champ">Heure<input type="time" bind:value={nouvelle.heure} /></label>
       </div>
-      <label class="champ">Titre de l'évènement
+      <label class="champ lg:col-span-2">Titre de l'évènement
         <input value={titre} oninput={(e) => (titreEcrit = e.currentTarget.value)} required maxlength="80" />
         <span class="text-petit text-muted-foreground">
           {#if titreEcrit === null}Fabriqué d'après le concours, la ville, l'année et l'émission. Tu peux l'écrire autrement.
           {:else}<Button variant="link" class="h-auto p-0 text-petit" onclick={() => (titreEcrit = null)}>Revenir au titre fabriqué</Button>{/if}
         </span>
       </label>
-      <div class="flex gap-2">
+      <div class="flex gap-2 lg:col-span-2">
         <Button type="submit" size="lg">Créer la soirée</Button>
         {#if actives.length}<Button type="button" variant="outline" size="lg" onclick={() => (creation = false)}>Annuler</Button>{/if}
       </div>

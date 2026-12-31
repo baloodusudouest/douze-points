@@ -110,6 +110,8 @@
 @layer base {
   * { border-color: var(--border); }
   html { -webkit-text-size-adjust: 100%; }
+  /* 1.72 : deux touches rapides (le « + » de la note) ne zooment plus la page ; le zoom à deux doigts reste. Un élément qui règle le sien (curseur, poignée) garde le sien. */
+  * { touch-action: manipulation; }
   body {
     background: var(--background);
     color: var(--foreground);

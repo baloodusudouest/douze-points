@@ -9,18 +9,21 @@ ECHELLE = 4                                  # une note de 20 est rangée 80
 BAREME = (12, 10, 8, 7, 6, 5, 4, 3, 2, 1)   # rangs 1 à 10 de chaque invité ; rien au-delà
 
 
-def classement_par_notes(notes: dict[int, int], ordre_passage: dict[int, int]) -> list[int]:
-    """Chansons notées, de la mieux notée à la moins bien notée ; à note égale, l'ordre de passage."""
-    return sorted(notes, key=lambda c: (-notes[c], ordre_passage.get(c, 0)))
+def classement_par_notes(notes: dict[int, int], ordre_passage: dict[int, int], plus=()) -> list[int]:
+    """Chansons notées, de la mieux notée à la moins bien notée ; à note égale, l'ordre de passage.
+    1.72 : à note égale, celles qui ont un « petit plus » (`plus`) d'abord."""
+    return sorted(notes, key=lambda c: (-notes[c], c not in plus, ordre_passage.get(c, 0)))
 
 
-def inserer(ordre: list[int], chanson: int, notes: dict[int, int]) -> list[int]:
+def inserer(ordre: list[int], chanson: int, notes: dict[int, int], plus=()) -> list[int]:
     """Place une chanson nouvellement notée dans un ordre fait à la main, sans toucher au reste :
-    juste au-dessus de la première chanson, en partant du haut, dont la note est plus basse ; sinon en bas."""
+    juste au-dessus de la première chanson, en partant du haut, dont la note est plus basse ; sinon en bas.
+    1.72 : à note égale, un « petit plus » passe devant une chanson qui n'en a pas."""
+    force = lambda c: (notes.get(c, 0), c in plus)                                                                    # noqa: E731
     if chanson in ordre:
         return list(ordre)
     for i, autre in enumerate(ordre):
-        if notes.get(autre, 0) < notes[chanson]:
+        if force(autre) < force(chanson):
             return ordre[:i] + [chanson] + ordre[i:]
     return list(ordre) + [chanson]
 

@@ -1,6 +1,7 @@
 <script>
   // IconesLigne (socle 0.17.0, format.md §§ 1 et 12) : les gestes à droite d'une ligne de liste.
   //   actions : [{ id, nom, icone, onclick, href?, supprimer?: true, disabled? }]
+  //     1.72 (Douze points) : `court`, facultatif : le nom montré dans le menu « ⋯ » (la ligne dit déjà de quoi il s'agit) ; `nom` reste lu.
   //   - Au plus 3 icônes ; ce qui dépasse va dans un menu « ⋯ » (lecteur d'écran : « Plus d'actions »).
   //   - Chaque icône a une zone de toucher de 44 px, l'icône est dessinée en 32 px. `nom` est son aria-label et son
   //     info-bulle (sauf la corbeille : jamais de nom par appui long).
@@ -128,20 +129,20 @@
           aria-label="Plus d'actions"
           tabindex="-1"
           onkeydown={toucheMenu}
-          class="absolute top-full right-0 z-30 mt-1 flex min-w-52 flex-col gap-0.5 rounded-xl border bg-popover p-1.5 shadow-lg"
+          class="absolute top-full right-0 z-30 mt-1 flex w-max min-w-52 max-w-[min(20rem,80vw)] flex-col gap-0.5 rounded-xl border bg-popover p-1.5 shadow-lg"
         >
           {#each dansMenu as a (a.id)}
             {@const Icone = a.icone}
             {#if a.href}
-              <a role="menuitem" tabindex="-1" href={a.href} onclick={() => fermerMenu(false)}
+              <a role="menuitem" tabindex="-1" aria-label={a.nom} href={a.href} onclick={() => fermerMenu(false)}
                  target={a.externe ? '_blank' : undefined} rel={a.externe ? 'noopener noreferrer' : undefined}
-                 class="flex h-11 items-center gap-3 rounded-lg px-3 text-secondaire outline-none hover:bg-muted focus-visible:bg-muted">
-                <Icone class="size-4" aria-hidden="true" />{a.nom}
+                 class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-secondaire outline-none hover:bg-muted focus-visible:bg-muted">
+                <Icone class="size-4 shrink-0" aria-hidden="true" />{a.court ?? a.nom}
               </a>
             {:else}
-              <button role="menuitem" type="button" tabindex="-1" disabled={a.disabled} onclick={() => lancer(a)}
-                      class="flex h-11 items-center gap-3 rounded-lg px-3 text-left text-secondaire outline-none hover:bg-muted focus-visible:bg-muted disabled:opacity-50">
-                <Icone class="size-4" aria-hidden="true" />{a.nom}
+              <button role="menuitem" type="button" tabindex="-1" aria-label={a.nom} disabled={a.disabled} onclick={() => lancer(a)}
+                      class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left text-secondaire outline-none hover:bg-muted focus-visible:bg-muted disabled:opacity-50">
+                <Icone class="size-4 shrink-0" aria-hidden="true" />{a.court ?? a.nom}
               </button>
             {/if}
           {/each}

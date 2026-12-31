@@ -82,7 +82,7 @@ def test_toutes_les_adresses_invite_sont_couvertes():
                  if getattr(r, "path", "").startswith("/invite/") and "GET" not in getattr(r, "methods", ())}
     # 1.6 : photo ne rend que le compte des photos (tests/test_photos_16.py)
     # 1.19 : arrivee ne rend que {"ok", "photo": "album" | "prise"} (tests/test_arrivee_119.py)
-    assert ecritures == {"prenom", "note", "classement", "envoyer", "modifier", "photo", "arrivee"}
+    assert ecritures == {"prenom", "note", "classement", "envoyer", "modifier", "photo", "arrivee", "envie"}
 
 
 def test_les_ecritures_ne_rendent_que_sa_propre_copie(client, soiree):

@@ -61,8 +61,10 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
             return httpx.Response(200, json=[{"id": "t-1", "name": "12points", "value": "12points"}])
         if req.url.path == "/api/search/random":
             corps = json.loads(req.content)
-            assert corps["tagIds"] == ["t-1"] and corps["size"] in (immich.TIRAGE, 40) and corps["withPeople"] is True
             p = corps.get("personIds", ["tous"])[0]
+            if "tagIds" not in corps:                    # 1.72 : pas assez de photos avec le tag : les autres photos de la personne
+                return httpx.Response(200, json=[{"id": f"{p}-photo-{i}"} for i in range(2)] + [{"id": f"{p}-autre-{i}"} for i in range(4)])
+            assert corps["tagIds"] == ["t-1"] and corps["size"] in (immich.TIRAGE, 40) and corps["withPeople"] is True
             return httpx.Response(200, json=[{"id": f"{p}-photo-{i}"} for i in range(3)])
         if req.url.path.startswith("/api/assets/") and req.url.path.endswith("/thumbnail"):
             return httpx.Response(200, content=b"\xff\xd8jpeg", headers={"content-type": "image/jpeg"})
@@ -72,7 +74,10 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
     main.ETAT["cfg"] = dataclasses.replace(main.ETAT["cfg"], immich_url="http://immich.exemple", immich_cle="cle-de-test")
     sid = soiree_avec(c)
     r = c.get(f"/api/soirees/{sid}/ouverture/cartes").json()
-    assert len(r["cartes"]) == 2 and all(len(v) == 3 for v in r["cartes"].values()) and r["message"] == ""
+    assert len(r["cartes"]) == 2 and all(len(set(v)) == 4 for v in r["cartes"].values()) and r["message"] == ""
+    assert all("-photo-" in x for v in r["cartes"].values() for x in v[:3]) and all("-autre-" in v[3] for v in r["cartes"].values())     # 1.72
+    m = c.get(f"/api/soirees/{sid}/photos-manquantes").json()
+    assert m["lu"] and m["places"] == 4 and {(g["choisies"], g["completees"]) for g in m["invites"] if g["relie"]} == {(3, 1)}
     url = next(iter(r["cartes"].values()))[0]
     v = c.get(url)
     assert v.status_code == 200 and v.headers["content-type"] == "image/jpeg"
@@ -87,7 +92,8 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
     assert c.get(f"/api/soirees/{sid}/ouverture/cartes").json() == {"cartes": {}, "message": "Aucun tag réglé (Réglages › Ouverture)."}
     assert len(appels) == n
     c.put("/api/reglages", json={"hymne_tag": "inconnu"})
-    assert "n'existe pas" in c.get(f"/api/soirees/{sid}/ouverture/cartes").json()["message"]
+    r = c.get(f"/api/soirees/{sid}/ouverture/cartes").json()
+    assert "n'existe pas" in r["message"] and all(len(v) == 4 for v in r["cartes"].values())          # 1.72 : complété quand même
     assert c.get("/api/visite/cartes").json() == {"cartes": {}, "message": "Le tag « inconnu » n'existe pas dans Immich."}
     c.put("/api/reglages", json={"hymne_tag": "12points"})
     connecter(c)

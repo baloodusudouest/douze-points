@@ -22,6 +22,7 @@
   import Devoilement from './Devoilement.svelte'
   import { chansonDAvance } from '$lib/ModeEmploiChanson.svelte'
   import { precharger } from '$lib/VideoDevoilement.svelte'
+  import Chant from '$lib/Chant.svelte'
   import EcranDessin from '$lib/EcranDessin.svelte'
   import { estPlat, M } from '$lib/spectacles/index.js'
   import { deEcran } from '$lib/spectacles/donnees.js'
@@ -115,12 +116,21 @@
   let ecran = $derived(etat && actif ? etat.ecran : null)
   let mode = $derived(visite ? 'visite' : apercu ? 'apercu' : 'ecran')
 
+  // 1.72 : « On veut les notes ! » tant que l'hôte n'a pas lancé ; l'écran du dévoilement prend la suite et l'arrête quand les lampes sont prêtes
+  const chant = $derived(ecran === 'preparation' && etat?.deroule?.phase === 'preparation_devoilement')
+  $effect(() => {
+    if (apercu || !allume) return
+    if (chant) api.get('/api/reglages').then(({ reglages }) => sons.regler(reglages)).catch(() => {}).finally(() => { if (chant) sons.chanter(true) })
+    else if (ecran !== 'devoilement') sons.chanter(false)
+  })
+
   // 1.69 : la préparation, l'essai du salon et « Place à l'émission », joués par un décor dessiné à plat ; rien sinon
   let finBascule = 0
   $effect.pre(() => { if (etat?.deroule?.phase === 'bascule') finBascule = Date.now() + (etat.deroule.reste_ms ?? 0) })
   const cleMessage = $derived.by(() => {
     if (!etat || !['ecran', 'visite'].includes(mode) || !habillage || !estPlat(E.decor.scene)) return ''
-    if (ecran === 'preparation') return `preparation|${etat.deroule?.phase === 'preparation_devoilement' ? 'devoilement' : 'soiree'}`
+    if (chant) return ''
+    if (ecran === 'preparation') return 'preparation|soiree'
     if (ecran === 'controle') return `controle|${etat.controle?.etape === 'son' ? 'son' : 'image'}`
     return ecran === 'emission' ? `emission|${etat.deroule?.phase === 'bascule' ? etat.deroule.appli : ''}` : ''
   })
@@ -159,13 +169,15 @@
     {#key etat.version}<Ouverture toujours />{/key}
   {:else if ecran === 'accueil' && soiree}
     {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} deroule={etat.deroule} />{/key}
+  {:else if chant}
+    <div class="fixed inset-0" data-preparation-tele><Chant leger={apercu && !visite} /></div>
   {:else if ecran === 'preparation' || ecran === 'emission' || ecran === 'controle'}
     <!-- 1.46 : pendant que le salon se prépare, puis le passage à la télé. 1.48 : et l'essai du salon avant la soirée -->
     <div class="message" data-preparation-tele={ecran === 'preparation' ? '' : null} data-emission={ecran === 'emission' ? '' : null} data-controle={ecran === 'controle' ? etat.controle?.etape ?? '' : null}>
       <Trame leger={apercu && !visite} nom="message" cle={ecran} />
       <div class="texte" data-trou>
         {#if ecran === 'preparation'}
-          <p class="grand titre-tele">{etat.deroule?.phase === 'preparation_devoilement' ? 'Le dévoilement se prépare' : 'La soirée se prépare'}</p>
+          <p class="grand titre-tele">La soirée se prépare</p>
         {:else if ecran === 'controle'}
           <p class="grand titre-tele">{etat.controle?.etape === 'son' ? 'Tu entends ?' : 'Essai du salon'}</p>
           <p class="petit">{etat.controle?.etape === 'son' ? 'Réponds sur le téléphone.' : "Tout revient comme avant à la fin de l'essai."}</p>

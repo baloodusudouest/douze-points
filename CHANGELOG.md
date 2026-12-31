@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.72.0 — 31/12/2026
+Les retours de la soirée du 30/12 (demandes du propriétaire).
+- **Le dévoilement ne part plus jamais tout seul.** « Lancer le dévoilement » met à la télé « On veut les notes ! » : le salon tape des mains, la batterie puis les voix tournent en boucle, et le dévoilement attend « C'est parti, on dévoile » dans la télécommande (avant : il partait dès que Home Assistant voyait l'Apple TV en AirPlay, parfois avant l'image). Le chant peut être remplacé dans Réglages › Dévoilement › Sons.
+- **Petit plus** : un pouce sur l'écran de note, avec ses raisons (artiste, scénique, voix, mélodie, costumes, chante dans sa langue, émotion). À note égale, il passe devant dans « Mon classement » ; un classement rangé à la main ne bouge pas. Il se lit aussi dans les notes de chacun après la révélation.
+- **Chansons à télécharger** : chacun en fait la liste, pendant le vote ou après la révélation. En fin de soirée, elle est sur son téléphone, avec YouTube, Spotify et Apple Music, à copier ou à envoyer par WhatsApp, et dans la fiche PDF. Le prompt de la liste demande maintenant ces liens ; un lien qui ne mène pas à la bonne chanson est écarté, et une recherche le remplace. L'appli ne télécharge aucune musique.
+- **« Mon classement » par passage, par note ou par classement**, pendant le vote : pour suivre le récapitulatif du show. On ne déplace les chansons que dans « Classement ».
+- **Photos de la présentation** : un invité qui a moins de quatre photos choisies est signalé avant la soirée, avec un bouton pour les choisir ; sinon, les meilleures photos d'Immich complètent.
+- **Photos des invités** dans « Les pays » et « Les invités », après la révélation (avant : leur initiale).
+- **Plus de zoom** quand on touche vite « + » ou « − » ; le zoom à deux doigts reste.
+- **Écran Soirées** : « Nouvelle soirée » a la largeur de « Passées » ; les lignes du menu « … » ne se chevauchent plus.
+
 ## 1.71.1 — 30/12/2026
 - **Un invité qui n'a noté que notre pays** ne bloque plus la soirée : il ne donne aucun point, et le dévoilement tombait en panne au lancement (trouvé par l'audit, sur 40 soirées tirées au hasard ; les points, eux, étaient tous justes).
 - Un aperçu de la vidéo du dévoilement qui échoue ne coupe plus la télécommande ni la télé : le dévoilement passe en direct.

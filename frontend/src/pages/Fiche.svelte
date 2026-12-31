@@ -8,6 +8,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import Drapeau from '$lib/Drapeau.svelte'
   import Affinites from '$lib/Affinites.svelte'
+  import { SERVICES } from '$lib/plus.js'
   import NotrePays from '$lib/NotrePays.svelte'
   let { soiree, onferme } = $props()
 
@@ -217,6 +218,21 @@
       {/if}
     {:else}
       <p class="mb-6 text-secondaire text-muted-foreground print:hidden">Les vrais votes du jury et du public ne sont pas encore saisis (À traiter) : la comparaison et le palmarès apparaîtront ici.</p>
+    {/if}
+
+    {#if f.envies?.length}
+      <!-- 1.72 : ce que chacun veut retrouver après la soirée, avec où l'écouter (les liens restent dans le PDF) -->
+      <section class="bloc" data-fiche-envies>
+        <h2>Les chansons à télécharger</h2>
+        {#each f.envies as g (g.invite)}
+          <h3 class="mt-3 text-courant font-semibold">{g.prenom}</h3>
+          <ul class="grid gap-1 text-secondaire">
+            {#each g.chansons as id (id)}{@const c = f.chansons.find((x) => x.id === id)}
+              {#if c}<li><Drapeau pays={c.pays} code={c.code_pays} />{[c.artiste, c.titre].filter(Boolean).join(', ') || c.pays}{#each Object.entries(f.ecoute[id] ?? {}) as [s, e] (s)}{' · '}<a class="underline" href={e.lien} target="_blank" rel="noopener noreferrer">{SERVICES[s]}</a>{/each}</li>{/if}
+            {/each}
+          </ul>
+        {/each}
+      </section>
     {/if}
 
     <section class="bloc">

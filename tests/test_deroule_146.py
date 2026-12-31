@@ -338,7 +338,10 @@ def test_le_salon_suit_toute_la_soiree(client, temps, salon):
     attendre(s, temps, 20)
     assert client.get(f"/api/soirees/{s.id}").json()["etat"] == "ouverte"
     assert salon.repondre() == 200
-    assert etat(s)["phase"] == "devoilement" and lire(client, "pc")["ecran"] == "devoilement"
+    attendre(s, temps, 300)                                                           # 1.72 : l'écran et les lampes sont prêts, rien ne part seul
+    assert etat(s)["phase"] == "preparation_devoilement" and lire(client, "pc")["ecran"] == "preparation"
+    assert client.get(f"/api/soirees/{s.id}").json()["etat"] == "ouverte"
+    assert geste(s, "partir")["phase"] == "devoilement" and lire(client, "pc")["ecran"] == "devoilement"
     client.post(f"/api/soirees/{s.id}/terminer")
     geste(s, "fin")
     assert [m["salon"] for m in salon.ordres()] == ["lancement", "emission", "preparation", "fin"]

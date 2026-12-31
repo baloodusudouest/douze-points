@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, lumieres, maison, montage, pc, resultat, visite
+from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -531,7 +531,7 @@ async def _oublier_a_traiter(request, appel):
 NOMS_SONS = {"attente": "musique d'attente", "point": "points reçus", "douze": "douze points", "tambour": "tambour",
              "depasse": "pays dépassé", "fanfare": "fanfare du gagnant", "applaudissements": "applaudissements",
              "ouverture": "ouverture du sachet", "carte": "musique de la carte", "hymne": "hymne d'ouverture", "jury": "points du jury",
-             "devoilement": "musique du dévoilement"}
+             "devoilement": "musique du dévoilement", "chant": "« On veut les notes ! »"}
 
 
 def _noter(quoi: str, phrase: str, origine: str | None = None, service: str | None = None, avant: dict | None = None,
@@ -910,7 +910,7 @@ def _soiree(cx, soiree_id: int):
 def _chansons(cx, soiree_id: int) -> list[dict]:
     return [dict(r) for r in cx.execute(
         "SELECT id, ordre, pays, code_pays, artiste, titre, officiel_jury, officiel_public, officiel_rang, officiel_qualifie, "
-        "hors_points, statut FROM chanson WHERE soiree_id=? ORDER BY ordre", (soiree_id,))]
+        "hors_points, statut, lien_youtube, lien_spotify, lien_apple FROM chanson WHERE soiree_id=? ORDER BY ordre", (soiree_id,))]
 
 
 # ================================================================ 1.12 : notre pays, sans points
@@ -963,17 +963,38 @@ def _notes(cx, participation_id: int) -> dict[int, int]:
             cx.execute("SELECT chanson_id, valeur FROM note WHERE participation_id=?", (participation_id,))}
 
 
+# 1.72 (demande du propriétaire du 31/12/2026) : le « petit plus », pour départager deux chansons à la même note, et pourquoi
+PLUS = ("artiste", "scenique", "voix", "melodie", "costumes", "langue", "emotion")
+
+
+def lire_plus(v) -> str | None:
+    """Ce que le téléphone envoie (null, ou une liste de raisons, vide permise) → ce qui est gardé."""
+    if v is None or v is False:
+        return None
+    if not isinstance(v, list) or any(x not in PLUS for x in v):
+        raise HTTPException(422, "Raison inconnue.")
+    return ",".join(x for x in PLUS if x in v)
+
+
+def dire_plus(v: str | None) -> list[str] | None:
+    return None if v is None else [x for x in v.split(",") if x in PLUS]
+
+
+def _plus(cx, participation_id: int) -> set[int]:
+    return {r["chanson_id"] for r in cx.execute("SELECT chanson_id FROM note WHERE participation_id=? AND plus IS NOT NULL", (participation_id,))}
+
+
 def _ordre(cx, participation, chansons: list[dict]) -> list[int]:
     """Le classement d'un invité : le sien s'il a déplacé une chanson, sinon celui de ses notes."""
-    notes = _notes(cx, participation["id"])
+    notes, plus = _notes(cx, participation["id"]), _plus(cx, participation["id"])
     passage = {c["id"]: c["ordre"] for c in chansons}
     if not participation["classement_main"]:
-        return classement_par_notes(notes, passage)
+        return classement_par_notes(notes, passage, plus)
     ordre = [r["chanson_id"] for r in cx.execute(
         "SELECT chanson_id FROM classement WHERE participation_id=? ORDER BY rang", (participation["id"],))
         if r["chanson_id"] in notes]
-    for c in classement_par_notes(notes, passage):      # filet : une chanson notée absente de l'ordre
-        ordre = inserer(ordre, c, notes)
+    for c in classement_par_notes(notes, passage, plus):      # filet : une chanson notée absente de l'ordre
+        ordre = inserer(ordre, c, notes, plus)
     return ordre
 
 
@@ -1372,6 +1393,7 @@ def reglages_ecrire(corps: dict = Body(...)):
 SONS = ("attente",
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
         "carte",                         # 1.21 : musique de la carte (« La Terre la nuit », en sommeil : cachée des Réglages)
+        "chant",                         # 1.72 : « On veut les notes ! », avant le dévoilement (batterie fabriquée par l'appli sinon)
         "hymne",                         # 1.28 : hymne d'ouverture (fichier de l'hôte seulement, repères dans lib/hymne.js)
         "devoilement")                   # 1.41 : la musique du dévoilement (fichier de l'hôte, repères REPERES_DEVOILEMENT)
 # 1.41.1 (demande du propriétaire du 23/12/2026) : la musique du dévoilement remplace ces sons. Ils ne servent plus que de
@@ -1585,6 +1607,33 @@ def photos_arrivee_soiree(soiree_id: int):
     return {"immich": immich.regle(cfg()) and carnet.regle(cfg()),
             "invites": [{"id": g["id"], "prenom": g["prenom"], "jury": bool(g["jury"]), "relie": bool(g["carnet_id"]),
                          "choisie": g["photo_arrivee"] if g["photo_arrivee"] and _fichier_arrivee(g["id"]).is_file() else None} for g in gens]}
+
+
+@app.get("/api/soirees/{soiree_id}/photos-manquantes")
+def photos_manquantes(soiree_id: int):
+    """1.72 (demande du propriétaire du 31/12/2026) : avant la soirée, qui a moins de photos choisies (tag du générique) que de places à sa
+    présentation, et combien la télé en trouvera d'autres pour compléter. `lu` faux : Immich n'a pas répondu, on ne sait pas."""
+    nom, rien = _tag_cartes(), {"lu": True, "places": CARTES_PAR_INVITE, "invites": []}
+    if not nom or not immich.regle(cfg()) or not carnet.regle(cfg()):
+        return rien
+    with lecture(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+        gens = cx.execute("SELECT i.id, i.prenom, i.carnet_id FROM participation p JOIN invite i ON i.id=p.invite_id "
+                          "WHERE p.soiree_id=? AND p.etat<>'ecarte' ORDER BY i.prenom COLLATE NOCASE", (soiree_id,)).fetchall()
+    try:
+        personnes = {str(p.get("carnet_id")): p.get("immich_id") for p in carnet.personnes(cfg())}
+        tag, sortie = immich.tag_id(cfg(), nom), []
+        for g in gens:
+            personne = personnes.get(str(g["carnet_id"])) if g["carnet_id"] else None
+            choisies = len(immich.au_hasard(cfg(), personne, tag, CARTES_PAR_INVITE)) if personne and tag else 0
+            if choisies < CARTES_PAR_INVITE:
+                autres = max(0, len(immich.completer(cfg(), personne, CARTES_PAR_INVITE + choisies)) - choisies) if personne else 0
+                sortie.append({"id": g["id"], "prenom": g["prenom"], "choisies": choisies, "relie": bool(personne),
+                               "completees": min(CARTES_PAR_INVITE - choisies, autres)})
+    except (immich.ImmichErreur, httpx.HTTPError, KeyError, ValueError) as e:
+        logging.getLogger("douze-points").info("Photos manquantes : %s", type(e).__name__)
+        return {**rien, "lu": False}
+    return {**rien, "invites": sortie}
 
 
 @app.get("/api/invites/{invite_id}/photos-arrivee")
@@ -2527,6 +2576,7 @@ def lire_collage(texte: str) -> list[dict]:
     1.13 : puis, si le concours a déjà eu lieu, les vrais votes : points du jury, points du public, rang final
     (colonnes vides sinon). Une ligne d'en-tête « Pays;Artiste;… » est ignorée.
     1.28 : puis le statut, « Big 5 » ou « Hôte » (qualifiés d'office), vide sinon.
+    1.72 : puis les liens d'écoute (YouTube, Spotify, Apple Music), dans n'importe quel ordre ; un autre lien est ignoré.
     Un numéro de passage en tête de ligne est accepté et ignoré : c'est l'ordre des lignes qui compte.
     0.8 : une ligne copiée d'un site de fans, « 🇧🇹 Bhutan: Artiste - Titre », est aussi comprise : le drapeau
     donne le code du pays, puis le pays avant « : », l'artiste et le titre de part et d'autre de « - »."""
@@ -2555,7 +2605,8 @@ def lire_collage(texte: str) -> list[dict]:
                              "jury": _nombre_colle(champs[3], numero, "le jury", 0, 9999),
                              "public": _nombre_colle(champs[4], numero, "le public", 0, 9999),
                              "rang": _nombre_colle(champs[5], numero, "le rang", 1, 99),
-                             "statut": lire_statut(champs[6])})
+                             "statut": lire_statut(champs[6]) if not champs[6].startswith(("http", "[")) else "",
+                             "liens": liens.trier(champs[3:])})
             passages.append(passage)
     # 1.13.1 : l'ordre de passage en tête de ligne. Donné pour toutes les chansons, sans doublon : la liste est
     # rangée d'après lui ; sinon c'est l'ordre des lignes qui compte (comme avant).
@@ -2589,12 +2640,36 @@ def chansons_remplacer(soiree_id: int, corps: dict = Body(...)):
                 raise HTTPException(422, f"Ligne {i + 1} : il manque le pays.")
             # 1.13 : les vrais votes collés avec la liste (concours déjà passé) sont enregistrés tout de suite
             cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, officiel_jury, "
-                       "officiel_public, officiel_rang, statut) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                       "officiel_public, officiel_rang, statut, lien_youtube, lien_spotify, lien_apple) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                        (soiree_id, i + 1, pays, str(c.get("code_pays") or "")[:2].upper() or None,
                         str(c.get("artiste") or "").strip()[:120], str(c.get("titre") or "").strip()[:120],
                         _entier_ou_rien(c.get("jury")), _entier_ou_rien(c.get("public")), _entier_ou_rien(c.get("rang")),
-                        lire_statut(c.get("statut"))))
-        return {"chansons": _chansons(cx, soiree_id)}
+                        lire_statut(c.get("statut")), *(liens.trier((c.get("liens") or {}).values()).get(x) for x in liens.SERVICES)))
+        rendu = {"chansons": _chansons(cx, soiree_id)}
+    if any(c[f"lien_{x}"] for c in rendu["chansons"] for x in liens.OEMBED):
+        _en_fond(lambda: _verifier_liens(soiree_id))
+    return rendu
+
+
+def _lire_oembed(adresse_: str) -> tuple[int, dict | None]:
+    r = httpx.get(adresse_, timeout=6, follow_redirects=False)
+    try:
+        return r.status_code, r.json()
+    except ValueError:
+        return r.status_code, None
+
+
+def _verifier_liens(soiree_id: int) -> None:
+    """1.72 : après le collage, hors de la route : un lien qui ne mène pas à la bonne chanson est effacé (la recherche le remplace)."""
+    with lecture(cfg().data) as cx:
+        chansons = _chansons(cx, soiree_id)
+    faux = [(c["id"], x, c[f"lien_{x}"]) for c in chansons for x in liens.OEMBED
+            if c[f"lien_{x}"] and liens.verifier(x, c[f"lien_{x}"], c["artiste"], c["titre"], _lire_oembed) is False]
+    if faux:
+        with base(cfg().data) as cx:
+            for cid, x, lien in faux:
+                cx.execute(f"UPDATE chanson SET lien_{x}=NULL WHERE id=? AND lien_{x}=?", (cid, lien))
+        logging.getLogger("douze_points").info("Liens d'écoute écartés : %s", len(faux))
 
 
 # ================================================================ 1.18 : modifier une soirée
@@ -3691,8 +3766,8 @@ def _creer_test(soiree_id: int, habillage: str | None = None) -> int:
             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"], s["pays_hote"],
                                             secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"], s["habillage"],
                                             s["habillage_fige"] if (s["habillage"] or "").startswith("perso-") else None)).lastrowid
-        cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, statut) "
-                   "SELECT ?, ordre, pays, code_pays, artiste, titre, statut FROM chanson WHERE soiree_id=? ORDER BY ordre", (neuf, soiree_id))
+        cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, statut, lien_youtube, lien_spotify, lien_apple) "
+                   "SELECT ?, ordre, pays, code_pays, artiste, titre, statut, lien_youtube, lien_spotify, lien_apple FROM chanson WHERE soiree_id=? ORDER BY ordre", (neuf, soiree_id))
         cx.execute("INSERT INTO participation(soiree_id, invite_id) SELECT ?, p.invite_id FROM participation p JOIN invite i "
                    "ON i.id=p.invite_id WHERE p.soiree_id=? AND i.actif=1 ORDER BY p.id", (neuf, soiree_id))
         for sorte, source in copies.items():
@@ -3891,6 +3966,9 @@ def _fiche(cx, s) -> dict:
             "public": comparer({c: public[c]["rang"] for c in ids}, rp_c) if a_jury else None,
         },
         "notre_pays": d["notre_pays"],
+        # 1.72 : les chansons que chacun veut retrouver, avec où les écouter
+        "ecoute": {c["id"]: liens.ecoute(c) for c in chansons},
+        "envies": [x for x in ({"invite": i["id"], "prenom": i["prenom"], "chansons": _envies(cx, i["id"])} for i in d["invites"]) if x["chansons"]],
     }
 
 
@@ -4401,12 +4479,18 @@ def _moi(cx, s, request: Request, exiger: bool = True):
     return None
 
 
+def _envies(cx, participation_id: int) -> list[int]:
+    """1.72 : les chansons que cet invité veut retrouver après la soirée, dans l'ordre de passage."""
+    return [r["id"] for r in cx.execute("SELECT c.id FROM envie e JOIN chanson c ON c.id=e.chanson_id WHERE e.participation_id=? ORDER BY c.ordre",
+                                        (participation_id,))]
+
+
 def _ma_copie(cx, s, p, chansons: list[dict]) -> dict:
-    notes = {r["chanson_id"]: {"valeur": r["valeur"] / ECHELLE, "commentaire": r["commentaire"]} for r in
-             cx.execute("SELECT chanson_id, valeur, commentaire FROM note WHERE participation_id=?", (p["id"],))}
+    notes = {r["chanson_id"]: {"valeur": r["valeur"] / ECHELLE, "commentaire": r["commentaire"], "plus": dire_plus(r["plus"])} for r in
+             cx.execute("SELECT chanson_id, valeur, commentaire, plus FROM note WHERE participation_id=?", (p["id"],))}
     prenom = cx.execute("SELECT prenom FROM invite WHERE id=?", (p["invite_id"],)).fetchone()["prenom"]
     return {"id": p["id"], "prenom": prenom, "etat": p["etat"], "classement_main": bool(p["classement_main"]),
-            "notes": notes, "classement": _ordre(cx, p, chansons),
+            "notes": notes, "classement": _ordre(cx, p, chansons), "envies": _envies(cx, p["id"]),
             "chanson_ajoutee": bool(p["chanson_ajoutee"]),       # 1.18 : bandeau « une chanson a été ajoutée »
             "carte": bool(p["carte_le"])}                         # 1.19 : la photo de sa carte est choisie
 
@@ -4425,7 +4509,7 @@ def invite_etat(jeton: str, request: Request):
         brutes = _chansons(cx, s["id"])
         hors = exclues(s, brutes)           # 1.12 : notre pays, noté et classé, sans points (marque sur le téléphone)
         chansons = [{**{k: c[k] for k in ("id", "ordre", "pays", "code_pays", "artiste", "titre")},
-                     "hors_points": c["id"] in hors} for c in brutes]
+                     "hors_points": c["id"] in hors, "ecoute": liens.ecoute(c)} for c in brutes]
         p = _moi(cx, s, request, exiger=False)
         return {**etat, "chansons": chansons, "chanson_en_cours": s["chanson_en_cours"],
                 "invites": [{"id": g["id"], "prenom": g["prenom"], "pris": g["pris"], "envoye": g["etat"] == "envoye",
@@ -4527,10 +4611,34 @@ def invite_noter(jeton: str, request: Request, corps: dict = Body(...)):
                        "ON CONFLICT(participation_id, chanson_id) DO UPDATE SET valeur=excluded.valeur, "
                        "commentaire=excluded.commentaire, modifie_le=excluded.modifie_le",
                        (p["id"], chanson["id"], int(unites), commentaire, maintenant()))
+            if "plus" in corps:             # 1.72 ; absent (grille papier, ancien écran) : le petit plus ne change pas
+                cx.execute("UPDATE note SET plus=? WHERE participation_id=? AND chanson_id=?", (lire_plus(corps["plus"]), p["id"], chanson["id"]))
             if p["classement_main"]:        # l'ordre fait à la main ne bouge pas : la nouvelle venue s'y range
                 _ecrire_ordre(cx, p["id"], _ordre(cx, p, chansons))
         _rouvrir(cx, p)
         return {"moi": _ma_copie(cx, s, cx.execute("SELECT * FROM participation WHERE id=?", (p["id"],)).fetchone(), chansons)}
+
+
+@app.put("/invite/{jeton}/api/envie")
+def invite_envie(jeton: str, request: Request, corps: dict = Body(...)):
+    """1.72 : ajoute une chanson à sa liste « à télécharger », ou l'en retire. Possible jusqu'à l'archivage : rien à voir avec les votes,
+    un classement envoyé reste envoyé."""
+    with base(cfg().data) as cx:
+        s = _porte(cx, jeton)
+        if s["etat"] == "brouillon":
+            raise HTTPException(409, "La soirée n'a pas commencé.")
+        p = _moi(cx, s, request)
+        try:
+            chanson = int(corps.get("chanson_id", 0))
+        except (TypeError, ValueError):
+            chanson = 0
+        if not cx.execute("SELECT 1 FROM chanson WHERE id=? AND soiree_id=?", (chanson, s["id"])).fetchone():
+            raise HTTPException(404, "Chanson inconnue.")
+        if corps.get("voulue"):
+            cx.execute("INSERT OR IGNORE INTO envie(participation_id, chanson_id) VALUES(?,?)", (p["id"], chanson))
+        else:
+            cx.execute("DELETE FROM envie WHERE participation_id=? AND chanson_id=?", (p["id"], chanson))
+        return {"envies": _envies(cx, p["id"])}
 
 
 def _rouvrir(cx, p) -> None:
@@ -4664,13 +4772,13 @@ def invite_notes(jeton: str):
         if s["etat"] != "devoilee":
             raise HTTPException(409, "Les notes ne sont pas encore dévoilées.")
         gens: dict[int, dict] = {}
-        for r in cx.execute("SELECT p.id, i.prenom, p.jury, n.chanson_id, n.valeur, n.commentaire, coalesce(pt.points, 0) points "
+        for r in cx.execute("SELECT p.id, i.prenom, p.jury, n.chanson_id, n.valeur, n.commentaire, n.plus, coalesce(pt.points, 0) points "
                             "FROM participation p JOIN invite i ON i.id=p.invite_id JOIN note n ON n.participation_id=p.id "
                             "LEFT JOIN points pt ON pt.participation_id=p.id AND pt.chanson_id=n.chanson_id "
                             "WHERE p.soiree_id=? ORDER BY i.prenom COLLATE NOCASE, n.valeur DESC, points DESC, n.chanson_id", (s["id"],)):
             g = gens.setdefault(r["id"], {"id": r["id"], "prenom": r["prenom"], "jury": bool(r["jury"]), "notes": []})
             g["notes"].append({"chanson": r["chanson_id"], "note": r["valeur"] / ECHELLE, "points": r["points"],
-                               "commentaire": r["commentaire"] or ""})
+                               "commentaire": r["commentaire"] or "", "plus": dire_plus(r["plus"])})
         return list(gens.values())
 
 
@@ -4839,7 +4947,7 @@ def invite_portrait(jeton: str, participation_id: int):
     l'arrivée si elle existe, sinon le portrait d'Immich relié à carnet ; 404 : l'initiale."""
     with lecture(cfg().data) as cx:
         s = _porte(cx, jeton)
-        if s["etat"] not in ("brouillon", "ouverte"):
+        if s["etat"] not in ("brouillon", "ouverte", "devoilee"):          # 1.72 : aussi en explorant les notes, une fois tout dévoilé
             raise HTTPException(404, "Pas de portrait.")
     return _reponse_portrait(s["id"], participation_id)
 
@@ -5699,7 +5807,8 @@ def habillages_liste(donnees: bool = False):
 def _visite() -> dict:
     """La soirée inventée de la visite, calculée comme une vraie (mêmes points, même marche) ; rien n'est lu ni écrit en base."""
     chansons = [{"id": k, "ordre": k, "pays": p, "code_pays": CODES_PAYS.get(cle_pays(p), ""), "artiste": f"Artiste {k}", "titre": f"Chanson {k}", "statut": statut,
-                 "officiel_jury": None, "officiel_public": None, "officiel_rang": None, "officiel_qualifie": None, "hors_points": 0}
+                 "officiel_jury": None, "officiel_public": None, "officiel_rang": None, "officiel_qualifie": None, "hors_points": 0,
+                 "lien_youtube": None, "lien_spotify": None, "lien_apple": None}
                 for k, (p, statut) in enumerate(visite.PAYS, 1)]
     hors = {c["id"] for c in chansons if code_de(c) == (notre_pays() or "FR")}
     chansons, passage, notes = _avec_marque(chansons, hors), {c["id"]: c["ordre"] for c in chansons}, visite.notes()
@@ -6688,21 +6797,23 @@ def ouverture_cartes(soiree_id: int):
     try:
         personnes = {str(p.get("carnet_id")): p.get("immich_id") for p in carnet.personnes(cfg())}
         tag = immich.tag_id(cfg(), tag_nom)
-        if not tag:
-            return {"cartes": {}, "message": f"Le tag « {tag_nom} » n'existe pas dans Immich."}
         cartes = {}
         for r in lignes:
             personne = personnes.get(str(r["carnet_id"])) if r["carnet_id"] else None
             if not personne:
                 continue
-            ids = immich.au_hasard(cfg(), personne, tag, CARTES_PAR_INVITE)
+            ids = immich.au_hasard(cfg(), personne, tag, CARTES_PAR_INVITE) if tag else []
+            # 1.72 (demande du propriétaire du 31/12/2026) : trop peu de photos avec le tag : les plus appropriées des autres complètent
+            if len(ids) < CARTES_PAR_INVITE:
+                ids += [x for x in immich.completer(cfg(), personne, CARTES_PAR_INVITE + len(ids)) if x not in ids][:CARTES_PAR_INVITE - len(ids)]
             for a in ids:
                 _autoriser_vignette(a)
             cartes[str(r["id"])] = [f"/api/ouverture/vignettes/{a}" for a in ids]
     except (immich.ImmichErreur, httpx.HTTPError) as e:
         logging.getLogger("douze-points").info("Cartes postales de l'hymne : %s", type(e).__name__)
         return {"cartes": {}, "message": "Immich ou carnet ne répond pas."}
-    return JSONResponse({"cartes": cartes, "message": "" if cartes else "Aucune photo trouvée avec ce tag."},
+    dit = f"Le tag « {tag_nom} » n'existe pas dans Immich." if not tag else "" if any(cartes.values()) else "Aucune photo trouvée avec ce tag."
+    return JSONResponse({"cartes": cartes, "message": dit},
                         headers=AUCUN_CACHE)
 
 

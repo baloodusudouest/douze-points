@@ -152,7 +152,7 @@
         <input type="checkbox" bind:checked={lumieres} disabled={attente} />
         Avec les lumières du salon
       </label>
-      <p class="mt-1 text-petit text-muted-foreground">Les lampes se mettent en place avant le départ (« Le dévoilement se prépare ») et le salon revient comme avant à la fin. Home Assistant met le drapeau du pays sur toutes les lampes, dans tous les habillages.</p>
+      <p class="mt-1 text-petit text-muted-foreground">Les lampes se mettent en place avant le départ (« On veut les notes ! ») et le salon revient comme avant à la fin. Home Assistant met le drapeau du pays sur toutes les lampes, dans tous les habillages.</p>
     {:else}
       <p class="mt-1 text-secondaire text-muted-foreground">Essayer le dévoilement : possible dès qu'une soirée a été dévoilée.</p>
     {/if}

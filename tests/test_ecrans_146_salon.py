@@ -1,9 +1,9 @@
-"""Partie 2 à l'écran : un faux Home Assistant répond ; l'accueil, la bascule et le dévoilement s'enchaînent sans toucher."""
+"""Partie 2 à l'écran : un faux Home Assistant répond ; l'accueil et la bascule s'enchaînent sans toucher ; le dévoilement attend l'hôte (1.72)."""
 from __future__ import annotations
 
 from app import lumieres, main
 from tests.conftest import PRENOMS, Soiree
-from tests.test_ecrans import FAUX_AUDIO, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import FAUX_AUDIO, TELEPHONE, Ecran, navigateur, serveur, sons_demandes  # noqa: F401
 from tests.test_ecrans_141 import api, entrer  # noqa: F401
 
 
@@ -50,7 +50,15 @@ def test_le_salon_repond(serveur, navigateur, api, monkeypatch):
         p.locator('[data-geste="devoiler"]:not([disabled])').click()
         t.locator("[data-preparation-tele]").wait_for(timeout=6000)
         assert repondre("preparation", True) == 200
-        t.locator('[data-ecran="devoilement"]').wait_for(state="attached", timeout=6000)         # parti seul
+        # 1.72 : prêt, et pourtant rien ne part : l'écran fait taper des mains, le chant tourne, l'hôte lance quand il veut
+        t.locator("[data-chant]").wait_for(timeout=4000)
+        t.wait_for_timeout(3000)
+        assert t.locator('[data-ecran="preparation"]').count() == 1 and "Tapez dans vos mains" in t.locator("[data-chant]").inner_text()
+        assert sons_demandes(t).count("chant") == 1
+        pc.verifier("172-on-veut-les-notes")
+        tel.verifier("172-telecommande-chant")
+        geste("partir").click()
+        t.locator('[data-ecran="devoilement"]').wait_for(state="attached", timeout=6000)
         # la bascule : le décompte à la télé et au téléphone
         with main.DEROULE_VERROU, main.base(main.cfg().data) as cx:
             cx.execute("UPDATE soiree SET etat='ouverte' WHERE id=?", (s.id,))

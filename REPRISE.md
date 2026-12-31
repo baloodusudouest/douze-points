@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 30/12/2026, version 1.71.1.
+À lire en premier. Mis à jour le 31/12/2026, version 1.72.0.
+
+> **1.72.0** : `deroule.suivante` ne sort plus jamais de `preparation_devoilement` (geste `partir` seulement). `Chant.svelte` (télé, puis `Devoilement.svelte` pendant la mise en place des lampes) ; `sons.chanter`, `motDuChant`, fichier livré `public/sons/on-veut-les-notes.m4a` (`CHANT_BOUCLE` : intro une fois, puis trois tours en boucle ; le fichier dépasse exprès la fin de boucle), son `chant` dans `SONS`, `batterie()` en secours. `note.plus` (NULL, ou raisons `PLUS` séparées par des virgules ; absent du corps de `PUT note` : inchangé), `classement_par_notes(…, plus)`. Table `envie`, `PUT …/api/envie` (hors votes, jusqu'à l'archivage). `app/liens.py` : liens d'écoute permis, recherche sinon, contrôle oEmbed en fond après le collage (`_verifier_liens`). `immich.completer`, `/photos-manquantes`, `PhotosManquantes.svelte`. `IconesLigne` : `court` (à reporter dans le socle). `* { touch-action: manipulation }` dans `app.css`.
 
 > **1.71.1** : `_devoilement` compte aussi un invité sans aucun point (`ordre_devoilement`, pas seulement `points`) ; `_video_apercu` n'échoue jamais ; `_chanson` relit une durée manquée.
 

@@ -5,13 +5,14 @@
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Frise from '$lib/Frise.svelte'
+  import PhotosManquantes from '$lib/PhotosManquantes.svelte'
   import ToutEstPret from '$lib/ToutEstPret.svelte'
   import Users from '@lucide/svelte/icons/users'
   import ListChecks from '@lucide/svelte/icons/list-checks'
   import Tv from '@lucide/svelte/icons/tv'
 
   // `avant` : à attendre avant un geste (les invités touchés juste avant) ; `onchange` : la phase a changé
-  let { soiree, avant = () => {}, onchange = () => {} } = $props()
+  let { soiree, avant = () => {}, onchange = () => {}, onphotos = null } = $props()
   let d = $state(null)
   let erreur = $state('')
   let occupe = $state(false)
@@ -147,6 +148,7 @@
         {#if d.maison}<li><span class="point ok" aria-hidden="true"></span><label for="appli-emission">Émission</label>
           <select id="appli-emission" class="saisie ml-auto" value={d.appli} onchange={choisirAppli}>{#each d.applis as a (a)}<option value={a}>{a}</option>{/each}</select></li>{/if}</ul>
       <Button size="lg" class="w-full" disabled={occupe || !d.chansons || !d.attendus} onclick={() => geste('lancer')} data-geste="lancer">Lancer la soirée</Button>
+      <PhotosManquantes {soiree} attendus={d.attendus} {onphotos} />
       <ToutEstPret {soiree} maison={d.maison} />
     {:else if phase === 'preparation'}
       <p class="phrase">{pcPret ? '' : "Recopie l'écran du PC sur la télé avec AirParrot. "}{salon === 'attente' ? 'L\'accueil arrive seul dès qu\'elle est à l\'écran.' : 'La télé montre les cœurs en attendant.'}</p>
@@ -215,10 +217,10 @@
         <Button size="lg" class="w-full" disabled={occupe} onclick={() => geste('devoiler')} data-geste="devoiler">Lancer le dévoilement</Button>
       {/if}
     {:else if phase === 'preparation_devoilement'}
-      <p class="phrase">{pcPret ? '' : 'Relance la recopie avec AirParrot. '}{salon === 'attente' ? 'Le dévoilement part seul dès que l\'écran et les lampes sont prêts.' : 'Rien ne part tant que tu n\'as pas touché le bouton.'}</p>
+      <p class="phrase">{pcPret ? '' : 'Relance la recopie avec AirParrot. '}{salon === 'attente' ? 'L\'écran arrive à la télé.' : salon === 'pret' ? 'L\'écran arrive ou est déjà à la télé.' : ''} La télé fait taper des mains : « On veut les notes ! ». Quand tu vois l'écran et que le salon est prêt, lance. Rien ne part sans toi.</p>
       {@render videoDevoilement()}
       {@render reponse()}
-      <Button size="lg" variant={salon === 'attente' ? 'outline' : 'default'} class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('partir')} data-geste="partir">C'est sur la télé, on dévoile</Button>
+      <Button size="lg" class="w-full" disabled={occupe || !d.ecran} onclick={() => geste('partir')} data-geste="partir">C'est parti, on dévoile</Button>
       <Button variant="outline" class="w-full" disabled={occupe} onclick={() => geste('annuler')} data-geste="annuler">Revenir à l'émission</Button>
     {:else if phase === 'devoilement'}
       <p class="phrase">Le dévoilement passe à la télé, tout seul jusqu'au vainqueur.</p>

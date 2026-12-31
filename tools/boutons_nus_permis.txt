@@ -13,4 +13,6 @@ pages/Devoilement.svelte    # cérémonie plein écran : zone « Pas suivant » 
 pages/Accueil.svelte        # fond plein écran qui ferme le mode d'emploi
 invite/Clins.svelte         # téléphone de l'invité : l'icône « Pourquoi ce décor ? » et le fond qui ferme la feuille
 invite/Explorer.svelte      # téléphone de l'invité : onglets et lignes à toucher après le dévoilement
+invite/Plus.svelte          # téléphone de l'invité : petit plus, raisons et « À télécharger », grandes cibles
+invite/Envies.svelte        # téléphone de l'invité : sa liste de chansons à la fin
 invite/Precedent.svelte     # téléphone de l'invité : le pays noté juste avant (Déplier, Corriger, fond qui referme)

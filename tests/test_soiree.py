@@ -22,7 +22,7 @@ def test_regie_fermee_sans_connexion(client):
 
 
 def test_collage_de_la_liste(client):
-    sans = {"jury": None, "public": None, "rang": None, "statut": ""}   # 1.13 : pas de vrais votes ; 1.28 : pas de statut
+    sans = {"jury": None, "public": None, "rang": None, "statut": "", "liens": {}}   # 1.13 : pas de vrais votes ; 1.28 : pas de statut
     lignes = main.lire_collage("1. ; France ; Une artiste ; Un titre\nSuède\tUn groupe\tUn autre titre\n\n3\tItalie")
     assert lignes == [{"pays": "France", "artiste": "Une artiste", "titre": "Un titre", "code_pays": "", **sans},
                       {"pays": "Suède", "artiste": "Un groupe", "titre": "Un autre titre", "code_pays": "", **sans},
@@ -77,7 +77,7 @@ def test_liberer_un_prenom_conserve_les_notes(client, soiree):
                       json={"chanson_id": soiree.chansons[2], "valeur": 3}).status_code == 403
     soiree.entrer("Aglaé")
     moi = soiree.etat("Aglaé")["moi"]
-    assert moi["notes"][str(soiree.chansons[0])] == {"valeur": 15.5, "commentaire": "Très bien"}
+    assert moi["notes"][str(soiree.chansons[0])] == {"valeur": 15.5, "commentaire": "Très bien", "plus": None}
     assert len(moi["notes"]) == 2
 
 

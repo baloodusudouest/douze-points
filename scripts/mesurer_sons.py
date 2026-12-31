@@ -19,7 +19,7 @@ sys.path.insert(0, str(RACINE))
 
 from app import sons as niveau  # noqa: E402
 
-DUREES = {"attente": 20, "tambour": 20, "ouverture": 14, "fanfare": 7, "applaudissements": 7, "depasse": 5}
+DUREES = {"attente": 20, "chant": 18, "tambour": 20, "ouverture": 14, "fanfare": 7, "applaudissements": 7, "depasse": 5}
 TAUX = 48000
 
 ENTREE = """

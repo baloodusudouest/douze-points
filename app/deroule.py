@@ -108,8 +108,8 @@ def suivante(phase: str, ecoule: float, *, tous_la: bool, attendre: bool, ecran:
     d'emploi et « Tout le monde est là » : finie (la télé le dit), le générique part, ou attend son film `plus_s` au plus."""
     if phase == "preparation" and pret and ecran:
         return "accueil"
-    if phase == "preparation_devoilement" and pret and ecran:
-        return "devoilement"
+    # 1.72 (demande du propriétaire du 31/12/2026) : « preparation_devoilement » ne finit jamais toute seule. À la soirée du 30/12, Home
+    # Assistant voyait l'Apple TV en AirPlay avant que l'image soit à la télé : c'est l'hôte qui lance, quand le salon tape des mains.
     if phase == "accueil" and tous_la and ecran and not attendre and not sachets:
         return "mode_emploi"
     if phase in ("mode_emploi", "depart") and not tous_la and not sans:      # un invité ajouté entre-temps : on l'attend

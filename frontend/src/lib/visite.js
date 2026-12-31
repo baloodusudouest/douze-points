@@ -19,7 +19,7 @@ export const SCENES = [
     ['invites', "L'hymne : les invités", 20], ['ensemble', "L'hymne : tous ensemble", 7], ['douze', "L'hymne : le 12", 6]]
     .map(([vers, nom, s]) => ({ cle: `hymne-${vers}`, nom, s, ecran: 'accueil', phase: 'ouverture', arrives: Infinity, vers })),
   { cle: 'emission', nom: "Place à l'émission", s: 5, ecran: 'emission', phase: 'bascule' },
-  { cle: 'attente', nom: 'Le dévoilement se prépare', s: 5, ecran: 'preparation', phase: 'preparation_devoilement' },
+  { cle: 'attente', nom: 'On veut les notes !', s: 7, ecran: 'preparation', phase: 'preparation_devoilement' },
   { cle: 'stop', nom: 'Fin des votes', s: 9, ecran: 'devoilement', de: 0 },
   { cle: 'jury', nom: 'Les points du jury', s: 8, ecran: 'devoilement', de: 9000 },
   { cle: 'public', nom: 'Les points du public', s: 15, ecran: 'devoilement', de: 59000 },

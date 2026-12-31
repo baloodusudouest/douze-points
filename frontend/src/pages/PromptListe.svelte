@@ -24,13 +24,14 @@
   let prompt = $derived(`Donne-moi la liste des chansons de « ${titre || 'nom du concours, ville, année, finale ou demi-finale'} », dans l'ordre de passage.
 
 Une ligne par chanson, colonnes séparées par un point-virgule, dans cet ordre :
-Ordre;Pays;Artiste;Titre;Jury;Public;Rang;Statut
+Ordre;Pays;Artiste;Titre;Jury;Public;Rang;Statut;YouTube;Spotify;Apple Music
 
 ${quelles}
 - Pays en français (France, Suède, Royaume-Uni…).
 - Si le concours a déjà eu lieu : Jury = points du jury, Public = points du télévote, Rang = place au classement ${demi ? 'de cette demi-finale' : 'final'}.
-- S'il n'a pas encore eu lieu : laisse ces trois colonnes vides (1;Pays;Artiste;Titre;;;;).
+- S'il n'a pas encore eu lieu : laisse ces trois colonnes vides (1;Pays;Artiste;Titre;;;;;;;).
 - Statut : « Big 5 » pour les cinq grands pays qualifiés d'office (Allemagne, Espagne, France, Italie, Royaume-Uni), « Hôte » pour le pays organisateur, vide pour tous les autres. Pour un concours sans Big 5 ni pays qualifié d'office (Intervision…), laisse la colonne vide partout.
+- YouTube, Spotify, Apple Music : l'adresse complète (https://…) du morceau sur chaque service, trouvée en cherchant sur le web. N'invente jamais une adresse : si tu ne l'as pas vue dans une page, laisse la colonne vide.
 - Pas de ligne d'en-tête, aucun autre texte : seulement les lignes, dans un bloc de code.`)
 
   async function copier() {

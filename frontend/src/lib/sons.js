@@ -14,12 +14,13 @@
 // (bloqué, muet) ; ecouterSon(nom) pour « Écouter » dans les Réglages ; decoder(octets) pour vérifier un fichier.
 
 export const NOMS = ['attente', 'point', 'douze', 'tambour', 'depasse', 'fanfare', 'applaudissements',
-  'ouverture', 'carte', 'hymne', 'jury', 'devoilement']
+  'ouverture', 'carte', 'hymne', 'jury', 'devoilement', 'chant']
 // 1.41.1 : les sons que l'hôte peut remplacer ; les autres (points, tambour, fanfare…) ne servent plus que de secours
 export const LIBELLES = {
   attente: "Musique d'attente (écran du QR code)",
   ouverture: "Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)",
   carte: "Musique de la carte (ouverture « tout le monde est là » : faisceaux, zooms, chez nous)",
+  chant: '« On veut les notes ! » (avant le dévoilement, en boucle jusqu\'à ton départ)',
   devoilement: 'Musique du dévoilement (de « Stop voting » au podium)',
   hymne: "Hymne d'ouverture (Réglages › Ouverture › L'hymne : ce soir, défilé des drapeaux, invités, 12)",
 }
@@ -27,7 +28,7 @@ export const LIBELLES = {
 // n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix du propriétaire, « un son que je dépose »)
 // 1.40 : le jury a son son (un seul pour le top 5) ; sans fichier de l'hôte, c'est « Douze points » (le leur ou celui de l'appli)
 const REPLI = { jury: 'douze' }
-const BOUCLES = new Set(['attente', 'tambour', 'carte', 'consignes'])
+const BOUCLES = new Set(['attente', 'tambour', 'carte', 'consignes', 'chant'])
 const fichierDe = (nom) => (nom === 'consignes' ? 'attente' : nom)      // 1.54.0 : la même musique, une autre boucle
 export const SANS_FABRIQUE = new Set(['carte', 'hymne', 'devoilement'])
 const CLE_MUET = 'douze-points:muet'
@@ -148,7 +149,7 @@ export async function chargerFichiers() {
     const liste = await r.json()
     fichiers.clear()
     for (const s of liste) if (s.fichier) fichiers.add(s.nom)
-    for (const nom of NOMS) if (!fichiers.has(nom)) { octets.delete(nom); tampons.delete(nom) }
+    for (const nom of NOMS) if (!fichiers.has(nom) && !(nom === 'chant' && chantAppli)) { octets.delete(nom); tampons.delete(nom) }
     await Promise.all([...fichiers].map(telecharger))
   } catch { /* pas de serveur : les sons fabriqués */ }
 }
@@ -206,7 +207,7 @@ function prendreVoix(v) {
 // mesure loudnorm de ffmpeg) ; tests/test_calage_sons_121.py remesure et échoue au-delà de 1,5 LU d'écart.
 export const CALAGE = {
   attente: 15.1, point: 7.6, douze: 4.6, tambour: -0.9, depasse: 21.5, fanfare: 5.5,
-  applaudissements: 4.7, ouverture: 9.8,
+  applaudissements: 4.7, ouverture: 9.8, chant: 0.1,
 }
 const gainCalage = (nom) => (nom && CALAGE[nom] ? 10 ** (CALAGE[nom] / 20) : 1)
 
@@ -493,12 +494,13 @@ export function ecouterSon(nom) {
   debloquer()
   trace(nom)
   if (!ctx) return 0
+  if (nom === 'chant' && !tampons.get('chant')) { chargerChant().then(() => setTimeout(() => { if (tampons.get('chant')) ecouterSon(nom) }, 400)); return 0 }
   const t = debut()
   if (BOUCLES.has(nom)) {
-    // un extrait de 4 s de la boucle
-    const b = construireBoucle(nom, t, true)
-    if (b) setTimeout(() => b.arreter(), 4000)
-    return 4
+    // un extrait de la boucle : 4 s ; le chant : la batterie et le premier tour des voix
+    const b = construireBoucle(nom, t, true), s = nom === 'chant' ? 11 : 4
+    if (b) setTimeout(() => b.arreter(), s * 1000)
+    return s
   }
   return lancer(nom, t, { force: true, points: 12 })
 }
@@ -534,6 +536,7 @@ export function arreter(nom, { fondu = 0.25 } = {}) {
 
 export function arreterTout() {
   taireMusique()
+  chantVoulu = false
   for (const nom of [...voulues]) arreter(nom)
 }
 
@@ -645,18 +648,27 @@ function construireBoucle(nom, t, force, depuis = 0, montee = 0) {
   if (tampon) {
     const src = ctx.createBufferSource()
     src.buffer = tampon; src.loop = nom !== 'carte'
+    if (nom === 'chant' && chantAppli) [src.loopStart, src.loopEnd] = CHANT_BOUCLE
     src.connect(dest)
     const pos = Math.max(0, Number(depuis) || 0)
     if (pos && !src.loop && pos >= tampon.duration) { dest.disconnect(); return null }   // le morceau est déjà fini
     src.start(t, src.loop ? pos % tampon.duration : pos)
     fin = () => src.stop()
   } else if (SANS_FABRIQUE.has(nom)) fin = () => {}      // 1.21 : pas de fichier déposé : silence
-  else fin = nom === 'tambour' ? tambour(dest, t) : attente(dest, t)
+  else fin = nom === 'tambour' ? tambour(dest, t) : nom === 'chant' ? batterie(dest, t) : attente(dest, t)
   const v = { fin: Infinity, boucle: true, arret: () => {} }
   voix.push(v)
   const pris = tampon ? Math.max(0, Number(depuis) || 0) : 0
   return {
     position: () => (tampon ? (pris + Math.max(0, ctx.currentTime - t)) % tampon.duration : 0),
+    // où en sont les mots : { mot } ; null : le fichier de l'hôte, au rythme inconnu
+    mot: () => {
+      const s = Math.max(0, ctx.currentTime - t)
+      if (!tampon) { const p = ((s / MESURE_CHANT) % 1) * 4; return p < 1 ? 0 : p < 2 ? 1 : p < 3.5 ? 2 : -1 }
+      if (!chantAppli) return null
+      const [a, b] = CHANT_BOUCLE, tour = (b - a) / CHANT_TOURS, p = (((s - a) % tour) + tour) % tour
+      return s < a ? -1 : p < 0.35 ? -1 : p < 3.4 ? 0 : p < 4.4 ? 1 : 2          // relevé des paroles : 6,0 s, 9,4 s et 10,0 s
+    },
     arreter(fondu = 0.25) {
       const maintenant = ctx.currentTime
       dest.gain.cancelScheduledValues(maintenant)
@@ -693,6 +705,78 @@ function tambour(dest, t) {
   src.start(t); lfo.start(t); grave.start(t)
   return () => { src.stop(); lfo.stop(); grave.stop() }
 }
+
+// 1.72 (demande du propriétaire du 31/12/2026) : « On veut les notes ! » : deux coups de pied, un clap de toute une salle, un silence.
+// Une batterie à nous, sans aucun enregistrement ; l'hôte peut déposer son fichier, avec les voix.
+// Le chant livré avec l'appli (choisi par le propriétaire le 31/12/2026, fait avec Suno) : la batterie seule d'abord, puis les voix. La batterie ne
+// joue qu'une fois ; ensuite les trois tours chantés tournent en boucle. Le fichier se prolonge après la fin de la boucle par la copie de son
+// début : un décodeur qui décale tout de quelques millisecondes ne s'entend pas.
+const CHANT = '/sons/on-veut-les-notes.m4a', CHANT_BOUCLE = [5.595, 21.844], CHANT_TOURS = 3
+let chantAppli = false
+async function chargerChant() {
+  if (fichiers.has('chant')) { if (chantAppli) { chantAppli = false; tampons.delete('chant') } return }
+  if (chantAppli || octets.has('chant')) return
+  try {
+    const r = await fetch(CHANT, { credentials: 'same-origin' })
+    if (!r.ok) return
+    octets.set('chant', await r.arrayBuffer())
+    chantAppli = true
+    if (ctx) decoderFichier('chant')
+  } catch { /* la batterie de l'appli */ }
+}
+export const MESURE_CHANT = 2.2          // s : poum, poum, clap, silence
+function batterie(dest, t, avance = 1.2) {
+  let k = 0, ouvert = true
+  const pied = (quand) => {
+    const o = ctx.createOscillator(), g = ctx.createGain()
+    o.frequency.setValueAtTime(120, quand)
+    o.frequency.exponentialRampToValueAtTime(46, quand + 0.11)
+    g.gain.setValueAtTime(0.0001, quand)
+    g.gain.exponentialRampToValueAtTime(0.9, quand + 0.006)
+    g.gain.exponentialRampToValueAtTime(0.0001, quand + 0.42)
+    o.connect(g).connect(dest)
+    o.start(quand); o.stop(quand + 0.45)
+    souffleDe(quand, 0.09, 260, 0.35)                       // la semelle sur le plancher
+  }
+  const souffleDe = (quand, duree, f, niveau, large = 0.8) => {
+    const src = ctx.createBufferSource(), filtre = ctx.createBiquadFilter(), g = ctx.createGain()
+    src.buffer = bruit()
+    filtre.type = 'bandpass'; filtre.frequency.setValueAtTime(f, quand); filtre.Q.setValueAtTime(large, quand)
+    g.gain.setValueAtTime(0.0001, quand)
+    g.gain.exponentialRampToValueAtTime(niveau, quand + 0.004)
+    g.gain.exponentialRampToValueAtTime(0.0001, quand + duree)
+    src.connect(filtre).connect(g).connect(dest)
+    src.start(quand, (quand * 3.7) % 1.5); src.stop(quand + duree + 0.02)
+  }
+  const clap = (quand) => {                                  // plusieurs mains, pas tout à fait ensemble, puis la salle
+    for (const [d, f, n] of [[0, 1500, 0.5], [0.011, 2100, 0.45], [0.019, 1250, 0.4], [0.031, 1800, 0.35]]) souffleDe(quand + d, 0.07, f, n)
+    souffleDe(quand + 0.03, 0.38, 1400, 0.16, 0.5)
+  }
+  const planifier = () => {
+    while (ouvert && t + k * MESURE_CHANT < ctx.currentTime + avance) {
+      const m = t + k * MESURE_CHANT
+      pied(m); pied(m + MESURE_CHANT / 4); clap(m + MESURE_CHANT / 2)
+      k++
+    }
+  }
+  planifier()
+  const minuterie = setInterval(planifier, 300)
+  return () => { ouvert = false; clearInterval(minuterie) }
+}
+/** « On veut les notes ! » joue (vrai) ou s'arrête. La page du PC vient souvent de s'ouvrir : on attend le fichier de l'hôte, s'il y en a un. */
+let chantVoulu = false
+export async function chanter(oui) {
+  if (chantVoulu === oui) return
+  chantVoulu = oui
+  if (!oui) { arreter('chant'); return }
+  if (silence) return
+  await chargerFichiers()
+  await chargerChant()
+  for (let i = 0; i < 50 && ctx && (fichiers.has('chant') || chantAppli) && !tampons.has('chant'); i++) await new Promise((r) => setTimeout(r, 100))
+  if (chantVoulu) boucle('chant')
+}
+/** Le mot chanté maintenant (0, 1, 2 ; -1 : aucun) ; null : le fichier de l'hôte, dont le rythme n'est pas connu ; undefined : rien ne joue. */
+export function motDuChant() { return boucles.get('chant')?.mot() }
 
 function attente(dest, t, avance = 1.2) {
   // un arpège lent et doux (ré – la – fa# – la, puis si – fa# – ré – fa#…), plus bas que le reste ; planifié par
@@ -739,6 +823,7 @@ export async function rendreHorsLigne(nom, secondes = 8, taux = 48000, { calage 
     dest.connect(calage ? limiter(hors, general) : general)
     if (nom === 'tambour') fin = tambour(dest, 0.05)
     else if (nom === 'attente') fin = attente(dest, 0.05, secondes)
+    else if (nom === 'chant') fin = batterie(dest, 0.05, secondes)
     else FABRIQUES[nom](dest, 0.05, { points: 12 })
     const b = await hors.startRendering()
     return [b.getChannelData(0), b.getChannelData(1)]

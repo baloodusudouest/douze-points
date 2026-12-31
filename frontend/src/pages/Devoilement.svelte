@@ -37,6 +37,7 @@
   import NotrePays from '$lib/NotrePays.svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import * as sons from '$lib/sons.js'
+  import Chant from '$lib/Chant.svelte'
   // 1.20 : `tele` = 'ecran' (l'écran télé du PC, piloté par la télécommande : aucun bouton de régie, le clic et le
   // clavier du PC restent en secours) ou 'apercu' (la miniature de la télécommande : rien n'est écrit, aucun son,
   // aucun geste ; api.js refuse de toute façon les écritures). '' : le téléphone de l'hôte, comme avant.
@@ -244,6 +245,9 @@
   // 1.43 : en direct, le drapeau du pays ondule sur tout l'écran (lib/Fond.svelte) et le contenu tient sur des panneaux
   // sombres, à l'écart du pourtour que la Hue Sync Box recopie sur les lampes. Une archive garde le fond noir.
   let surFond = $derived(enDirect && !preparation)
+  // 1.72 : « On veut les notes ! » continue pendant que les lampes se placent, et s'arrête quand le dévoilement part
+  const chant = $derived(enDirect && preparation)
+  $effect(() => { if (d && tele !== 'apercu') sons.chanter(chant) })
   // 1.48 : la télé (et la régie sur un PC, recopiée comme elle) : tout en cœurs, sans panneau. Le téléphone garde les siens.
   let grand = $derived(surFond && !serre)
   // 1.59 : un habillage à photo joue tout le dévoilement en volume, par-dessus l'écran habituel, qui reste dessous et reprend en cas de panne
@@ -620,13 +624,7 @@
     {/if}
 
     {#if pas === 0 && enDirect && preparation}
-      <div class="pointer-events-none absolute inset-0 z-40 grid place-content-center justify-items-center gap-3 bg-background text-center" role="status" data-preparation out:fade={{ duration: 250 }}>
-        <Trame leger={tele === 'apercu' || serre} nom="attente" cle="preparation" />
-        <div class="relative" data-trou>
-          <p class="titre-tele" style="font-size: clamp(1.6rem, 11vh, 8.5rem)">Le dévoilement se prépare</p>
-          <p class="mt-3 text-[var(--e-doux,#e4d8d1)]" style="font-size: clamp(0.9rem, 3.6vh, 2.4rem)">Les lumières se mettent en place.</p>
-        </div>
-      </div>
+      <div class="pointer-events-none absolute inset-0 z-40" data-preparation out:fade={{ duration: 250 }}><Chant leger={tele === 'apercu' || serre} /></div>
     {:else if pas === 0 && enDirect}
       <StopVote fond={surFond} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} />
     {/if}

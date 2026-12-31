@@ -167,6 +167,15 @@ def preparer(data: Path) -> None:
             cx.execute("ALTER TABLE invite ADD COLUMN cartes_version INTEGER NOT NULL DEFAULT 0")
         if "visages" not in {r["name"] for r in cx.execute("PRAGMA table_info(film_immich)")}:
             cx.execute("ALTER TABLE film_immich ADD COLUMN visages INTEGER NOT NULL DEFAULT 0")
+        # 1.72 : le « petit plus » d'une chanson (NULL : aucun ; vide : un plus sans raison ; sinon ses raisons, séparées par des virgules),
+        # les chansons qu'un invité veut retrouver, et les liens d'écoute venus de la liste collée
+        if "plus" not in {r["name"] for r in cx.execute("PRAGMA table_info(note)")}:
+            cx.execute("ALTER TABLE note ADD COLUMN plus TEXT")
+        cx.execute("CREATE TABLE IF NOT EXISTS envie(participation_id INTEGER NOT NULL REFERENCES participation(id) ON DELETE CASCADE, "
+                   "chanson_id INTEGER NOT NULL REFERENCES chanson(id) ON DELETE CASCADE, PRIMARY KEY(participation_id, chanson_id))")
+        for colonne in ("lien_youtube", "lien_spotify", "lien_apple"):
+            if colonne not in colonnes:
+                cx.execute(f"ALTER TABLE chanson ADD COLUMN {colonne} TEXT")
         # 1.28 : « big5 » ou « hote » (qualifiés d'office), donné par la liste collée (colonne Statut)
         if "statut" not in colonnes:
             cx.execute("ALTER TABLE chanson ADD COLUMN statut TEXT NOT NULL DEFAULT ''")

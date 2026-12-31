@@ -54,7 +54,8 @@ class Soiree:
                                                     "nom": "Finale de démonstration"}).json()["id"]
         texte = "\n".join(f"Pays {i}\tArtiste {i}\tTitre {i}" for i in range(1, n + 1))
         self.chansons = [x["id"] for x in client.put(f"/api/soirees/{self.id}/chansons", json={"texte": texte}).json()["chansons"]]
-        ids = [client.post("/api/invites", json={"prenom": p}).json()["id"] for p in PRENOMS]
+        deja = {i["prenom"]: i["id"] for i in client.get("/api/invites").json()}                   # une autre soirée sur le même serveur
+        ids = [deja.get(p) or client.post("/api/invites", json={"prenom": p}).json()["id"] for p in PRENOMS]
         gens = client.put(f"/api/soirees/{self.id}/attendus", json={"invites": ids}).json()["participants"]
         self.part = {g["prenom"]: g["id"] for g in gens}
         self.jeton = client.get(f"/api/soirees/{self.id}").json()["jeton_invite"]

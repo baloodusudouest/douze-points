@@ -31,6 +31,6 @@ def test_toutes_les_notes_seulement_une_fois_le_devoilement_fini(client):
     assert [n["note"] for n in a["notes"]] == [20 - i for i in range(1, 15)]
     assert [n["points"] for n in a["notes"]] == [12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0]
     assert all(n["commentaire"] == "Mot d'Aglaé" for n in a["notes"])
-    assert b["notes"] == [{"chanson": s.chansons[2], "note": 4.25, "points": 12, "commentaire": ""}]
+    assert b["notes"] == [{"chanson": s.chansons[2], "note": 4.25, "points": 12, "commentaire": "", "plus": None}]
     assert set(a) == {"id", "prenom", "jury", "notes"}                 # rien d'autre sur la personne
     assert client.get("/invite/inconnu/api/notes").status_code == 404

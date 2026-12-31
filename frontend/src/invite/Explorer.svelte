@@ -9,8 +9,12 @@
   import Drapeau from '$lib/Drapeau.svelte'
   import PhotoCoeur from '$lib/PhotoCoeur.svelte'
   import { note } from '$lib/pays.js'
+  import ThumbsUp from '@lucide/svelte/icons/thumbs-up'
+  import Bookmark from '@lucide/svelte/icons/bookmark'
+  import BookmarkCheck from '@lucide/svelte/icons/bookmark-check'
+  import { direPlus } from '$lib/plus.js'
   import TexteDecor from './TexteDecor.svelte'
-  let { appel, resultats, parId, moi = null, decor = false, children } = $props()
+  let { appel, resultats, parId, moi = null, decor = false, envies = [], onvoulue = null, portrait = () => null, children } = $props()
 
   let vue = $state('soiree')
   let gens = $state(null), erreur = $state('')
@@ -60,6 +64,7 @@
     <span class="block text-petit {v.points ? 'text-primary' : 'text-muted-foreground'}">{pointsDits(v.points)}</span></span>
 {/snippet}
 {#snippet mot(v)}
+  {#if v.plus}<span class="flex items-center gap-1.5 text-petit"><ThumbsUp class="size-3.5 shrink-0 text-primary" aria-label="Petit plus" />{direPlus(v.plus)}</span>{/if}
   {#if v.commentaire}<span class="block text-secondaire break-words whitespace-pre-line italic">«&nbsp;{v.commentaire}&nbsp;»</span>
   {:else}<span class="block text-secondaire text-muted-foreground">Pas de commentaire</span>{/if}
 {/snippet}
@@ -86,6 +91,7 @@
         <h2 class="truncate text-grand font-light tracking-tight"><Drapeau pays={chanson.pays} code={chanson.code_pays} />{chanson.pays}</h2>
         <p class="truncate text-secondaire text-muted-foreground">{chanson.artiste}{chanson.titre ? ', ' + chanson.titre : ''}</p>
         <p class="text-secondaire text-muted-foreground">{ici.rang ? `${rangDit(ici.rang)} de la soirée, ${pointsDits(ici.total)}` : 'Notre pays, sans points'}</p>
+        {#if onvoulue}{@const voulue = envies.includes(chanson.id)}<BoutonNu class="nu-explorer-envie" aria-pressed={voulue} onclick={() => onvoulue(chanson.id, !voulue)} data-envie>{#if voulue}<BookmarkCheck class="size-4" aria-hidden="true" />{:else}<Bookmark class="size-4" aria-hidden="true" />{/if} À télécharger</BoutonNu>{/if}
       </div>
       <BoutonNu class="nu-explorer-rond" aria-label="Pays suivant" onclick={() => voisin(1)}><ChevronRight class="size-5" /></BoutonNu>
     </div>
@@ -98,7 +104,7 @@
       <ul class="mt-2">
         {#each votes as v (v.id)}
           <li class="border-b"><BoutonNu class="nu-explorer-ligne" onclick={() => voirInvite(v.id)}>
-            <span class="size-10 shrink-0"><PhotoCoeur prenom={v.prenom} jury={v.jury} /></span>
+            <span class="size-10 shrink-0"><PhotoCoeur src={portrait(v.id)} prenom={v.prenom} jury={v.jury} /></span>
             <span class="min-w-0 flex-1"><span class="block truncate font-medium">{v.prenom}{#if v.id === moi}<span class="ml-2 text-petit font-normal text-muted-foreground">toi</span>{/if}</span>{@render mot(v)}</span>
             {@render valeurs(v)}
           </BoutonNu></li>
@@ -113,7 +119,7 @@
     <div class="choix" data-choix-invite>
       {#each gens as g (g.id)}
         <BoutonNu class="nu-explorer-invite" aria-pressed={g.id === lui.id} onclick={() => (invite = g.id)}>
-          <span class="block size-11"><PhotoCoeur prenom={g.prenom} jury={g.jury} /></span><span class="block w-full truncate">{g.prenom}</span></BoutonNu>
+          <span class="block size-11"><PhotoCoeur src={portrait(g.id)} prenom={g.prenom} jury={g.jury} /></span><span class="block w-full truncate">{g.prenom}</span></BoutonNu>
       {/each}
     </div>
     <h2 class="mt-4 text-grand font-light tracking-tight">{lui.id === moi ? 'Tes notes' : `Les notes de ${lui.prenom}`}</h2>
@@ -146,6 +152,8 @@
     text-align: center; color: var(--muted-foreground); }
   :global(.nu-explorer-invite[aria-pressed="true"]) { background: var(--secondary); color: var(--foreground); box-shadow: inset 0 0 0 1.5px var(--primary); }
   :global(.nu-explorer-ligne) { display: flex; width: 100%; min-height: 3.75rem; align-items: center; gap: 0.75rem; padding: 0.6rem 0; text-align: left; }
+  :global(.nu-explorer-envie) { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; margin-top: 0.4rem; border-radius: 999px; border: 1px solid var(--border); padding: 0 1rem; font-size: 0.85rem; color: var(--muted-foreground); }
+  :global(.nu-explorer-envie[aria-pressed="true"]) { border-color: var(--primary); color: var(--foreground); }
   :global(.nu-explorer-rond) { display: grid; width: 2.75rem; height: 2.75rem; flex: none; place-items: center; border-radius: 999px; border: 1px solid var(--border); }
   :global(.nu-explorer-ligne):focus-visible, :global(.nu-explorer-rond):focus-visible, :global(.nu-explorer-invite):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 </style>
