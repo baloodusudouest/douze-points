@@ -39,7 +39,8 @@
   const ecranTele = location.hash.startsWith('#/tele')
   const visite = ecranTele && /[?&]visite=1/.test(location.hash)          // 1.53 : « Voir animé » (pages/Visite.svelte)
   const apercu = visite || (ecranTele && /[?&]apercu=1/.test(location.hash))
-  if (apercu) { taire(); passerEnLectureSeule() }
+  const sonore = visite && /[?&]son=1/.test(location.hash)                // 1.75 : « Montrer l'application » : la visite, avec le son
+  if (apercu) { if (!sonore) taire(); passerEnLectureSeule() }
 
   let connecte = $state(null) // null : on ne sait pas encore
   let session = $state({ version: '' })
@@ -103,7 +104,7 @@
   {#if apercu}<p class="grid h-screen place-items-center bg-black text-muted-foreground">Connexion nécessaire.</p>
   {:else}<Connexion onconnecte={verifier} />{/if}
 {:else if connecte && visite}
-  <Visite />
+  <Visite {sonore} />
 {:else if connecte && ecranTele}
   <Tele {apercu} />
 {:else if connecte}

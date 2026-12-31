@@ -32,6 +32,30 @@ export const SCENES = [
   { cle: 'jumeaux', nom: 'Les jumeaux de vote', s: 16, ecran: 'jumeaux', debout: 0 },
 ]
 
+/** 1.75 : où en est la vraie musique du dévoilement quand la visite, plus courte, en est à `ms`. Chaque moment part de son vrai repère ; la
+ * remontée se cale sur sa fin, pour que la victoire tombe juste. */
+export function musiqueA(ms, courts, vrais) {
+  const cles = ['jury', 'public', 'revelation', 'remontee', 'victoire', 'podium', 'fin']
+  let de = 0, vrai = 0
+  for (const c of cles) {
+    if (ms < courts[c]) return c === 'victoire' ? Math.max(vrai, vrais[c] - (courts[c] - ms)) : vrai + ms - de
+    de = courts[c]; vrai = vrais[c]
+  }
+  return vrai + ms - de
+}
+
+/** 1.75 : le programme de « Montrer l'application » : les mêmes écrans, avec les vidéos déposées à leur place. `n` : l'écran de la visite ;
+ * `video` : { nom, version }, jouée par la page elle-même. */
+export function programme(videos = {}) {
+  const sortie = []
+  SCENES.forEach(({ cle, nom }, n) => {
+    if (cle === 'mode-emploi' && videos.mode_emploi) sortie.push({ cle, nom: "Mode d'emploi en chanson", video: videos.mode_emploi })
+    else sortie.push({ cle, nom, n })
+    if (cle === 'depart' && videos.generique) sortie.push({ cle: 'generique', nom: 'Le générique', video: videos.generique })
+  })
+  return sortie
+}
+
 const PREMIERE_ARRIVEE = 800                 // ms : l'écran lit d'abord la salle d'avant, sinon l'arrivée passe pour « déjà là »
 
 const svg = (corps, l = 100, h = 100) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${l} ${h}" width="${l * 6}" height="${h * 6}">${corps}</svg>`)}`
@@ -61,9 +85,11 @@ export function fauxQr() {
 export function creerVisite(donnees, habillage = null, maintenant = () => performance.now(), cartes = Promise.resolve({ cartes: {} })) {
   const { soiree, devoilement, jumeaux, ouverture } = donnees, racine = `/api/soirees/${soiree.id}`, debuts = devoilement.bords.debuts
   const porte = habillage?.donnees ? { ...habillage, pays: ouverture.pays.map((p) => p.code) } : null
+  let tenu = false                             // 1.75 : « Rester sur cet écran » : il ne passe pas au suivant, `fini` dit qu'il est au bout
   let n = 0, depuis = maintenant(), avance = 0, attendu = false          // attendu : le temps part à la première lecture du dévoilement
   function etat() {
     let t = maintenant() - depuis
+    if (tenu && t >= SCENES[n].s * 1000) return { n, scene: SCENES[n], t: SCENES[n].s * 1000 - 1 + avance, fini: true }
     while (n < SCENES.length - 1 && t >= SCENES[n].s * 1000) { t -= SCENES[n].s * 1000; depuis = maintenant() - t; n++; avance = 0 }
     return { n, scene: SCENES[n], t: t + avance }
   }
@@ -89,7 +115,8 @@ export function creerVisite(donnees, habillage = null, maintenant = () => perfor
     while (pas < fin && ms >= debuts[pas + 1] * 1000) pas++
     const debut = debuts[pas] * 1000, suite = Math.min(debuts[pas + 1] * 1000, (scene.de ?? 0) + scene.s * 1000)
     return { ...devoilement, pas, habillage: porte, podium_ms: scene.cle === 'notre-pays' ? 0 : devoilement.podium_ms,
-      auto: { actif: true, pause: false, terminer: false, preparation_ms: 0, prochain_dans: Math.max(200, suite - ms), duree: (debuts[pas + 1] - debuts[pas]) * 1000, ecoule_ms: ms - debut, musique_ms: ms } }
+      auto: { actif: true, pause: false, terminer: false, preparation_ms: 0, prochain_dans: Math.max(200, suite - ms), duree: (debuts[pas + 1] - debuts[pas]) * 1000, ecoule_ms: ms - debut, musique_ms: ms,
+        ...(donnees.sonore ? { son_ms: musiqueA(ms, devoilement.bords.reperes, donnees.son.reperes) } : {}) } }
   }
   function duos() {
     const { scene, t } = etat(), avec = scene.debout === 0 && t > 3500          // un selfie arrive pendant que l'écran est là
@@ -112,5 +139,5 @@ export function creerVisite(donnees, habillage = null, maintenant = () => perfor
   }
   for (const g of ouverture.invites) g.portrait = portrait(g.id)
   ouverture.apero = apero()
-  return { lire, image, etat, aller }
+  return { lire, image, etat, aller, tenir: (oui) => { tenu = oui } }
 }

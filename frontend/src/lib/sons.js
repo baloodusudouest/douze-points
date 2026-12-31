@@ -39,6 +39,7 @@ const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]       // ré majeur pentatoniq
 const freq = (demiTons, base = RE) => base * 2 ** (demiTons / 12)
 
 let ctx = null                  // le seul AudioContext, créé au premier geste
+let prete = null                // 1.75 : le contexte d'une autre page (emprunter)
 let general = null              // gain général : volume × muet × réglage
 let installe = false
 let actifs = true               // Réglages › « Sons sur la télé »
@@ -105,8 +106,8 @@ export function basculerMuet() {
 function creer() {
   if (ctx) return ctx
   const Classe = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
-  if (!Classe) return null
-  try { ctx = new Classe() } catch { ctx = null; return null }
+  if (!Classe && !prete) return null
+  try { ctx = prete ?? new Classe() } catch { ctx = null; return null }
   general = ctx.createGain()
   general.gain.value = actifs && !muet ? volume : 0
   general.connect(ctx.destination)
@@ -114,6 +115,10 @@ function creer() {
   for (const nom of octets.keys()) decoderFichier(nom)
   return ctx
 }
+
+/** 1.75 : « Montrer l'application » joue les écrans dans un cadre, où l'iPhone refuse le son sans y toucher : la page qui l'entoure prête son
+ * contexte, créé dans le geste. Avant tout autre son. */
+export function emprunter(contextePrete) { if (contextePrete && !ctx) { prete = contextePrete; creer() } }
 
 /** 1.28 : le contexte audio (créé si besoin) et la sortie générale (volume et muet des Réglages), pour l'hymne
  * d'ouverture, joué hors des sons nommés. null : pas de son (aperçu muet, navigateur sans Web Audio). */

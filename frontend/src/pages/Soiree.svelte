@@ -32,6 +32,7 @@
   import { heureEnClair } from '$lib/billet.js'
   import PromptListe from './PromptListe.svelte'
   import ImportListe from '$lib/ImportListe.svelte'
+  import MontrerAppli, { amorcer as amorcerDemo } from '$lib/MontrerAppli.svelte'
   import ParolesSoiree from '$lib/ParolesSoiree.svelte'
   import ModifierSoiree from './ModifierSoiree.svelte'
   import Lancement from './Lancement.svelte'
@@ -167,6 +168,9 @@
     await lire()
   }) }
   let vraies = $derived((soirees || []).filter((x) => !x.test))
+  // 1.75 (demande du propriétaire du 31/12/2026) : tous les écrans et leurs sons sur ce téléphone, pour montrer l'appli à quelqu'un
+  let demo = $state.raw(null)
+  const montrerAppli = (x) => { amorcerDemo(); demo = { habillage: x?.habillage ?? null, emission: x?.emission ?? 'finale' } }
   let habillageEssai = $state('copie'), habillages = $state.raw([])          // 1.52 : l'allure de la soirée test
   const preparerEssai = () => { habillageEssai = 'copie'; api.get('/api/habillages').then((r) => (habillages = r.habillages)).catch(() => {}); modele = vraies[0]?.id ?? null; creation = false; essai = true }
   const creerEssai = (e) => { e.preventDefault(); essayer(async () => {
@@ -296,6 +300,8 @@
   ]
 </script>
 
+{#if demo}<MontrerAppli {...demo} onferme={() => (demo = null)} />{/if}
+
 <!-- formulaire d'ajout d'un invité (prénom tapé, ou personne de carnet) : avant la soirée et, depuis la 1.17, pendant -->
 {#snippet formulaireAjout()}
   <form class="mt-2 flex gap-2" onsubmit={ajouter}>
@@ -362,6 +368,8 @@
     {#if s}<p class="mt-1 text-secondaire text-muted-foreground">{precisions(s)} · {quand(s)}</p>{/if}
     {#if s?.test}
       <p class="mt-3 max-w-prose rounded-xl border border-primary/50 px-4 py-2 text-secondaire" role="note" data-bandeau-test><strong>Soirée test.</strong> La télé, le PC, les lumières et les téléphones marchent en vrai. Rien ne part vers carnet, Immich, Gazette ou l'Anneau. Effacée le <span class="whitespace-nowrap">{dateCourte(s.effacee_le)}</span>.</p>
+      <div class="mt-3 flex flex-wrap items-center gap-3"><Button variant="outline" onclick={() => montrerAppli(s)} data-montrer-appli>Montrer l'application ici</Button>
+        <span class="min-w-0 flex-1 basis-60 text-petit text-muted-foreground">Tous les écrans de la télé et leurs sons, sur cet appareil, avec des invités inventés. La soirée test ne bouge pas.</span></div>
     {/if}
   </header>
   {#if s && modifier}
@@ -403,6 +411,8 @@
         <Button type="submit" size="lg" disabled={!modele}>Créer la soirée test</Button>
         <Button type="button" variant="outline" size="lg" onclick={() => (essai = false)}>Annuler</Button>
       </div>
+      <p class="border-t pt-4 text-secondaire text-muted-foreground">Seulement montrer l'appli à quelqu'un ? Tous les écrans et leurs sons se jouent ici, sans créer de soirée.</p>
+      <div><Button type="button" variant="outline" onclick={() => montrerAppli(null)} data-montrer-appli>Montrer l'application ici</Button></div>
     </form>
     {:else if creation || !actives.length}
     <!-- 1.72 : aussi large que « Passées » ; sur PC, deux colonnes -->

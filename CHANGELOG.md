@@ -1,7 +1,7 @@
 # Journal des versions
 
 ## 1.75.0 — 31/12/2026
-Chaque émission a sa musique et son mode d'emploi, et trois gestes en moins (demandes du propriétaire).
+Chaque émission a sa musique et son mode d'emploi, trois gestes en moins, et l'appli à montrer sur le téléphone (demandes du propriétaire).
 - **Un son par émission** (Réglages › Sons sur la télé) : musique d'attente, sachet, « On veut les notes ! », hymne et dévoilement ont chacun une place pour la première demi-finale, la seconde et la finale. Les fichiers déjà déposés deviennent le repli : rien à redéposer. Ordre de choix : le fichier de l'émission, sinon le repli, sinon le son de l'appli.
 - **Un calage par musique** (Réglages › Calage) : celui d'une émission part du calage du repli. Tant qu'elle n'est pas calée, sa musique joue avec celui du repli.
 - **Changer la musique d'une émission** ne refait que les films de ses soirées. La vidéo de l'album prend la musique de sa soirée.
@@ -9,6 +9,7 @@ Chaque émission a sa musique et son mode d'emploi, et trois gestes en moins (de
 - **« Tout le monde a voté »** : une notification sur le téléphone de l'hôte, une seule fois par soirée, jamais pour une soirée test. Elle passe par Home Assistant, sans rien y changer.
 - **Nouvelle soirée préremplie** : la ville, le pays hôte et la date viennent avec l'année et l'émission. Ce que l'hôte a tapé ne change pas. Pour une édition passée, la date est seulement rappelée.
 - **Eurovision Asia 2026** : « Importer la liste » remplit les onze pays, leurs vidéos et leur rang. L'ordre de passage n'est publié nulle part : la liste arrive par ordre alphabétique des pays.
+- **« Montrer l'application ici »**, dans une soirée test ou au moment d'en créer une : tous les écrans de la télé et leurs sons sur le téléphone, qui s'enchaînent seuls ; Précédent, Suivant, la liste des écrans, « Rester sur cet écran ». Téléphone couché : l'écran en grand, les boutons au toucher. Les vidéos déposées (mode d'emploi en chanson, générique) y passent à leur place. Invités, votes et photos inventés ; rien n'est écrit, la télé ne bouge pas.
 - La musique d'attente ne commence plus par le son de l'appli quand un fichier de l'hôte est encore en cours de lecture.
 - Source ajoutée : dora727/esc-json.
 

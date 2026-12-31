@@ -86,7 +86,10 @@
 
   function visibilite() { if (!document.hidden && allume) { garderEcran(); lire() } }
 
-  $effect(() => { if (!apercu && allume) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase === 'mode_emploi' && etat.deroule.chanson && etat.deroule.reste_ms < etat.deroule.chanson.duree_ms + 1200 ? null : etat?.deroule?.phase) })
+  $effect(() => { if ((!apercu && allume) || visite) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase === 'mode_emploi' && etat.deroule.chanson && etat.deroule.reste_ms < etat.deroule.chanson.duree_ms + 1200 ? null : etat?.deroule?.phase) })
+
+  // 1.75 : la visite montre les jumeaux à part : la musique d'attente du dévoilement y continue (muette dans « Voir animé »)
+  $effect(() => { if (!visite || etat?.ecran !== 'jumeaux') return; sons.boucle('attente', { montee: 1.5 }); return () => sons.arreter('attente') })
 
   // 1.71 : la chanson du mode d'emploi, lue d'avance pendant les arrivées
   $effect(() => { const c = etat?.deroule?.chanson; if (!apercu && allume && !repris && c) chansonDAvance(c.nom, c.version) })
@@ -131,7 +134,7 @@
   // 1.72 : « On veut les notes ! » tant que l'hôte n'a pas lancé ; l'écran du dévoilement prend la suite et l'arrête quand les lampes sont prêtes
   const chant = $derived(ecran === 'preparation' && etat?.deroule?.phase === 'preparation_devoilement')
   $effect(() => {
-    if (apercu || !allume) return
+    if (visite ? false : apercu || !allume) return
     if (chant) api.get('/api/reglages').then(({ reglages }) => sons.regler(reglages)).catch(() => {}).finally(() => { if (chant) sons.chanter(true) })
     else if (ecran !== 'devoilement') sons.chanter(false)
   })

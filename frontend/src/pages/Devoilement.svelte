@@ -169,7 +169,7 @@
   function suivreMusique(lu) {
     if (d?.etat !== 'devoilement' || !lu.auto || !sons.musiquePrete()) return
     if (lu.auto.pause) { sons.suivreMusique(null); return }
-    const ms = lu.auto.musique_ms
+    const ms = lu.auto.son_ms ?? lu.auto.musique_ms          // `son_ms` (1.75) : la visite, plus courte que la musique
     if (ms === null || ms === undefined) return
     if (!(attenteRevenue && lu.pas >= fin)) sons.suivreMusique(ms)      // la musique d'attente a pris la suite : on ne relance rien
     if (lu.pas < fin && attenteRevenue) { attenteRevenue = false; sons.arreter('attente') }
@@ -179,7 +179,7 @@
   let attenteRevenue = false
   function revenirAttente(couper = false) {
     if (couper) sons.taireMusique(2)             // l'écran suivant arrive : une musique plus longue que le podium s'efface
-    if (attenteRevenue || apercu) return
+    if (attenteRevenue || tele === 'apercu') return
     attenteRevenue = true
     sons.boucle('attente', { montee: 2 })
   }
