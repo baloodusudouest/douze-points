@@ -29,7 +29,7 @@ def test_131_calage_depuis_les_reglages(serveur, navigateur, api, taille, nom):
         lien.scroll_into_view_if_needed()
         lien.click()
         p.locator("[data-calage]").wait_for()
-        p.locator("#cal-competition").wait_for()
+        p.wait_for_function("document.querySelector('#cal-competition')?.value")          # la musique est lue, la page répond
         assert "Repères de l'appli" in p.locator("[data-calage-etat]").inner_text()
         e.verifier(f"{nom}-131-calage")
         p.locator("#cal-competition").fill("14.00")
