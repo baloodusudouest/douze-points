@@ -12,10 +12,15 @@
   import { onMount, onDestroy, untrack } from 'svelte'
   import { api } from '$lib/api.js'
   import { HYMNE_BASE, reperesDeBase } from '$lib/hymne.js'
+  import { PAR_EMISSION, nomEmission } from '$lib/emissions.js'
 
-  let { sorte = 'hymne' } = $props()
+  // 1.75 : `emission` (#/reglages/calage_demi1…) : le fichier et le calage de cette émission ; vide : ceux du repli
+  let { sorte = 'hymne', emission = '' } = $props()
   const deHymne = untrack(() => sorte) === 'hymne'
-  const SON = deHymne ? 'hymne' : 'devoilement', REGLAGE = deHymne ? 'hymne_reperes' : 'devoilement_reperes'
+  const SUITE = untrack(() => (emission ? '_' + emission : ''))
+  const PAGE = deHymne ? 'calage' : 'calage-devoilement'
+  const REPLI = deHymne ? 'hymne_reperes' : 'devoilement_reperes'
+  const SON = (deHymne ? 'hymne' : 'devoilement') + SUITE, REGLAGE = REPLI + SUITE
   const ECRANS = !deHymne ? [
     ['Les votes', [['stop', 'Stop voting', '#e5559f'], ['jury', 'Points du jury', '#7aa2e3'], ['public', 'Points du public', '#e5559f']]],
     ['Le dernier pays', [['revelation', 'Révélation (compte à rebours)', '#ddd3e6'], ['remontee', 'Remontée du dernier pays', '#9a6bff'], ['victoire', 'Vainqueur', '#e9b949']]],
@@ -29,9 +34,14 @@
   ]
   const NOMS = Object.fromEntries(ECRANS.flatMap(([, l]) => l.map(([k, n, c]) => [k, { n, c }])))
   const ORDRE = !deHymne ? ECRANS.flatMap(([, l]) => l.map(([k]) => k)) : ['cesoir', 'titre', 'impact', 'montee', 'competition', 'drop', 'finDefile', 'cartes', 'finCartes', 'ensemble', 'noir', 'accord', 'sting']
-  const CLE_TAPES = deHymne ? 'douze-points-calage-tapes' : 'douze-points-calage-tapes-devoilement'
+  const CLE_TAPES = deHymne ? 'douze-points-calage-tapes' + SUITE : 'douze-points-calage-tapes-devoilement' + SUITE
   let baseDevoilement = {}             // les repères de l'appli, donnés par le serveur
-  const deBase = () => (deHymne ? reperesDeBase() : { stop: 0, coups: [], ...baseDevoilement })
+  let duRepli = null, decalage = 0     // 1.75 : une émission part du calage du repli, décalage de l'hymne compris
+  const deAppli = () => (deHymne ? reperesDeBase() : { stop: 0, coups: [], ...baseDevoilement })
+  function deBase() {
+    const b = { ...deAppli(), ...duRepli }, d = (x) => Math.max(0, x + decalage)
+    return decalage ? Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Array.isArray(v) ? v.map(d) : d(v)])) : b
+  }
   const deplacable = (k) => k !== 'stop'          // « Stop voting » ouvre toujours la musique
   const MESURES = HYMNE_BASE.mesures
 
@@ -56,8 +66,9 @@
       const rep = await api.get('/api/reglages')
       const reg = rep.reglages ?? rep
       baseDevoilement = rep.reperes_devoilement ?? {}
+      if (SUITE) { if (reg[REPLI]) duRepli = JSON.parse(reg[REPLI]); if (deHymne) decalage = reg.hymne_decalage_ms ?? 0 }
       r = deBase()
-      if (reg[REGLAGE]) { r = { ...r, ...JSON.parse(reg[REGLAGE]) }; calees = true }
+      if (reg[REGLAGE]) { r = { ...deAppli(), ...JSON.parse(reg[REGLAGE]) }; calees = true }
     } catch { /* les repères de l'appli */ }
     const etat = { ecrans: Object.fromEntries(ORDRE.map((k) => [k, r[k]])), coups: [...r.coups], tapes: [], origine: null }
     try { etat.tapes = JSON.parse(localStorage.getItem(CLE_TAPES)) || [] } catch { /* stockage fermé */ }
@@ -272,7 +283,7 @@
       try {
         await api.put('/api/reglages', { [REGLAGE]: '' })
         const b = deBase(); ORDRE.forEach((k) => (etat.ecrans[k] = b[k])); etat.coups = [...b.coups]
-        enregistre = true; calees = false; message = 'Repères de l\'appli remis (tes tapes sont gardées).'; liste(); dessiner(); mesures(); maj()
+        enregistre = true; calees = false; message = SUITE ? 'Calage du repli repris (tes tapes sont gardées).' : 'Repères de l\'appli remis (tes tapes sont gardées).'; liste(); dessiner(); mesures(); maj()
       } catch (x) { message = x.message }
     }
     el('copier').onclick = async () => {
@@ -288,10 +299,17 @@
 <div bind:this={racine} class="calage" data-calage>
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <a href="#/reglages" class="retour" data-retour-reglages>← Revenir aux réglages</a>
-    <h1 class="mr-auto text-grand font-light tracking-tight">{deHymne ? "Calage de l'hymne" : 'Calage du dévoilement'}</h1>
-    <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
+    <h1 class="mr-auto text-grand font-light tracking-tight">{deHymne ? "Calage de l'hymne" : 'Calage du dévoilement'}{emission ? ` · ${nomEmission(emission)}` : ''}</h1>
+    <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : SUITE ? 'Calage du repli' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
   </div>
-  {#if sansHymne}
+  <nav class="mb-4 flex flex-wrap gap-2" aria-label="Le fichier à caler" data-calage-emissions>
+    {#each [{ cle: '', nom: 'Repli' }, ...PAR_EMISSION] as e (e.cle)}
+      <a class="retour" href="#/reglages/{PAGE}{e.cle ? '_' + e.cle : ''}" aria-current={e.cle === emission ? 'page' : undefined}>{e.nom}</a>
+    {/each}
+  </nav>
+  {#if sansHymne && emission}
+    <p class="rounded-xl border px-3 py-2 text-secondaire" role="status" data-calage-sans-fichier>Pas de fichier propre à cette émission : elle joue le repli, avec son calage. Rien à faire ici tant que tu n'en déposes pas un dans Réglages › Sons sur la télé.</p>
+  {:else if sansHymne}
     <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : 'Aucune musique déposée : dépose le son « Musique du dévoilement »'} dans Réglages › Sons sur la télé, puis reviens ici.</p>
   {/if}
   <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. {deHymne ? 'La musique ne change jamais : seuls les écrans bougent.' : 'Les écrans se suivent dans cet ordre ; la remontée commence au moins 6,5 s après la révélation.'}</p>
@@ -358,7 +376,7 @@
 
   <div class="mt-4 flex flex-wrap items-center gap-2">
     <Button variant="outline" class="plein" id="enregistrer" data-enregistrer-calage>Enregistrer les repères</Button>
-    <Button variant="outline" id="appli">Revenir aux repères de l'appli</Button>
+    <Button variant="outline" id="appli">{SUITE ? 'Reprendre le calage du repli' : "Revenir aux repères de l'appli"}</Button>
     <Button variant="outline" id="copier">Copier les repères</Button>
     <a href="#/reglages" class="retour">Revenir aux réglages</a>
   </div>
@@ -369,6 +387,7 @@
   .calage :global(button), .calage select, .calage :global(input[type=number]) { min-height: 2.5rem; border: 1px solid var(--border); background: var(--card); border-radius: .6rem; padding: 0 .8rem; font-size: 1rem; }
   .calage :global(input[type=number]) { width: 6rem; background: var(--background); padding: 0 .5rem; }
   .calage :global(button.plein) { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+  .retour[aria-current] { border-color: var(--app); color: var(--app-texte); }
   .retour { display: inline-flex; min-height: 2.5rem; align-items: center; border: 1px solid var(--border); border-radius: .6rem; padding: 0 .8rem; font-size: .9rem; }
   .ecran { position: relative; height: clamp(170px, 30vh, 280px); border-radius: 1rem; background: radial-gradient(ellipse at 50% 40%, #2a1260, #06040c 75%);
     display: grid; place-items: center; text-align: center; overflow: hidden; color: #f2ece2; }

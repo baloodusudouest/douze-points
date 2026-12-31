@@ -47,6 +47,7 @@
   // 1.31 : « #/reglages/calage » : la page de calage de l'hymne, sous Réglages ; 1.41 : « …/calage-devoilement »
   let sous = $state(lireSous())
   function lireSous() { return location.hash.replace('#/', '').split('?')[0].split('/')[1] ?? '' }
+  const calage = $derived(sous.match(/^calage(-devoilement)?(?:_(demi1|demi2|finale))?$/))          // 1.75 : « …/calage_demi1 »
   let changelog = $state(false)
   let retourFocus = $state(null)
   function ouvrirChangelog() { retourFocus = document.activeElement; changelog = true }
@@ -117,10 +118,8 @@
         <div in:fly={{ y: 6, duration: 180 }}>
           {#if page === 'a-traiter'}
             <ATraiter onmaj={(n) => (aTraiter = n)} ondeconnecte={() => (connecte = false)} />
-          {:else if page === 'reglages' && sous === 'calage'}
-            <CalageHymne />
-          {:else if page === 'reglages' && sous === 'calage-devoilement'}
-            <CalageHymne sorte="devoilement" />
+          {:else if page === 'reglages' && calage}
+            <CalageHymne sorte={calage[1] ? 'devoilement' : 'hymne'} emission={calage[2] ?? ''} />
           {:else if page === 'reglages'}
             <Reglages {session} {deconnecter} onversion={ouvrirChangelog} />
           {:else if page === 'connexion'}

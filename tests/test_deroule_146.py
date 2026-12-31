@@ -12,7 +12,7 @@ def temps(monkeypatch):
     h = Horloge()
     monkeypatch.setattr(main, "horloge", h)
     monkeypatch.setattr(main, "horloge_tele", h)
-    monkeypatch.setattr(main, "_hymne_manquant", lambda: False)
+    monkeypatch.setattr(main, "_hymne_manquant", lambda *_: False)
     return h
 
 
@@ -184,7 +184,7 @@ def test_le_serveur_redemarre_en_pleine_soiree(client, temps):
 
 
 def test_sans_hymne_l_emission_apres_le_mode_d_emploi(client, temps, monkeypatch):
-    monkeypatch.setattr(main, "_hymne_manquant", lambda: True)
+    monkeypatch.setattr(main, "_hymne_manquant", lambda *_: True)
     s = Soiree(client, n=3)
     allumer(s)
     commande(client, action="afficher", soiree_id=s.id, ecran="accueil")
@@ -344,7 +344,7 @@ def test_le_salon_suit_toute_la_soiree(client, temps, salon):
     assert geste(s, "partir")["phase"] == "devoilement" and lire(client, "pc")["ecran"] == "devoilement"
     client.post(f"/api/soirees/{s.id}/terminer")
     geste(s, "fin")
-    assert [m["salon"] for m in salon.ordres()] == ["lancement", "emission", "preparation", "fin"]
+    assert [m["salon"] for m in salon.ordres() if m["salon"] != "rappel"] == ["lancement", "emission", "preparation", "fin"]
 
 
 def test_rester_ici_puis_passer_a_la_tele(client, temps, salon):

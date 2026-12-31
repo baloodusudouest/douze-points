@@ -55,6 +55,7 @@
       // la soirée est relue à chaque commande (nom, images, lien) et quand elle change
       if (e.soiree_id && (e.version !== versionLue || soiree?.id !== e.soiree_id)) soiree = await api.get(`/api/soirees/${e.soiree_id}`)
       if (!e.soiree_id) soiree = null
+      if (!apercu) sons.pourEmission(soiree?.emission)          // 1.75 : les musiques de l'émission affichée
       versionLue = e.version
       suivreServeur(e.habillage)                         // 1.51 : l'habillage de la soirée, pris avant d'afficher
       poserDouze(e.douze)
@@ -88,7 +89,7 @@
   $effect(() => { if (!apercu && allume) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase === 'mode_emploi' && etat.deroule.chanson && etat.deroule.reste_ms < etat.deroule.chanson.duree_ms + 1200 ? null : etat?.deroule?.phase) })
 
   // 1.71 : la chanson du mode d'emploi, lue d'avance pendant les arrivées
-  $effect(() => { const c = etat?.deroule?.chanson; if (!apercu && allume && !repris && c) chansonDAvance(c.version) })
+  $effect(() => { const c = etat?.deroule?.chanson; if (!apercu && allume && !repris && c) chansonDAvance(c.nom, c.version) })
   // 1.72 : le générique et le film, lus en entier pendant le mode d'emploi (relus s'ils changent : une photo d'arrivée de dernière minute)
   const avantGenerique = $derived(!apercu && allume && !repris && ['mode_emploi', 'depart'].includes(etat?.deroule?.phase) ? etat.soiree_id : null)
   $effect(() => {

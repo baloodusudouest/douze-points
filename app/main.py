@@ -55,11 +55,13 @@ from .points import (ECHELLE, affinites, classement_groupe, classement_par_notes
 
 ETAT: dict = {}
 NOMS_VIDEOS = {"generique": "générique de repli", "generique_demi1": "générique de la première demi-finale",
-               "generique_demi2": "générique de la seconde demi-finale", "generique_finale": "générique de la finale", "mode_emploi": "mode d'emploi"}
+               "generique_demi2": "générique de la seconde demi-finale", "generique_finale": "générique de la finale", "mode_emploi": "mode d'emploi de repli",
+               "mode_emploi_demi1": "mode d'emploi de la première demi-finale", "mode_emploi_demi2": "mode d'emploi de la seconde demi-finale",
+               "mode_emploi_finale": "mode d'emploi de la finale"}
 PUBLIQUES = ("/api/connexion", "/api/session")
 # 1.47 : ce que l'écran télé ouvert par le programme du PC peut lire et dire (session `auth.COOKIE_ECRAN`), rien de plus
 ECRAN_PERMIS = {
-    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/(generique(_demi1|_demi2|_finale)?|mode_emploi)|ouverture/a-tourner"
+    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+[12]?)?|videos/(generique|mode_emploi)(_demi1|_demi2|_finale)?|ouverture/a-tourner"
                       r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement(/apercu|/film)?|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
     "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/(sachet|chanson))))"),
@@ -162,7 +164,9 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "ouverture_style": "terre", "hymne_decalage_ms": 0, "hymne_tag": "12points",
                     "signature": "",                # 1.67 : la ligne en bas du « 12 », à la fin de l'ouverture (qui a eu l'idée, qui l'a faite)
                     "hymne_reperes": "",            # 1.31 : repères des écrans calés par l'hôte (JSON), vide : ceux de l'appli
-                    "devoilement_reperes": ""}      # 1.41 : pareil pour le dévoilement (Réglages › Calage)
+                    "devoilement_reperes": "",      # 1.41 : pareil pour le dévoilement (Réglages › Calage)
+                    # 1.75 : le calage du fichier propre à une émission ; vide : celui du repli (les deux réglages ci-dessus)
+                    **{f"{r}_{e}": "" for r in ("hymne_reperes", "devoilement_reperes") for e in ("demi1", "demi2", "finale")}}
 STYLES_OUVERTURE = ("terre", "hymne")
 
 
@@ -171,9 +175,12 @@ def _style_ouverture() -> str:
     return (_reglage_auto("ouverture_style") or "terre") if cfg().terre_en_choix else "hymne"
 
 
-def _hymne_manquant() -> bool:
-    """1.30 : l'hymne est la seule ouverture et son fichier n'est pas déposé : pas d'ouverture, un avertissement."""
-    return _style_ouverture() == "hymne" and not cfg().terre_en_choix and not _fichier_son("hymne")
+def _hymne_manquant(emission: str | None = None) -> bool:
+    """1.30 : l'hymne est la seule ouverture et son fichier n'est pas déposé : pas d'ouverture, un avertissement. 1.75 : `emission` : celle de
+    la soirée ; None : manque-t-il pour une émission au moins (ni son fichier, ni le repli) ?"""
+    if _style_ouverture() != "hymne" or cfg().terre_en_choix:
+        return False
+    return not all(_son_de("hymne", e) for e in (EMISSIONS_A_PART if emission is None else (emission,)))
 FONDS_CARTE = ("satellite", "dessin")
 CARTES_ARRIVEE = ("photo", "collection", "coeur", "metal", "coffre", "coulee", "alterne")      # 1.61 : les trois dernières, en grand spectacle
 MODE_EMPLOI_S = 30.0         # 1.50 : le mode d'emploi sur la télé, figé à la valeur du propriétaire (réglable de la 1.9 à la 1.49)
@@ -194,7 +201,9 @@ REGLAGES_NOMS = {
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
-    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions"}
+    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions",
+    **{f"{r}_{e}": f"{n}, {l}" for r, n in (("hymne_reperes", "Repères de l'hymne"), ("devoilement_reperes", "Repères du dévoilement"))
+       for e, l in (("demi1", "première demi-finale"), ("demi2", "seconde demi-finale"), ("finale", "finale"))}}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -626,6 +635,9 @@ def _soiree_nommee(cx, cible) -> str:
 
 
 def _sons(cible) -> str:
+    de, _, emission = str(cible).rpartition("_")
+    if emission in EMISSIONS_A_PART and de in NOMS_SONS:          # 1.75
+        return f"{NOMS_SONS[de]}, {NOMS_EMISSIONS[emission]}"
     return NOMS_SONS.get(str(cible), "un son")
 
 
@@ -1305,8 +1317,9 @@ ECART_MIN = 500
 REPERE_MAX = 3_600_000
 
 
-def _reperes_devoilement(v) -> str:
-    """Les repères calés par l'hôte (Réglages › Calage), en texte JSON ; vide : ceux de l'appli. Toujours dans l'ordre."""
+def _reperes_devoilement(v, entier: bool = False) -> str:
+    """Les repères calés par l'hôte (Réglages › Calage), en texte JSON ; vide : ceux de l'appli. Toujours dans l'ordre.
+    1.75 : `entier` (une émission) : gardés même égaux à ceux de l'appli, car vide y veut dire « comme le repli »."""
     if v in (None, "", {}):
         return ""
     if isinstance(v, str):
@@ -1330,13 +1343,19 @@ def _reperes_devoilement(v) -> str:
                 raise HTTPException(400, "La remontée commence au moins 6,5 s après la révélation (le compte à rebours dure 6 s).")
             raise HTTPException(400, "Les repères du dévoilement doivent se suivre : jury, public, révélation, remontée, victoire, podium, fin.")
         avant = x
-    return json.dumps(tous, separators=(",", ":")) if tous != REPERES_DEVOILEMENT else ""
+    return json.dumps(tous, separators=(",", ":")) if entier or tous != REPERES_DEVOILEMENT else ""
 
 
-def reperes_devoilement() -> dict:
+def _calage(reglage: str, son: str, emission: str) -> str:
+    """1.75 : le calage du fichier joué pour cette émission : le sien s'il a été calé, sinon celui du repli."""
+    propre = _reglage_auto(f"{reglage}_{emission}") if _nom_son(son, emission) != son else ""
+    return str(propre or _reglage_auto(reglage) or "")
+
+
+def reperes_devoilement(emission: str = "") -> dict:
     """Les repères joués : ceux de l'hôte, sinon ceux de l'appli. Un réglage illisible ne casse jamais le dévoilement."""
     try:
-        return {**REPERES_DEVOILEMENT, **json.loads(_reglage_auto("devoilement_reperes") or "{}")}
+        return {**REPERES_DEVOILEMENT, **json.loads(_calage("devoilement_reperes", "devoilement", emission) or "{}")}
     except (TypeError, ValueError):
         return dict(REPERES_DEVOILEMENT)
 
@@ -1394,6 +1413,11 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         propres["hymne_reperes"] = _reperes_hymne(corps["hymne_reperes"])
     if "devoilement_reperes" in corps:                    # 1.41 : Réglages › Calage du dévoilement
         propres["devoilement_reperes"] = _reperes_devoilement(corps["devoilement_reperes"])
+    for e in EMISSIONS_A_PART:                            # 1.75 : le calage de chaque émission
+        if (k := f"hymne_reperes_{e}") in corps:
+            propres[k] = _reperes_hymne(corps[k])
+        if (k := f"devoilement_reperes_{e}") in corps:
+            propres[k] = _reperes_devoilement(corps[k], entier=True)
     if "hymne_tag" in corps:                              # 1.28 : tag Immich des photos « carte postale »
         v = " ".join(str(corps["hymne_tag"] or "").split())[:60]
         propres["hymne_tag"] = v
@@ -1457,12 +1481,18 @@ def reglages_ecrire(corps: dict = Body(...)):
 # sauvegarde des réglages. Le type est reconnu aux premiers octets, jamais au nom du fichier.
 # 1.21.2 : « carillon » (un invité arrive) et « tous_la » (tout le monde est là) retirés à la demande du propriétaire : le
 # sachet salue chaque arrivée (1.16), l'ouverture « tout le monde est là » prend la suite (1.21)
-SONS = ("attente",
+SONS_COMMUNS = ("attente",
         "ouverture",                     # 1.16 : ouverture du sachet (carte d'arrivée sur l'écran du QR code)
         "carte",                         # 1.21 : musique de la carte (« La Terre la nuit », en sommeil : cachée des Réglages)
         "chant",                         # 1.72 : « On veut les notes ! », avant le dévoilement (batterie fabriquée par l'appli sinon)
         "hymne",                         # 1.28 : hymne d'ouverture (fichier de l'hôte seulement, repères dans lib/hymne.js)
         "devoilement")                   # 1.41 : la musique du dévoilement (fichier de l'hôte, repères REPERES_DEVOILEMENT)
+# 1.75 (choix du propriétaire du 31/12/2026) : un fichier par émission pour ces cinq sons, « <nom>_<émission> » ; celui d'avant sert de
+# repli, puis le son de l'appli quand il existe. Une soirée hors demi-finales et finale prend le repli.
+SONS_PAR_EMISSION = ("attente", "ouverture", "chant", "hymne", "devoilement")
+EMISSIONS_A_PART = ("demi1", "demi2", "finale")
+NOMS_EMISSIONS = {"demi1": "première demi-finale", "demi2": "seconde demi-finale", "finale": "finale"}
+SONS = (*SONS_COMMUNS, *(f"{n}_{e}" for n in SONS_PAR_EMISSION for e in EMISSIONS_A_PART))
 # 1.41.1 (demande du propriétaire du 23/12/2026) : la musique du dévoilement remplace ces sons. Ils ne servent plus que de
 # secours (pas de musique, archive rejouée), toujours ceux de l'appli : plus de dépôt. Les fichiers déjà déposés restent
 # dans <données>/sons/ et sons_gardes/, sans être joués ni exportés.
@@ -1809,6 +1839,16 @@ def _fichier_son(nom: str):
     return None
 
 
+def _nom_son(nom: str, emission: str | None) -> str:
+    """1.75 : le fichier à jouer pour ce son et cette émission : le sien s'il est déposé, sinon le repli."""
+    propre = f"{nom}_{emission}"
+    return propre if propre in SONS and _fichier_son(propre) else nom
+
+
+def _son_de(nom: str, emission: str | None):
+    return _fichier_son(_nom_son(nom, emission))
+
+
 def _original_son(nom: str):
     """1.21 : le fichier tel que l'hôte l'a déposé (gardé à côté du son mis au niveau), ou None."""
     for ext in TYPES_SON:
@@ -1913,7 +1953,10 @@ def sons_lire():
             continue
         f = _fichier_son(nom)
         _garder_le_joue(nom)
-        sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
+        de, _, emission = nom.rpartition("_")
+        if emission not in EMISSIONS_A_PART:
+            de, emission = nom, ""
+        sortie.append({"nom": nom, "de": de, "emission": emission, "version": f.stat().st_mtime_ns // 1_000_000 if f else 0, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
                        "nivele": bool(f) and bool(_original_son(nom)), "gardes": _gardes(nom)})
     return sortie
 
@@ -2787,6 +2830,22 @@ def _liens_en_fond(soiree_id: int) -> None:
     _en_fond(soigner)
 
 
+@app.get("/api/editions/{annee}")
+def edition_lire(annee: int, concours: str = "Eurovision"):
+    """1.75 : pour préremplir une nouvelle soirée : la ville (en français), le pays hôte et la date de chaque émission. Vide si inconnu."""
+    vide = {"ville": "", "pays_hote": "", "dates": {}}
+    if catalogue.famille(concours) != "europe":
+        return vide
+    c = _catalogue()
+    c.rafraichir()
+    e = c.edition(annee)
+    if not e:
+        return {**vide, "pays_hote": HOTES.get(annee, "")}
+    dites = {cle_ville(e["ville"]), cle_ville(e["ville"].removesuffix(" City"))}          # « Luxembourg City »
+    formes = next((f for f in VILLES.get(e["pays_hote"], []) if dites & set(map(cle_ville, f))), None)
+    return {**e, "ville": formes[0] if formes else e["ville"]}
+
+
 @app.get("/api/soirees/{soiree_id}/catalogue")
 def catalogue_lire(soiree_id: int):
     """Ce que GitHub sait de cette émission. `etat` : `liste` (tout est là, dans l'ordre), `sans_ordre` (des chansons, pas l'ordre de
@@ -2801,7 +2860,9 @@ def catalogue_lire(soiree_id: int):
     toutes = liste or c.pays(s["concours"], s["annee"])
     return {"etat": "liste" if liste else "sans_ordre" if toutes else "absent", "nombre": len(toutes),
             "youtube": sum("youtube" in x["liens"] for x in toutes), "spotify": sum("spotify" in x["liens"] for x in toutes),
-            "votes": sum(x["rang"] is not None for x in liste), "lu_le": c.lu_le(), "panne": bool(c.echecs),
+            "votes": sum(x["rang"] is not None for x in liste),
+            # 1.75 : l'Asie : la liste est complète, mais personne ne publie l'ordre de passage : elle arrive par pays
+            "sans_passage": bool(liste) and catalogue.famille(s["concours"]) == "asie", "lu_le": c.lu_le(), "panne": bool(c.echecs),
             "sans_lien": sum(not x["lien_youtube"] for x in deja)}
 
 
@@ -3248,10 +3309,10 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
     return {"ok": True}
 
 
-def _temps_revelation() -> dict:
+def _temps_revelation(emission: str = "") -> dict:
     """1.41 : les temps du dernier vote, en ms : le compte à rebours, l'entrée des pays en lice, puis la remontée jusqu'à la
     victoire, toujours aussi longue quels que soient les votes (la musique tombe juste)."""
-    rep, compte = reperes_devoilement(), int(COMPTE_REBOURS * 1000)
+    rep, compte = reperes_devoilement(emission), int(COMPTE_REBOURS * 1000)
     return {"compte_ms": compte, "entree_ms": rep["remontee"] - rep["revelation"] - compte,
             "remontee_ms": rep["victoire"] - rep["remontee"]}
 
@@ -3287,11 +3348,12 @@ def _devoilement(cx, s) -> dict:
          "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
     d["marche"] = _marche(d)
     d["pas"], d["auto"] = _pas_auto(s, d["marche"], horloge())
-    d["revelation"] = _temps_revelation()
-    rep = reperes_devoilement()
+    d["emission"] = s["emission"]                        # 1.75 : la télé choisit la musique de l'émission
+    d["revelation"] = _temps_revelation(s["emission"])
+    rep = reperes_devoilement(s["emission"])
     d["podium_ms"] = rep["fin"] - rep["podium"]          # « Et notre pays ? » arrive après ce temps
     # 1.43 : de quoi animer le fond de l'écran sur la musique (lib/fond.js)
-    d["bords"] = {"debuts": _debuts(d["marche"]), "reperes": rep,
+    d["bords"] = {"debuts": _debuts(d["marche"], rep), "reperes": rep,
                   "drapeaux": {c["id"]: lumieres.drapeau(code_de(c)) for c in chansons}}
     return d
 
@@ -3430,13 +3492,13 @@ def _debuts(m: dict, reperes: dict | None = None) -> list[float]:
     return debuts + [rep["podium"], rep["fin"]]
 
 
-def _duree_pas(pas: int, m: dict) -> float:
+def _duree_pas(pas: int, m: dict, rep: dict | None = None) -> float:
     """Le temps d'un pas (1.41 : d'après les repères de la musique, jamais au toucher)."""
-    debuts = _debuts(m)
+    rep = rep or reperes_devoilement()
+    debuts = _debuts(m, rep)
     # un seul pays en public : le départ (ou le jury) garde son temps, la musique saute ensuite à la révélation
     d = debuts[pas + 1] - debuts[pas]
     if len(m["public"]) == 1 and pas == _bornes_auto(m)[1] - 1:
-        rep = reperes_devoilement()
         d = ((rep["public"] - rep["jury"]) if m["jures"] else rep["jury"]) / 1000
     return d + (NOTRE_PAYS_S if pas == m["fin"] and m.get("notre_pays") else 0.0)      # 1.12 : « Et notre pays ? »
 
@@ -3446,6 +3508,7 @@ def _pas_auto(s, m: dict, t: float) -> tuple[int, dict]:
     1.9 : toutes les étapes s'enchaînent seules (1.41 : plus de mode manuel) ; après le podium, `terminer` dit que le
     dévoilement est à finir (fait par /regard ou par la télé). 1.41 : `musique_ms`, où doit en être la musique du
     dévoilement ; None en pause (la musique se tait ; à la reprise, le pas recommence et la musique avec lui)."""
+    rep = reperes_devoilement(s["emission"])
     pas = max(0, min(int(s["pas_devoilement"] or 0), m["fin"]))
     # 1.11 : `ecoule_ms`, le temps déjà passé dans le pas effectif (d'après `pas_le`, l'heure du serveur) : la télé et
     # les téléphones y calent le compte à rebours du dernier pas (rechargés pendant le compte : au bon chiffre).
@@ -3459,7 +3522,7 @@ def _pas_auto(s, m: dict, t: float) -> tuple[int, dict]:
     ecoule = max(0.0, ref - s["pas_le"])
     if not s["pause_auto"]:
         while True:
-            d = _duree_pas(pas, m)
+            d = _duree_pas(pas, m, rep)
             if ecoule < d - 1e-6:
                 auto["prochain_dans"] = int(round((d - ecoule) * 1000))
                 break
@@ -3468,13 +3531,13 @@ def _pas_auto(s, m: dict, t: float) -> tuple[int, dict]:
                 break
             ecoule = max(0.0, ecoule - d)
             pas += 1
-        auto["musique_ms"] = int(round((_debuts(m)[pas] + ecoule) * 1000))
+        auto["musique_ms"] = int(round((_debuts(m, rep)[pas] + ecoule) * 1000))
         if preparation:
             auto.update(preparation_ms=int(round(preparation * 1000)), musique_ms=None,
                         prochain_dans=auto["prochain_dans"] + int(round(preparation * 1000)))
     auto["ecoule_ms"] = int(round(max(0.0, ecoule) * 1000))
     auto["actif"] = True
-    auto["duree"] = int(round(_duree_pas(pas, m) * 1000))
+    auto["duree"] = int(round(_duree_pas(pas, m, rep) * 1000))
     return pas, auto
 
 
@@ -4436,8 +4499,9 @@ def _videos_oubliees() -> None:
             _video_vers_album(sid, au_demarrage=True)
         # 1.72.1 (retour du propriétaire du 31/12/2026) : celles parties sans la cloche des points ni le feutre repartent, une seule fois
         with base(cfg().data) as cx:
-            for r in cx.execute("SELECT soiree_id FROM video_immich WHERE bruitages=0 AND immich_id IS NOT NULL").fetchall():
-                if _fichiers_video(r["soiree_id"])[0].is_file() and _fichier_son("devoilement"):
+            for r in cx.execute("SELECT v.soiree_id, s.emission FROM video_immich v JOIN soiree s ON s.id=v.soiree_id "
+                                "WHERE v.bruitages=0 AND v.immich_id IS NOT NULL").fetchall():
+                if _fichiers_video(r["soiree_id"])[0].is_file() and _son_de("devoilement", r["emission"]):
                     cx.execute("UPDATE video_immich SET ancien=immich_id, immich_id=NULL, dans_album=0, decrit=0, tague=0, visages=0, envoye_le=NULL, "
                                "essais=0, erreur='', le=? WHERE soiree_id=?", (maintenant(), r["soiree_id"]))
     except (sqlite3.Error, OSError, KeyError) as e:
@@ -4447,7 +4511,9 @@ def _videos_oubliees() -> None:
 def _video_sonorisee(soiree_id: int) -> tuple[Path, Path | None]:
     """La vidéo du dévoilement avec sa musique et ses bruitages, et le fichier à effacer après l'envoi ; sans musique ou sans ffmpeg : la
     vidéo muette."""
-    video, musique = _fichiers_video(soiree_id)[0], _fichier_son("devoilement")
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT emission FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+    video, musique = _fichiers_video(soiree_id)[0], _son_de("devoilement", r["emission"] if r else "")
     if video.is_file() and musique:
         sortie = video.with_name(f"album-devoilement-{soiree_id}.webm")
         piste = video.with_name(f"album-bruitages-{soiree_id}.wav")
@@ -5127,6 +5193,7 @@ def invite_classer(jeton: str, request: Request, corps: dict = Body(...)):
 
 @app.post("/invite/{jeton}/api/envoyer")
 def invite_envoyer(jeton: str, request: Request):
+    a_dire = False
     with base(cfg().data) as cx:
         s = _porte(cx, jeton)
         _ouverte(s)
@@ -5137,6 +5204,9 @@ def invite_envoyer(jeton: str, request: Request):
         restants = cx.execute("SELECT COUNT(*) FROM participation WHERE soiree_id=? AND etat<>'envoye'", (s["id"],)).fetchone()[0]
         if restants == 0 and not s["tous_envoye_le"]:
             cx.execute("UPDATE soiree SET tous_envoye_le=? WHERE id=?", (maintenant(), s["id"]))
+            a_dire = not s["test"]
+    if a_dire:          # 1.75 : une notification sur le téléphone de l'hôte (même message « rappel » que « Tout est prêt ? » : rien à changer chez HA)
+        _maison_dire("rappel", titre="Tout le monde a voté", message=f"{s['nom']} : tous les classements sont là. Tu peux lancer le dévoilement.")
     return {"ok": True, "tous_envoye": restants == 0}
 
 
@@ -6282,7 +6352,7 @@ def _visite() -> dict:
     rep = visite.REPERES
     d["revelation"] = {"compte_ms": int(COMPTE_REBOURS * 1000), "entree_ms": rep["remontee"] - rep["revelation"] - int(COMPTE_REBOURS * 1000),
                        "remontee_ms": rep["victoire"] - rep["remontee"]}
-    d["podium_ms"], d["auto"] = visite.PODIUM_MS, None
+    d["podium_ms"], d["auto"], d["emission"] = visite.PODIUM_MS, None, "finale"
     d["film"] = None                                       # 1.70 : pas de vidéo dans la visite
     d["bords"] = {"debuts": _debuts(d["marche"], rep), "reperes": rep, "drapeaux": {c["id"]: lumieres.drapeau(code_de(c)) for c in chansons}}
     gens = [{"id": i["id"], "prenom": i["prenom"], "jury": i["jury"], "etat": "attendu", "arrive": False} for i in invites]
@@ -6578,19 +6648,23 @@ def _entrer_mode_emploi(soiree_id: int, sans: bool) -> None:
 CHANSON_AVANT_S = 10.0     # « Regardez la télé » : le temps de s'installer (demande du propriétaire)
 
 
-def _chanson() -> dict | None:
-    f = _fichier_video("mode_emploi")
+def _chanson(soiree_id: int) -> dict | None:
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT emission FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+    nom = _nom_video("mode_emploi", r["emission"] if r else "")
+    f = _fichier_video(nom)
     if not f:
         return None
     version = _version_fichier(f)
-    garde = ETAT.get("chanson")
+    gardes = ETAT.setdefault("chanson", {})
+    garde = gardes.get(nom)
     if not garde or garde["cle"] != version or (not garde["duree"] and time.monotonic() - garde["lue"] > 20):      # 1.71.1 : NAS occupé : on réessaie
         try:
             duree = montage.decrire(f)["duree"]
         except (montage.MontageErreur, ValueError) as e:
             logging.getLogger("douze-points").warning("Mode d'emploi en chanson : durée non lue : %s", e)
             duree = 0.0
-        garde = ETAT["chanson"] = {"cle": version, "duree": duree, "version": f.stat().st_mtime_ns // 1_000_000, "lue": time.monotonic()}
+        garde = gardes[nom] = {"nom": nom, "cle": version, "duree": duree, "version": f.stat().st_mtime_ns // 1_000_000, "lue": time.monotonic()}
     return garde if garde["duree"] > 1 else None
 
 
@@ -6602,7 +6676,7 @@ def _chanson_dite(d: dict, soiree_id: int) -> str:
 
 def _chanson_jouee(d: dict, soiree_id: int) -> dict | None:
     """La chanson, si c'est elle qui sert de mode d'emploi à cette étape."""
-    return None if _chanson_dite(d, soiree_id) == "panne" else _chanson()
+    return None if _chanson_dite(d, soiree_id) == "panne" else _chanson(soiree_id)
 
 
 @app.post("/api/soirees/{soiree_id}/deroule/chanson")
@@ -6751,7 +6825,7 @@ def _deroule_public(soiree_id: int) -> dict:
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
             "film": film and {k: film[k] for k in ("etat", "pourcent")}, "video": _video_etat(soiree_id, d),
-            "chanson": chanson and {"version": chanson["version"], "duree_ms": int(chanson["duree"] * 1000)},
+            "chanson": chanson and {"nom": chanson["nom"], "version": chanson["version"], "duree_ms": int(chanson["duree"] * 1000)},
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
@@ -6911,13 +6985,20 @@ OUVERTURE_ETAPES = ("generique", "carte", "zooms", "convergence", "douze", "fini
 OUVERTURE_GESTES = ("etape", "tout", "rejouer")
 # 1.72 (demande du propriétaire du 31/12/2026) : un générique par émission ; « generique » (celui d'avant) sert de repli
 GENERIQUES = ("generique_demi1", "generique_demi2", "generique_finale", "generique")
-VIDEOS = (*GENERIQUES, "mode_emploi")          # 1.71 : le mode d'emploi en chanson
+# 1.71 : le mode d'emploi en chanson ; 1.75 (demande du propriétaire du 31/12/2026) : un par émission, comme les génériques
+MODES_EMPLOI = ("mode_emploi_demi1", "mode_emploi_demi2", "mode_emploi_finale", "mode_emploi")
+VIDEOS = (*GENERIQUES, *MODES_EMPLOI)
+
+
+def _nom_video(de: str, emission: str | None) -> str:
+    """La vidéo de cette émission si elle est déposée, sinon celle de repli."""
+    nom = f"{de}_{emission}"
+    return nom if nom in VIDEOS and _fichier_video(nom) else de
 
 
 def _nom_generique(emission: str) -> str:
     """Le générique de cette émission s'il est déposé, sinon celui de repli."""
-    nom = f"generique_{emission}"
-    return nom if nom in GENERIQUES and _fichier_video(nom) else "generique"
+    return _nom_video("generique", emission)
 
 
 def _fichier_generique(soiree_id: int):
@@ -7094,8 +7175,9 @@ def pays_hote(pays: list[dict], hote: str) -> dict | None:
 def _medias_ouverture(emission: str = "") -> dict:
     nom = _nom_generique(emission)
     v = _fichier_video(nom)
-    son = _fichier_son("carte")
-    return {"generique": {"present": bool(v), "version": int(v.stat().st_mtime) if v else 0, "nom": nom},
+    son, hymne = _fichier_son("carte"), _son_de("hymne", emission)
+    return {"hymne_nom": _nom_son("hymne", emission),          # 1.75 ; hors de `hymne`, dont dépend l'empreinte des films déjà tournés
+            "generique": {"present": bool(v), "version": int(v.stat().st_mtime) if v else 0, "nom": nom},
             "son_carte": bool(son), "son_carte_version": int(son.stat().st_mtime) if son else 0,
             "tuiles": cfg().tuiles,
             # 1.26 : fond satellite (adresses des tuiles : photos IGN de la France, Sentinel-2 d'EOX pour le monde)
@@ -7105,10 +7187,12 @@ def _medias_ouverture(emission: str = "") -> dict:
             # 1.28 : l'ouverture jouée (terre ou hymne), le fichier de l'hymne et le recalage des affichages
             "ouverture_style": _style_ouverture(),
             "terre_en_choix": cfg().terre_en_choix,          # 1.30
-            "hymne": {"present": bool(_fichier_son("hymne")),
-                      "version": int(_fichier_son("hymne").stat().st_mtime) if _fichier_son("hymne") else 0,
-                      "decalage_ms": int(_reglage_auto("hymne_decalage_ms") or 0),
-                      "reperes": json.loads(_reglage_auto("hymne_reperes") or "null"),      # 1.31
+            "hymne": {"present": bool(hymne),
+                      "version": int(hymne.stat().st_mtime) if hymne else 0,
+                      # 1.75 : le décalage corrige le calage du repli ; un fichier calé pour lui-même n'en a pas besoin
+                      "decalage_ms": 0 if _nom_son("hymne", emission) != "hymne" and _reglage_auto(f"hymne_reperes_{emission}")
+                      else int(_reglage_auto("hymne_decalage_ms") or 0),
+                      "reperes": json.loads(_calage("hymne_reperes", "hymne", emission) or "null"),      # 1.31
                       # la police déposée par l'hôte (Arsenica) ; 0 : Gloock, embarquée
                       "police": int(_fichier_police().stat().st_mtime) if _fichier_police() else 0},
             "satellite": {"france": cfg().satellite_france, "monde": cfg().satellite_monde}}
@@ -7183,7 +7267,7 @@ def ouverture_lancer(soiree_id: int, corps: dict = Body(default={})):
             return {"lancer": False, "version": _ouverture(soiree_id)["version"]}
         if s["ouverture_le"] and not rejouer:
             return {"lancer": False, "version": _ouverture(soiree_id)["version"]}
-        if _hymne_manquant():          # 1.30 : pas d'ouverture sans hymne ; elle partira quand le fichier sera déposé
+        if _hymne_manquant(s["emission"]):          # 1.30 : pas d'ouverture sans hymne ; elle partira quand le fichier sera déposé
             return {"lancer": False, "version": _ouverture(soiree_id)["version"], "manque": "hymne"}
         cx.execute("UPDATE soiree SET ouverture_le=? WHERE id=?", (maintenant(), soiree_id))
         journal(cx, "ouverture", str(soiree_id), {"rejouee": rejouer})
@@ -7685,7 +7769,8 @@ def _tournages() -> dict:
 
 def _demander_film(cx, soiree_id: int) -> None:
     """Dans la transaction de la photo apéro. Seulement pour l'hymne : sans son fichier, aucun film possible."""
-    if _style_ouverture() == "hymne" and _fichier_son("hymne"):
+    r = cx.execute("SELECT emission FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+    if _style_ouverture() == "hymne" and r and _son_de("hymne", r["emission"]):
         cx.execute("UPDATE soiree SET film_demande=? WHERE id=?", (secrets.token_hex(6), soiree_id))
 
 
@@ -7748,7 +7833,7 @@ def _film_d_avance() -> None:
         if time.monotonic() - a["vu"] < AVANCE_PAUSE_S:
             return
         a["vu"] = time.monotonic()
-    if _style_ouverture() != "hymne" or not _fichier_son("hymne"):
+    if _style_ouverture() != "hymne":
         return
     jour = date.today()
     with lecture(cfg().data) as cx:
@@ -7760,7 +7845,7 @@ def _film_d_avance() -> None:
         except HTTPException:
             continue
         cle = (sid, d["empreinte"])
-        if not d["pays"] or not d["invites"] or d["film"]["a_jour"] or cle in a["fait"]:
+        if not d["hymne"]["present"] or not d["pays"] or not d["invites"] or d["film"]["a_jour"] or cle in a["fait"]:
             continue
         e, depuis = a["stable"].get(sid, ("", 0.0))
         if e != d["empreinte"]:

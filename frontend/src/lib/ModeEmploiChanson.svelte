@@ -1,13 +1,14 @@
 <script module>
-  // la chanson, lue d'avance pendant les arrivées : { version, url }
+  // la chanson, lue d'avance pendant les arrivées : { cle, url } ; 1.75 : une par émission (`nom`)
   let garde = null
-  const adresse = (version) => `/api/videos/mode_emploi?v=${version}`
-  export async function chansonDAvance(version) {
-    if (garde?.version === version) return
+  const adresse = (nom, version) => `/api/videos/${nom}?v=${version}`
+  export async function chansonDAvance(nom, version) {
+    const cle = adresse(nom, version)
+    if (garde?.cle === cle) return
     if (garde?.url) URL.revokeObjectURL(garde.url)
-    const ici = (garde = { version, url: null })
+    const ici = (garde = { cle, url: null })
     try {
-      const r = await fetch(adresse(version), { credentials: 'same-origin' })
+      const r = await fetch(cle, { credentials: 'same-origin' })
       if (!r.ok) throw new Error(String(r.status))
       const b = await r.blob()
       if (garde === ici) ici.url = URL.createObjectURL(b)
@@ -20,10 +21,10 @@
   // Finie, sa dernière image reste ; elle ne se lit pas ou se fige : `onpanne`, l'ancien mode d'emploi prend la suite.
   import { onMount } from 'svelte'
   import Trame from './Trame.svelte'
-  let { version, debut = 0, onfin = () => {}, onpanne = () => {} } = $props()
+  let { nom = 'mode_emploi', version, debut = 0, onfin = () => {}, onpanne = () => {} } = $props()
   let v = $state(null), finie = $state(false), tarde = $state(false)
   let avantElle = $state((() => Math.max(0, Math.ceil(-debut / 1000)))())
-  const src = (() => (garde?.version === version && garde.url) || adresse(version))()
+  const src = (() => (garde?.cle === adresse(nom, version) && garde.url) || adresse(nom, version))()
   onMount(() => {
     let dit = false, minuterie, avant = -1, fige = 0
     const panne = () => { if (dit) return; dit = true; clearInterval(minuterie); onpanne() }

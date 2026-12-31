@@ -81,7 +81,7 @@
     ev.currentTarget.blur()             // sinon la barre d'espace (« Suivant ») relancerait l'essai
     ditDev = ''; attente = true
     try {
-      await sons.preparerMusique()
+      await sons.preparerMusique(finies.find((x) => x.id === finie)?.emission)
       await api.post(`/api/devoilement/essai/${finie}`, { lumieres, habillage: id })
       prendre()                         // avant l'écran : il choisit ses scènes à l'ouverture
       devoilement = finie

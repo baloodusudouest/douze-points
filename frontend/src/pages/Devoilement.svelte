@@ -299,7 +299,7 @@
     try {
       const lu = await api.get(`${racine}/devoilement`)
       // 1.12 : notre pays n'est ni dans le tableau, ni appelé, ni au podium ; « Et notre pays ? » suit le podium
-      if (!tele) poserDouze(lu.douze)
+      if (!tele) { poserDouze(lu.douze); sons.pourEmission(lu.emission) }
       if (!tele) suivreServeur(lu.habillage)              // 1.51 : la régie et l'essai ; l'écran télé le tient de /api/tele
       d = { ...lu, chansons: lu.chansons.filter((c) => !c.hors_points).map(normaliser),
             notres: lu.chansons.filter((c) => c.hors_points).map(normaliser), nbChansons: lu.chansons.length }

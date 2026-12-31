@@ -46,7 +46,10 @@ let volume = 0.7
 let muet = lireMuet()
 let prochain = 0                // heure audio du prochain son permis (rafales espacées)
 const voix = []                 // { fin, arret, boucle }
-const fichiers = new Set()      // les sons remplacés par un fichier de l'hôte (liste du serveur)
+const fichiers = new Set()      // les sons remplacés par un fichier de l'hôte, pour l'émission jouée
+let emission = ''               // 1.75 : l'émission de la soirée à l'écran ; vide : les fichiers de repli
+let liste = []                  // la liste du serveur (GET /api/sons)
+const sources = new Map()       // nom → { fichier, cle } : le fichier de l'hôte retenu (celui de l'émission, sinon le repli)
 const octets = new Map()        // nom → ArrayBuffer téléchargé (décodé une fois le contexte créé)
 const tampons = new Map()       // nom → AudioBuffer, ou null si le fichier ne se lit pas
 const boucles = new Map()       // nom → { arreter } en cours
@@ -146,31 +149,56 @@ export async function chargerFichiers() {
   try {
     const r = await fetch('/api/sons', { credentials: 'same-origin' })
     if (!r.ok) return
-    const liste = await r.json()
-    fichiers.clear()
-    for (const s of liste) if (s.fichier) fichiers.add(s.nom)
-    for (const nom of NOMS) if (!fichiers.has(nom) && !(nom === 'chant' && chantAppli)) { octets.delete(nom); tampons.delete(nom) }
+    liste = await r.json()
+    choisir()
     await Promise.all([...fichiers].map(telecharger))
   } catch { /* pas de serveur : les sons fabriqués */ }
+}
+
+/** 1.75 : la soirée à l'écran change d'émission : ses musiques prennent la place (le fichier de l'émission, sinon le repli). */
+export function pourEmission(e) {
+  if ((e ?? '') === emission) return Promise.resolve()
+  emission = e ?? ''
+  choisir()                     // tout de suite, d'après la liste connue : jamais la musique d'une autre émission
+  return chargerFichiers()
+}
+
+function choisir() {
+  const depose = (nom) => liste.find((s) => s.nom === nom && s.fichier)
+  for (const nom of NOMS) {
+    const s = (emission && depose(`${nom}_${emission}`)) || depose(nom), cle = s ? `${s.nom}@${s.version ?? 0}` : ''
+    if (s) fichiers.add(nom); else fichiers.delete(nom)
+    if ((sources.get(nom)?.cle ?? '') === cle) continue
+    if (s) sources.set(nom, { fichier: s.nom, cle }); else sources.delete(nom)
+    octets.delete(nom); tampons.delete(nom)
+    if (nom === 'chant') chantAppli = false
+    for (const b of [...boucles.keys()]) if (fichierDe(b) === nom) arreterBoucle(b, 0.6)      // elle repart dès que l'autre est lue
+  }
+  relancer()
 }
 
 export function oublier(nom) { octets.delete(nom); tampons.delete(nom) }
 
 async function telecharger(nom) {
-  if (octets.has(nom) || tampons.has(nom)) return
+  const s = sources.get(nom)
+  if (!s || octets.has(nom) || tampons.has(nom)) return
+  const encore = () => sources.get(nom)?.cle === s.cle          // l'émission a pu changer pendant la lecture
   try {
-    const r = await fetch(`/api/sons/${nom}`, { credentials: 'same-origin' })
-    if (!r.ok) { tampons.set(nom, null); return }
-    octets.set(nom, await r.arrayBuffer())
+    const r = await fetch(`/api/sons/${s.fichier}`, { credentials: 'same-origin' })
+    if (!r.ok) throw new Error(String(r.status))
+    const lu = await r.arrayBuffer()
+    if (!encore()) return
+    octets.set(nom, lu)
     if (ctx) decoderFichier(nom)
-  } catch { tampons.set(nom, null) }
+  } catch { if (encore()) { tampons.set(nom, null); relancer() } }
 }
 
 function decoderFichier(nom) {
   const brut = octets.get(nom)
   if (!brut || !ctx) return
   octets.delete(nom)
-  ctx.decodeAudioData(brut.slice(0)).then((b) => tampons.set(nom, b)).catch(() => tampons.set(nom, null))
+  const cle = sources.get(nom)?.cle, poser = (b) => { if (sources.get(nom)?.cle === cle) { tampons.set(nom, b); relancer() } }
+  ctx.decodeAudioData(brut.slice(0)).then(poser).catch(() => poser(null))
 }
 
 /** Réglages : vérifie qu'un fichier se lit avant de l'envoyer (refusé sinon). Rend sa durée en secondes. */
@@ -550,8 +578,9 @@ let musique = null              // { src, gain, debut, position, duree }
 /** Le fichier est là et se lit : la musique mène le dévoilement (les sons un par un se taisent). */
 export function musiquePrete() { return actifs && !!(tampons.get('devoilement') || octets.has('devoilement')) }
 /** 1.42 : « Essayer le dévoilement » attend que la musique soit prête à partir (5 s au plus ; sans fichier : tout de suite). */
-export async function preparerMusique() {
+export async function preparerMusique(e = emission) {
   debloquer()
+  await pourEmission(e)
   await chargerFichiers()
   for (let i = 0; i < 50 && fichiers.has('devoilement') && !tampons.has('devoilement'); i++)
     await new Promise((r) => setTimeout(r, 100))
@@ -634,6 +663,8 @@ function arreterBoucle(nom, fondu = 0.25) {
 
 function demarrerBoucle(nom, depuis = 0, montee = 0) {
   if (!actifs || !ctx || ctx.state !== 'running') return
+  // 1.75 : le fichier de l'hôte arrive : la boucle l'attend, au lieu de partir sur le son de l'appli
+  if (fichiers.has(fichierDe(nom)) && !tampons.has(fichierDe(nom))) return
   const b = construireBoucle(fichierDe(nom), ctx.currentTime + 0.02, false, depuis, montee)
   if (b) boucles.set(nom, b)
 }

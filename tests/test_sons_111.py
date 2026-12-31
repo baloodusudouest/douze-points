@@ -48,7 +48,7 @@ def test_routes_des_sons(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main.niveau, "disponible", lambda: False)
     connecter(client)
     liste = client.get("/api/sons").json()
-    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 6 and not any(x["fichier"] for x in liste)
+    assert [x["nom"] for x in liste] == list(main.SONS) and len(liste) == 21 and not any(x["fichier"] for x in liste)
     for nom, contenu in (("ouverture", MP3), ("attente", M4A), ("hymne", OGG), ("devoilement", WAV)):
         r = client.put(f"/api/sons/{nom}", content=contenu, headers={"Content-Type": "application/octet-stream"})
         assert r.status_code == 200, (nom, r.text)
@@ -75,7 +75,7 @@ def test_1411_quatre_sons(client, tmp_path, monkeypatch):
     (tmp_path / "sons").mkdir()
     for nom in main.SONS_RETIRES:
         (tmp_path / "sons" / f"{nom}.mp3").write_bytes(MP3)
-    assert [x["nom"] for x in client.get("/api/sons").json()] == ["attente", "ouverture", "chant", "hymne", "devoilement"]
+    assert [x["nom"] for x in client.get("/api/sons").json() if not x["emission"]] == ["attente", "ouverture", "chant", "hymne", "devoilement"]
     for nom in main.SONS_RETIRES:
         assert client.put(f"/api/sons/{nom}", content=MP3).status_code == 404
         assert client.get(f"/api/sons/{nom}").status_code == 404

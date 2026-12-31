@@ -105,6 +105,25 @@
   // Le titre se fabrique tout seul (concours, ville, année, émission) tant que l'hôte n'écrit pas le sien.
   let titreEcrit = $state(null)
   let titre = $derived(titreEcrit ?? titreEvenement(nouvelle))
+  // 1.75 : la ville, le pays hôte et la date de l'édition, lus sur GitHub ; ce que l'hôte a tapé ne change jamais. La date d'une édition
+  // passée est seulement dite : la soirée, elle, est à venir.
+  let jourEdition = $state(null)
+  const auto = { ville: '', pays_hote: '', date: '' }
+  function preremplir(r, emission) {
+    const jour = r.dates[emission === 'unique' ? 'finale' : emission] ?? '', la = nouvelle.ville === auto.ville && nouvelle.pays_hote === auto.pays_hote
+    if (la) { nouvelle.ville = auto.ville = r.ville; nouvelle.pays_hote = auto.pays_hote = r.pays_hote }
+    const date = jour >= new Date().toLocaleDateString('sv-SE') ? jour : ''
+    if (nouvelle.date === auto.date) nouvelle.date = auto.date = date
+    jourEdition = jour ? { jour, passee: !date } : null
+  }
+  $effect(() => {
+    const { concours: c, annee, emission } = nouvelle
+    if (!soirees || !(creation || !actives.length) || !(annee >= 1956 && annee <= 2100)) return
+    let vivant = true
+    const attente = setTimeout(() => api.get(`/api/editions/${annee}?${new URLSearchParams({ concours: c })}`)
+      .then((r) => { if (vivant) preremplir(r, emission) }).catch(() => {}), 400)
+    return () => { vivant = false; clearTimeout(attente) }
+  })
   let minuterie
 
   async function essayer(action) {
@@ -144,7 +163,7 @@
   const creer = (e) => { e.preventDefault(); essayer(async () => {
     choisie = (await api.post('/api/soirees', { ...nouvelle, nom: titre })).id      // créée, elle s'ouvre à l'écran
     titreEcrit = null; creation = false
-    nouvelle.date = ''; nouvelle.heure = ''
+    nouvelle.date = ''; nouvelle.heure = ''; auto.date = ''
     await lire()
   }) }
   let vraies = $derived((soirees || []).filter((x) => !x.test))
@@ -408,6 +427,7 @@
       <div class="grid grid-cols-2 gap-3">
         <label class="champ">Date de la soirée<input type="date" bind:value={nouvelle.date} /></label>
         <label class="champ">Heure<input type="time" bind:value={nouvelle.heure} /></label>
+        {#if jourEdition}<p class="col-span-2 text-petit text-muted-foreground" role="status" data-date-edition>{jourEdition.passee ? `Cette émission a eu lieu le ${dateCourte(jourEdition.jour)}.` : `L'émission a lieu le ${dateCourte(jourEdition.jour)}.`}</p>{/if}
       </div>
       <label class="champ lg:col-span-2">Titre de l'évènement
         <input value={titre} oninput={(e) => (titreEcrit = e.currentTarget.value)} required maxlength="80" />

@@ -34,6 +34,7 @@
   // « Rejouer l'ouverture » de la télécommande)
   let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null, deroule = null, relire = () => {} } = $props()
   $effect.pre(() => { if (!tele) poserDouze(soiree.douze) })
+  if (untrack(() => !tele)) sons.pourEmission(untrack(() => soiree.emission))        // 1.75 ; l'écran télé le fait dans Tele.svelte
   if (untrack(() => !tele)) suivreServeur(untrack(() => soiree.habillage))        // 1.51 : ouvert depuis la régie
   // 1.46 : sur l'écran télé, le serveur mène la soirée (app/deroule.py) : `deroule.phase` dit quand partent le générique et le
   // mode d'emploi ; cet écran ne décide plus de rien. Sans `deroule` (« Jouer sur cet appareil ») : comme avant.
@@ -458,7 +459,7 @@
   </div>
 {/if}
 {#if chanson}
-  {#key chanson.etape}<ModeEmploiChanson version={chanson.version} debut={chanson.debut} onfin={() => direChanson('finie')} onpanne={() => direChanson('panne')} />{/key}
+  {#key chanson.etape}<ModeEmploiChanson nom={chanson.nom} version={chanson.version} debut={chanson.debut} onfin={() => direChanson('finie')} onpanne={() => direChanson('panne')} />{/key}
 {:else if tele === 'apercu' && modeEmploi && deroule?.chanson}
   <div class="fixed inset-0 z-50 grid place-items-center bg-[var(--e-nuit,#0b0a09)]"><p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Mode d'emploi en chanson</p></div>
 {:else if modeEmploi && !(dessine && volume.pret)}

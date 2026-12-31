@@ -17,7 +17,7 @@ class FauxHA:
     """Reçoit les scènes comme le webhook de Home Assistant. `lent` : secondes d'attente ; `panne` : lève."""
 
     def __init__(self, lent=0.0, panne=False):
-        self.recues = []
+        self.recues, self.rappels = [], []
         self.lent, self.panne = lent, panne
 
     def __call__(self, url, charge):
@@ -26,6 +26,9 @@ class FauxHA:
         if self.panne:
             raise OSError("Home Assistant éteint")
         assert url == URL
+        if charge.get("salon") == "rappel":                     # 1.75 : une notification, pas une scène
+            self.rappels.append(charge)
+            return 200
         self.recues.append(json.loads(json.dumps(charge)))      # comme sur le réseau
         return 200
 

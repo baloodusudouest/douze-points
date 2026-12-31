@@ -44,7 +44,7 @@
     <p class="mt-1 text-petit text-muted-foreground" role="status">
       {#if erreur}Recherche impossible : {erreur}
       {:else if !vu}Recherche sur GitHub…
-      {:else if vu.etat === 'liste'}{contenu}.
+      {:else if vu.etat === 'liste'}{contenu}.{#if vu.sans_passage} L'ordre de passage n'est publié nulle part : la liste arrive par ordre alphabétique des pays, à remettre dans l'ordre si tu y tiens.{/if}
       {:else if vu.etat === 'sans_ordre'}{contenu}, mais pas encore l'ordre de passage. Colle la liste ci-dessous : les liens d'écoute se rempliront tout seuls.
       {:else if vu.panne}GitHub ne répond pas. Colle la liste ci-dessous, ou réessaie plus tard.
       {:else}Pas encore trouvée. Colle la liste ci-dessous.{/if}

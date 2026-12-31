@@ -25,7 +25,8 @@ def emission(s, quoi):
 def test_chaque_emission_a_son_generique(client, monkeypatch):
     monkeypatch.setattr(main, "_preparer_generique", lambda nom: None)
     s = Soiree(client, n=3)
-    assert [v["nom"] for v in client.get("/api/videos").json()] == ["generique_demi1", "generique_demi2", "generique_finale", "generique", "mode_emploi"]
+    assert [v["nom"] for v in client.get("/api/videos").json()] == ["generique_demi1", "generique_demi2", "generique_finale", "generique",
+                                                                     "mode_emploi_demi1", "mode_emploi_demi2", "mode_emploi_finale", "mode_emploi"]
     assert ouverture(s)["generique"] == {"present": False, "version": 0, "nom": "generique"}
     assert client.get("/api/videos/generique").status_code == 404
     client.put("/api/videos/generique_demi1", content=WEBM + b"demi1" * 9)

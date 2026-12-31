@@ -1,10 +1,11 @@
 """1.73 (demande du propriétaire du 31/12/2026) : les éditions de l'Eurovision, lues sur GitHub.
 
-Trois dépôts publics, sans clé ni compte :
+Quatre dépôts publics, sans clé ni compte :
 - `jekrch/eurovision-ranker` (MIT), la source principale : chansons, ordres de passage, votes, une vidéo YouTube par chanson, de 1956 à
   l'édition en cours (`mainCurrent.csv`, rempli dès février) ; Eurovision Asia ; pays organisateurs ; paroles (voir `paroles.py`) ;
 - `robertbozsik/eurovision-songs-audio-features` : des titres Spotify, finales de 1956 à 2019 seulement, figé en 2020 ;
-- `EurovisionAPI/dataset` : les votes d'une édition récente, là quelques jours après la finale (la source principale les a eus bien plus tard).
+- `EurovisionAPI/dataset` : les votes d'une édition récente, là quelques jours après la finale (la source principale les a eus bien plus tard) ;
+- `dora727/esc-json` (1.75) : le classement d'Eurovision Asia.
 
 Chaque fichier est gardé dans `<données>/catalogue/` : GitHub muet ou fichier abîmé, la dernière bonne copie sert. Rien n'est écrit ailleurs ;
 les paroles ne sont lues que pour `paroles.py`. Module sans FastAPI : `lire(adresse)` rend des octets ou lève une exception."""
@@ -31,6 +32,8 @@ HEURE = 3600
 FICHIERS = {
     "historique": (RANKER + "main.csv", 24 * HEURE, ("year", "to_country_id", "performer", "song", "running_final", "youtube_url"), 1500),
     "courant": (RANKER + "mainCurrent.csv", HEURE, ("year", "to_country_id", "performer", "song", "running_final", "youtube_url"), 1),
+    # 1.75 : le classement d'Eurovision Asia (un JSON, mis à plat par `_analyser`)
+    "asie_rangs": (BRUT + "dora727/esc-json/HEAD/esca.json", 24 * HEURE, ("year", "code", "rang"), 1),
     "asie": (RANKER + "asia.csv", 24 * HEURE, ("year", "to_country_id", "performer", "song", "youtube_url"), 1),
     "editions": (RANKER + "contestInfo.csv", 24 * HEURE, ("year", "status", "host_country_id"), 60),
     "spotify": (BRUT + "robertbozsik/eurovision-songs-audio-features/HEAD/data/eurovision_with_uris.csv", 30 * 24 * HEURE,
@@ -40,7 +43,7 @@ FICHIERS = {
     "textes_asie": (RANKER + "lyricsAsia.csv", 24 * HEURE, ("id", "year", "lyrics", "eng_lyrics"), 1),
     "participants": (BRUT + "jekrch/eurovision-scraper/HEAD/data/participants.csv", 24 * HEURE, ("year", "country_id", "languages", "songwriters"), 1000),
 }
-AU_BESOIN = ("textes", "textes_asie", "participants")
+AU_BESOIN = ("asie_rangs", "textes", "textes_asie", "participants")
 TOUJOURS = tuple(n for n in FICHIERS if n not in AU_BESOIN)
 NOUVEL_ESSAI_S = 300           # après un échec, on ne redemande pas avant cinq minutes
 TAILLE_MAX = 6 * 1024 * 1024
@@ -132,7 +135,10 @@ class Catalogue:
     @staticmethod
     def _analyser(nom: str, octets: bytes) -> list[dict]:
         _, _, colonnes, mini = FICHIERS[nom]
-        lignes = list(csv.DictReader(io.StringIO(octets.decode("utf-8-sig"))))
+        if nom == "asie_rangs":
+            lignes = [{"year": a, "code": k, "rang": x.get("GF")} for a, pays in json.loads(octets).items() for k, x in pays.items()]
+        else:
+            lignes = list(csv.DictReader(io.StringIO(octets.decode("utf-8-sig"))))
         if not lignes or not set(colonnes) <= set(lignes[0]):
             raise ValueError("colonnes inattendues")
         if len(lignes) < mini:
@@ -170,7 +176,7 @@ class Catalogue:
             if self._lues.get(nom, (None,))[0] != quand:
                 self._lues[nom] = (quand, self._analyser(nom, chemin.read_bytes()))
             return self._lues[nom][1]
-        except (OSError, ValueError, csv.Error):
+        except (OSError, ValueError, AttributeError, csv.Error):
             return []
 
     def lu_le(self) -> str | None:
@@ -192,6 +198,15 @@ class Catalogue:
                     vues.add(k)
                     sortie.append(r)
         return sortie
+
+    def edition(self, annee: int) -> dict | None:
+        """1.75 : la ville, le pays hôte et les dates d'une édition ; None si elle n'est pas connue ou n'a pas eu lieu."""
+        r = next((r for r in self.lignes("editions") if str(r.get("year")) == str(annee) and r.get("status") != "cancelled"), None)
+        if not r:
+            return None
+        jours = {e: str(r.get(k) or "") for e, k in (("demi1", "sf1_date"), ("demi2", "sf2_date"), ("finale", "final_date"))}
+        return {"ville": _texte(r.get("host_city"))[:60], "pays_hote": str(r.get("host_country_id") or "").upper()[:2],
+                "dates": {e: j for e, j in jours.items() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", j)}}
 
     def _hote(self, annee: int) -> str:
         return next((str(r.get("host_country_id") or "").upper() for r in self.lignes("editions") if str(r.get("year")) == str(annee)), "")
@@ -218,12 +233,20 @@ class Catalogue:
 
     def pays(self, concours, annee: int, emission: str = "finale") -> list[dict]:
         """Toutes les chansons de l'édition, sans ordre."""
+        if famille(concours) == "asie":
+            self.rafraichir(("asie_rangs",))
+            rangs = {str(r["code"]).upper(): _entier(r.get("rang"), 99) or None for r in self.lignes("asie_rangs") if str(r["year"]) == str(annee)}
+            sortie = [self._chanson(r, annee, False, {}, "") for r in self._edition(concours, annee)]
+            return [{**x, "statut": "", "rang": rangs.get(x["code"])} for x in sortie]
         s, h = self._spotify(), self._hote(annee)
         return [self._chanson(r, annee, emission in ("demi1", "demi2"), s, h) for r in self._edition(concours, annee)]
 
     def liste(self, concours, annee: int, emission: str) -> list[dict]:
         """Les chansons d'une émission dans l'ordre de passage ; vide si cet ordre n'est pas (tout entier) connu."""
         demi = emission in ("demi1", "demi2")
+        if famille(concours) == "asie":          # 1.75 : l'ordre de passage n'est publié nulle part : par pays, une fois le concours passé
+            toutes = sorted(self.pays(concours, annee), key=lambda x: cle(x["pays"]))
+            return toutes if not demi and toutes and all(x["rang"] for x in toutes) else []
         colonne = "running_sf" if demi else "running_final"
         # une seule demi-finale de 2004 à 2007 (numéro 0) : c'est la « première »
         numeros = {"demi1": ("0", "1"), "demi2": ("2",)}.get(emission)
@@ -294,7 +317,7 @@ class Catalogue:
         trouves = {i: {**{k: x[k] for k in ("jury", "public", "rang")}, "qualifie": x["code"] in finalistes if finalistes else None}
                    for i, x in self.apparier(chansons, concours, annee, emission, code_de).items() if x["rang"]}
         if trouves:
-            return trouves, "eurovision-ranker"
+            return trouves, "esc-json" if famille(concours) == "asie" else "eurovision-ranker"
         if famille(concours) != "europe" or annee < JURY_ET_PUBLIC:
             return {}, ""
         cle_ = (annee, demi and emission)
