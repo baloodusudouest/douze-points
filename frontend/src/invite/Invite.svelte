@@ -33,7 +33,8 @@
   import { direPlus } from '$lib/plus.js'
   import SaisieGrille from './SaisieGrille.svelte'
   import QuiEsTu from './QuiEsTu.svelte'
-  let { jeton } = $props()
+  // `depart` (1.75) : la démo (pages/DemoInvite.svelte) ouvre la page à un endroit : { onglet, chanson, volet }
+  let { jeton, depart = null } = $props()
 
   const CLE = 'douze-points:' + jeton
   // Le jeton personnel du téléphone : gardé par le navigateur quand il le permet (pas en navigation privée stricte).
@@ -144,8 +145,17 @@
     }
   }
 
+  async function partirDe({ onglet: o, chanson, volet: v }) {
+    if (o) onglet = o
+    if (!chanson || !parId[chanson]) return
+    if (v) await lireParoles(parId[chanson])
+    ouvrir(parId[chanson])
+    if (v && lues[chanson]) volet = v
+  }
+
   onMount(async () => {
-    lire()
+    const lu = lire()
+    if (depart) lu.then(() => partirDe(depart))
     minuterie = setInterval(() => { lire(); if (estHote && onglet === 'invites' && !document.hidden) lireRegie() }, 3000)
     try {
       estHote = (await (await fetch('/api/session', { credentials: 'same-origin' })).json()).connecte === true
@@ -324,7 +334,7 @@
   async function modifier() { if (await ecrire('POST', 'modifier')) await lire() }
 </script>
 
-{#if e && e.etat !== 'brouillon'}<Ouverture />{/if}
+{#if e && e.etat !== 'brouillon' && !depart}<Ouverture />{/if}
 <svelte:window onkeydown={(ev) => { if (ev.key === 'Escape' && feuille !== null) feuille = null }} />
 
 <main class="mx-auto min-h-dvh max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))]">

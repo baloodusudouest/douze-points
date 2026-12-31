@@ -24,6 +24,7 @@
   import { passerEnLectureSeule } from '$lib/api.js'
   import Tele from './pages/Tele.svelte'
   import Visite from './pages/Visite.svelte'
+  import DemoInvite from './pages/DemoInvite.svelte'
   import FilmAuto from '$lib/FilmAuto.svelte'
 
   // Menu : À traiter, puis le travail de l'appli, puis Connexion et Réglages
@@ -38,7 +39,8 @@
   // aperçu dans la télécommande : muet et en lecture seule dès le départ (Ultron, constats 1, 4 et 12).
   const ecranTele = location.hash.startsWith('#/tele')
   const visite = ecranTele && /[?&]visite=1/.test(location.hash)          // 1.53 : « Voir animé » (pages/Visite.svelte)
-  const apercu = visite || (ecranTele && /[?&]apercu=1/.test(location.hash))
+  const demoInvite = ecranTele ? (location.hash.match(/[?&]invite=(\w+)/)?.[1] ?? '') : ''          // 1.75 : pages/DemoInvite.svelte
+  const apercu = visite || !!demoInvite || (ecranTele && /[?&]apercu=1/.test(location.hash))
   const sonore = visite && /[?&]son=1/.test(location.hash)                // 1.75 : « Montrer l'application » : la visite, avec le son
   if (apercu) { if (!sonore) taire(); passerEnLectureSeule() }
 
@@ -103,6 +105,8 @@
 {#if connecte === false}
   {#if apercu}<p class="grid h-screen place-items-center bg-black text-muted-foreground">Connexion nécessaire.</p>
   {:else}<Connexion onconnecte={verifier} />{/if}
+{:else if connecte && demoInvite}
+  <DemoInvite etape={demoInvite} />
 {:else if connecte && visite}
   <Visite {sonore} />
 {:else if connecte && ecranTele}

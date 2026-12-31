@@ -6,6 +6,7 @@
   // photo = null (album) ou un Blob JPEG réduit (photo prise).
   // `seulementPhoto` : le prénom est déjà pris mais la photo pas encore choisie (page rechargée entre les deux).
   // Choix du propriétaire du 05/12/2026 : les téléphones de la soirée voient les photos de tous les invités.
+  import { image } from '$lib/api.js'          // la démo (1.75) y met des portraits dessinés ; ailleurs, l'adresse telle quelle
   import { Button } from '$lib/components/ui/button/index.js'
   import Camera from '@lucide/svelte/icons/camera'
   let { jeton, invites = [], moi = null, seulementPhoto = false, onchoisi } = $props()
@@ -19,7 +20,7 @@
   let erreur = $state('')
   let champ = $state()
 
-  const portrait = (id) => `/invite/${jeton}/api/portrait/${id}`
+  const portrait = (id) => image(`/invite/${jeton}/api/portrait/${id}`)
   const initiale = (p) => (p || '?').trim().charAt(0).toUpperCase() || '?'
   const teinte = (p) => { let h = 0; for (const c of p || '') h = (h * 31 + c.charCodeAt(0)) % 360; return h }
 

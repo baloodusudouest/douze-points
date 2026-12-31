@@ -116,3 +116,66 @@ def test_sur_le_pc_sans_aucun_fichier(serveur, navigateur, api):  # noqa: F811
         assert p.locator("[data-montrer]").count() == 0 and ecrits == []
     finally:
         e.contexte.close()
+
+
+@pytest.mark.parametrize("taille,tactile", ((TELEPHONE, True), (PC, False)))
+def test_le_cote_invite(serveur, navigateur, api, fichiers, taille, tactile):  # noqa: F811
+    """La vraie page des invités : on note, on lit, on range, on envoie ; rien ne part au serveur, la télé se tait."""
+    e, p, tele, ecrits = ouvrir(api, navigateur, serveur, taille, tactile)
+    try:
+        p.locator("[data-montrer-ecran]").select_option(label=next(o for o in p.locator("[data-montrer-ecran] option").all_inner_texts() if "Accueil et QR" in o))
+        p.wait_for_function("window.__LUS.some((x) => x[0] === 50)", timeout=10000)
+        p.locator('[data-montrer-cote="invite"]').click()
+        i, etapes = p.frame_locator("[data-demo-invite]"), p.locator("[data-invite-etape]")
+        # 1. le prénom, les portraits dessinés, puis la photo
+        i.get_by_text("Qui es-tu ?").wait_for(timeout=15000)
+        assert i.locator("[data-qui] img").count() == 10
+        lus = p.evaluate("window.__LUS.length")
+        e.verifier(f"175-invite-qui-{taille['width']}")
+        i.locator("[data-qui='Zoé']").click()
+        i.get_by_role("button", name="C'est moi").click()
+        i.get_by_text("Note chaque chanson sur 20").wait_for()
+        # 2. noter
+        p.locator("[data-invite-apres]").click()
+        d = i.get_by_role("dialog", name="Noter Portugal")
+        d.wait_for(timeout=15000)
+        d.locator('[data-volet="paroles"]').wait_for()
+        e.verifier(f"175-invite-noter-{taille['width']}")
+        i.get_by_label("Un cran de plus").click()
+        i.locator("[data-suite]").click()
+        i.get_by_role("dialog", name="Noter Bosnie-Herzégovine").wait_for()
+        i.get_by_role("button", name="Retour à la liste").click()
+        i.get_by_text("10,25").wait_for()
+        assert "Chansons 9/26" in i.locator("nav").inner_text()
+        # 3. les paroles : un texte de l'appli
+        p.locator("[data-invite-apres]").click()
+        i.get_by_text("Douze étoiles au-dessus de la mer").wait_for(timeout=15000)
+        e.verifier(f"175-invite-paroles-{taille['width']}")
+        # 4. le classement se range, puis s'envoie
+        p.locator("[data-invite-apres]").click()
+        lignes = i.locator("ol .rang")
+        lignes.nth(25).wait_for(timeout=15000)
+        un, deux = (lignes.nth(k).inner_text().split("\n")[1] for k in (0, 1))
+        lignes.nth(1).get_by_role("button", name="Monter").click()
+        i.get_by_text("Reclasser d'après mes notes").wait_for()
+        assert [lignes.nth(k).inner_text().split("\n")[1] for k in (0, 1)] == [deux, un]
+        e.verifier(f"175-invite-classement-{taille['width']}")
+        i.get_by_role("button", name="Envoyer mon classement").click()
+        i.get_by_role("alertdialog").get_by_role("button", name="Envoyer mon classement").click()
+        i.get_by_text("Classement envoyé").wait_for()
+        # 5. envoyé, et on peut encore modifier
+        etapes.select_option("4")
+        i.get_by_text("Classement envoyé").wait_for(timeout=15000)
+        e.verifier(f"175-invite-envoye-{taille['width']}")
+        i.get_by_role("button", name="Modifier").click()
+        i.get_by_role("button", name="Envoyer mon classement").wait_for()
+        p.wait_for_timeout(300)
+        assert p.evaluate("window.__LUS.length") == lus, "la télé se tait pendant ce temps"
+        # retour à la télé : l'écran d'avant, et sa musique
+        p.locator('[data-montrer-cote="tele"]').click()
+        tele.locator(".accueil .qr img").wait_for(timeout=15000)
+        p.wait_for_function(f"window.__LUS.length > {lus}", timeout=10000)
+        p.get_by_role("button", name="Fermer").click()
+        assert ecrits == []
+    finally:
+        e.contexte.close()

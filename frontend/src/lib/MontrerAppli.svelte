@@ -23,9 +23,12 @@
   import { onMount, onDestroy } from 'svelte'
   import { api } from './api.js'
   import { programme } from './visite.js'
+  import { ETAPES } from './demoInvite.js'
   import { Button } from './components/ui/button/index.js'
   let { habillage = null, emission = 'finale', onferme } = $props()          // `habillage` : { id, donnees }, celui de la soirée ; vide : Cœurs
   const L = 1280, H = 720
+  // le côté invité : la vraie page du téléphone, qu'on touche pour de vrai (pages/DemoInvite.svelte) ; la télé se tait pendant ce temps
+  let tel = $state(false), j = $state(0), essai = $state(0)
   let liste = $state.raw([]), k = $state(0), erreur = $state(''), tenu = $state(false), boutons = $state(true), sonBloque = $state(false)
   let cadre = $state(null), boite = $state(null), large = $state(0), haut = $state(0)
   let fois = 0, pret = false, garde, cache, verrou = null
@@ -40,9 +43,15 @@
     const m = e.data?.visite
     if (e.origin !== location.origin || e.source !== cadre?.contentWindow || !m) return
     if (m.pret) { pret = true; donner() }
-    if (!Number.isInteger(m.ecran) || m.fois !== fois || !ici || ici.video || m.ecran === ici.n) return
+    if (!Number.isInteger(m.ecran) || m.fois !== fois || !ici || ici.video || tel || m.ecran === ici.n) return
     if (liste[k + 1]?.video) aller(k + 1); else k = Math.max(k, liste.findIndex((x) => x.n === m.ecran))          // il est passé tout seul au suivant
   }
+  function cote(versTel) {
+    if (tel === versTel) return
+    tel = versTel
+    if (tel) { clearTimeout(garde); generique.arreter(); envoyer({ repos: true }); essai++ } else aller(k)
+  }
+  const etape = (x) => { j = Math.max(0, Math.min(ETAPES.length - 1, x)); essai++ }
   function aller(x) {
     k = Math.max(0, Math.min(liste.length - 1, x))
     clearTimeout(garde); generique.arreter(); sonBloque = false
@@ -50,7 +59,7 @@
     if (liste[k].video) { envoyer({ repos: true }); jouer(liste[k].video) } else envoyer({ aller: liste[k].n, fois: ++fois })
   }
   async function jouer({ nom, version }) {
-    const v = generique.prendre(`/api/videos/${nom}?v=${version}`), moi = k, suite = () => { if (k === moi) aller(tenu ? k : k + 1) }
+    const v = generique.prendre(`/api/videos/${nom}?v=${version}`), moi = k, suite = () => { if (k === moi && !tel) aller(tenu ? k : k + 1) }
     v.onended = suite; v.onerror = suite; v.ontimeupdate = null; v.onloadedmetadata = () => clearTimeout(garde)
     garde = setTimeout(() => { if (v.readyState < 1) suite() }, 15000)          // rien ne vient : on continue
     boite?.appendChild(v)
@@ -62,6 +71,7 @@
   const toucher = () => { if (boutons) { clearTimeout(cache); boutons = false } else montrerBoutons() }
   function clavier(e) {
     if (e.target.matches?.('select, input')) return
+    if (tel && e.key !== 'Escape') { if (e.key === 'ArrowRight') etape(j + 1); else if (e.key === 'ArrowLeft') etape(j - 1); return }
     if (e.key === 'ArrowRight') aller(k + 1); else if (e.key === 'ArrowLeft') aller(k - 1); else if (e.key === 'Escape') onferme()
   }
   onMount(async () => {
@@ -74,9 +84,12 @@
 
 <svelte:window onmessage={recevoir} onkeydown={clavier} />
 
-<div class="montrer" class:boutons role="dialog" aria-modal="true" aria-label="Montrer l'application" data-montrer={ici?.cle ?? 'chargement'}>
+<div class="montrer" class:boutons class:tel role="dialog" aria-modal="true" aria-label="Montrer l'application" data-montrer={ici?.cle ?? 'chargement'}>
   <header>
-    <p class="min-w-0 flex-1 truncate font-medium" data-montrer-nom>{ici?.nom ?? 'Chargement…'}</p>
+    <div class="cotes" role="group" aria-label="Ce qu'on montre">
+      <Button variant={tel ? 'ghost' : 'secondary'} aria-pressed={!tel} onclick={() => cote(false)} data-montrer-cote="tele">La télé</Button>
+      <Button variant={tel ? 'secondary' : 'ghost'} aria-pressed={tel} onclick={() => cote(true)} data-montrer-cote="invite">Un invité</Button>
+    </div>
     <Button variant="outline" onclick={onferme}>Fermer</Button>
   </header>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions : le toucher ne fait que montrer les boutons, tous au clavier -->
@@ -87,6 +100,19 @@
     {#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
     {#if sonBloque && ici?.video}<div class="erreur"><Button onclick={(e) => { e.stopPropagation(); activerSon() }}>Toucher pour le son</Button></div>{/if}
   </div>
+  {#if tel}
+    {#key essai}<iframe class="telephone" src="/#/tele?invite={ETAPES[j].cle}" title="Le téléphone d'un invité, avec une soirée inventée" data-demo-invite={ETAPES[j].cle}></iframe>{/key}
+    <footer>
+      <div class="trois">
+        <Button variant="outline" disabled={j === 0} onclick={() => etape(j - 1)} data-invite-avant>Précédent</Button>
+        <label class="min-w-0"><span class="sr-only">Étape montrée</span>
+          <select class="saisie w-full" value={j} onchange={(e) => etape(+e.currentTarget.value)} data-invite-etape>
+            {#each ETAPES as x, i (x.cle)}<option value={i}>{x.nom}</option>{/each}
+          </select></label>
+        {#if j < ETAPES.length - 1}<Button onclick={() => etape(j + 1)} data-invite-apres>Suivant</Button>{:else}<Button onclick={() => etape(0)}>Recommencer</Button>{/if}
+      </div>
+    </footer>
+  {:else}
   <footer>
     <div class="deux">
       <Button size="lg" variant="outline" disabled={k === 0 || !ici} onclick={() => aller(k - 1)} data-montrer-avant>Précédent</Button>
@@ -100,14 +126,21 @@
     <Button variant="outline" aria-pressed={tenu} onclick={tenir} data-montrer-rester>{tenu ? 'Reprendre l\'enchaînement' : 'Rester sur cet écran'}</Button>
     <p class="aide">Les écrans s'enchaînent seuls. Couche le téléphone pour les voir en grand. Invités et votes inventés.</p>
   </footer>
+  {/if}
 </div>
 
 <style>
   .montrer { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 0.75rem; background: #0b0a09;
     padding: calc(0.75rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
-  header { display: flex; align-items: center; gap: 0.75rem; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .cotes { display: flex; gap: 0.25rem; border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.2rem; }
+  /* le téléphone d'un invité : le cadre prend la place ; la télé reste montée, cachée et muette */
+  .tel .scene { position: absolute; visibility: hidden; }
+  .telephone { position: static; flex: 1; align-self: center; width: 100%; max-width: 27rem; min-height: 0; max-height: 54rem; pointer-events: auto; border: 1px solid var(--border); border-radius: 1rem; background: var(--background); }
+  .tel { gap: 0.6rem; }
+  .trois { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; }
   .scene { position: relative; overflow: hidden; width: 100%; max-width: calc((100dvh - 17rem) * 16 / 9); margin: auto; aspect-ratio: 16 / 9; flex: none; border-radius: 0.75rem; background: #000; }
-  iframe { position: absolute; top: 50%; left: 50%; border: 0; pointer-events: none; }
+  .scene iframe { position: absolute; top: 50%; left: 50%; border: 0; pointer-events: none; }
   .video { position: absolute; inset: 0; display: none; background: #000; }
   .video.joue { display: block; }
   .video :global(video) { width: 100%; height: 100%; object-fit: contain; }
@@ -117,12 +150,12 @@
   .aide { font-size: 0.85rem; color: var(--muted-foreground); }
   /* téléphone couché : l'écran seul, les boutons par-dessus quand on touche */
   @media (orientation: landscape) and (max-height: 31rem) {
-    .montrer { padding: 0; }
-    .scene { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; aspect-ratio: auto; border-radius: 0; }
-    header, footer { position: absolute; z-index: 1; right: 0; left: 0; max-width: none; background: rgb(11 10 9 / 0.82); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
-    header { top: 0; padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem max(1rem, env(safe-area-inset-left)); }
-    footer { bottom: 0; grid-template-columns: 1.2fr 1fr auto; align-items: center; padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
-    .boutons header, .boutons footer, header:has(:focus-visible), footer:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+    .montrer:not(.tel) { padding: 0; }
+    .montrer:not(.tel) .scene { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; aspect-ratio: auto; border-radius: 0; }
+    .montrer:not(.tel) header, .montrer:not(.tel) footer { position: absolute; z-index: 1; right: 0; left: 0; max-width: none; background: rgb(11 10 9 / 0.82); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .montrer:not(.tel) header { top: 0; padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem max(1rem, env(safe-area-inset-left)); }
+    .montrer:not(.tel) footer { bottom: 0; grid-template-columns: 1.2fr 1fr auto; align-items: center; padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+    .montrer.boutons header, .montrer.boutons footer, .montrer header:has(:focus-visible), .montrer footer:has(:focus-visible) { opacity: 1; pointer-events: auto; }
     .aide { display: none; }
   }
 </style>

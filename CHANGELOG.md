@@ -10,6 +10,7 @@ Chaque émission a sa musique et son mode d'emploi, trois gestes en moins, et l'
 - **Nouvelle soirée préremplie** : la ville, le pays hôte et la date viennent avec l'année et l'émission. Ce que l'hôte a tapé ne change pas. Pour une édition passée, la date est seulement rappelée.
 - **Eurovision Asia 2026** : « Importer la liste » remplit les onze pays, leurs vidéos et leur rang. L'ordre de passage n'est publié nulle part : la liste arrive par ordre alphabétique des pays.
 - **« Montrer l'application ici »**, dans une soirée test ou au moment d'en créer une : tous les écrans de la télé et leurs sons sur le téléphone, qui s'enchaînent seuls ; Précédent, Suivant, la liste des écrans, « Rester sur cet écran ». Téléphone couché : l'écran en grand, les boutons au toucher. Les vidéos déposées (mode d'emploi en chanson, générique) y passent à leur place. Invités, votes et photos inventés ; rien n'est écrit, la télé ne bouge pas.
+- **Le côté invité dans la même démo** (bouton « Un invité ») : la vraie page du téléphone, qu'on touche pour de vrai. Cinq étapes : choisir son prénom, noter, lire les paroles, ranger son classement, l'envoyer. Tout s'oublie en changeant d'étape.
 - La musique d'attente ne commence plus par le son de l'appli quand un fichier de l'hôte est encore en cours de lecture.
 - Source ajoutée : dora727/esc-json.
 
