@@ -222,5 +222,16 @@ def test_une_consigne_dans_les_paroles_reste_du_texte():
     assert vus[0].count("</lignes>") == 1 and r == "b un /b\ndeux"
 
 
+def test_rien_des_votes_ni_du_vrai_resultat(client, depot):
+    from tests.test_secret import MARQUES, fuites
+    s = preparer(client, "Norvège;Artiste NO;Fyrlys;7771;7772;13\nEstonie;Artiste EE;Tuletorn;1;2;14")
+    ouvrir(s)
+    for p, m in zip(PRENOMS, MARQUES):
+        s.noter(p, {1: 12, 2: 9}, m)
+    texte = lire(s, 0).text
+    assert fuites(texte, None) == [] and "7771" not in texte and "7772" not in texte and "rang" not in texte
+    assert set(json.loads(texte)) == {"texte", "francais", "langues", "infos", "pays", "ecoute"}
+
+
 def test_reserve_a_la_regie(client):
     assert client.get("/api/paroles").status_code == 401 and client.get("/api/soirees/1/paroles").status_code == 401

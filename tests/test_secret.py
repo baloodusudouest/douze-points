@@ -76,7 +76,8 @@ def test_toutes_les_adresses_invite_sont_couvertes():
     # 1.19 : api/portrait/{id} ne rend qu'une image (photo de « Qui es-tu ? », choix du propriétaire du 05/12/2026 ;
     # tests/test_arrivee_119.py)
     # 1.58 : api/decor ne rend que des textes de l'appli (app/clins.json ; tests/test_clins_158.py)
-    assert lues == {"api/" + adresse for adresse in LECTURES} | {"image/{sorte}", "api/devoilement", "api/decor",
+    # 1.74 : api/paroles/{id} ne rend que des données publiques sur la chanson : fouillé à part (tests/test_paroles_174.py)
+    assert lues == {"api/" + adresse for adresse in LECTURES} | {"image/{sorte}", "api/devoilement", "api/decor", "api/paroles/{chanson_id}",
                                                                  "api/portrait/{participation_id}"}
     ecritures = {r.path.rsplit("/", 1)[1] for r in main.app.routes
                  if getattr(r, "path", "").startswith("/invite/") and "GET" not in getattr(r, "methods", ())}
