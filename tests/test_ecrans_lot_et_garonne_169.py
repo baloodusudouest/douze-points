@@ -13,7 +13,7 @@ from tests.test_ecrans_visite_153 import PREUVES, ouvrir
 # le moment joué à chaque écran (spectacles/donnees.js, M) ; None : dans l'hymne, sur sa toile à lui ; et quand le regarder (ms)
 MOMENTS = {"controle": (13, 1800), "preparation": (13, 2200), "accueil": (14, 1800), "arrivee": (0, 7500), "arrivees": (0, 7500), "mode-emploi": (15, 3000), "depart": (16, 2500),
            "hymne-titre": (None, 6000), "hymne-defile": (None, 1500), "hymne-groupe": (None, 1200), "hymne-invites": (None, 6000), "hymne-ensemble": (None, 2500), "hymne-douze": (None, 3500),
-           "emission": (17, 2200), "attente": (13, 1800), "stop": (5, 5200), "jury": (6, 4500), "public": (7, 2200), "compte": (8, 2500), "remontee": (9, 6000), "vainqueur": (10, 2500), "podium": (11, 7500),
+           "emission": (17, 2200), "attente": ("chant", 1800), "stop": (5, 5200), "jury": (6, 4500), "public": (7, 2200), "compte": (8, 2500), "remontee": (9, 6000), "vainqueur": (10, 2500), "podium": (11, 7500),
            "notre-pays": (18, 5200), "debout": (19, 2200), "jumeaux": (20, 2800)}
 
 
@@ -33,7 +33,12 @@ def test_la_visite_joue_les_vingt_cinq_ecrans(serveur, navigateur, api):
         for k, (cle, (moment, attente)) in enumerate(MOMENTS.items()):
             if k:
                 bloc.locator("[data-visite-ecran]").select_option(str(k))
-            if moment is None:
+            if moment == "chant":                      # 1.72 : « On veut les notes ! », le même écran dans tous les habillages
+                tele.locator("[data-chant]").first.wait_for(timeout=15000)
+                p.wait_for_timeout(500)
+                lignes = tele.locator("[data-chant] .mots span")
+                assert lignes.evaluate_all("l => l.every((x) => x.offsetHeight < parseFloat(getComputedStyle(x).fontSize) * 1.6 && x.offsetWidth < innerWidth)")
+            elif moment is None:
                 tele.locator("[data-hymne]:not([data-hymne='chargement'])").first.wait_for(timeout=15000)
             else:
                 tele.locator(f'[data-spectacle].pret[data-moment="{moment}"]').first.wait_for(timeout=15000)

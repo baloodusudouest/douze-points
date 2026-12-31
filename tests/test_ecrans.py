@@ -896,7 +896,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Afficher les sons").click()
         sons = p.get_by_role("list", name="Les sons")
         sons.locator("li").nth(3).wait_for()
-        assert sons.locator("li").count() in (4, 5)      # 1.41.1 : quatre sons, et la carte si « La Terre la nuit » est en choix
+        assert sons.locator("li").count() in (5, 6)      # 1.41.1 : quatre sons (1.72 : cinq, avec le chant), et la carte si « La Terre la nuit » est en choix
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
