@@ -25,7 +25,8 @@ def test_131_calage_depuis_les_reglages(serveur, navigateur, api, taille, nom):
         p.goto(serveur + "/#/reglages")
         p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
         p.get_by_role("button", name="Se connecter").click()
-        lien = p.locator("[data-ouvrir-calage]")
+        p.locator("[data-onglet-emission='repli']").click()          # 1.75 : depuis la ligne de l'hymne
+        lien = p.locator("[data-caler='hymne']")
         lien.scroll_into_view_if_needed()
         lien.click()
         p.locator("[data-calage]").wait_for()
@@ -53,7 +54,7 @@ def test_131_calage_depuis_les_reglages(serveur, navigateur, api, taille, nom):
         assert json.loads(api.get("/api/reglages").json()["reglages"]["hymne_reperes"])["competition"] == 14000
         e.verifier(f"{nom}-131-calage-enregistre")
         p.locator("[data-retour-reglages]").click()
-        p.locator("[data-ouvrir-calage]").wait_for()
+        p.locator("[data-onglet-emission='repli'][aria-pressed='true']").wait_for()          # 1.75 : le retour ouvre le bon onglet
         assert p.locator("[data-calage]").count() == 0
     finally:
         e.contexte.close()

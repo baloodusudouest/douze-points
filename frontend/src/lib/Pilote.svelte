@@ -9,6 +9,7 @@
   import ToutEstPret from '$lib/ToutEstPret.svelte'
   import Users from '@lucide/svelte/icons/users'
   import ListChecks from '@lucide/svelte/icons/list-checks'
+  import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import Tv from '@lucide/svelte/icons/tv'
 
   // `avant` : à attendre avant un geste (les invités touchés juste avant) ; `onchange` : la phase a changé
@@ -146,7 +147,9 @@
     {#if phase === 'programmation'}
       <ul class="prets">{#each prets as [nom, valeur, ok] (nom)}<li><span class="point" class:ok aria-hidden="true"></span>{nom} <span class="ml-auto text-muted-foreground">{valeur}</span></li>{/each}
         {#if d.maison}<li><span class="point ok" aria-hidden="true"></span><label for="appli-emission">Émission</label>
-          <select id="appli-emission" class="saisie ml-auto" value={d.appli} onchange={choisirAppli}>{#each d.applis as a (a)}<option value={a}>{a}</option>{/each}</select></li>{/if}</ul>
+          <select id="appli-emission" class="saisie ml-auto" value={d.appli} onchange={choisirAppli}>{#each d.applis as a (a)}<option value={a}>{a}</option>{/each}</select></li>{/if}
+        {#if d.habillage_emission}{@const h = d.habillage_emission}<li><span class="point" class:ok={h.prets === h.total} aria-hidden="true"></span><a class="habillage" href="#/reglages?emission={h.cle}" data-habillage-emission={h.cle}>
+          <span>Habillage : {h.nom}</span><span class="ml-auto text-muted-foreground">{h.prets} sur {h.total} prêts</span><ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></a></li>{/if}</ul>
       <Button size="lg" class="w-full" disabled={occupe || !d.chansons || !d.attendus} onclick={() => geste('lancer')} data-geste="lancer">Lancer la soirée</Button>
       <PhotosManquantes {soiree} attendus={d.attendus} {onphotos} />
       <ToutEstPret {soiree} maison={d.maison} />
@@ -251,6 +254,8 @@
   .compteurs strong { color: var(--foreground); font-weight: 600; }
   .compteurs small { font-size: 0.75rem; }
   .compteurs .plein :global(svg) { color: var(--primary); }
+  .habillage { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; min-height: 2.75rem; }
+  .habillage:focus-visible { outline: 3px solid color-mix(in oklab, var(--primary) 55%, transparent); border-radius: 0.5rem; }
   .prets { display: grid; gap: 0.1rem; font-size: 0.95rem; }
   .prets li { display: flex; align-items: center; gap: 0.7rem; min-height: 2rem; }
   .point { width: 0.6rem; height: 0.6rem; border-radius: 999px; border: 1.5px solid var(--muted-foreground); }

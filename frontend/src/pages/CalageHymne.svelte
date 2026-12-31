@@ -298,7 +298,7 @@
 
 <div bind:this={racine} class="calage" data-calage>
   <div class="mb-4 flex flex-wrap items-center gap-3">
-    <a href="#/reglages" class="retour" data-retour-reglages>← Revenir aux réglages</a>
+    <a href="#/reglages?emission={emission || 'repli'}" class="retour" data-retour-reglages>← Revenir aux réglages</a>
     <h1 class="mr-auto text-grand font-light tracking-tight">{deHymne ? "Calage de l'hymne" : 'Calage du dévoilement'}{emission ? ` · ${nomEmission(emission)}` : ''}</h1>
     <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : SUITE ? 'Calage du repli' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
   </div>
@@ -308,9 +308,9 @@
     {/each}
   </nav>
   {#if sansHymne && emission}
-    <p class="rounded-xl border px-3 py-2 text-secondaire" role="status" data-calage-sans-fichier>Pas de fichier propre à cette émission : elle joue le repli, avec son calage. Rien à faire ici tant que tu n'en déposes pas un dans Réglages › Sons sur la télé.</p>
+    <p class="rounded-xl border px-3 py-2 text-secondaire" role="status" data-calage-sans-fichier>Pas de fichier propre à cette émission : elle joue le repli, avec son calage. Rien à faire ici tant que tu n'en déposes pas un dans Réglages › Habillage des émissions.</p>
   {:else if sansHymne}
-    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : 'Aucune musique déposée : dépose le son « Musique du dévoilement »'} dans Réglages › Sons sur la télé, puis reviens ici.</p>
+    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : 'Aucune musique déposée : dépose le son « Dévoilement »'} dans Réglages › Habillage des émissions, puis reviens ici.</p>
   {/if}
   <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. {deHymne ? 'La musique ne change jamais : seuls les écrans bougent.' : 'Les écrans se suivent dans cet ordre ; la remontée commence au moins 6,5 s après la révélation.'}</p>
 

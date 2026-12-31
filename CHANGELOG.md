@@ -2,10 +2,16 @@
 
 ## 1.75.0 — 31/12/2026
 Chaque émission a sa musique et son mode d'emploi, trois gestes en moins, et l'appli à montrer sur le téléphone (demandes du propriétaire).
-- **Un son par émission** (Réglages › Sons sur la télé) : musique d'attente, sachet, « On veut les notes ! », hymne et dévoilement ont chacun une place pour la première demi-finale, la seconde et la finale. Les fichiers déjà déposés deviennent le repli : rien à redéposer. Ordre de choix : le fichier de l'émission, sinon le repli, sinon le son de l'appli.
-- **Un calage par musique** (Réglages › Calage) : celui d'une émission part du calage du repli. Tant qu'elle n'est pas calée, sa musique joue avec celui du repli.
+- **« Habillage des émissions »** (Réglages) : tout ce qui se joue pour chaque émission, à un seul endroit, dans l'ordre de la soirée. Quatre onglets, avec un nom à soi : « Le rituel » (1re demi-finale), « La fièvre » (2e), « Le sacre » (finale), « Classique » (repli). Musique d'attente, sachet, mode d'emploi, générique, hymne, avant le dévoilement, dévoilement : pour chacun le fichier et sa durée, d'où il vient, écouter ou voir, déposer, retirer. Une note ou une caméra dit ce qu'il faut ; la toucher récupère le fichier. En haut : « 5 sur 7 prêts » (ce qui est propre à l'émission).
+- **Le calage s'ouvre depuis la ligne** de l'hymne et du dévoilement, et dit s'il est fait, hérité du repli ou à refaire. Une musique qui change sur une émission déjà calée : le calage du repli prend la place, marqué « à refaire ». Si l'ancienne musique revient, son calage revient aussi.
+- **Vidéo avant le dévoilement** : déposée, elle remplace « On veut les notes ! », plein écran, avec son propre son, en boucle sans coupure, jusqu'au lancement depuis la télécommande. L'image et le son s'effacent en une demi-seconde, puis le dévoilement. Sans vidéo, ou si elle ne se lit pas : l'écran d'avant.
+- **« Essayer cette émission »** : un court extrait de chaque moment à la télé, sans créer de soirée ; bloqué, avec la raison, quand une soirée est en cours ou que la télé est éteinte. « Essayer sur cet appareil » marche toujours.
+- **Dans une soirée en préparation** : « Habillage : Le rituel, 5 sur 7 prêts » ouvre le bon onglet.
+- Ces réglages quittent « Sons sur la télé », « Ouverture » et « Calage ». Rien à redéposer ; noms, titres et calages entrent dans la sauvegarde et l'export.
+- **Un son par émission** (Réglages › Habillage des émissions) : musique d'attente, sachet, « On veut les notes ! », hymne et dévoilement ont chacun une place pour la première demi-finale, la seconde et la finale. Les fichiers déjà déposés deviennent le repli : rien à redéposer. Ordre de choix : le fichier de l'émission, sinon le repli, sinon le son de l'appli.
+- **Un calage par musique** : celui d'une émission part du calage du repli. Tant qu'elle n'est pas calée, sa musique joue avec celui du repli.
 - **Changer la musique d'une émission** ne refait que les films de ses soirées. La vidéo de l'album prend la musique de sa soirée.
-- **Un mode d'emploi en chanson par émission** (Réglages › Ouverture), avec un repli, comme les génériques.
+- **Un mode d'emploi en chanson par émission**, avec un repli, comme les génériques.
 - **« Tout le monde a voté »** : une notification sur le téléphone de l'hôte, une seule fois par soirée, jamais pour une soirée test. Elle passe par Home Assistant, sans rien y changer.
 - **Nouvelle soirée préremplie** : la ville, le pays hôte et la date viennent avec l'année et l'émission. Ce que l'hôte a tapé ne change pas. Pour une édition passée, la date est seulement rappelée.
 - **Eurovision Asia 2026** : « Importer la liste » remplit les onze pays, leurs vidéos et leur rang. L'ordre de passage n'est publié nulle part : la liste arrive par ordre alphabétique des pays.

@@ -64,7 +64,7 @@
   let soireeOuverture = $state(0), ouverture = $state(null), dit = $state('')
   async function essayerOuverture() {
     dit = ''
-    if (hymneManque) { dit = "Pas d'ouverture sans l'hymne : dépose le son « Hymne d'ouverture » (Sons sur la télé)."; return }
+    if (hymneManque) { dit = "Pas d'ouverture sans l'hymne : dépose le son « Hymne d'ouverture » (Habillage des émissions)."; return }
     generique.amorcer()
     try { const d = await api.get(`/api/ouverture/essai?soiree_id=${soireeOuverture}&habillage=${encodeURIComponent(id)}`); volume.panne = ''; suivreServeur(d.habillage); poserDouze(d.douze); ouverture = d } catch (x) { dit = x.message }
   }

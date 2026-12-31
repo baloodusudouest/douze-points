@@ -87,9 +87,8 @@ def test_141_calage_du_devoilement(serveur, navigateur, api, taille, nom):
     p = e.page
     try:
         entrer(p, serveur + "/#/reglages")
-        p.get_by_role("region", name="Calage").scroll_into_view_if_needed()
-        e.verifier(f"{nom}-141-section-calage")
-        p.locator("[data-ouvrir-calage-devoilement]").click()
+        p.locator("[data-onglet-emission='repli']").click()          # 1.75 : le calage s'ouvre depuis la ligne du dévoilement
+        p.locator("[data-caler='devoilement']").click()
         p.get_by_role("heading", name="Calage du dévoilement").wait_for()
         p.locator("#cal-jury").wait_for()
         p.wait_for_function("document.querySelector('#cal-public').value === '23.00'")

@@ -38,6 +38,7 @@
   import { prefersReducedMotion } from 'svelte/motion'
   import * as sons from '$lib/sons.js'
   import Chant from '$lib/Chant.svelte'
+  import { avant, partir as partirAvant } from '$lib/avant.svelte.js'
   // 1.20 : `tele` = 'ecran' (l'écran télé du PC, piloté par la télécommande : aucun bouton de régie, le clic et le
   // clavier du PC restent en secours) ou 'apercu' (la miniature de la télécommande : rien n'est écrit, aucun son,
   // aucun geste ; api.js refuse de toute façon les écritures). '' : le téléphone de l'hôte, comme avant.
@@ -247,7 +248,8 @@
   let surFond = $derived(enDirect && !preparation)
   // 1.72 : « On veut les notes ! » continue pendant que les lampes se placent, et s'arrête quand le dévoilement part
   const chant = $derived(enDirect && preparation)
-  $effect(() => { if (d && tele !== 'apercu') sons.chanter(chant) })
+  // 1.75 : la vidéo avant le dévoilement, si elle joue, tient la place du chant ; elle s'efface au départ
+  $effect(() => { if (!d || tele === 'apercu') return; sons.chanter(chant && !avant.visible); if (!chant) partirAvant() })
   // 1.48 : la télé (et la régie sur un PC, recopiée comme elle) : tout en cœurs, sans panneau. Le téléphone garde les siens.
   let grand = $derived(surFond && !serre)
   // 1.59 : un habillage à photo joue tout le dévoilement en volume, par-dessus l'écran habituel, qui reste dessous et reprend en cas de panne
@@ -624,7 +626,7 @@
     {/if}
 
     {#if pas === 0 && enDirect && preparation}
-      <div class="pointer-events-none absolute inset-0 z-40" data-preparation out:fade={{ duration: 250 }}><Chant leger={tele === 'apercu' || serre} /></div>
+      <div class="pointer-events-none absolute inset-0 z-40" data-preparation out:fade={{ duration: 250 }}>{#if !avant.visible}<Chant leger={tele === 'apercu' || serre} />{/if}</div>
     {:else if pas === 0 && enDirect}
       <StopVote fond={surFond} ecoule={auto?.ecoule_ms ?? 0} jury={avecJury} />
     {/if}

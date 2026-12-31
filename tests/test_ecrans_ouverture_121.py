@@ -197,15 +197,15 @@ def test_reglages_video_et_essai(serveur, navigateur, api, lieux):
     p.goto(serveur + "/#/reglages")
     p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
     p.get_by_role("button", name="Se connecter").click()
-    repli = p.locator('[data-depot-video="generique"]')
-    repli.wait_for()
-    assert "Aucune vidéo" in repli.locator("[data-etat]").inner_text()
-    assert p.locator("[data-generiques] [data-depot-video]").count() == 4                     # 1.72 : un par émission, et le repli
+    p.locator("[data-onglet-emission='repli']").click()
+    repli = p.locator("[data-element='generique']")          # 1.75 : dans « Habillage des émissions »
+    assert "Aucune vidéo" in repli.locator("[data-fichier]").inner_text()
     repli.locator("input").set_input_files(
         {"name": "generique.mp4", "mimeType": "video/mp4", "buffer": b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 4000})
-    p.get_by_text("servira de générique").wait_for(timeout=10000)
-    assert "Vidéo mp4" in repli.locator("[data-etat]").inner_text()
-    assert "le repli est joué" in p.locator('[data-depot-video="generique_finale"]').inner_text()
+    repli.get_by_text("« generique.mp4 » est déposé.").wait_for(timeout=10000)
+    assert "generique.mp4" in repli.locator("[data-fichier]").inner_text()
+    p.locator("[data-onglet-emission='finale']").click()
+    assert "Vient du repli" in repli.inner_text()
     tel.verifier("reglages-ouverture")
     # « Essayer l'ouverture » avec les invités inventés : le générique (illisible) passe à la carte, puis tout passer
     p.locator("[data-essayer-ouverture]").click()
@@ -214,8 +214,9 @@ def test_reglages_video_et_essai(serveur, navigateur, api, lieux):
     tel.verifier("reglages-essai-carte")
     p.locator("[data-passer-tout]").click()
     p.get_by_text("posé(s) chez nous").wait_for(timeout=5000)
+    p.locator("[data-onglet-emission='repli']").click()
     supprimer_maintenu(p, repli.get_by_role("button", name="Retirer"))
-    p.get_by_text("Générique de repli retiré").wait_for()
+    repli.get_by_text("est retiré.").wait_for()
     tel.verifier("reglages-essai-fini")
     tel.contexte.close()
 

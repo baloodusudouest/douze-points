@@ -43,6 +43,11 @@ def decrire(fichier: Path) -> dict:
             "son": any(s.get("codec_type") == "audio" for s in d["streams"]), "duree": float(d.get("format", {}).get("duration") or 0)}
 
 
+def duree(fichier: Path) -> float:
+    """La durée (s) d'un son ou d'une vidéo."""
+    return float(json.loads(_lancer(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(fichier)], 30)).get("format", {}).get("duration") or 0)
+
+
 def mettre_au_format(source: Path, sortie: Path, f: dict) -> None:
     """Le générique au format `f` (celui du film) : image entière, bandes noires si besoin, toujours une piste son."""
     if f["codec"] not in ENCODEURS:

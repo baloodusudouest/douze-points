@@ -11,15 +11,13 @@
   import Journal from '$lib/components/Journal.svelte'
   import BoutonMaintenu from '$lib/components/BoutonMaintenu.svelte'
   import { dateCourte } from '$lib/dates.ts'
-  import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import * as sons from '$lib/sons.js'
   import { PAR_EMISSION, nomEmission, separer } from '$lib/emissions.js'
   import { PAYS, drapeau } from '$lib/pays.js'
   import ProgrammePC from '$lib/ProgrammePC.svelte'
   import ReglagesHabillage from '$lib/ReglagesHabillage.svelte'
   import Habillages from '$lib/Habillages.svelte'
-  import * as generique from '$lib/generique.js'
-  import DepotVideo from '$lib/DepotVideo.svelte'
+  import HabillageEmissions from '$lib/HabillageEmissions.svelte'
   let { session, deconnecter, onversion = () => {} } = $props()
   let journal = $state(null)          // le Journal se relit par journal.lire(), jamais en le recréant
   let concours = $state([])
@@ -83,7 +81,7 @@
   let importVu = $state(null)          // { jeton, version, exporte_le, differences, fichiers }
   let importProgression = $state(-1)
   let importMessage = $state('')
-  let importAttente = $state(false)
+  let importAttente = $state(false), imports = $state(0)          // imports : « Habillage des émissions » se relit après un import
   const NOMS_SORTES = { sons: 'Son', polices: 'Police', videos: 'Vidéo' }
   function envoyerImport(ev) {
     const fichier = ev.currentTarget.files?.[0]
@@ -114,7 +112,7 @@
       importMessage = `Importé : ${r.reglages.length} réglage(s), ${r.fichiers.length} fichier(s).` + (r.erreurs.length ? ` Pas importé : ${r.erreurs.join(' ; ')}.` : '')
       importVu = null
       prendre(await api.get('/api/reglages'))
-      await Promise.all([lireSons(), lireVideo(), lirePolice()])
+      await Promise.all([lireSons(), lirePolice()]); imports++
       await sons.chargerFichiers()
     } catch (x) { importMessage = x.message } finally { importAttente = false }
   }
@@ -124,6 +122,8 @@
     importMessage = 'Import annulé : rien n\'a changé.'
     try { await api.del(`/api/configuration/import/${j}`) } catch { /* déjà oublié */ }
   }
+  const NOMS_VIDEOS = { generique: 'générique', mode_emploi: "mode d'emploi en chanson", avant_devoilement: 'avant le dévoilement' }
+  function nomVideo(nom) { const [de, x] = separer(nom); return (NOMS_VIDEOS[de] ?? de) + (x ? ` · ${nomEmission(x)}` : '') }
   function tailleLisible(o) { return o >= 1048576 ? `${Math.round(o / 1048576)} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko` }
   // 1.28 : l'ouverture jouée (La Terre la nuit ou l'hymne), le recalage de l'hymne, le tag Immich des cartes postales
   let styleOuverture = $state('terre'), decalageHymne = $state(0), tagHymne = $state('12points'), signature = $state('')
@@ -146,11 +146,7 @@
   // 1.34.2 : le message s'affiche sur la ligne du son concerné (avant : sous la liste, hors de l'écran) ; vide : sous la liste
   let sonsMessageDe = $state(''), sonsErreur = $state(false)
   let enCours = $state('')          // le son dont un fichier part
-  // 1.29.1 (demande du propriétaire du 19/12/2026) : la liste des sons s'affiche ou se masque (masquée à l'ouverture)
-  let voirSons = $state(false)
-  const sonsDeBase = $derived(listeSons.filter((s) => !s.emission))
-  const parEmission = (de) => listeSons.filter((s) => s.emission && s.de === de)
-  const deposes = (de) => parEmission(de).filter((s) => s.fichier).length
+  const sonsDeBase = $derived(listeSons.filter((s) => s.nom === 'carte'))          // 1.75 : les autres sont dans « Habillage des émissions »
   function libelle(nom) {
     const [de, e] = separer(nom)
     return (sons.LIBELLES[de] ?? de) + (e ? ` · ${nomEmission(e)}` : '')
@@ -173,7 +169,7 @@
       if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || `Le serveur a répondu ${r.status}.`)
       sons.oublier(nom)
       await sons.chargerFichiers()
-      sonsMessage = `${separer(nom)[1] ? nomEmission(separer(nom)[1]) : libelle(nom)} : remplacé par « ${fichier.name} ».${['hymne', 'devoilement'].includes(separer(nom)[0]) && separer(nom)[1] ? ' Il joue avec le calage du repli tant que tu ne le cales pas (Réglages › Calage).' : ''}`
+      sonsMessage = `${libelle(nom)} : remplacé par « ${fichier.name} ».`
       await lireSons()
     } catch (x) { sonsMessage = x.message; sonsErreur = true } finally { enCours = '' }
   }
@@ -221,14 +217,10 @@
       if (!r.ok) throw new Error(`Le serveur a répondu ${r.status}.`)
       sons.oublier(nom)
       await sons.chargerFichiers()
-      sonsMessage = `${libelle(nom)} : ${separer(nom)[1] ? 'le repli est joué, le fichier reste dans la liste' : sons.SANS_FABRIQUE.has(nom) ? 'plus de fichier joué, il reste dans la liste' : "de nouveau le son de l'appli"}.`
+      sonsMessage = `${libelle(nom)} : plus de fichier joué, il reste dans la liste.`
       await lireSons()
     } catch (x) { sonsMessage = x.message; sonsErreur = true }
   }
-  // 1.21 : la vidéo du générique de l'ouverture « tout le monde est là » (mp4 ou webm, 400 Mo au plus), envoyée en
-  // flux avec sa progression ; et « Essayer l'ouverture » (avec les invités et les lieux d'une soirée, ou inventés)
-  let videos = $state([]), videoMessage = $state('')            // { nom, fichier, taille, format, version }
-  const videoDe = (nom) => videos.find((v) => v.nom === nom)
   // 1.28 : la police de l'hymne (Arsenica, payante : le fichier de l'hôte, gardé sur le NAS ; sinon Gloock)
   let police = $state(null), policeMessage = $state('')
   async function lirePolice() { try { police = (await api.get('/api/polices')).hymne } catch { police = null } }
@@ -246,12 +238,6 @@
     lirePolice()
   }
   async function retirerPolice() { try { await api.del('/api/polices/hymne'); policeMessage = 'Police retirée : Gloock.' } catch (x) { policeMessage = x.message } lirePolice() }
-  async function lireVideo() { try { videos = await api.get('/api/videos') } catch (x) { videoMessage = x.message } }
-  // 1.72 (demande du propriétaire du 31/12/2026) : un générique par émission, et celui de repli
-  const repli = $derived(videoDe('generique')?.fichier)
-  const GENERIQUES = [
-    { nom: 'generique_demi1', titre: 'Première demi-finale' }, { nom: 'generique_demi2', titre: 'Seconde demi-finale' },
-    { nom: 'generique_finale', titre: 'Finale' }, { nom: 'generique', titre: 'Repli' }]
   let soirees = $state.raw([]), tousReglages = $state.raw({})          // 1.69.1 : pour « Un habillage » (lib/ReglagesHabillage.svelte)
   const lireSoirees = () => api.get('/api/soirees').then((r) => (soirees = r)).catch(() => {})
   // 1.74 : traduire aussi les paroles des éditions sans soirée
@@ -277,7 +263,8 @@
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
-    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo', paroles_toutes: 'Traduire les paroles de toutes les éditions' }
+    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo', paroles_toutes: 'Traduire les paroles de toutes les éditions',
+    noms_habillages: 'Noms des habillages', titres_fichiers: 'Titres des fichiers', calages_a_refaire: 'Calages à refaire', calages_musiques: 'Calages par musique' }
   const nomReglage = (cle) => { const [de, e] = separer(cle); return NOMS[cle] ?? (NOMS[de] ? `${NOMS[de]} · ${nomEmission(e)}` : cle) }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
@@ -334,7 +321,7 @@
   const lectureSeule = $derived(etat ? etat.lecture_seule : false)
   // un réglage annulé depuis le Journal vaut aussitôt : l'écran se relit
   async function apresJournal() { await lire(); lireEtat() }
-  onMount(() => { sons.pourEmission(''); lireEtat(); lire().catch((e) => (erreur = e.message)); lireSons(); lireVideo(); lirePolice(); lireSoirees() })
+  onMount(() => { sons.pourEmission(''); lireEtat(); lire().catch((e) => (erreur = e.message)); lireSons(); lirePolice(); lireSoirees() })
 
   async function ajouter(e) {
     e.preventDefault()
@@ -353,15 +340,15 @@
 
 {#snippet ligneSon(s)}
         <li class="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
-          <span class="min-w-0 flex-1 basis-48"><span class="block text-secondaire font-medium">{s.emission ? nomEmission(s.emission) : libelle(s.nom)}</span>
-            <span class="block text-petit text-muted-foreground">{s.fichier ? `Fichier de l'hôte${s.nivele ? ', mis au niveau' : ''} (${Math.max(1, Math.round(s.taille / 1024))} Ko)` : s.emission ? (sonsDeBase.some((x) => x.nom === s.de && x.fichier) || !sons.SANS_FABRIQUE.has(s.de) ? 'Joue le repli' : 'Pas de fichier, et pas de repli') : sons.SANS_FABRIQUE.has(s.de) ? 'Aucun son tant que tu ne déposes pas de fichier' : 'Son de l\'appli'}</span></span>
-          {#if !s.emission || s.fichier}<Button variant="outline" size="sm" onclick={() => ecouterFichier(s)} aria-label="Écouter : {libelle(s.nom)}">{ecouteDe === s.nom ? 'Arrêter' : 'Écouter'}</Button>{/if}
+          <span class="min-w-0 flex-1 basis-48"><span class="block text-secondaire font-medium">{libelle(s.nom)}</span>
+            <span class="block text-petit text-muted-foreground">{s.fichier ? `Fichier de l'hôte${s.nivele ? ', mis au niveau' : ''} (${Math.max(1, Math.round(s.taille / 1024))} Ko)` : 'Aucun son tant que tu ne déposes pas de fichier'}</span></span>
+          {#if s.fichier}<Button variant="outline" size="sm" onclick={() => ecouterFichier(s)} aria-label="Écouter : {libelle(s.nom)}">{ecouteDe === s.nom ? 'Arrêter' : 'Écouter'}</Button>{/if}
           <label class="remplacer">
             <input type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.ogg,.wav" class="sr-only"
                    aria-label="Remplacer par un fichier : {libelle(s.nom)}" disabled={!!enCours} onchange={(ev) => remplacer(s.nom, ev)} />
-            <span>{enCours === s.nom ? 'Envoi…' : s.emission && !s.fichier ? 'Déposer un fichier' : 'Remplacer par un fichier'}</span>
+            <span>{enCours === s.nom ? 'Envoi…' : s.fichier ? 'Remplacer par un fichier' : 'Déposer un fichier'}</span>
           </label>
-          {#if s.fichier}<Button variant="outline" size="sm" onclick={() => revenir(s.nom)} aria-label="{s.emission ? 'Revenir au repli' : sons.SANS_FABRIQUE.has(s.de) ? 'Ne plus utiliser' : "Revenir au son de l'appli"} : {libelle(s.nom)}">{s.emission ? 'Revenir au repli' : sons.SANS_FABRIQUE.has(s.de) ? 'Ne plus utiliser' : "Revenir au son de l'appli"}</Button>{/if}
+          {#if s.fichier}<Button variant="outline" size="sm" onclick={() => revenir(s.nom)} aria-label="Ne plus utiliser : {libelle(s.nom)}">Ne plus utiliser</Button>{/if}
           {#if s.gardes?.length > (s.fichier ? 1 : 0)}
             <!-- 1.41 : les fichiers gardés pour ce son ; celui qui joue est marqué -->
             <ul class="grid basis-full gap-1 border-t pt-2" aria-label="Fichiers gardés : {libelle(s.nom)}" data-gardes={s.nom}>
@@ -378,13 +365,6 @@
             </ul>
           {/if}
           {#if sonsMessage && sonsMessageDe === s.nom}<p class="basis-full text-secondaire {sonsErreur ? 'text-destructive' : 'text-muted-foreground'}" role={sonsErreur ? 'alert' : 'status'} data-message-son={s.nom}>{sonsMessage}</p>{/if}
-          {#if !s.emission && parEmission(s.nom).length}
-            <!-- 1.75 : un fichier par émission, replié ; celui au-dessus sert de repli -->
-            <details class="basis-full border-t pt-2" data-par-emission={s.nom}>
-              <summary class="cursor-pointer text-secondaire text-muted-foreground">Un fichier par émission{deposes(s.nom) ? ` (${deposes(s.nom)} déposé${deposes(s.nom) > 1 ? 's' : ''})` : ''}</summary>
-              <ul class="mt-2 grid gap-2" aria-label="Par émission : {libelle(s.nom)}">{#each parEmission(s.nom) as x (x.nom)}{@render ligneSon(x)}{/each}</ul>
-            </details>
-          {/if}
         </li>
 {/snippet}
 
@@ -458,6 +438,8 @@
 
 <ProgrammePC />
 
+{#key imports}<HabillageEmissions volume={volumeSons} onchange={() => { lireSons(); journal?.lire() }} />{/key}
+
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Sons sur la télé">
   <!-- 1.11.0 : les sons, joués par la télé seulement (les téléphones des invités restent muets) -->
   <div role="group" aria-label="Sons">
@@ -465,23 +447,15 @@
       <h2 class="mr-auto text-intertitre font-semibold">Sons sur la télé</h2>
       <Interrupteur coche={sonsActifs} label="Sons sur la télé" disabled={!charges} onchange={(v) => (sonsActifs = v)} />
     </div>
-    <p class="mt-1 text-secondaire text-muted-foreground">La musique d'attente et le sachet ont un son de l'appli ; l'hymne et le dévoilement attendent ton fichier. Chacun peut en avoir un par émission ; sinon le repli est joué (mp3, m4a, ogg ou wav, 5 Mo au plus). La télé a aussi son bouton haut-parleur pour couper d'un geste.</p>
+    <p class="mt-1 text-secondaire text-muted-foreground">Le volume vaut pour tous les sons. Les fichiers de chaque émission sont dans « Habillage des émissions », juste au-dessus. La télé a aussi son bouton haut-parleur pour couper d'un geste.</p>
     <label class="mt-3 flex items-center gap-3 text-secondaire">
       <span class="w-16 shrink-0">Volume</span>
       <input type="range" min="0" max="100" step="5" class="min-w-0 flex-1" bind:value={volumeSons} disabled={!charges || !sonsActifs}
              aria-label="Volume des sons" />
       <span class="chiffre w-10 text-right">{volumeSons}</span>
     </label>
-    <Button variant="outline" class="mt-3 w-full justify-between" aria-expanded={voirSons} aria-controls="liste-sons" data-afficher-sons onclick={() => (voirSons = !voirSons)}>
-      <span>{voirSons ? 'Masquer les sons' : 'Afficher les sons'} <span class="text-muted-foreground">({sonsDeBase.length})</span></span>
-      <ChevronDown class="size-4 text-muted-foreground transition-transform {voirSons ? 'rotate-180' : ''}" aria-hidden="true" />
-    </Button>
-    {#if voirSons}
-    <ul class="mt-3 grid gap-2" aria-label="Les sons" id="liste-sons">
-      {#each sonsDeBase as s (s.nom)}{@render ligneSon(s)}{/each}
-    </ul>
-    {/if}
-    {#if sonsMessage && !(voirSons && listeSons.some((s) => s.nom === sonsMessageDe))}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
+    {#if terreEnChoix}<ul class="mt-3 grid gap-2" aria-label="Les sons" id="liste-sons">{#each sonsDeBase as s (s.nom)}{@render ligneSon(s)}{/each}</ul>{/if}
+    {#if sonsMessage && !sonsMessageDe}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
   </div>
   {@render enregistrerBloc('sons')}
 </section>
@@ -491,21 +465,11 @@
   {#if terreEnChoix}
     <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'ouverture choisie ci-dessous, avant le mode d'emploi.</p>
   {:else}
-    <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'hymne : le son « Hymne d'ouverture » (Sons sur la télé) ; « Ce soir », le nom de la soirée, le drapeau du pays hôte, le logo, « En compétition ce soir », le défilé des pays (un par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Ensuite, le mode d'emploi.</p>
+    <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'hymne : « Ce soir », le nom de la soirée, le drapeau du pays hôte, le logo, « En compétition ce soir », le défilé des pays (un par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Ensuite, le mode d'emploi.</p>
     {#if !hymnePresent}
-      <p class="mt-2 rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert" data-hymne-manquant>Hymne manquant : sans le son « Hymne d'ouverture », la télé passe directement au mode d'emploi (pas d'ouverture). Dépose-le dans Sons sur la télé.</p>
+      <p class="mt-2 rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert" data-hymne-manquant>Hymne manquant : sans le son « Hymne d'ouverture », la télé passe directement au mode d'emploi (pas d'ouverture). Dépose-le dans Habillage des émissions.</p>
     {/if}
   {/if}
-  <h3 class="mt-4 text-secondaire font-medium">Générique (vidéo)</h3>
-  <p class="mt-1 text-petit text-muted-foreground">La télé joue celui de l'émission de la soirée. S'il n'est pas déposé, ou pour une soirée hors demi-finales et finale, elle joue celui de repli.</p>
-  <div class="mt-2 grid gap-2" data-generiques>
-    {#each GENERIQUES as g (g.nom)}
-      <DepotVideo {...g} video={videoDe(g.nom)} onchange={lireVideo} depose="servira de générique."
-        vide={g.nom === 'generique' ? (terreEnChoix ? "Aucune vidéo : l'ouverture commence par la carte" : "Aucune vidéo : l'ouverture commence par l'hymne") : repli ? 'Aucune vidéo : le repli est joué' : 'Aucune vidéo, et pas de repli'}
-        retire={g.nom === 'generique' ? 'Générique de repli retiré.' : repli ? 'Générique retiré : le repli est joué.' : 'Générique retiré.'} />
-    {/each}
-  </div>
-  <p class="mt-1 text-petit text-muted-foreground">mp4 ou webm, 400 Mo au plus. Gardées sur le NAS, jamais sauvegardées avec les réglages.</p>
   <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-style-ouverture>
     <legend class="px-1 text-secondaire font-medium">{terreEnChoix ? 'Après le générique' : "L'hymne"}</legend>
     {#if terreEnChoix}
@@ -515,7 +479,7 @@
       <label class="flex items-center gap-2 text-secondaire"><input type="radio" name="style-ouverture" value="hymne" checked={styleOuverture === 'hymne'}
         onchange={() => (styleOuverture = 'hymne')} /> L'hymne</label>
     </div>
-    <p class="mt-1 text-petit text-muted-foreground">L'hymne : le son « Hymne d'ouverture » (Sons sur la télé) ; « Ce soir », le nom et le logo de la soirée, le défilé des drapeaux (un pays par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Sans fichier déposé : la Terre la nuit.</p>
+    <p class="mt-1 text-petit text-muted-foreground">L'hymne : « Ce soir », le nom et le logo de la soirée, le défilé des drapeaux (un pays par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Sans fichier déposé : la Terre la nuit.</p>
     {/if}
     {#if hymneJoue}
       <div class="mt-2 grid gap-2 sm:grid-cols-2">
@@ -558,19 +522,7 @@
     <p class="mt-1 text-petit text-muted-foreground">Avant la vue de toutes les maisons (3,5 s par lieu au plus, pris sur le temps des pays : l'ouverture dure toujours une minute). Le film est à refaire.</p>
   </fieldset>
   {/if}
-  <h3 class="mt-4 text-secondaire font-medium">Mode d'emploi en chanson (vidéo)</h3>
-  <p class="mt-1 text-petit text-muted-foreground">Quand tout le monde est là, elle remplace le mode d'emploi et « Tout le monde est là ». À sa dernière image, le générique part tout seul.</p>
-  <p class="mt-1 text-petit text-muted-foreground">La télé joue celui de l'émission de la soirée, sinon celui de repli.</p>
-  <div class="mt-2 grid gap-2" data-modes-emploi>
-    {#each [...PAR_EMISSION.map((e) => ({ nom: `mode_emploi_${e.cle}`, titre: e.nom })), { nom: 'mode_emploi', titre: 'Repli' }] as m (m.nom)}
-      {@const secours = m.nom !== 'mode_emploi' && videoDe('mode_emploi')?.fichier}
-      <DepotVideo {...m} video={videoDe(m.nom)} onchange={lireVideo} depose="servira de mode d'emploi."
-        vide={secours ? 'Aucune vidéo : le repli est joué' : "Aucune vidéo : le mode d'emploi dessiné, puis le décompte"}
-        retire={secours ? 'Retirée : le repli est joué.' : "Retirée : le mode d'emploi dessiné et le décompte reviennent."} />
-    {/each}
-  </div>
   {@render enregistrerBloc('ouverture')}
-  {#if videoMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{videoMessage}</p>{/if}
 </section>
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Paroles">
@@ -586,7 +538,7 @@
 </section>
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
   <h2 class="text-intertitre font-semibold">Dévoilement</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, juste en dessous ; l'essai est plus bas, avec l'habillage de ton choix.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent par le calage de chaque émission (Habillage des émissions) ; l'essai est plus bas, avec l'habillage de ton choix.</p>
   <!-- 1.70 : la vidéo préparée pendant l'émission ; enregistré au toucher : c'est le retour arrière du soir même -->
   <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2" data-devoilement-video>
     <input type="checkbox" class="size-5 shrink-0 accent-primary" checked={tousReglages.devoilement_video !== false} disabled={!charges} onchange={basculerVideo} />
@@ -595,21 +547,8 @@
   </label>
   {#if videoErreur}<p class="mt-2 text-secondaire" role="alert">{videoErreur}</p>{/if}
   {#if charges && listeSons.length && !joue('devoilement')}
-    <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Musique du dévoilement » (Sons sur la télé, plus haut). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
+    <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Dévoilement » (Habillage des émissions, plus haut). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
   {/if}
-</section>
-<!-- 1.41 (demande du propriétaire du 23/12/2026) : une section pour les deux pages de calage -->
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Calage">
-  <h2 class="text-intertitre font-semibold">Calage</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Quand tu changes de musique : écouter, taper le rythme et faire glisser chaque écran à sa place sur le morceau. Chaque émission a son calage ; sans lui, elle prend celui du repli.</p>
-  <ul class="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Pages de calage">
-    <li class="rounded-xl border px-3 py-3"><span class="block text-secondaire font-medium">L'hymne d'ouverture</span>
-      <span class="mt-1 block text-petit text-muted-foreground">« Ce soir », le défilé, les invités, le 12. Le film est à refaire après un changement.</span>
-      <a class="bouton-lien mt-2" href="#/reglages/calage" data-ouvrir-calage>Ouvrir le calage de l'hymne</a></li>
-    <li class="rounded-xl border px-3 py-3"><span class="block text-secondaire font-medium">Le dévoilement</span>
-      <span class="mt-1 block text-petit text-muted-foreground">« Stop voting », le jury, le public, la révélation, la remontée, le vainqueur, le podium.</span>
-      <a class="bouton-lien mt-2" href="#/reglages/calage-devoilement" data-ouvrir-calage-devoilement>Ouvrir le calage du dévoilement</a></li>
-  </ul>
 </section>
 
 <h2 class="mt-8 text-intertitre font-semibold" data-partie="habillage">Selon l'habillage</h2>
@@ -621,7 +560,7 @@
 <h2 class="mt-8 text-intertitre font-semibold" data-partie="sauvegarde">Sauvegarde et état</h2>
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
   <h2 class="text-intertitre font-semibold">Exporter ou importer la configuration</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip avec les réglages, les sons déposés, la police de l'hymne et la vidéo du générique, pour les remettre ailleurs (le bac à sable par exemple). Ni soirée, ni invité, ni note, ni adresse de webhook. Le fichier reste privé : il contient une police et une vidéo sous droits.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip avec les réglages, les sons et les vidéos déposés, et la police de l'hymne, pour les remettre ailleurs (le bac à sable par exemple). Ni soirée, ni invité, ni note, ni adresse de webhook. Le fichier reste privé : il contient une police et une vidéo sous droits.</p>
   <div class="mt-3 flex flex-wrap items-center gap-2">
     <a class="bouton-lien" href="/api/configuration/export" download data-exporter-config>Exporter la configuration</a>
     <label class="remplacer">
@@ -641,7 +580,7 @@
           {/each}
           {#each importVu.habillages ?? [] as h, i (i)}<li><span class="font-medium">Habillage : {h}</span> <span class="text-muted-foreground">nouveau ici</span></li>{/each}
           {#each importVu.fichiers as f (f.sorte + f.nom)}
-            <li><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? libelle(f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : 'générique'}</span>
+            <li><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? libelle(f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : nomVideo(f.nom)}</span>
               <span class="text-muted-foreground">{f.etat === 'remplace' ? 'remplace celui d\'ici' : 'nouveau ici'} ({tailleLisible(f.taille)})</span></li>
           {/each}
         </ul>

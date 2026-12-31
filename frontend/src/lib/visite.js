@@ -49,12 +49,17 @@ export function musiqueA(ms, courts, vrais) {
 export function programme(videos = {}) {
   const sortie = []
   SCENES.forEach(({ cle, nom }, n) => {
-    if (cle === 'mode-emploi' && videos.mode_emploi) sortie.push({ cle, nom: "Mode d'emploi en chanson", video: videos.mode_emploi })
+    if (cle === 'attente' && videos.avant) sortie.push({ cle, nom: 'Avant le dévoilement', video: videos.avant })
+    else if (cle === 'mode-emploi' && videos.mode_emploi) sortie.push({ cle, nom: "Mode d'emploi en chanson", video: videos.mode_emploi })
     else sortie.push({ cle, nom, n })
     if (cle === 'depart' && videos.generique) sortie.push({ cle: 'generique', nom: 'Le générique', video: videos.generique })
   })
   return sortie
 }
+
+/** 1.75 : « Essayer cette émission » : un court extrait de chaque moment qui a son fichier. `s` : le temps de l'extrait. */
+const EXTRAITS = { accueil: 7, arrivee: 13, 'mode-emploi': 8, generique: 8, 'hymne-titre': 7, 'hymne-defile': 7, attente: 9, stop: 8, vainqueur: 4.4, podium: 7 }
+export const extraits = (videos) => programme(videos).filter((x) => EXTRAITS[x.cle]).map((x) => ({ ...x, s: EXTRAITS[x.cle] }))
 
 const PREMIERE_ARRIVEE = 800                 // ms : l'écran lit d'abord la salle d'avant, sinon l'arrivée passe pour « déjà là »
 

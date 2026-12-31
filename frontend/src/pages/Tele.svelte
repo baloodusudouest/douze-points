@@ -21,6 +21,9 @@
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
   import { chansonDAvance } from '$lib/ModeEmploiChanson.svelte'
+  import AvantVideo from '$lib/AvantVideo.svelte'
+  import { avant, cleDe, montrer as montrerAvant, partir as partirAvant, precharger as prechargerAvant } from '$lib/avant.svelte.js'
+  import MontrerAppli from '$lib/MontrerAppli.svelte'
   import { precharger } from '$lib/VideoDevoilement.svelte'
   import Chant from '$lib/Chant.svelte'
   import EcranDessin from '$lib/EcranDessin.svelte'
@@ -131,8 +134,20 @@
   let ecran = $derived(etat && actif ? etat.ecran : null)
   let mode = $derived(visite ? 'visite' : apercu ? 'apercu' : 'ecran')
 
+  // 1.75 : la vidéo avant le dévoilement, lue d'avance pendant l'émission ; Devoilement.svelte l'efface quand il part
+  const enScene = $derived(!apercu && allume && !repris)
+  const avantVideo = $derived(etat?.deroule?.avant && avant.panne !== cleDe(etat.deroule.avant) ? etat.deroule.avant : null)
+  const videoIci = $derived(ecran === 'preparation' && etat?.deroule?.phase === 'preparation_devoilement' && !!avantVideo)
+  $effect(() => { if (enScene && avantVideo) prechargerAvant(avantVideo) })
+  $effect(() => {
+    if (enScene && videoIci) montrerAvant(avantVideo)
+    else if (!enScene || ecran !== 'devoilement') partirAvant()
+  })
+  // 1.75 : « Essayer cette émission » (Réglages) : ses extraits par-dessus la veille
+  const essaiIci = $derived(enScene && etat?.essai ? etat.essai : null)
+
   // 1.72 : « On veut les notes ! » tant que l'hôte n'a pas lancé ; l'écran du dévoilement prend la suite et l'arrête quand les lampes sont prêtes
-  const chant = $derived(ecran === 'preparation' && etat?.deroule?.phase === 'preparation_devoilement')
+  const chant = $derived(ecran === 'preparation' && etat?.deroule?.phase === 'preparation_devoilement' && !videoIci)
   $effect(() => {
     if (visite ? false : apercu || !allume) return
     if (chant) api.get('/api/reglages').then(({ reglages }) => sons.regler(reglages)).catch(() => {}).finally(() => { if (chant) sons.chanter(true) })
@@ -185,7 +200,8 @@
   {:else if ecran === 'accueil' && soiree}
     {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} deroule={etat.deroule} relire={lire} />{/key}
   {:else if chant}
-    <div class="fixed inset-0" data-preparation-tele><Chant leger={apercu && !visite} /></div>
+    <div class="fixed inset-0" data-preparation-tele>{#if !videoIci}<Chant leger={apercu && !visite} />
+      {:else if apercu}<div class="grid h-full place-items-center bg-black" data-avant-apercu><p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Vidéo avant le dévoilement</p></div>{/if}</div>
   {:else if ecran === 'preparation' || ecran === 'emission' || ecran === 'controle'}
     <!-- 1.46 : pendant que le salon se prépare, puis le passage à la télé. 1.48 : et l'essai du salon avant la soirée -->
     <div class="message" data-preparation-tele={ecran === 'preparation' ? '' : null} data-emission={ecran === 'emission' ? '' : null} data-controle={ecran === 'controle' ? etat.controle?.etape ?? '' : null}>
@@ -219,6 +235,8 @@
     </div>
   {/if}{/key}{/if}
 
+  {#if avant.visible && enScene}<AvantVideo />{/if}
+  {#if essaiIci}{#key essaiIci.version}<MontrerAppli tv court emission={essaiIci.emission} onferme={() => api.post('/api/tele/essai-fini').then(lire).catch(() => {})} />{/key}{/if}
   {#if perdu && !apercu && allume}
     <p class="perdu" role="status">Connexion perdue…</p>
   {/if}

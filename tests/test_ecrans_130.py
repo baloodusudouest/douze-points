@@ -61,7 +61,7 @@ def test_130_exporter_puis_importer(serveur, navigateur, tmp_path):
     try:
         connecter_page(p, serveur)
         p.goto(f"{serveur}/#/reglages")
-        p.locator("[data-ouvrir-calage-devoilement]").wait_for()
+        p.locator("[data-element='devoilement']").wait_for()
         assert p.get_by_label("Volume des sons").input_value() == "70"
         with p.expect_download() as tele:
             p.locator("[data-exporter-config]").click()

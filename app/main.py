@@ -34,6 +34,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 import urllib.error
@@ -57,14 +58,16 @@ ETAT: dict = {}
 NOMS_VIDEOS = {"generique": "générique de repli", "generique_demi1": "générique de la première demi-finale",
                "generique_demi2": "générique de la seconde demi-finale", "generique_finale": "générique de la finale", "mode_emploi": "mode d'emploi de repli",
                "mode_emploi_demi1": "mode d'emploi de la première demi-finale", "mode_emploi_demi2": "mode d'emploi de la seconde demi-finale",
-               "mode_emploi_finale": "mode d'emploi de la finale"}
+               "mode_emploi_finale": "mode d'emploi de la finale",
+               "avant_devoilement": "vidéo avant le dévoilement, repli", "avant_devoilement_demi1": "vidéo avant le dévoilement de la première demi-finale",
+               "avant_devoilement_demi2": "vidéo avant le dévoilement de la seconde demi-finale", "avant_devoilement_finale": "vidéo avant le dévoilement de la finale"}
 PUBLIQUES = ("/api/connexion", "/api/session")
 # 1.47 : ce que l'écran télé ouvert par le programme du PC peut lire et dire (session `auth.COOKIE_ECRAN`), rien de plus
 ECRAN_PERMIS = {
-    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+[12]?)?|videos/(generique|mode_emploi)(_demi1|_demi2|_finale)?|ouverture/a-tourner"
+    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+[12]?)?|visite|videos/(generique|mode_emploi|avant_devoilement)(_demi1|_demi2|_finale)?|ouverture/a-tourner"
                       r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement(/apercu|/film)?|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
-    "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/(sachet|chanson))))"),
+    "POST": re.compile(r"/api/(tele(/(vue|essai-fini))?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/(sachet|chanson))))"),
 }
 
 
@@ -166,7 +169,10 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "hymne_reperes": "",            # 1.31 : repères des écrans calés par l'hôte (JSON), vide : ceux de l'appli
                     "devoilement_reperes": "",      # 1.41 : pareil pour le dévoilement (Réglages › Calage)
                     # 1.75 : le calage du fichier propre à une émission ; vide : celui du repli (les deux réglages ci-dessus)
-                    **{f"{r}_{e}": "" for r in ("hymne_reperes", "devoilement_reperes") for e in ("demi1", "demi2", "finale")}}
+                    **{f"{r}_{e}": "" for r in ("hymne_reperes", "devoilement_reperes") for e in ("demi1", "demi2", "finale")},
+                    # 1.75 : « Habillage des émissions », en texte JSON : le nom de chaque habillage ; le nom des fichiers déposés ; les calages
+                    # à refaire (sa musique a changé) ; le calage de chaque musique gardée (son → empreinte → repères), repris si elle revient
+                    "noms_habillages": "", "titres_fichiers": "", "calages_a_refaire": "", "calages_musiques": ""}
 STYLES_OUVERTURE = ("terre", "hymne")
 
 
@@ -202,6 +208,8 @@ REGLAGES_NOMS = {
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
     "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions",
+    "noms_habillages": "Noms des habillages des émissions", "titres_fichiers": "Noms des fichiers déposés", "calages_a_refaire": "Calages à refaire",
+    "calages_musiques": "Calages des musiques gardées",
     **{f"{r}_{e}": f"{n}, {l}" for r, n in (("hymne_reperes", "Repères de l'hymne"), ("devoilement_reperes", "Repères du dévoilement"))
        for e, l in (("demi1", "première demi-finale"), ("demi2", "seconde demi-finale"), ("finale", "finale"))}}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
@@ -1283,6 +1291,34 @@ def _arrivees(v) -> str:
     return json.dumps(tout, sort_keys=True, separators=(",", ":")) if tout else ""
 
 
+def _json_plat(v, cle: str) -> str:
+    """1.75 : un réglage de l'habillage des émissions, objet JSON ou son texte. Un objet s'ajoute à ce qui est gardé ; un texte remplace tout."""
+    entier = v is None or isinstance(v, str)
+    try:
+        v = json.loads(v or "{}") if entier else v
+        garde = {} if entier else _lu_json(cle)
+        tout = {**garde, **v}
+        texte = json.dumps(tout, sort_keys=True, ensure_ascii=False, separators=(",", ":")) if tout else ""
+    except (ValueError, TypeError):
+        raise HTTPException(400, f"{REGLAGES_NOMS[cle]} : illisible.")
+    if len(texte) > 200_000 or not all(isinstance(k, str) and isinstance(x, dict if cle == "calages_musiques" else bool if cle == "calages_a_refaire" else str)
+                                       for k, x in tout.items()):
+        raise HTTPException(400, f"{REGLAGES_NOMS[cle]} : illisible.")
+    return texte
+
+
+def _lu_json(cle: str) -> dict:
+    try:
+        d = json.loads(_reglage_auto(cle) or "{}")
+    except (TypeError, ValueError):
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def _poser_json(cle: str, d: dict) -> None:
+    ETAT["reglages"].changer({cle: json.dumps(d, sort_keys=True, ensure_ascii=False, separators=(",", ":")) if d else ""})
+
+
 def _reperes_hymne(v) -> str:
     """1.31 : les repères calés, gardés en texte JSON (un réglage reste simple : il part dans la sauvegarde de
     l'Anneau et l'export) ; vide : ceux de l'appli. Seuls des nombres de millisecondes dans la durée de l'hymne."""
@@ -1360,7 +1396,7 @@ def reperes_devoilement(emission: str = "") -> dict:
         return dict(REPERES_DEVOILEMENT)
 
 
-def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
+def changer_reglages(cx, corps: dict, restauration: str = "", importe: bool = False) -> dict:
     """Vérifie tout avant d'écrire (une valeur fausse : 400, rien n'est changé). Clés inconnues ignorées.
     Le Journal garde les valeurs d'avant et d'après (pour annuler), jamais l'adresse du webhook. `restauration` : la date de
     la sauvegarde qu'on remet (la ligne du Journal le dit)."""
@@ -1418,6 +1454,23 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
             propres[k] = _reperes_hymne(corps[k])
         if (k := f"devoilement_reperes_{e}") in corps:
             propres[k] = _reperes_devoilement(corps[k], entier=True)
+    for k in ("titres_fichiers", "calages_a_refaire", "calages_musiques"):
+        if k in corps:
+            propres[k] = _json_plat(corps[k], k)
+    if "noms_habillages" in corps:
+        noms = json.loads(_json_plat(corps["noms_habillages"], "noms_habillages") or "{}")
+        noms = {k: " ".join(x.split())[:40] for k, x in noms.items() if k in HABILLAGES_EMISSIONS}
+        propres["noms_habillages"] = json.dumps({k: x for k, x in noms.items() if x and x != HABILLAGES_EMISSIONS[k][1]}, sort_keys=True, ensure_ascii=False) \
+            if any(x and x != HABILLAGES_EMISSIONS[k][1] for k, x in noms.items()) else ""
+    if not restauration and not importe:                  # un calage enregistré à la main vaut pour la musique jouée : plus rien à refaire
+        faits = [_son_du_calage(k) for k in propres if _son_du_calage(k)]
+        if faits and "calages_a_refaire" not in corps:
+            propres["calages_a_refaire"] = json.dumps(reste, sort_keys=True) if (reste := {k: v for k, v in _lu_json("calages_a_refaire").items() if k not in faits}) else ""
+            musiques = _lu_json("calages_musiques")
+            for son in faits:
+                if (joue := _son_joue(son)):
+                    musiques[son] = {**musiques.get(son, {}), joue: propres[_reglage_du_calage(son)]}
+            propres["calages_musiques"] = json.dumps(musiques, sort_keys=True) if musiques else ""
     if "hymne_tag" in corps:                              # 1.28 : tag Immich des photos « carte postale »
         v = " ".join(str(corps["hymne_tag"] or "").split())[:60]
         propres["hymne_tag"] = v
@@ -1900,6 +1953,51 @@ def _garder_son(nom: str, contenu: bytes, ext: str, titre: str) -> None:
     fiche.write_text(json.dumps({"titre": " ".join(titre.split())[:80] or "Sans titre", "le": maintenant()}, ensure_ascii=False))
 
 
+# ---- 1.75 : la musique d'un hymne ou d'un dévoilement change : son calage ne vaut plus (choix du propriétaire du 31/12/2026 : celui du
+# repli prend sa place, « à refaire »). Une musique déjà calée qui revient retrouve le sien.
+def _reglage_du_calage(son: str) -> str:
+    de, _, e = son.rpartition("_")
+    de, e = (de, e) if e in EMISSIONS_A_PART else (son, "")
+    return f"{de}_reperes{'_' + e if e else ''}" if de in ("hymne", "devoilement") else ""
+
+
+def _son_du_calage(reglage: str) -> str:
+    m = re.fullmatch(r"(hymne|devoilement)_reperes(_demi1|_demi2|_finale)?", reglage)
+    return f"{m[1]}{m[2] or ''}" if m else ""
+
+
+def _musique_changee(son: str, avant: str) -> None:
+    """Après un dépôt ou un choix. `avant` : l'empreinte jouée juste avant, ou vide."""
+    reglage, apres = _reglage_du_calage(son), _son_joue(son)
+    if not reglage or not apres or apres == avant:
+        return
+    musiques, refaire, calage = _lu_json("calages_musiques"), _lu_json("calages_a_refaire"), str(_reglage_auto(reglage) or "")
+    connus = musiques.get(son, {})
+    if apres in connus:
+        nouveau = str(connus[apres])
+        refaire.pop(son, None)
+    else:
+        # le calage en place est celui de la musique d'avant : gardé avec elle (retirée puis changée : on ne sait plus laquelle)
+        if calage and avant and son not in refaire:
+            musiques[son] = {**connus, avant: calage}
+        nouveau = calage if son in SONS_COMMUNS else ""           # le repli n'a pas de repli : il garde ses repères en attendant
+        if calage:
+            refaire[son] = True
+    ETAT["reglages"].changer({reglage: nouveau})
+    _poser_json("calages_musiques", musiques)
+    _poser_json("calages_a_refaire", refaire)
+
+
+def _titrer(nom: str, titre: str) -> None:
+    titre = " ".join(str(titre or "").split())[:80]
+    titres = _lu_json("titres_fichiers")
+    if titre:
+        titres[nom] = titre
+    else:
+        titres.pop(nom, None)
+    _poser_json("titres_fichiers", titres)
+
+
 def _garder_le_joue(nom: str) -> None:
     """Le fichier en place qui n'est pas encore dans la liste (déposé avant la 1.41) y entre avant d'être remplacé."""
     f = _original_son(nom) or _fichier_son(nom)
@@ -1978,6 +2076,7 @@ async def _remplacer_son(nom: str, contenu: bytes, origine: str = "", titre: str
     if not ext:
         raise HTTPException(415, "Format non reconnu : il faut un fichier mp3, m4a, ogg ou wav.")
     _garder_le_joue(nom)                         # 1.41 : celui d'avant reste dans la liste
+    avant = _son_joue(nom)
     deja = {g["id"] for g in _gardes(nom)}
     if hashlib.sha256(contenu).hexdigest()[:16] not in deja and len(deja) >= GARDES_MAX:
         raise HTTPException(409, f"Déjà {GARDES_MAX} fichiers gardés pour ce son : supprime-en un d'abord.")
@@ -2006,7 +2105,10 @@ async def _remplacer_son(nom: str, contenu: bytes, origine: str = "", titre: str
         recu.unlink(missing_ok=True)
         provisoire.unlink(missing_ok=True)
     f = _fichier_son(nom)
-    _garder_son(nom, contenu, ext, titre or ("Importé" if origine == "import" else "Mon fichier"))
+    _garder_son(nom, contenu, ext, titre or (origine == "import" and _lu_json("titres_fichiers").get(nom)) or ("Importé" if origine == "import" else "Mon fichier"))
+    if origine != "import":                      # un import apporte aussi ses calages
+        _musique_changee(nom, avant)
+        _titrer(nom, titre or next((g["titre"] for g in _gardes(nom) if g["joue"]), ""))
     with base(cfg().data) as cx:
         journal(cx, "son_remplace", nom, {"format": ext, "taille": len(contenu), "nivele": mesure is not None,
                                           **({"methode": mesure["methode"]} if mesure else {}),
@@ -2093,9 +2195,12 @@ def son_lire(nom: str):
 
 
 @app.get("/api/sons/{nom}/gardes/{cle}")
-def son_garde_lire(nom: str, cle: str):
+def son_garde_lire(nom: str, cle: str, telecharger: bool = False):
     """1.41 : un fichier gardé, tel que déposé (pour l'écouter avant de le choisir)."""
     f = _garde(nom, cle)
+    if telecharger:                              # 1.75
+        titre = next((g["titre"] for g in _gardes(nom) if g["id"] == cle), nom)
+        return FileResponse(f, media_type=TYPES_SON[f.suffix[1:]], filename=f"{titre}{f.suffix}")
     return FileResponse(f, media_type=TYPES_SON[f.suffix[1:]], headers={"Cache-Control": "no-store"})
 
 
@@ -2105,7 +2210,7 @@ async def son_garde_choisir(nom: str, cle: str):
     f = _garde(nom, cle)
     if cle == _son_joue(nom):
         return {"nom": nom, "fichier": True}
-    return await _remplacer_son(nom, f.read_bytes(), origine="gardé")
+    return await _remplacer_son(nom, f.read_bytes(), origine="gardé", titre=next((g["titre"] for g in _gardes(nom) if g["id"] == cle), ""))
 
 
 @app.delete("/api/sons/{nom}/gardes/{cle}")
@@ -2353,7 +2458,7 @@ async def configuration_importer(jeton: str):
     with base(cfg().data) as cx:
         diffs = maison.differences(tous_reglages(cx), contenu["reglages"], EXCLUS_SAUVEGARDE)
         if diffs:
-            changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs})
+            changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs}, importe=True)
         neufs = [_garder_habillage(cx, d) for d in _habillages_nouveaux(contenu)]
     faits, erreurs = [], []
     try:
@@ -5769,6 +5874,7 @@ def _tele_etat(onglet: str = "") -> dict:
         with t["verrou"]:
             t["vu"] = horloge_tele()
     if t["soiree_id"] is not None:
+        t["essai"] = None                      # 1.75 : une soirée arrive à la télé : l'essai d'une émission s'efface
         _deroule_avancer(t["soiree_id"])
         _controle_avancer()
     soiree_id = t["soiree_id"]
@@ -5795,6 +5901,8 @@ def _tele_etat(onglet: str = "") -> dict:
             etat["maitre"] = onglet == t["maitre"]
     etat["habillage"] = habillage if etat["soiree_id"] is not None else None            # 1.51
     m = horloge_tele()
+    essai = t.get("essai")
+    etat["essai"] = {"emission": essai["emission"], "version": essai["version"]} if essai and m - essai["depuis"] < ESSAI_EMISSION_S else None      # 1.75
     etat["regarde"] = m - t["regard"] < REGARD_S                                        # 1.62
     etat["vue"] = int(t["vue_le"] * 10) if t["vue"] is not None and m - t["vue_le"] < VUE_S else 0
     etat["douze"] = douze if etat["soiree_id"] is not None else None                    # 1.62 : le « 12 » de la ville
@@ -6373,7 +6481,8 @@ def _visite(emission: str = "finale") -> dict:
             # 1.75 : « Montrer l'application » (avec le son) : l'hymne, les vidéos et les repères de la vraie musique de cette émission
             "son": {"hymne": _medias_ouverture(emission)["hymne"], "reperes": reperes_devoilement(emission),
                     "videos": {de: {"nom": nom, "version": _version_fichier(f)} for de in ("mode_emploi", "generique")
-                               for nom in (_nom_video(de, emission),) if (f := _fichier_video(nom))}}}
+                               for nom in (_nom_video(de, emission),) if (f := _fichier_video(nom))}
+                    | ({"avant": a} if (a := _avant_devoilement(emission)) else {})}}
 
 
 @app.get("/api/visite")
@@ -6597,7 +6706,7 @@ def _deroule_ligne(soiree_id: int) -> dict:
     phase = deroule.recaler(d["phase"], s["etat"], finie)
     if phase != d["phase"]:
         d.update(phase=phase, depuis=horloge())
-    return {**d, "etat": s["etat"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "cartes": cartes, "gens": gens, "chansons": chansons, "logo": bool(s["logo"]), "test": bool(s["test"]),
+    return {**d, "etat": s["etat"], "emission": s["emission"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "cartes": cartes, "gens": gens, "chansons": chansons, "logo": bool(s["logo"]), "test": bool(s["test"]),
             "appli": s["appli_emission"] or APPLIS_EMISSION[0]}
 
 
@@ -6834,6 +6943,8 @@ def _deroule_public(soiree_id: int) -> dict:
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
                                      [g["prenom"] for g in manquants]),
+            "avant": _avant_devoilement(d["emission"]) if d["phase"] in ("emission", "preparation_devoilement") else None,           # 1.75
+            "habillage_emission": _resume_habillage(d["emission"]) if d["phase"] == "programmation" else None,
             "test": d["test"], "sans_telephone": sum(1 for g in d["gens"] if not g["pris"] and not g["papier"] and not g["arrive"]),
             "a_voter": sum(1 for g in manquants if not g["pris"] and not g["papier"]),
             "pc": _pc_public(), "salon": _salon_etat(soiree_id), "maison": bool(_reglage_auto("ha_webhook")),
@@ -6991,13 +7102,25 @@ OUVERTURE_GESTES = ("etape", "tout", "rejouer")
 GENERIQUES = ("generique_demi1", "generique_demi2", "generique_finale", "generique")
 # 1.71 : le mode d'emploi en chanson ; 1.75 (demande du propriétaire du 31/12/2026) : un par émission, comme les génériques
 MODES_EMPLOI = ("mode_emploi_demi1", "mode_emploi_demi2", "mode_emploi_finale", "mode_emploi")
-VIDEOS = (*GENERIQUES, *MODES_EMPLOI)
+# 1.75 (demande du propriétaire du 31/12/2026) : la vidéo en boucle avant le dévoilement, à la place de « On veut les notes ! »
+AVANT_DEVOILEMENT = ("avant_devoilement_demi1", "avant_devoilement_demi2", "avant_devoilement_finale", "avant_devoilement")
+VIDEOS = (*GENERIQUES, *MODES_EMPLOI, *AVANT_DEVOILEMENT)
 
 
 def _nom_video(de: str, emission: str | None) -> str:
     """La vidéo de cette émission si elle est déposée, sinon celle de repli."""
     nom = f"{de}_{emission}"
     return nom if nom in VIDEOS and _fichier_video(nom) else de
+
+
+def _avant_devoilement(emission: str | None) -> dict | None:
+    """La vidéo à jouer avant le dévoilement, ou None : un son (celui de l'émission passe devant la vidéo de repli), ou le chant de l'appli."""
+    for nom, son in ((f"avant_devoilement_{emission}", f"chant_{emission}"), ("avant_devoilement", "")):
+        if nom in VIDEOS and (f := _fichier_video(nom)):
+            return {"nom": nom, "version": _version_fichier(f)}
+        if son in SONS and _fichier_son(son):
+            return None
+    return None
 
 
 def _nom_generique(emission: str) -> str:
@@ -8207,7 +8330,7 @@ def videos_lire():
 
 
 @app.put("/api/videos/{nom}")
-async def video_deposer(nom: str, request: Request):
+async def video_deposer(nom: str, request: Request, titre: str = ""):
     """Dépose la vidéo (corps brut, en flux) : mp4 ou webm, 400 Mo au plus. Rien n'est remplacé si l'envoi échoue."""
     if nom not in VIDEOS:
         raise HTTPException(404, "Vidéo inconnue.")
@@ -8237,7 +8360,7 @@ async def video_deposer(nom: str, request: Request):
                     sortie.write(morceau)
         if ext is None:
             raise HTTPException(415, "Format non reconnu : il faut une vidéo mp4 ou webm.")
-        if nom == "mode_emploi":                 # 1.71 : sa durée mène la soirée : illisible, elle n'entre pas
+        if nom in MODES_EMPLOI or nom in AVANT_DEVOILEMENT:      # 1.71 : sa durée mène la soirée : illisible, elle n'entre pas
             try:
                 if (await asyncio.to_thread(montage.decrire, temporaire))["duree"] <= 1:
                     raise montage.MontageErreur("durée inconnue")
@@ -8250,14 +8373,17 @@ async def video_deposer(nom: str, request: Request):
         temporaire.unlink(missing_ok=True)
     with base(cfg().data) as cx:
         journal(cx, "video_deposee", nom, {"format": ext, "taille": taille})
+    _titrer(nom, titre)
     if nom in GENERIQUES:
         _preparer_generique(nom)               # 1.58
     return {"nom": nom, "fichier": True, "taille": taille, "format": ext}
 
 
 @app.get("/api/videos/{nom}")
-def video_lire(nom: str):
+def video_lire(nom: str, telecharger: bool = False):
     f = _fichier_video(nom)
+    if f and telecharger:                       # 1.75 : l'icône de l'habillage des émissions rend le fichier déposé
+        return FileResponse(f, media_type=TYPES_VIDEO[f.suffix[1:]], filename=f"{_lu_json('titres_fichiers').get(nom) or nom}{f.suffix}")
     if not f and nom == "generique":           # 1.72 : pas de repli : n'importe lequel suffit pour amorcer le lecteur de la télé (lib/generique.js)
         f = next((x for x in map(_fichier_video, GENERIQUES) if x), None)
     if not f:
@@ -8273,6 +8399,145 @@ def video_retirer(nom: str):
         with base(cfg().data) as cx:
             journal(cx, "video_retiree", nom)
     return {"nom": nom, "fichier": False, "taille": 0}
+
+
+# ================================================================ 1.75 : « Habillage des émissions » (Réglages)
+# Demande du propriétaire du 31/12/2026 : tout ce qui se joue pour chaque émission, à un seul endroit, dans l'ordre de la soirée. Cet habillage
+# est le même chaque année ; celui de la ville se choisit toujours dans la soirée. « repli » : les fichiers sans émission.
+HABILLAGES_EMISSIONS = {"demi1": ("1re demi-finale", "Le rituel"), "demi2": ("2e demi-finale", "La fièvre"), "finale": ("Finale", "Le sacre"),
+                        "repli": ("Repli", "Classique")}
+ELEMENTS = ({"cle": "attente", "titre": "Musique d'attente", "genre": "Son, en boucle", "son": "attente", "appli": "La musique de l'appli"},
+            {"cle": "ouverture", "titre": "Ouverture du sachet", "genre": "Son, à chaque arrivée", "son": "ouverture", "appli": "Le sachet de l'appli"},
+            {"cle": "mode_emploi", "titre": "Mode d'emploi en chanson", "genre": "Vidéo", "video": "mode_emploi", "vide": "Aucune vidéo : le mode d'emploi dessiné"},
+            {"cle": "generique", "titre": "Générique", "genre": "Vidéo", "video": "generique", "vide": "Aucune vidéo : l'hymne commence tout de suite"},
+            {"cle": "hymne", "titre": "Hymne d'ouverture", "genre": "Son", "son": "hymne", "vide": "Aucun fichier : pas d'ouverture", "calage": "calage"},
+            {"cle": "avant", "titre": "Avant le dévoilement", "genre": "Vidéo en boucle, ou un son", "video": "avant_devoilement", "son": "chant",
+             "appli": "« On veut les notes ! », le chant de l'appli"},
+            {"cle": "devoilement", "titre": "Dévoilement", "genre": "Son", "son": "devoilement", "vide": "Aucun fichier : les sons de l'appli",
+             "calage": "calage-devoilement"})
+ESSAI_EMISSION_S = 180.0
+_DUREES: dict[str, tuple[int, int, float]] = {}
+
+
+def _duree_fichier(f: Path) -> float:
+    """La durée d'un son ou d'une vidéo (s), relue seulement si le fichier change ; 0 : inconnue."""
+    e = f.stat()
+    memo = _DUREES.get(str(f))
+    if not memo or memo[:2] != (e.st_mtime_ns, e.st_size):
+        try:
+            duree = montage.duree(f)
+        except (montage.MontageErreur, ValueError):
+            duree = 0.0
+        memo = _DUREES[str(f)] = (e.st_mtime_ns, e.st_size, duree)
+    return memo[2]
+
+
+def _suite(emission: str) -> str:
+    return f"_{emission}" if emission in EMISSIONS_A_PART else ""
+
+
+def _nom_habillage(emission: str) -> str:
+    cle = emission if emission in EMISSIONS_A_PART else "repli"
+    return _lu_json("noms_habillages").get(cle) or HABILLAGES_EMISSIONS[cle][1]
+
+
+def _propres(e: dict, suite: str) -> list[tuple[str, str]]:
+    """Les fichiers déposés à cette place, dans l'ordre où ils se jouent : [("video" | "son", nom)]."""
+    return [(s, f"{e[s]}{suite}") for s in ("video", "son") if s in e and (_fichier_video if s == "video" else _fichier_son)(f"{e[s]}{suite}")]
+
+
+def _resume_habillage(emission: str) -> dict:
+    cle = emission if emission in EMISSIONS_A_PART else "repli"
+    return {"cle": cle, "nom": _nom_habillage(cle), "prets": sum(bool(_propres(e, _suite(cle))) for e in ELEMENTS), "total": len(ELEMENTS)}
+
+
+def _calage_etat(son: str, joue: str) -> dict | None:
+    """`son` : la place de l'émission ; `joue` : le fichier qui s'entend (le sien, ou celui du repli)."""
+    if not joue:
+        return None
+    if joue != son:
+        return {"etat": "repli"}
+    if _lu_json("calages_a_refaire").get(son):
+        return {"etat": "a_refaire"}
+    return {"etat": "fait" if _reglage_auto(_reglage_du_calage(son)) else "herite" if son not in SONS_COMMUNS else "appli"}
+
+
+def _fichier_decrit(sorte: str, nom: str) -> dict:
+    f = _fichier_video(nom) if sorte == "video" else _fichier_son(nom)
+    if sorte == "video":
+        titre, lien = _lu_json("titres_fichiers").get(nom) or "Vidéo", f"/api/videos/{nom}"
+        recuperer = f"{lien}?telecharger=true"
+    else:
+        g = next((g for g in _gardes(nom) if g["joue"]), None)
+        titre, lien = _lu_json("titres_fichiers").get(nom) or (g and g["titre"]) or "Mon fichier", f"/api/sons/{nom}"
+        recuperer = f"{lien}/gardes/{g['id']}?telecharger=true" if g else lien
+    o = f if sorte == "video" else _original_son(nom) or f
+    return {"sorte": sorte, "nom": nom, "titre": f"{titre}{o.suffix}", "duree": round(_duree_fichier(f), 1), "taille": f.stat().st_size,
+            "adresse": f"{lien}?v={f.stat().st_mtime_ns // 1_000_000}", "recuperer": recuperer}
+
+
+def _element(e: dict, cle: str) -> dict:
+    suite = _suite(cle)
+    propres = _propres(e, suite)
+    joue = propres or (_propres(e, "") if suite else [])
+    etat = "propre" if propres else "repli" if joue else "appli" if "appli" in e else "vide"
+    sortie = {"cle": e["cle"], "titre": e["titre"], "genre": e["genre"], "places": {s: f"{e[s]}{suite}" for s in ("video", "son") if s in e}, "etat": etat,
+              "fichier": _fichier_decrit(*joue[0]) if joue else None, "dit": "" if joue else e.get("appli") or e["vide"],
+              # ce que chaque icône récupère : le fichier déposé ici, sinon celui du repli s'il est joué
+              "fichiers": {s: _fichier_decrit(s, n) for s, n in (joue if propres else joue[:1])},
+              "gardes": [g for g in _gardes(f"{e['son']}{suite}") if not g["joue"]] if "son" in e else [], "calage": None}
+    if "calage" in e:
+        c = _calage_etat(f"{e['son']}{suite}", joue[0][1] if joue else "")
+        sortie["calage"] = c and {**c, "page": f"#/reglages/{e['calage']}{suite if c['etat'] != 'repli' else ''}"}
+    return sortie
+
+
+def _essai_refuse() -> str:
+    """Pourquoi l'essai ne peut pas passer à la télé ; vide : il peut."""
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT nom FROM soiree WHERE etat IN ('ouverte','devoilement') ORDER BY test, id DESC LIMIT 1").fetchone()
+    t = _tele()
+    if r:
+        return f"Une soirée est en cours : {r['nom']}."
+    if t["soiree_id"] is not None:
+        return "La télé montre une soirée."
+    if t["maitre"] is None or horloge_tele() - t["vu"] >= TELE_VU_S:
+        return "L'écran de la télé n'est pas allumé."
+    return ""
+
+
+@app.get("/api/emissions")
+def emissions_lire():
+    for nom in SONS:                             # un fichier d'avant la 1.41 rejoint la liste des fichiers gardés
+        _garder_le_joue(nom)
+    with ThreadPoolExecutor(max_workers=4) as fils:          # les durées, lues d'avance (une fois par fichier)
+        list(fils.map(_duree_fichier, [f for f in (*map(_fichier_son, SONS), *map(_fichier_video, VIDEOS)) if f]))
+    refus, essai = _essai_refuse(), _tele().get("essai")
+    return {"emissions": [{**_resume_habillage(cle), "emission": titre, "elements": [_element(e, cle) for e in ELEMENTS]}
+                          for cle, (titre, _) in HABILLAGES_EMISSIONS.items()],
+            "essai": {"possible": not refus, "raison": refus,
+                      "en_cours": essai["emission"] if essai and horloge_tele() - essai["depuis"] < ESSAI_EMISSION_S else ""}}
+
+
+@app.post("/api/emissions/{cle}/essai")
+def emission_essayer(cle: str):
+    """Un court extrait de chaque moment à la télé, avec des invités inventés : aucune soirée créée, aucune touchée."""
+    if cle not in HABILLAGES_EMISSIONS:
+        raise HTTPException(404, "Émission inconnue.")
+    if (refus := _essai_refuse()):
+        raise HTTPException(409, refus)
+    t = _tele()
+    with t["verrou"]:
+        t["essai"] = {"emission": "unique" if cle == "repli" else cle, "depuis": horloge_tele(), "version": secrets.token_hex(4)}
+    return {"ok": True}
+
+
+@app.post("/api/tele/essai-fini")
+def emission_essai_fini():
+    t = _tele()
+    with t["verrou"]:
+        t["essai"] = None
+    return {"ok": True}
 
 
 # ================================================================ sauvegarde des réglages (pour l'Anneau)

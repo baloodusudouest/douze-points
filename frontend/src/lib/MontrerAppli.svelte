@@ -8,8 +8,9 @@
     try { window.__DOUZE_POINTS_CONTEXTE = Classe ? new Classe() : null; window.__DOUZE_POINTS_CONTEXTE?.resume().catch(() => {}) } catch { window.__DOUZE_POINTS_CONTEXTE = null }
     generique.amorcer()
   }
-  function rendre() {
+  function rendre(tv) {
     generique.arreter()
+    if (tv) { window.__DOUZE_POINTS_CONTEXTE = null; return }          // le contexte est celui de l'écran télé : il reste
     window.__DOUZE_POINTS_CONTEXTE?.close().catch(() => {})
     window.__DOUZE_POINTS_CONTEXTE = null
     try { if (navigator.audioSession) navigator.audioSession.type = 'auto' } catch { /* rien */ }
@@ -22,16 +23,19 @@
   // générique) se jouent ici, par-dessus le cadre. Téléphone couché : l'écran seul ; un toucher montre les boutons.
   import { onMount, onDestroy } from 'svelte'
   import { api } from './api.js'
-  import { programme } from './visite.js'
+  import { extraits, programme } from './visite.js'
+  import * as sons from './sons.js'
   import { ETAPES } from './demoInvite.js'
   import { Button } from './components/ui/button/index.js'
-  let { habillage = null, emission = 'finale', onferme } = $props()          // `habillage` : { id, donnees }, celui de la soirée ; vide : Cœurs
+  // `court` : « Essayer cette émission » (Réglages › Habillage des émissions) : les extraits, puis c'est fini ; `tv` : sur l'écran télé, sans bouton
+  let { habillage = null, emission = 'finale', court = false, tv = false, onferme } = $props()          // `habillage` : { id, donnees }, celui de la soirée ; vide : Cœurs
   const L = 1280, H = 720
   // le côté invité : la vraie page du téléphone, qu'on touche pour de vrai (pages/DemoInvite.svelte) ; la télé se tait pendant ce temps
   let tel = $state(false), j = $state(0), essai = $state(0)
   let liste = $state.raw([]), k = $state(0), erreur = $state(''), tenu = $state(false), boutons = $state(true), sonBloque = $state(false)
+  let contexteLa = $state(false)          // le cadre n'arrive qu'après : il prend le contexte en s'ouvrant
   let cadre = $state(null), boite = $state(null), large = $state(0), haut = $state(0)
-  let fois = 0, pret = false, garde, cache, verrou = null
+  let fois = 0, pret = false, garde, cache, extrait, lance = false, verrou = null
   const echelle = $derived(Math.min(large / L, haut / H) || 0)
   const ici = $derived(liste[k])
   const envoyer = (m) => cadre?.contentWindow?.postMessage({ visite: m }, location.origin)
@@ -43,7 +47,8 @@
     const m = e.data?.visite
     if (e.origin !== location.origin || e.source !== cadre?.contentWindow || !m) return
     if (m.pret) { pret = true; donner() }
-    if (!Number.isInteger(m.ecran) || m.fois !== fois || !ici || ici.video || tel || m.ecran === ici.n) return
+    if (court && Number.isInteger(m.ecran) && !lance) { lance = true; envoyer({ tenir: true }); aller(k) }          // la visite est prête : le premier extrait part ; c'est lui qui mène, l'écran ne passe pas seul au suivant
+    if (!Number.isInteger(m.ecran) || m.fois !== fois || !ici || ici.video || tel || court || m.ecran === ici.n) return
     if (liste[k + 1]?.video) aller(k + 1); else k = Math.max(k, liste.findIndex((x) => x.n === m.ecran))          // il est passé tout seul au suivant
   }
   function cote(versTel) {
@@ -53,9 +58,12 @@
   }
   const etape = (x) => { j = Math.max(0, Math.min(ETAPES.length - 1, x)); essai++ }
   function aller(x) {
+    if (court && x >= liste.length) { onferme(); return }
+    clearTimeout(extrait)
     k = Math.max(0, Math.min(liste.length - 1, x))
     clearTimeout(garde); generique.arreter(); sonBloque = false
     montrerBoutons()
+    if (court) { const moi = k; extrait = setTimeout(() => { if (k === moi) aller(k + 1) }, liste[k].s * 1000) }
     if (liste[k].video) { envoyer({ repos: true }); jouer(liste[k].video) } else envoyer({ aller: liste[k].n, fois: ++fois })
   }
   async function jouer({ nom, version }) {
@@ -75,27 +83,29 @@
     if (e.key === 'ArrowRight') aller(k + 1); else if (e.key === 'ArrowLeft') aller(k - 1); else if (e.key === 'Escape') onferme()
   }
   onMount(async () => {
+    if (tv) window.__DOUZE_POINTS_CONTEXTE = sons.contexte()
+    contexteLa = true
     montrerBoutons()
     navigator.wakeLock?.request('screen').then((v) => (verrou = v)).catch(() => {})
-    try { liste = programme((await api.get(`/api/visite?emission=${emission}`)).son.videos); donner() } catch (x) { erreur = x.message }
+    try { const { videos } = (await api.get(`/api/visite?emission=${emission}`)).son; liste = court ? extraits(videos) : programme(videos); donner() } catch (x) { erreur = x.message }
   })
-  onDestroy(() => { clearTimeout(garde); clearTimeout(cache); verrou?.release().catch(() => {}); rendre() })
+  onDestroy(() => { clearTimeout(garde); clearTimeout(cache); clearTimeout(extrait); verrou?.release().catch(() => {}); rendre(tv) })
 </script>
 
 <svelte:window onmessage={recevoir} onkeydown={clavier} />
 
-<div class="montrer" class:boutons class:tel role="dialog" aria-modal="true" aria-label="Montrer l'application" data-montrer={ici?.cle ?? 'chargement'}>
-  <header>
-    <div class="cotes" role="group" aria-label="Ce qu'on montre">
+<div class="montrer" class:boutons class:tel class:tv role="dialog" aria-modal="true" aria-label="Montrer l'application" data-montrer={ici?.cle ?? 'chargement'}>
+  {#if !tv}<header>
+    {#if court}<p class="min-w-0 flex-1 truncate font-medium">{ici?.nom ?? 'Chargement…'}</p>{:else}<div class="cotes" role="group" aria-label="Ce qu'on montre">
       <Button variant={tel ? 'ghost' : 'secondary'} aria-pressed={!tel} onclick={() => cote(false)} data-montrer-cote="tele">La télé</Button>
       <Button variant={tel ? 'secondary' : 'ghost'} aria-pressed={tel} onclick={() => cote(true)} data-montrer-cote="invite">Un invité</Button>
-    </div>
+    </div>{/if}
     <Button variant="outline" onclick={onferme}>Fermer</Button>
-  </header>
+  </header>{/if}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions : le toucher ne fait que montrer les boutons, tous au clavier -->
   <div class="scene" bind:clientWidth={large} bind:clientHeight={haut} onclick={toucher}>
-    <iframe bind:this={cadre} src="/#/tele?visite=1&son=1" title="Les écrans de la télé, avec une soirée inventée" tabindex="-1" allow="autoplay"
-            style="width: {L}px; height: {H}px; transform: translate(-50%, -50%) scale({echelle})"></iframe>
+    {#if contexteLa}<iframe bind:this={cadre} src="/#/tele?visite=1&son=1" title="Les écrans de la télé, avec une soirée inventée" tabindex="-1" allow="autoplay"
+            style="width: {L}px; height: {H}px; transform: translate(-50%, -50%) scale({echelle})"></iframe>{/if}
     <div class="video" class:joue={!!ici?.video} bind:this={boite}></div>
     {#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
     {#if sonBloque && ici?.video}<div class="erreur"><Button onclick={(e) => { e.stopPropagation(); activerSon() }}>Toucher pour le son</Button></div>{/if}
@@ -112,7 +122,7 @@
         {#if j < ETAPES.length - 1}<Button onclick={() => etape(j + 1)} data-invite-apres>Suivant</Button>{:else}<Button onclick={() => etape(0)}>Recommencer</Button>{/if}
       </div>
     </footer>
-  {:else}
+  {:else if !tv}
   <footer>
     <div class="deux">
       <Button size="lg" variant="outline" disabled={k === 0 || !ici} onclick={() => aller(k - 1)} data-montrer-avant>Précédent</Button>
@@ -123,7 +133,7 @@
       <select class="saisie w-full" value={k} onchange={(e) => aller(+e.currentTarget.value)} data-montrer-ecran>
         {#each liste as x, i (x.cle)}<option value={i}>{i + 1}/{liste.length} · {x.nom}</option>{/each}
       </select></label>
-    <Button variant="outline" aria-pressed={tenu} onclick={tenir} data-montrer-rester>{tenu ? 'Reprendre l\'enchaînement' : 'Rester sur cet écran'}</Button>
+    {#if !court}<Button variant="outline" aria-pressed={tenu} onclick={tenir} data-montrer-rester>{tenu ? 'Reprendre l\'enchaînement' : 'Rester sur cet écran'}</Button>{/if}
     <p class="aide">Les écrans s'enchaînent seuls. Couche le téléphone pour les voir en grand. Invités et votes inventés.</p>
   </footer>
   {/if}
@@ -138,6 +148,8 @@
   .tel .scene { position: absolute; visibility: hidden; }
   .telephone { position: static; flex: 1; align-self: center; width: 100%; max-width: 27rem; min-height: 0; max-height: 54rem; pointer-events: auto; border: 1px solid var(--border); border-radius: 1rem; background: var(--background); }
   .tel { gap: 0.6rem; }
+  .montrer.tv { z-index: 58; padding: 0; background: #000; }
+  .montrer.tv .scene { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; aspect-ratio: auto; border-radius: 0; cursor: none; }
   .trois { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; }
   .scene { position: relative; overflow: hidden; width: 100%; max-width: calc((100dvh - 17rem) * 16 / 9); margin: auto; aspect-ratio: 16 / 9; flex: none; border-radius: 0.75rem; background: #000; }
   .scene iframe { position: absolute; top: 50%; left: 50%; border: 0; pointer-events: none; }

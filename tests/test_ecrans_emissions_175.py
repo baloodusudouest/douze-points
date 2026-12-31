@@ -25,22 +25,13 @@ def test_reglages_et_calage(serveur, navigateur, api, tmp_path, taille, tactile)
     p = f.page
     try:
         entrer(p, serveur + "/#/reglages")
-        p.locator("[data-afficher-sons]").click()
-        assert p.locator("#liste-sons > li").count() in (5, 6)
-        bloc = p.locator('[data-par-emission="hymne"]')
-        bloc.locator("summary").click()
-        assert bloc.get_by_text("Pas de fichier, et pas de repli").count() == 3
-        bloc.get_by_label(re.compile("Remplacer par un fichier : .* · Finale$")).set_input_files(str(wav))
-        bloc.get_by_text("Il joue avec le calage du repli").wait_for(timeout=15000)
-        bloc.get_by_text("(1 déposé)").wait_for()
-        bloc.scroll_into_view_if_needed()
-        f.verifier(f"175-sons-{taille['width']}")
-        modes = p.locator("[data-modes-emploi]")
-        assert modes.locator("[data-depot-video]").count() == 4
-        modes.scroll_into_view_if_needed()
-        f.verifier(f"175-modes-{taille['width']}")
-        p.locator("[data-ouvrir-calage]").click()
-        p.locator("[data-calage-emissions]").get_by_role("link", name="Finale", exact=True).click()
+        p.locator("[data-onglet-emission='finale']").click()
+        hymne = p.locator("[data-element='hymne']")
+        assert hymne.get_attribute("data-etat") == "vide" and not hymne.locator("[data-calage-de]").count()
+        hymne.locator("input[type=file]").set_input_files(str(wav))
+        hymne.locator("[data-calage-de='herite']").wait_for(timeout=15000)
+        assert p.locator("[data-prets]").get_attribute("data-prets") == "1"
+        hymne.locator("[data-caler]").click()
         p.get_by_role("heading", name="Calage de l'hymne · Finale").wait_for()
         p.get_by_text("Calage du repli", exact=True).wait_for()
         p.wait_for_function("document.querySelector('#cal-titre')?.value === '4.00'")          # on part du calage du repli
@@ -54,10 +45,12 @@ def test_reglages_et_calage(serveur, navigateur, api, tmp_path, taille, tactile)
         p.locator("[data-calage-emissions]").get_by_role("link", name="Seconde demi-finale").click()
         p.locator("[data-calage-sans-fichier]").wait_for()
         f.verifier(f"175-calage-sans-{taille['width']}")
+        p.goto(serveur + "/#/reglages?emission=finale")
+        p.locator("[data-element='hymne'] [data-calage-de='fait']").wait_for()
     finally:
         f.contexte.close()
         api.delete("/api/sons/hymne_finale")
-        api.put("/api/reglages", json={"hymne_reperes": "", "hymne_reperes_finale": ""})
+        api.put("/api/reglages", json={"hymne_reperes": "", "hymne_reperes_finale": "", "calages_musiques": "", "calages_a_refaire": ""})
 
 
 def test_la_tele_joue_la_musique_de_sa_soiree(serveur, navigateur, api):  # noqa: F811

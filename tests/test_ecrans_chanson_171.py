@@ -13,8 +13,10 @@ def test_chanson(serveur, navigateur, api, tmp_path, casse):  # noqa: F811
     # déposée par les Réglages, comme le propriétaire
     video(tmp_path / "mode emploi.webm", 6)
     reg = page(serveur, navigateur, "/#/reglages", TELEPHONE)
-    reg.page.locator('[data-depot-video="mode_emploi"] input').set_input_files(str(tmp_path / "mode emploi.webm"))
-    reg.page.get_by_text("servira de mode d'emploi").wait_for(timeout=15000)
+    reg.page.locator("[data-onglet-emission='repli']").click()
+    ligne = reg.page.locator("[data-element='mode_emploi']")
+    ligne.locator("input[type=file]").set_input_files(str(tmp_path / "mode emploi.webm"))
+    ligne.get_by_text("« mode emploi.webm » est déposé.").wait_for(timeout=15000)
     reg.verifier("reglages-chanson" + ("-2" if casse else ""))
     tele = page(serveur, navigateur, "/#/tele", TELE, "try { delete window.VideoEncoder } catch (e) {}")
     t = tele.page

@@ -254,9 +254,9 @@ def test_une_soiree_entiere(serveur, navigateur):
     assert p.get_by_role("group", name="Manuel ou automatique").count() == 0 and p.get_by_text("Pas de la note").count() == 0
     assert p.locator("section input[type=number][aria-label$='en secondes']").count() == 0                  # 1.50 : plus aucun temps
     noms = p.locator("section[aria-label]").evaluate_all("(n) => n.map((x) => x.getAttribute('aria-label'))")
-    attendu = ["Sons sur la télé", "Ouverture de la soirée", "Dévoilement", "Calage", "Un habillage", "Habillages de la télé", "Exporter ou importer la configuration"]
+    attendu = ["Habillage des émissions", "Sons sur la télé", "Ouverture de la soirée", "Dévoilement", "Un habillage", "Habillages de la télé", "Exporter ou importer la configuration"]
     assert [x for x in noms if x in attendu] == attendu, noms                                        # 1.69.1 : le commun, puis l'habillage, puis la sauvegarde
-    assert p.get_by_role("list", name="Pages de calage").locator("a").count() == 2
+    assert p.locator("[data-element]").count() == 7 and "Calage" not in noms                          # 1.75 : un seul endroit par réglage
     poser_reperes_ecran(p, serveur)
     regie.verifier("pc-0-reglages")
     # Connexion : la tuile de carnet, ce qui y est lu, et « Vérifier »
@@ -888,15 +888,9 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("button", name="Se connecter").click()
         p.get_by_role("heading", name="Nouvelle soirée").wait_for()
         p.get_by_role("link", name="Réglages").click()
-        p.locator("[data-ouvrir-calage-devoilement]").wait_for()
+        p.locator("[data-element='devoilement']").wait_for()
 
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, écouter, remplacer, revenir
-        # 1.29.1 : la liste est masquée à l'ouverture ; un bouton l'affiche et la masque
-        assert p.get_by_role("list", name="Les sons").count() == 0
-        p.get_by_role("button", name="Afficher les sons").click()
-        sons = p.get_by_role("list", name="Les sons")
-        sons.locator(":scope > li").nth(3).wait_for()
-        assert sons.locator(":scope > li").count() in (5, 6)      # 1.41.1 : quatre sons (1.72 : cinq, avec le chant), et la carte si « La Terre la nuit » est en choix
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
         assert interrupteur.get_attribute("aria-checked") == "true"
         interrupteur.click()
@@ -904,16 +898,17 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         interrupteur.click()
         p.get_by_role("switch", name="Sons sur la télé", checked=True).wait_for()
         enregistrer_bloc(p, "sons")
-        p.get_by_role("button", name="Écouter : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
+        # 1.75 : les fichiers sont dans « Habillage des émissions »
+        p.locator("[data-onglet-emission='repli']").click()
+        sachet = p.locator("[data-element='ouverture']")
+        sachet.get_by_role("button", name="Écouter : Ouverture du sachet").click()
         assert "ouverture" in sons_demandes(p)
-        fichier = p.get_by_label("Remplacer par un fichier : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)", exact=True)
-        fichier.set_input_files(image_de_demo("4x4", "pas-un-son"))           # illisible : refusé avant l'envoi
-        # 1.34.2 : le message est sur la ligne du son, pas sous la liste
-        p.locator("[data-message-son='ouverture'][role='alert']", has_text="ne se lit pas dans ce navigateur").wait_for()
+        fichier = sachet.locator("input[type=file]")
+        fichier.set_input_files({"name": "pas-un-son.mp3", "mimeType": "audio/mpeg", "buffer": b"pas un son"})           # illisible : refusé avant l'envoi
+        sachet.locator("[data-dit][role='alert']", has_text="ne se lit pas dans ce navigateur").wait_for()
         fichier.set_input_files({"name": "fanfare.wav", "mimeType": "audio/wav", "buffer": wav_de_demo()})
-        p.locator("[data-message-son='ouverture'][role='status']", has_text="Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : remplacé par « fanfare.wav ».").wait_for()
-        assert p.get_by_text("Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : remplacé par").count() == 1
-        sons.get_by_text("Fichier de l'hôte, mis au niveau").wait_for()          # 1.21 : ffmpeg
+        sachet.locator("[data-dit][role='status']", has_text="« fanfare.wav » est déposé.").wait_for()
+        assert sachet.get_attribute("data-etat") == "propre" and "fanfare.wav" in sachet.locator("[data-fichier]").inner_text()
         assert httpx.get(f"{serveur}/api/sons").status_code == 401                # derrière la session
         ecran.verifier(f"{nom}-19-sons")
         # 1.16 : « Essayer l'arrivée » : le sachet s'ouvre sur l'appareil avec un invité inventé, puis s'efface
@@ -926,22 +921,23 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.wait_for_timeout(4000)                              # 1.19 : « Bienvenue … » (10,8 – 13 s)
         assert "Bienvenue Camille" in p.locator("[data-bienvenue]").inner_text()
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
-        p.get_by_role("button", name="Revenir au son de l'appli : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
-        p.get_by_text("Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : de nouveau le son de l'appli.").wait_for()
-        assert sons.get_by_text("Fichier de l'hôte").count() == 0
+        sachet.get_by_role("button", name="Retirer : Ouverture du sachet").click()
+        sachet.get_by_text("« fanfare.wav » ne joue plus.").wait_for()
+        assert sachet.get_attribute("data-etat") == "appli"
         # 1.41 : le fichier reste gardé ; on le reprend, on en ajoute un autre, on passe de l'un à l'autre
         liste = p.locator("[data-gardes='ouverture']")
+        liste.locator("summary").click()
         liste.get_by_role("button", name="Utiliser : fanfare").click()
-        p.get_by_text("Ouverture du sachet (un invité arrive, carte sur l'écran du QR code) : c'est maintenant « fanfare ».").wait_for()
+        sachet.get_by_text("« fanfare » est maintenant déposé ici.").wait_for()
         fichier.set_input_files({"name": "Cuivres_1.wav", "mimeType": "audio/wav", "buffer": wav_de_demo() + b"\0\0"})
-        liste.locator("li", has_text="Cuivres 1").get_by_text("Joué").wait_for()
-        assert liste.locator("li").count() == 2
-        liste.scroll_into_view_if_needed()
+        sachet.locator("[data-fichier]", has_text="Cuivres 1.wav").wait_for()
+        liste.locator("li", has_text="fanfare").wait_for(state="attached")
         ecran.verifier(f"{nom}-19-sons-gardes")
-        p.get_by_role("button", name="Revenir au son de l'appli : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
-        for t in ("fanfare", "Cuivres 1"):
-            liste.get_by_role("button", name=f"Supprimer : {t}").click()
-            p.get_by_text(f"« {t} » supprimé.").wait_for()
+        sachet.get_by_role("button", name="Retirer : Ouverture du sachet").click()
+        sachet.get_by_text("« Cuivres 1.wav » ne joue plus.").wait_for()
+        assert liste.locator("li").count() == 2
+        for g in next(x for x in p.request.get(f"{serveur}/api/sons").json() if x["nom"] == "ouverture")["gardes"]:
+            assert p.request.delete(f"{serveur}/api/sons/ouverture/gardes/{g['id']}").ok
 
         # 1.33 : l'adresse du webhook et les lumières du salon sont sur la fiche de Home Assistant, dans Connexion
         p.get_by_role("link", name="Connexion").click()
@@ -971,7 +967,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("switch", name="Lumières du salon pendant le dévoilement", checked=True).wait_for()
         ecran.verifier(f"{nom}-20-webhook")
         p.get_by_role("link", name="Réglages").click()
-        p.locator("[data-ouvrir-calage-devoilement]").wait_for()
+        p.locator("[data-element='devoilement']").wait_for()
 
         p.get_by_role("button", name="Voir les sauvegardes").click()
         p.get_by_text("Rien à changer : les réglages sont déjà ceux du 15 nov. 2026.").wait_for()
