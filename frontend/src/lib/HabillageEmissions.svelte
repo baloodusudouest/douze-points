@@ -35,7 +35,20 @@
 
   // ---- l'onglet : « #/reglages?emission=demi1 » l'ouvre (la soirée, les pages de calage)
   function demande() { return location.hash.startsWith('#/reglages?') ? location.hash.match(/[?&]emission=(demi1|demi2|finale|repli)/)?.[1] : null }
-  async function suivre() { const d = demande(); if (!d) return; aller(d); await tick(); racine?.scrollIntoView({ block: 'start' }) }
+  let placer = 0
+  async function suivre() {
+    const d = demande()
+    if (!d) return
+    aller(d)
+    await tick()
+    // les sections du dessus se remplissent après : on reste sur celle-ci deux secondes, sauf si l'hôte fait défiler
+    const fin = Date.now() + 2000
+    clearInterval(placer)
+    const poser = () => { if (Date.now() > fin) clearInterval(placer); else if (Math.abs(racine?.getBoundingClientRect().top ?? 0) > 60) racine.scrollIntoView({ block: 'start' }) }
+    poser()
+    placer = setInterval(poser, 100)
+  }
+  const lacher = () => clearInterval(placer)
   function aller(cle) { if (cle !== sur) { taire(); vue = ''; dit = {}; essaiDit = '' } sur = cle }
 
   async function renommer(ev) {
@@ -135,10 +148,10 @@
     // la télé s'allume, une soirée s'ouvre : le bouton d'essai suit
     minuterie = setInterval(async () => { if (!document.hidden && !montre) try { essai = (await api.get('/api/emissions')).essai } catch { /* au prochain tour */ } }, 5000)
   })
-  onDestroy(() => { clearInterval(minuterie); taire() })
+  onDestroy(() => { clearInterval(minuterie); lacher(); taire() })
 </script>
 
-<svelte:window onhashchange={suivre} />
+<svelte:window onhashchange={suivre} onwheel={lacher} ontouchstart={lacher} onkeydown={lacher} onpointerdown={lacher} />
 
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Habillage des émissions" bind:this={racine} data-habillage-emissions>
   <h2 class="text-intertitre font-semibold">Habillage des émissions</h2>
@@ -147,7 +160,7 @@
   {#if e}
     <div class="onglets" role="group" aria-label="Émission">
       {#each toutes as o (o.cle)}
-        <Button variant="outline" class="h-auto min-h-15 w-full flex-col items-start justify-center gap-0 rounded-xl px-3.5 py-2 text-left whitespace-normal {o.cle === sur ? 'border-primary! bg-primary/22!' : 'border-border! bg-transparent!'}"
+        <Button variant="outline" class="h-auto min-h-15 w-full flex-col items-start justify-center gap-0 rounded-xl px-3.5 py-2 text-left whitespace-normal {o.cle === sur ? 'border-primary! bg-primary/22!' : 'border-border! bg-transparent!'} text-foreground!"
                 aria-pressed={o.cle === sur} onclick={() => aller(o.cle)} data-onglet-emission={o.cle}>
           <span class="text-petit font-normal {o.cle === sur ? '' : 'text-muted-foreground'}">{o.emission}</span><span class="max-w-full font-semibold break-words">{o.nom}</span>
         </Button>
