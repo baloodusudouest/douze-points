@@ -10,6 +10,9 @@ Les retours de la soirée du 30/12 (demandes du propriétaire).
 - **Photos des invités** dans « Les pays » et « Les invités », après la révélation (avant : leur initiale).
 - **Plus de zoom** quand on touche vite « + » ou « − » ; le zoom à deux doigts reste.
 - **Écran Soirées** : « Nouvelle soirée » a la largeur de « Passées » ; les lignes du menu « … » ne se chevauchent plus.
+- **La vidéo du dévoilement va dans l'album Immich de la soirée**, avec sa musique, comme le film de l'ouverture (avant : jamais envoyée). Les soirées déjà clôturées dont la vidéo est encore sur le NAS sont rattrapées au premier démarrage.
+- **Le générique part dès la fin du mode d'emploi en chanson** : la télé le lit en entier pendant la chanson et n'attend plus sa relecture de chaque seconde. Il attend encore son film s'il n'est pas fini (30 secondes au plus) ; le journal le dit.
+- **Un générique par émission** (Réglages › Ouverture) : première demi-finale, seconde demi-finale, finale, et un de repli quand celui de l'émission manque. Celui déposé avant devient le repli.
 
 ## 1.71.1 — 30/12/2026
 - **Un invité qui n'a noté que notre pays** ne bloque plus la soirée : il ne donne aucun point, et le dévoilement tombait en panne au lancement (trouvé par l'audit, sur 40 soirées tirées au hasard ; les points, eux, étaient tous justes).

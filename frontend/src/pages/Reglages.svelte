@@ -18,7 +18,7 @@
   import ReglagesHabillage from '$lib/ReglagesHabillage.svelte'
   import Habillages from '$lib/Habillages.svelte'
   import * as generique from '$lib/generique.js'
-  import DepotChanson from '$lib/DepotChanson.svelte'
+  import DepotVideo from '$lib/DepotVideo.svelte'
   let { session, deconnecter, onversion = () => {} } = $props()
   let journal = $state(null)          // le Journal se relit par journal.lire(), jamais en le recréant
   let concours = $state([])
@@ -205,10 +205,8 @@
   }
   // 1.21 : la vidéo du générique de l'ouverture « tout le monde est là » (mp4 ou webm, 400 Mo au plus), envoyée en
   // flux avec sa progression ; et « Essayer l'ouverture » (avec les invités et les lieux d'une soirée, ou inventés)
-  const VIDEO_MAX = 400 * 1024 * 1024
-  let video = $state(null)            // { fichier, taille, format, version }
-  let videoMessage = $state('')
-  let videoProgression = $state(-1)   // 0 → 100 pendant l'envoi
+  let videos = $state([]), videoMessage = $state('')            // { nom, fichier, taille, format, version }
+  const videoDe = (nom) => videos.find((v) => v.nom === nom)
   // 1.28 : la police de l'hymne (Arsenica, payante : le fichier de l'hôte, gardé sur le NAS ; sinon Gloock)
   let police = $state(null), policeMessage = $state('')
   async function lirePolice() { try { police = (await api.get('/api/polices')).hymne } catch { police = null } }
@@ -226,37 +224,12 @@
     lirePolice()
   }
   async function retirerPolice() { try { await api.del('/api/polices/hymne'); policeMessage = 'Police retirée : Gloock.' } catch (x) { policeMessage = x.message } lirePolice() }
-  async function lireVideo() { try { video = (await api.get('/api/videos')).find((v) => v.nom === 'generique') } catch (x) { videoMessage = x.message } }
-  function deposerVideo(ev) {
-    const fichier = ev.currentTarget.files?.[0]
-    ev.currentTarget.value = ''
-    if (!fichier) return
-    videoMessage = ''
-    if (fichier.size > VIDEO_MAX) { videoMessage = 'Vidéo trop lourde : 400 Mo au plus.'; return }
-    videoProgression = 0
-    const xhr = new XMLHttpRequest()
-    xhr.open('PUT', '/api/videos/generique')
-    xhr.withCredentials = true
-    xhr.setRequestHeader('Content-Type', fichier.type || 'application/octet-stream')
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) videoProgression = Math.round((e.loaded / e.total) * 100) }
-    xhr.onload = async () => {
-      videoProgression = -1
-      if (xhr.status >= 200 && xhr.status < 300) videoMessage = `Générique remplacé par « ${fichier.name} ».`
-      else { let d = ''; try { d = JSON.parse(xhr.responseText).detail } catch { /* rien */ } videoMessage = d || `Le serveur a répondu ${xhr.status}.` }
-      await lireVideo()
-    }
-    xhr.onerror = () => { videoProgression = -1; videoMessage = "L'envoi a échoué : rien n'est remplacé." }
-    xhr.send(fichier)
-  }
-  async function retirerVideo() {
-    videoMessage = ''
-    try {
-      const r = await fetch('/api/videos/generique', { method: 'DELETE', credentials: 'same-origin' })
-      if (!r.ok) throw new Error(`Le serveur a répondu ${r.status}.`)
-      videoMessage = "Générique retiré : l'ouverture commence par la carte."
-      await lireVideo()
-    } catch (x) { videoMessage = x.message }
-  }
+  async function lireVideo() { try { videos = await api.get('/api/videos') } catch (x) { videoMessage = x.message } }
+  // 1.72 (demande du propriétaire du 31/12/2026) : un générique par émission, et celui de repli
+  const repli = $derived(videoDe('generique')?.fichier)
+  const GENERIQUES = [
+    { nom: 'generique_demi1', titre: 'Première demi-finale' }, { nom: 'generique_demi2', titre: 'Seconde demi-finale' },
+    { nom: 'generique_finale', titre: 'Finale' }, { nom: 'generique', titre: 'Repli' }]
   let soirees = $state.raw([]), tousReglages = $state.raw({})          // 1.69.1 : pour « Un habillage » (lib/ReglagesHabillage.svelte)
   const lireSoirees = () => api.get('/api/soirees').then((r) => (soirees = r)).catch(() => {})
   let videoErreur = $state('')
@@ -374,7 +347,7 @@
   </ul>
   </Repliable>
   <form class="mt-4 flex gap-2" onsubmit={ajouter}>
-    <input class="saisie flex-1" bind:value={nom} placeholder="Nom du concours" maxlength="60" aria-label="Nom d'un nouveau concours" required />
+    <input class="saisie min-w-0 flex-1" bind:value={nom} placeholder="Nom du concours" maxlength="60" aria-label="Nom d'un nouveau concours" required />
     <Button type="submit">Ajouter</Button>
   </form>
 </section>
@@ -481,17 +454,16 @@
       <p class="mt-2 rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert" data-hymne-manquant>Hymne manquant : sans le son « Hymne d'ouverture », la télé passe directement au mode d'emploi (pas d'ouverture). Dépose-le dans Sons sur la télé.</p>
     {/if}
   {/if}
-  <div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
-    <span class="min-w-0 flex-1 basis-48"><span class="block text-secondaire font-medium">Générique (vidéo)</span>
-      <span class="block text-petit text-muted-foreground" data-video-etat>{video?.fichier ? `Vidéo ${video.format} de l'hôte (${Math.max(1, Math.round(video.taille / 1048576))} Mo)` : (terreEnChoix ? "Aucune vidéo : l'ouverture commence par la carte" : "Aucune vidéo : l'ouverture commence par l'hymne")}</span></span>
-    <label class="remplacer">
-      <input type="file" accept="video/mp4,video/webm,.mp4,.m4v,.webm" class="sr-only" aria-label="Déposer la vidéo du générique"
-             disabled={videoProgression >= 0} onchange={deposerVideo} data-video-fichier />
-      <span>{videoProgression >= 0 ? `Envoi… ${videoProgression} %` : video?.fichier ? 'Remplacer la vidéo' : 'Déposer une vidéo'}</span>
-    </label>
-    {#if video?.fichier}<BoutonMaintenu forme="bouton" nom="Retirer la vidéo" onconfirme={retirerVideo} />{/if}
+  <h3 class="mt-4 text-secondaire font-medium">Générique (vidéo)</h3>
+  <p class="mt-1 text-petit text-muted-foreground">La télé joue celui de l'émission de la soirée. S'il n'est pas déposé, ou pour une soirée hors demi-finales et finale, elle joue celui de repli.</p>
+  <div class="mt-2 grid gap-2" data-generiques>
+    {#each GENERIQUES as g (g.nom)}
+      <DepotVideo {...g} video={videoDe(g.nom)} onchange={lireVideo} depose="servira de générique."
+        vide={g.nom === 'generique' ? (terreEnChoix ? "Aucune vidéo : l'ouverture commence par la carte" : "Aucune vidéo : l'ouverture commence par l'hymne") : repli ? 'Aucune vidéo : le repli est joué' : 'Aucune vidéo, et pas de repli'}
+        retire={g.nom === 'generique' ? 'Générique de repli retiré.' : repli ? 'Générique retiré : le repli est joué.' : 'Générique retiré.'} />
+    {/each}
   </div>
-  <p class="mt-1 text-petit text-muted-foreground">mp4 ou webm, 400 Mo au plus. Gardée sur le NAS, jamais sauvegardée avec les réglages.</p>
+  <p class="mt-1 text-petit text-muted-foreground">mp4 ou webm, 400 Mo au plus. Gardées sur le NAS, jamais sauvegardées avec les réglages.</p>
   <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-style-ouverture>
     <legend class="px-1 text-secondaire font-medium">{terreEnChoix ? 'Après le générique' : "L'hymne"}</legend>
     {#if terreEnChoix}
@@ -544,7 +516,10 @@
     <p class="mt-1 text-petit text-muted-foreground">Avant la vue de toutes les maisons (3,5 s par lieu au plus, pris sur le temps des pays : l'ouverture dure toujours une minute). Le film est à refaire.</p>
   </fieldset>
   {/if}
-  <DepotChanson />
+  <h3 class="mt-4 text-secondaire font-medium">Mode d'emploi en chanson (vidéo)</h3>
+  <p class="mt-1 text-petit text-muted-foreground">Quand tout le monde est là, elle remplace le mode d'emploi et « Tout le monde est là ». À sa dernière image, le générique part tout seul.</p>
+  <div class="mt-2"><DepotVideo nom="mode_emploi" titre="Mode d'emploi" video={videoDe('mode_emploi')} onchange={lireVideo} vide="Aucune vidéo : le mode d'emploi dessiné, puis le décompte"
+    depose="servira de mode d'emploi." retire="Retirée : le mode d'emploi dessiné et le décompte reviennent." /></div>
   {@render enregistrerBloc('ouverture')}
   {#if videoMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{videoMessage}</p>{/if}
 </section>

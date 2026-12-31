@@ -8,6 +8,41 @@
 
 let element = null
 
+// 1.72 (demande du propriétaire du 31/12/2026 : cinq à dix secondes entre la chanson et le générique) : ce qui va se jouer est lu en
+// entier pendant le mode d'emploi. adresse → { url (null : pas encore là), arret }
+const avance = new Map()
+let adresseLue = ''
+
+/** Les vidéos à lire d'avance pour ces données d'ouverture, dans l'ordre où elles se jouent. */
+export function aLire(donnees) {
+  const film = donnees?.film?.a_jour && donnees.soiree_id > 0 ? donnees.film : null, g = donnees?.generique
+  if (film?.entier && g?.present) return [adresseDuFilm(donnees, film.entier.version, true)]
+  return [...(g?.present ? [adresseDuGenerique(g)] : []), ...(film ? [adresseDuFilm(donnees, film.version, false)] : [])]
+}
+export const adresseDuGenerique = (g) => `/api/videos/${g?.nom || 'generique'}?v=${g?.version || 0}`
+export const adresseDuFilm = (donnees, version, entier) => `/api/soirees/${donnees.soiree_id}/ouverture/film?${entier ? 'entier=true&' : ''}v=${version}`
+
+/** Garde ces vidéos-là prêtes, et elles seules. */
+export async function davance(adresses) {
+  for (const [a, x] of avance) {
+    if (adresses.includes(a)) continue
+    avance.delete(a)
+    x.arret.abort()
+    if (x.url) { URL.revokeObjectURL(x.url); if (adresseLue === a) adresseLue = '' }
+  }
+  for (const a of adresses) {
+    if (avance.has(a)) continue
+    const ici = { url: null, arret: new AbortController() }
+    avance.set(a, ici)
+    try {
+      const r = await fetch(a, { credentials: 'same-origin', signal: ici.arret.signal })
+      if (!r.ok) throw new Error(String(r.status))
+      const b = await r.blob()
+      if (avance.get(a) === ici) ici.url = URL.createObjectURL(b)
+    } catch { if (avance.get(a) === ici) avance.delete(a) /* lue en direct du NAS */ }
+  }
+}
+
 function creer() {
   if (element || typeof document === 'undefined') return element
   element = document.createElement('video')
@@ -30,12 +65,10 @@ export function amorcer() {
   } catch { /* pas de vidéo : rien */ }
 }
 
-/** L'élément vidéo, prêt à lire la version donnée du générique ; 1.22 : ou une autre adresse (le film de l'ouverture,
- * lu par le même élément amorcé). */
-export function prendre(version, adresse = null) {
+/** L'élément vidéo amorcé, prêt à lire cette adresse (le générique, ou le film de l'ouverture) ; déjà lue d'avance : elle part aussitôt. */
+export function prendre(adresse) {
   const v = creer()
-  const src = adresse ?? `/api/videos/generique?v=${version || 0}`
-  if (!v.src.endsWith(src)) v.src = src
+  if (adresseLue !== adresse || !v.src) { adresseLue = adresse; v.src = avance.get(adresse)?.url ?? adresse }
   v.currentTime = 0
   return v
 }

@@ -197,12 +197,15 @@ def test_reglages_video_et_essai(serveur, navigateur, api, lieux):
     p.goto(serveur + "/#/reglages")
     p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
     p.get_by_role("button", name="Se connecter").click()
-    p.locator("[data-video-etat]").wait_for()
-    assert "Aucune vidéo" in p.locator("[data-video-etat]").inner_text()
-    p.locator("[data-video-fichier]").set_input_files(
+    repli = p.locator('[data-depot-video="generique"]')
+    repli.wait_for()
+    assert "Aucune vidéo" in repli.locator("[data-etat]").inner_text()
+    assert p.locator("[data-generiques] [data-depot-video]").count() == 4                     # 1.72 : un par émission, et le repli
+    repli.locator("input").set_input_files(
         {"name": "generique.mp4", "mimeType": "video/mp4", "buffer": b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 4000})
-    p.get_by_text("Générique remplacé").wait_for(timeout=10000)
-    assert "Vidéo mp4" in p.locator("[data-video-etat]").inner_text()
+    p.get_by_text("servira de générique").wait_for(timeout=10000)
+    assert "Vidéo mp4" in repli.locator("[data-etat]").inner_text()
+    assert "le repli est joué" in p.locator('[data-depot-video="generique_finale"]').inner_text()
     tel.verifier("reglages-ouverture")
     # « Essayer l'ouverture » avec les invités inventés : le générique (illisible) passe à la carte, puis tout passer
     p.locator("[data-essayer-ouverture]").click()
@@ -211,8 +214,8 @@ def test_reglages_video_et_essai(serveur, navigateur, api, lieux):
     tel.verifier("reglages-essai-carte")
     p.locator("[data-passer-tout]").click()
     p.get_by_text("posé(s) chez nous").wait_for(timeout=5000)
-    supprimer_maintenu(p, p.get_by_role("button", name="Retirer la vidéo"))
-    p.get_by_text("Générique retiré").wait_for()
+    supprimer_maintenu(p, repli.get_by_role("button", name="Retirer"))
+    p.get_by_text("Générique de repli retiré").wait_for()
     tel.verifier("reglages-essai-fini")
     tel.contexte.close()
 

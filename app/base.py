@@ -158,6 +158,11 @@ def preparer(data: Path) -> None:
         cx.execute("CREATE TABLE IF NOT EXISTS film_immich(soiree_id INTEGER PRIMARY KEY REFERENCES soiree(id) ON DELETE CASCADE, "
                    "le TEXT NOT NULL, immich_id TEXT, dans_album INTEGER NOT NULL DEFAULT 0, decrit INTEGER NOT NULL DEFAULT 0, "
                    "tague INTEGER NOT NULL DEFAULT 0, envoye_le TEXT, essais INTEGER NOT NULL DEFAULT 0, erreur TEXT NOT NULL DEFAULT '')")
+        # 1.72 : la vidéo du dévoilement, dans le même album
+        cx.execute("CREATE TABLE IF NOT EXISTS video_immich(soiree_id INTEGER PRIMARY KEY REFERENCES soiree(id) ON DELETE CASCADE, "
+                   "le TEXT NOT NULL, immich_id TEXT, dans_album INTEGER NOT NULL DEFAULT 0, decrit INTEGER NOT NULL DEFAULT 0, "
+                   "tague INTEGER NOT NULL DEFAULT 0, visages INTEGER NOT NULL DEFAULT 0, envoye_le TEXT, essais INTEGER NOT NULL DEFAULT 0, "
+                   "erreur TEXT NOT NULL DEFAULT '')")
         # 1.30 : les visages des présents posés sur le film (étape de plus, après les tags)
         if "photo_arrivee" not in {r["name"] for r in cx.execute("PRAGMA table_info(invite)")}:     # 1.61 : photo d'Immich choisie
             cx.execute("ALTER TABLE invite ADD COLUMN photo_arrivee TEXT")

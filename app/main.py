@@ -54,11 +54,12 @@ from .points import (ECHELLE, affinites, classement_groupe, classement_par_notes
                      points_du_classement)
 
 ETAT: dict = {}
-NOMS_VIDEOS = {"generique": "générique", "mode_emploi": "mode d'emploi"}
+NOMS_VIDEOS = {"generique": "générique de repli", "generique_demi1": "générique de la première demi-finale",
+               "generique_demi2": "générique de la seconde demi-finale", "generique_finale": "générique de la finale", "mode_emploi": "mode d'emploi"}
 PUBLIQUES = ("/api/connexion", "/api/session")
 # 1.47 : ce que l'écran télé ouvert par le programme du PC peut lire et dire (session `auth.COOKIE_ECRAN`), rien de plus
 ECRAN_PERMIS = {
-    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/(generique|mode_emploi)|ouverture/a-tourner"
+    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+)?|videos/(generique(_demi1|_demi2|_finale)?|mode_emploi)|ouverture/a-tourner"
                       r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement(/apercu|/film)?|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
     "POST": re.compile(r"/api/(tele(/vue)?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/(sachet|chanson))))"),
@@ -243,6 +244,7 @@ async def cycle(app: FastAPI):
     asyncio.get_running_loop().run_in_executor(None, _plaques_en_retard)     # 1.33.3 : logos déposés avant la 1.33.3
     # 1.21 : les sons de l'hôte déposés avant la 1.21 sont mis au niveau une fois (dans un fil : ffmpeg prend du temps)
     asyncio.get_running_loop().run_in_executor(None, _niveler_anciens)
+    _videos_oubliees()                                 # 1.72 : celles des soirées clôturées avant
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
     taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(_boucle_tests()), asyncio.create_task(surveiller_donnees())]
@@ -627,6 +629,8 @@ PHRASES = {
     "photo_en_attente": (lambda s, c, d: "Une photo n'est pas partie dans Immich : nouvel essai dans 10 minutes.", "immich", "automatique"),
     "album_cree": (lambda s, c, d: f"Album Immich créé pour {s}.", "immich", "automatique"),
     "photo_perdue": (lambda s, c, d: "Une photo est abandonnée après trop d'essais ratés.", "immich", "automatique"),
+    "generique_attend": (lambda s, c, d: f"Le générique de {s} attend son film ({'collage du générique' if (d or {}).get('etat') == 'montage' else 'le PC le tourne encore'}).", None, "automatique"),
+    "video_vers_album": (lambda s, c, d: f"Vidéo du dévoilement de {s} envoyée dans l'album.", "immich", "automatique"),
     "film_vers_album": (lambda s, c, d: f"Film de l'ouverture de {s} envoyé dans l'album.", "immich", "automatique"),
     "film_visages": (lambda s, c, d: f"Visages reconnus posés sur le film de {s}.", "immich", "automatique"),
 }
@@ -3076,6 +3080,7 @@ def devoiler(soiree_id: int, corps: dict = Body(default={})):
         _geler(cx, s, retenus, ecartes, jures, forcer, mode, horloge() + _attente_lumieres())
         journal(cx, "devoilement_lance", str(soiree_id),
                 {"force": forcer, "retenus": len(retenus), "ecartes": len(ecartes)})
+    _noter_video_jouee(soiree_id)
     _preparer_lumieres(soiree_id)             # 1.43 : les lampes se mettent en place avant le départ
     return {"ok": True}
 
@@ -4216,7 +4221,7 @@ def cloturer(soiree_id: int, corps: dict = Body(default={})):
         cx.execute("INSERT INTO journal_soiree(soiree_id, version, le, contenu) VALUES(?,?,?,?)",
                    (soiree_id, version, le, json.dumps(contenu, ensure_ascii=False)))
         journal(cx, "soiree_cloturee", str(soiree_id), {"version": version})
-    film = _film_vers_album(soiree_id)
+    film = " ".join(x for x in (_film_vers_album(soiree_id), _video_vers_album(soiree_id)) if x)
     return {"ok": True, "version": version, "carnet": message, "film": film}
 
 
@@ -4241,23 +4246,72 @@ def _film_vers_album(soiree_id: int) -> str:
     return "Film de l'ouverture envoyé dans l'album Immich de la soirée."
 
 
-def _envoyer_film(soiree_id: int) -> None:
+def _video_vers_album(soiree_id: int, au_demarrage: bool = False) -> str:
+    """1.72 (demande du propriétaire du 31/12/2026) : à la clôture, la vidéo du dévoilement rejoint aussi l'album, avec sa musique. Seulement
+    celle qui montre les vrais points : `jouee` est noté au lancement (absent : une vidéo d'avant la 1.72)."""
+    if not immich.regle(cfg()):
+        return ""
+    m = _video_meta(soiree_id)
+    if not m or m.get("jouee") is False:
+        return ""
+    with base(cfg().data) as cx:
+        if not cx.execute("INSERT OR IGNORE INTO video_immich(soiree_id, le) VALUES(?,?)", (soiree_id, maintenant())).rowcount:
+            return "" if au_demarrage else "Vidéo du dévoilement déjà envoyée dans l'album."
+        journal(cx, "video_vers_album", str(soiree_id))
+    if not au_demarrage:
+        threading.Thread(target=_envoyer_photos_sans_erreur, daemon=True).start()
+    return "Vidéo du dévoilement envoyée dans l'album."
+
+
+def _videos_oubliees() -> None:
+    """1.72 : au démarrage, les soirées clôturées avant la 1.72 dont la vidéo est encore sur le NAS ; l'envoi se fait au prochain tour."""
+    try:
+        with lecture(cfg().data) as cx:
+            ids = [r["id"] for r in cx.execute("SELECT id FROM soiree WHERE cloturee_le IS NOT NULL AND test=0 "
+                                               "AND id NOT IN (SELECT soiree_id FROM video_immich)")]
+        for sid in ids:
+            _video_vers_album(sid, au_demarrage=True)
+    except (sqlite3.Error, OSError, KeyError) as e:
+        logging.getLogger("douze-points").warning("Vidéos du dévoilement à envoyer : %s", type(e).__name__)
+
+
+def _video_sonorisee(soiree_id: int) -> tuple[Path, Path | None]:
+    """La vidéo du dévoilement avec sa musique, et le fichier à effacer après l'envoi ; sans musique ou sans ffmpeg : la vidéo muette."""
+    video, musique = _fichiers_video(soiree_id)[0], _fichier_son("devoilement")
+    if video.is_file() and musique:
+        sortie = video.with_name(f"album-devoilement-{soiree_id}.webm")
+        try:
+            montage.sonoriser(video, musique, sortie)
+            return sortie, sortie
+        except (montage.MontageErreur, OSError) as e:
+            logging.getLogger("douze-points").warning("Vidéo du dévoilement envoyée sans musique : %s", e)
+    return video, None
+
+
+def _envoyer_film(soiree_id: int, table: str = "film_immich") -> None:
     """Le film d'une soirée vers Immich, étape par étape (vidéo, album, description, tags), comme une photo ; le
-    fichier reste sur le NAS (il sert encore à l'ouverture rejouée)."""
-    c = cfg()
+    fichier reste sur le NAS (il sert encore à l'ouverture rejouée). 1.72 : `video_immich` : la vidéo du dévoilement."""
+    c, devoilement, a_effacer = cfg(), table == "video_immich", None
     with base(c.data) as cx:
-        fi = cx.execute("SELECT * FROM film_immich WHERE soiree_id=?", (soiree_id,)).fetchone()
+        fi = cx.execute(f"SELECT * FROM {table} WHERE soiree_id=?", (soiree_id,)).fetchone()
         s = _soiree(cx, soiree_id)
-    chemin = (_fichiers_entier if _etat_entier(soiree_id) else _fichiers_film)(soiree_id)[0]        # 1.58 : avec le générique, si le film entier est prêt
+    if devoilement and not fi["immich_id"]:
+        chemin, a_effacer = _video_sonorisee(soiree_id)
+    else:
+        chemin = (_fichiers_entier if _etat_entier(soiree_id) else _fichiers_film)(soiree_id)[0]        # 1.58 : avec le générique, si le film entier est prêt
     asset = fi["immich_id"]
     if not asset:
         if not chemin.is_file():
             with base(c.data) as cx:
-                cx.execute("UPDATE film_immich SET envoye_le=?, erreur='film disparu' WHERE soiree_id=?", (maintenant(), soiree_id))
+                cx.execute(f"UPDATE {table} SET envoye_le=?, erreur='film disparu' WHERE soiree_id=?", (maintenant(), soiree_id))
             return
-        asset, _ = immich.envoyer_image(c, chemin, "video/webm", fi["le"])
+        try:
+            asset, _ = immich.envoyer_image(c, chemin, "video/webm", fi["le"])
+        finally:
+            if a_effacer:
+                a_effacer.unlink(missing_ok=True)
         with base(c.data) as cx:
-            cx.execute("UPDATE film_immich SET immich_id=? WHERE soiree_id=?", (asset, soiree_id))
+            cx.execute(f"UPDATE {table} SET immich_id=? WHERE soiree_id=?", (asset, soiree_id))
     if not fi["dans_album"]:
         with base(c.data) as cx:
             album = cx.execute("SELECT immich_album FROM soiree WHERE id=?", (soiree_id,)).fetchone()["immich_album"]
@@ -4266,22 +4320,22 @@ def _envoyer_film(soiree_id: int) -> None:
             with base(c.data) as cx:
                 cx.execute("UPDATE soiree SET immich_album=? WHERE id=?", (album, soiree_id))
         with base(c.data) as cx:
-            cx.execute("UPDATE film_immich SET dans_album=1 WHERE soiree_id=?", (soiree_id,))
+            cx.execute(f"UPDATE {table} SET dans_album=1 WHERE soiree_id=?", (soiree_id,))
     if not fi["decrit"]:
-        immich.decrire(c, asset, f"Douze points – {s['nom']} – film de l'ouverture")
+        immich.decrire(c, asset, f"Douze points – {s['nom']} – {'le dévoilement' if devoilement else 'film de l’ouverture'}")
         with base(c.data) as cx:
-            cx.execute("UPDATE film_immich SET decrit=1 WHERE soiree_id=?", (soiree_id,))
+            cx.execute(f"UPDATE {table} SET decrit=1 WHERE soiree_id=?", (soiree_id,))
     if not fi["tague"]:
         immich.taguer(c, TAG_SOIREE, [asset])
-        immich.taguer(c, TAG_FILM, [asset])
+        immich.taguer(c, TAG_DEVOILEMENT if devoilement else TAG_FILM, [asset])
         with base(c.data) as cx:
-            cx.execute("UPDATE film_immich SET tague=1 WHERE soiree_id=?", (soiree_id,))
+            cx.execute(f"UPDATE {table} SET tague=1 WHERE soiree_id=?", (soiree_id,))
     if not fi["visages"]:
         _visages_du_film(soiree_id, asset)
         with base(c.data) as cx:
-            cx.execute("UPDATE film_immich SET visages=1 WHERE soiree_id=?", (soiree_id,))
+            cx.execute(f"UPDATE {table} SET visages=1 WHERE soiree_id=?", (soiree_id,))
     with base(c.data) as cx:
-        cx.execute("UPDATE film_immich SET envoye_le=?, erreur='' WHERE soiree_id=?", (maintenant(), soiree_id))
+        cx.execute(f"UPDATE {table} SET envoye_le=?, erreur='' WHERE soiree_id=?", (maintenant(), soiree_id))
 
 
 def _visages_du_film(soiree_id: int, asset: str) -> None:
@@ -4795,6 +4849,7 @@ PHOTO_MAX = 25 * 1024 * 1024
 PHOTOS_PAR_INVITE = 150                 # plafond par invité et par soirée
 TACHE_IMMICH, PERIODE_IMMICH = "envoi-immich", 600
 TAG_SOIREE, TAG_DUO, TAG_APERO = "Douze points", "Jumeaux de vote", "Apéro"
+TAG_DEVOILEMENT = "Dévoilement"             # 1.72
 TAG_FILM = "Ouverture"                       # 1.29 : le film de l'ouverture, dans l'album de la soirée
 TAG_ARRIVEE = "Arrivée"                 # 1.19 : la photo prise à l'arrivée (Gazette peut la reprendre)
 MARQUES_HEIF = (b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"heif", b"mif1", b"msf1")
@@ -5031,21 +5086,22 @@ def envoyer_photos() -> dict:
         # 1.29 : les films de l'ouverture des soirées clôturées, après les photos
         if not erreur:
             with base(cfg().data) as cx:
-                films = [r["soiree_id"] for r in cx.execute(f"SELECT soiree_id FROM film_immich WHERE envoye_le IS NULL AND {PAS_UN_TEST}")]
-            for sid in films:
+                films = [(r["soiree_id"], t) for t in ("film_immich", "video_immich")
+                         for r in cx.execute(f"SELECT soiree_id FROM {t} WHERE envoye_le IS NULL AND {PAS_UN_TEST}")]
+            for sid, table in films:
                 try:
-                    _envoyer_film(sid)
+                    _envoyer_film(sid, table)
                 except (httpx.HTTPError, OSError) as e:
                     erreur = f"Immich injoignable ({type(e).__name__})"
                 except immich.ImmichErreur as e:
                     erreur = str(e)
                 if erreur:
                     with base(cfg().data) as cx:
-                        cx.execute("UPDATE film_immich SET essais=essais+1, erreur=? WHERE soiree_id=?", (erreur[:200], sid))
+                        cx.execute(f"UPDATE {table} SET essais=essais+1, erreur=? WHERE soiree_id=?", (erreur[:200], sid))
                     break
         with base(cfg().data) as cx:
             attente = (cx.execute(f"SELECT COUNT(*) FROM photo WHERE envoyee_le IS NULL AND {PAS_UN_TEST}").fetchone()[0]
-                       + cx.execute(f"SELECT COUNT(*) FROM film_immich WHERE envoye_le IS NULL AND {PAS_UN_TEST}").fetchone()[0])
+                       + sum(cx.execute(f"SELECT COUNT(*) FROM {t} WHERE envoye_le IS NULL AND {PAS_UN_TEST}").fetchone()[0] for t in ("film_immich", "video_immich")))
     return {"envoyees": envoyees, "en_attente": attente, "erreur": erreur}
 
 
@@ -5839,7 +5895,7 @@ def _visite() -> dict:
                           "logo": "", "apero": "", "logo_plaque": "", "titre_lignes": ["Finale", "de démonstration"],
                           "invites": [{**g, "lieu": None, "portrait": ""} for g in gens], "groupes": [], "sans_lieu": [], "chez_moi": chez_moi,
                           # la visite montre l'hymne, sans son ni vidéo : c'est lui qui porte l'habillage
-                          "generique": {"present": False, "version": 0}, "son_carte": False, "tuiles": "", "ouverture_style": "hymne",
+                          "generique": {"present": False, "version": 0, "nom": "generique"}, "son_carte": False, "tuiles": "", "ouverture_style": "hymne",
                           "hymne": {"present": True, "version": 0, "decalage_ms": 0, "reperes": None, "police": 0}, "film": None}}
 
 
@@ -6154,6 +6210,10 @@ def deroule_chanson(soiree_id: int, corps: dict = Body(...)):
     d = _deroule_ligne(soiree_id)
     if d["phase"] == "mode_emploi" and corps.get("version") == d["version"]:
         ETAT.setdefault("chansons", {})[soiree_id] = {"version": d["version"], "etat": corps["etat"]}
+        _deroule_avancer(soiree_id)            # 1.72 : le générique part maintenant, pas à la lecture suivante
+        if corps["etat"] == "finie" and (film := _film_se_prepare(soiree_id)) and _deroule_ligne(soiree_id)["phase"] == "mode_emploi":
+            with base(cfg().data) as cx:           # le journal dit pourquoi la télé attend
+                journal(cx, "generique_attend", str(soiree_id), {"etat": film["etat"]})
     return {"ok": True}
 
 
@@ -6446,7 +6506,21 @@ def deroule_commande(soiree_id: int, corps: dict = Body(...)):
 
 OUVERTURE_ETAPES = ("generique", "carte", "zooms", "convergence", "douze", "fini")
 OUVERTURE_GESTES = ("etape", "tout", "rejouer")
-VIDEOS = ("generique", "mode_emploi")          # 1.71 : le mode d'emploi en chanson
+# 1.72 (demande du propriétaire du 31/12/2026) : un générique par émission ; « generique » (celui d'avant) sert de repli
+GENERIQUES = ("generique_demi1", "generique_demi2", "generique_finale", "generique")
+VIDEOS = (*GENERIQUES, "mode_emploi")          # 1.71 : le mode d'emploi en chanson
+
+
+def _nom_generique(emission: str) -> str:
+    """Le générique de cette émission s'il est déposé, sinon celui de repli."""
+    nom = f"generique_{emission}"
+    return nom if nom in GENERIQUES and _fichier_video(nom) else "generique"
+
+
+def _fichier_generique(soiree_id: int):
+    with lecture(cfg().data) as cx:
+        r = cx.execute("SELECT emission FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+    return _fichier_video(_nom_generique(r["emission"] if r else ""))
 VIDEO_MAX = 400 * 1024 * 1024
 TYPES_VIDEO = {"mp4": "video/mp4", "webm": "video/webm"}
 VIDEO_MORCEAU = 1024 * 1024
@@ -6614,10 +6688,11 @@ def pays_hote(pays: list[dict], hote: str) -> dict | None:
     return {"code": hote, "nom": "", "statut": "hote", "couleurs": lumieres.drapeau(hote)["couleurs"]}
 
 
-def _medias_ouverture() -> dict:
-    v = _fichier_video("generique")
+def _medias_ouverture(emission: str = "") -> dict:
+    nom = _nom_generique(emission)
+    v = _fichier_video(nom)
     son = _fichier_son("carte")
-    return {"generique": {"present": bool(v), "version": int(v.stat().st_mtime) if v else 0},
+    return {"generique": {"present": bool(v), "version": int(v.stat().st_mtime) if v else 0, "nom": nom},
             "son_carte": bool(son), "son_carte_version": int(son.stat().st_mtime) if son else 0,
             "tuiles": cfg().tuiles,
             # 1.26 : fond satellite (adresses des tuiles : photos IGN de la France, Sentinel-2 d'EOX pour le monde)
@@ -6670,7 +6745,7 @@ def _donnees_ouverture(soiree_id: int) -> dict:
          "logo": f"/api/soirees/{soiree_id}/image/logo?v={s['logo']}" if s["logo"] else "",
          "apero": f"/api/soirees/{soiree_id}/image/apero?v={s['apero']}" if s["apero"] else "",
          "logo_plaque": _images(s)["logo_plaque"], "titre_lignes": titre_lignes(s), "douze": douze_de(s), "habillage": _habillage(s, codes=[c["code"] for c in _pays_de_la_soiree(chansons)]), "invites": invites, "groupes": groupes, "sans_lieu": sans,
-         "chez_moi": chez_moi, **_medias_ouverture(), "etat": _etat_ouverture(soiree_id)}
+         "chez_moi": chez_moi, **_medias_ouverture(s["emission"]), "etat": _etat_ouverture(soiree_id)}
     d["arrivees"] = sorted(prises[r["id"]] for r in lignes if r["id"] in prises)
     # 1.65 : ses photos taguées ont changé ici : le passage des invités se retourne, pas le reste du film
     d["arrivees"] += sorted(f"cartes-{r['id']}-{r['cartes_version']}" for r in lignes if r["cartes_version"])
@@ -6932,7 +7007,7 @@ def _version_fichier(f) -> str:
 def _etat_entier(soiree_id: int) -> dict | None:
     """Le film entier, seulement s'il est fait du générique et de l'ouverture d'aujourd'hui."""
     f, m = _fichiers_entier(soiree_id)
-    film, g = _fichiers_film(soiree_id)[0], _fichier_video("generique")
+    film, g = _fichiers_film(soiree_id)[0], _fichier_generique(soiree_id)
     try:
         if not g or not f.is_file():
             return None
@@ -6955,14 +7030,15 @@ def _generique_pret(generique, f: dict):
     pret = dossier / f"generique-{_version_fichier(generique)}-{f['codec']}-{f['largeur']}x{f['hauteur']}-{f['fps']}.webm"
     if not pret.is_file():
         montage.mettre_au_format(generique, pret, f)
+    actuels = {_version_fichier(g) for g in (generique, *map(_fichier_video, GENERIQUES)) if g}
     for x in dossier.glob("generique-*.webm"):          # un ancien générique
-        if not x.name.startswith(f"generique-{_version_fichier(generique)}-"):
+        if not any(x.name.startswith(f"generique-{v}-") for v in actuels):
             x.unlink(missing_ok=True)
     return pret
 
 
 def _monter(soiree_id: int) -> None:
-    generique, (film, _) = _fichier_video("generique"), _fichiers_film(soiree_id)
+    generique, (film, _) = _fichier_generique(soiree_id), _fichiers_film(soiree_id)
     if not generique or not film.is_file() or _etat_entier(soiree_id):
         return
     entier, meta = _fichiers_entier(soiree_id)
@@ -6975,7 +7051,7 @@ def _monter(soiree_id: int) -> None:
 
 def _monter_en_fond(soiree_id: int) -> None:
     """Colle le générique et l'ouverture, hors de la requête. Un échec se note dans le journal du conteneur : l'écran s'en passe."""
-    if not _fichier_video("generique") or not _fichiers_film(soiree_id)[0].is_file():
+    if not _fichier_generique(soiree_id) or not _fichiers_film(soiree_id)[0].is_file():
         return
     marque = secrets.token_hex(4)
     _montages()[soiree_id] = marque
@@ -6993,12 +7069,12 @@ def _monter_en_fond(soiree_id: int) -> None:
     threading.Thread(target=travail, daemon=True).start()
 
 
-def _preparer_generique() -> None:
+def _preparer_generique(nom: str) -> None:
     """Un générique vient d'être déposé : le mettre tout de suite au format habituel du film (le plus long du travail)."""
     def travail():
         try:
             with MONTAGE_VERROU:
-                if "cfg" in ETAT and (g := _fichier_video("generique")):
+                if "cfg" in ETAT and (g := _fichier_video(nom)):
                     _generique_pret(g, {"codec": "vp9", "largeur": 1920, "hauteur": 1080, "fps": 30})
         except (montage.MontageErreur, OSError) as e:
             logging.getLogger("douze-points").warning("Générique non préparé : %s", e)
@@ -7441,6 +7517,19 @@ def _video_jouable(cx, s, d: dict) -> dict | None:
     return {"version": m["version"], "duree": m["duree"]} if m and m.get("empreinte") == _empreinte_video(cx, s["id"], d) else None
 
 
+def _noter_video_jouee(soiree_id: int) -> None:
+    """1.72 : au lancement, la vidéo préparée porte-t-elle bien ces points-là ? Seule une vidéo juste ira dans l'album."""
+    m = _fichiers_video(soiree_id)[1]
+    try:
+        meta = json.loads(m.read_text(encoding="utf-8"))
+        with lecture(cfg().data) as cx:
+            s = _soiree(cx, soiree_id)
+            meta["jouee"] = meta.get("empreinte") == _empreinte_video(cx, soiree_id, _devoilement(cx, s))
+        m.write_text(json.dumps(meta), encoding="utf-8")
+    except (OSError, ValueError, KeyError):         # pas de vidéo : en direct
+        pass
+
+
 def _video_voulue(soiree_id: int, tous: bool) -> dict | None:
     """L'aperçu à filmer maintenant : tous les classements sont là, ou l'hôte l'a demandé pour ces votes-là. None : rien."""
     demandee = ETAT.setdefault("video_demandes", {}).get(soiree_id)
@@ -7669,14 +7758,16 @@ async def video_deposer(nom: str, request: Request):
         temporaire.unlink(missing_ok=True)
     with base(cfg().data) as cx:
         journal(cx, "video_deposee", nom, {"format": ext, "taille": taille})
-    if nom == "generique":
-        _preparer_generique()                  # 1.58
+    if nom in GENERIQUES:
+        _preparer_generique(nom)               # 1.58
     return {"nom": nom, "fichier": True, "taille": taille, "format": ext}
 
 
 @app.get("/api/videos/{nom}")
 def video_lire(nom: str):
     f = _fichier_video(nom)
+    if not f and nom == "generique":           # 1.72 : pas de repli : n'importe lequel suffit pour amorcer le lecteur de la télé (lib/generique.js)
+        f = next((x for x in map(_fichier_video, GENERIQUES) if x), None)
     if not f:
         raise HTTPException(404, "Pas de vidéo déposée.")
     return FileResponse(f, media_type=TYPES_VIDEO[f.suffix[1:]], headers={"Cache-Control": "private, no-cache"})

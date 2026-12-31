@@ -62,6 +62,17 @@ def mettre_au_format(source: Path, sortie: Path, f: dict) -> None:
         temporaire.unlink(missing_ok=True)
 
 
+def sonoriser(video: Path, musique: Path, sortie: Path) -> None:
+    """1.72 : la vidéo du dévoilement est muette (la télé joue la musique à côté) : pour l'album, les deux ensemble, sans réencoder l'image."""
+    temporaire = sortie.with_name(f".{sortie.stem}-{secrets.token_hex(4)}.webm")
+    try:
+        _lancer(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(video), "-i", str(musique), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+                 "-c:a", "libopus", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-t", f"{decrire(video)['duree'] or 3600:.3f}", str(temporaire)], COLLE_MAX_S)
+        temporaire.replace(sortie)
+    finally:
+        temporaire.unlink(missing_ok=True)
+
+
 def coller(debut: Path, suite: Path, sortie: Path) -> dict:
     """`debut` puis `suite`, sans réencoder. Rend { decalage, duree } en secondes ; `decalage` : où commence la suite."""
     a, b = decrire(debut), decrire(suite)

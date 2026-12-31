@@ -83,7 +83,7 @@ def test_donnees_regroupement_ordre_couleurs_et_aucune_fuite(avec_carnet):
     # un faisceau par pays (sans doublon, pays inconnu écarté), aux couleurs de drapeaux.json
     assert [p["code"] for p in d["pays"]] == ["SE", "IT", "FR"]
     assert d["pays"][0]["couleurs"] == main.lumieres.drapeau("SE")["couleurs"]
-    assert d["generique"] == {"present": False, "version": 0} and d["son_carte"] is False
+    assert d["generique"] == {"present": False, "version": 0, "nom": "generique"} and d["son_carte"] is False
     assert d["tuiles"].startswith("https://")
     # aucun point ailleurs : santé, page de la soirée, porte des invités
     for texte in (c.get("/health").text, c.get(f"/api/soirees/{sid}").text,
@@ -183,7 +183,7 @@ def test_essai_invente_et_essai_d_une_soiree(avec_carnet):
 
 def test_video_du_generique(client, tmp_path):
     connecter(client)
-    assert client.get("/api/videos").json() == [{"nom": n, "fichier": False, "taille": 0, "format": "", "version": 0} for n in ("generique", "mode_emploi")]
+    assert client.get("/api/videos").json() == [{"nom": n, "fichier": False, "taille": 0, "format": "", "version": 0} for n in main.VIDEOS]
     assert client.get("/api/videos/generique").status_code == 404
     assert client.put("/api/videos/autre", content=MP4).status_code == 404
     r = client.put("/api/videos/generique", content=b"pas une video du tout", headers={"Content-Type": "video/mp4"})
@@ -200,7 +200,7 @@ def test_video_du_generique(client, tmp_path):
     assert client.put("/api/videos/generique", content=WEBM).json()["format"] == "webm"
     dossier = tmp_path / "videos"
     assert sorted(p.name for p in dossier.iterdir()) == ["generique.webm"]          # aucun fichier temporaire laissé
-    d = client.get("/api/videos").json()[0]
+    d = next(v for v in client.get("/api/videos").json() if v["nom"] == "generique")
     assert d["fichier"] and d["format"] == "webm" and d["version"] > 0
     assert client.delete("/api/videos/generique").json()["fichier"] is False
     assert not any(dossier.iterdir())

@@ -32,7 +32,7 @@
   // 1.20 : `tele` ('ecran' ou 'apercu') : sur l'écran télé et son aperçu, aucun bouton : tout se pilote depuis la
   // télécommande. 1.21 : `ouvertureTele` : l'état de l'ouverture lu par l'écran télé dans /api/tele (sauts et
   // « Rejouer l'ouverture » de la télécommande)
-  let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null, deroule = null } = $props()
+  let { soiree, onferme = () => {}, onrejouer = () => {}, tele = false, ouvertureTele = null, deroule = null, relire = () => {} } = $props()
   $effect.pre(() => { if (!tele) poserDouze(soiree.douze) })
   if (untrack(() => !tele)) suivreServeur(untrack(() => soiree.habillage))        // 1.51 : ouvert depuis la régie
   // 1.46 : sur l'écran télé, le serveur mène la soirée (app/deroule.py) : `deroule.phase` dit quand partent le générique et le
@@ -102,7 +102,7 @@
     })
   })
   $effect(() => { if (ouverture) chanson = null })
-  const direChanson = (etat) => api.post(`/api/soirees/${soiree.id}/deroule/chanson`, { etat, version: chanson?.etape }).catch(() => {})
+  const direChanson = (etat) => api.post(`/api/soirees/${soiree.id}/deroule/chanson`, { etat, version: chanson?.etape }).then(relire).catch(() => {})
   let presents = $state(0), attendus = $state(0)
   let chansons = $state([])          // pour les exemples du mode d'emploi
   let reglages = $state({ carte_arrivee: 'photo' })

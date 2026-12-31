@@ -52,7 +52,7 @@
   // 1.58 (demande du propriétaire du 28/12/2026) : le générique et l'ouverture en un seul film (fait par le NAS) : plus rien à enchaîner
   const entier = film?.entier && donnees.generique?.present ? film.entier : null
   const decalage = entier?.decalage ?? 0                // où l'ouverture commence dans le film lu (s)
-  const adresseFilm = entier ? `/api/soirees/${donnees.soiree_id}/ouverture/film?entier=true&v=${entier.version}` : film ? `/api/soirees/${donnees.soiree_id}/ouverture/film?v=${film.version}` : null
+  const adresseFilm = film ? generique.adresseDuFilm(donnees, (entier ?? film).version, !!entier) : null
   // 1.27 : le déroulé d'une minute (`d`), la vue de la France où le globe passe la main (`camFrance`), et l'horloge
   // commune du globe et de la carte en ligne (la télécommande l'avance au repère suivant)
   let d = $state(null), camFrance = $state(null)
@@ -110,11 +110,11 @@
   // 1.21.1 : la vidéo est accrochée par l'action `accrocher` quand son cadre existe (en 1.21.0 elle était lue sans
   // être dans la page : le son sans l'image)
   function accrocher(boite) {
-    const v = generique.prendre(donnees.generique.version)
+    const v = generique.prendre(generique.adresseDuGenerique(donnees.generique))
     if (v.parentNode !== boite) boite.appendChild(v)
   }
   async function lancerVideo() {
-    const v = generique.prendre(donnees.generique.version)
+    const v = generique.prendre(generique.adresseDuGenerique(donnees.generique))
     v.onended = () => etape === 'generique' && aller('carte')
     v.onerror = () => etape === 'generique' && aller('carte')
     v.onloadedmetadata = () => {
@@ -136,7 +136,7 @@
   let gardeFilm
   let videoFilm = null                  // l'élément qui lit le film (generique.prendre le remet au début : pas pour sauter)
   function accrocherFilm(boite) {
-    const v = generique.prendre(0, adresseFilm)
+    const v = generique.prendre(adresseFilm)
     if (v.parentNode !== boite) boite.appendChild(v)
   }
   function finFilm() {
@@ -144,7 +144,7 @@
     if ((entierJoue && etape === 'generique') || etape === 'carte' || etape === 'zooms' || etape === 'convergence') aller('fini')
   }
   async function lancerFilm() {
-    const v = generique.prendre(0, adresseFilm)
+    const v = generique.prendre(adresseFilm)
     videoFilm = v
     v.onended = finFilm
     v.onerror = () => { clearTimeout(gardeFilm); echecFilm() }

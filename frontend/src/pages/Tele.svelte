@@ -89,6 +89,17 @@
 
   // 1.71 : la chanson du mode d'emploi, lue d'avance pendant les arrivées
   $effect(() => { const c = etat?.deroule?.chanson; if (!apercu && allume && !repris && c) chansonDAvance(c.version) })
+  // 1.72 : le générique et le film, lus en entier pendant le mode d'emploi (relus s'ils changent : une photo d'arrivée de dernière minute)
+  const avantGenerique = $derived(!apercu && allume && !repris && ['mode_emploi', 'depart'].includes(etat?.deroule?.phase) ? etat.soiree_id : null)
+  $effect(() => {
+    const id = avantGenerique
+    if (!id) return
+    import('$lib/monde.json').catch(() => {})
+    const preparer = () => api.get(`/api/soirees/${id}/ouverture`).then((d) => { if (avantGenerique === id) generique.davance(generique.aLire(d)) }).catch(() => {})
+    preparer()
+    const minuterie = setInterval(preparer, 4000)
+    return () => clearInterval(minuterie)
+  })
 
   // 1.70 : la vidéo du dévoilement est prête : elle est lue d'avance, pour partir sans attendre le réseau
   $effect(() => { const v = etat?.deroule?.video; if (!apercu && allume && !repris && v?.etat === 'prete' && etat.soiree_id) precharger(etat.soiree_id, v.version) })
@@ -168,7 +179,7 @@
     <div class="fixed inset-0 bg-[var(--e-nuit,#0b0a09)]"></div>
     {#key etat.version}<Ouverture toujours />{/key}
   {:else if ecran === 'accueil' && soiree}
-    {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} deroule={etat.deroule} />{/key}
+    {#key soiree.id}<Accueil {soiree} tele={mode} ouvertureTele={etat.ouverture} deroule={etat.deroule} relire={lire} />{/key}
   {:else if chant}
     <div class="fixed inset-0" data-preparation-tele><Chant leger={apercu && !visite} /></div>
   {:else if ecran === 'preparation' || ecran === 'emission' || ecran === 'controle'}
