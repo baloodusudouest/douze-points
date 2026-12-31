@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 1.72.1 — 31/12/2026
+- **La vidéo du dévoilement dans l'album a ses bruitages** : la cloche des points et le feutre de « Stop voting », au même moment et au même niveau qu'à la télé (avant : la musique seule). Les vidéos déjà envoyées sans eux repartent une fois, au premier démarrage, si elles sont encore sur le NAS ; l'ancienne quitte l'album mais reste dans Immich.
+
 ## 1.72.0 — 31/12/2026
 Les retours de la soirée du 30/12 (demandes du propriétaire).
 - **Le dévoilement ne part plus jamais tout seul.** « Lancer le dévoilement » met à la télé « On veut les notes ! » : le salon tape des mains, la batterie puis les voix tournent en boucle, et le dévoilement attend « C'est parti, on dévoile » dans la télécommande (avant : il partait dès que Home Assistant voyait l'Apple TV en AirPlay, parfois avant l'image). Le chant peut être remplacé dans Réglages › Dévoilement › Sons.

@@ -62,11 +62,15 @@ def mettre_au_format(source: Path, sortie: Path, f: dict) -> None:
         temporaire.unlink(missing_ok=True)
 
 
-def sonoriser(video: Path, musique: Path, sortie: Path) -> None:
-    """1.72 : la vidéo du dévoilement est muette (la télé joue la musique à côté) : pour l'album, les deux ensemble, sans réencoder l'image."""
+def sonoriser(video: Path, musique: Path, sortie: Path, bruitages: Path | None = None) -> None:
+    """1.72 : la vidéo du dévoilement est muette (la télé joue la musique à côté) : pour l'album, les deux ensemble, sans réencoder l'image.
+    1.72.1 : `bruitages`, la piste de la cloche et du feutre (bruitages.py), par-dessus la musique, au même niveau qu'à la télé."""
+    son = (["-map", "1:a:0"] if not bruitages else
+           ["-i", str(bruitages), "-filter_complex", "[1:a:0]aformat=sample_rates=48000:channel_layouts=stereo[m];[2:a]pan=stereo|c0=c0|c1=c0[b];"
+            "[m][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95:level=disabled[a]", "-map", "[a]"])
     temporaire = sortie.with_name(f".{sortie.stem}-{secrets.token_hex(4)}.webm")
     try:
-        _lancer(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(video), "-i", str(musique), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+        _lancer(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(video), "-i", str(musique), *son, "-map", "0:v:0", "-c:v", "copy",
                  "-c:a", "libopus", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-t", f"{decrire(video)['duree'] or 3600:.3f}", str(temporaire)], COLLE_MAX_S)
         temporaire.replace(sortie)
     finally:

@@ -606,9 +606,12 @@ export function cloche(points, { douze = false, dans = 0 } = {}) {
   trace('cloche')
   if (!peutJouer(false)) return
   const t = ctx.currentTime + Math.max(0.01, dans)
-  tinte(t, CLOCHE[Math.min(CLOCHE.length - 1, Math.floor(degre(points) * 0.75))], points > 0 ? 0.3 : 0.1)
-  if (douze) [12, 15, 19, 24].forEach((s, i) => tinte(t + 0.21 + i * 0.11, s, 0.16))
+  tinteTotal(t, Math.min(CLOCHE.length - 1, Math.floor(degre(points) * 0.75)), points > 0 ? 0.3 : 0.1)
+  if (douze) arpegeDouze(t)
 }
+// repris dans app/bruitages.py (vidéo de l'album) : après un changement, relancer scripts/fabriquer_bruitages.py
+function tinteTotal(t, rang, niveau) { tinte(t, CLOCHE[rang], niveau) }
+function arpegeDouze(t) { [12, 15, 19, 24].forEach((s, i) => tinte(t + 0.21 + i * 0.11, s, 0.16)) }
 
 /** 1.42.1 : le feutre de « Stop voting », par-dessus la musique ; `ecoule` (ms) depuis le début de l'écran. Rend de quoi
  * l'arrêter (écran fermé, étape sautée). */
@@ -824,6 +827,10 @@ export async function rendreHorsLigne(nom, secondes = 8, taux = 48000, { calage 
     if (nom === 'tambour') fin = tambour(dest, 0.05)
     else if (nom === 'attente') fin = attente(dest, 0.05, secondes)
     else if (nom === 'chant') fin = batterie(dest, 0.05, secondes)
+    // 1.72.1 : pour la vidéo de l'album (scripts/fabriquer_bruitages.py), au niveau exact de la télé, à 0,01 s du début comme en direct
+    else if (nom === 'cloche-douze') arpegeDouze(0.01)
+    else if (nom.startsWith('cloche-')) tinteTotal(0.01, nom === 'cloche-vide' ? 0 : Number(nom.slice(7)), nom === 'cloche-vide' ? 0.1 : 0.3)
+    else if (nom === 'feutre') { const g = hors.createGain(); g.gain.value = NIVEAU_FEUTRE; g.connect(general); FABRIQUES.feutre(g, 0.01) }
     else FABRIQUES[nom](dest, 0.05, { points: 12 })
     const b = await hors.startRendering()
     return [b.getChannelData(0), b.getChannelData(1)]

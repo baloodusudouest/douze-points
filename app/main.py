@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, pc, resultat, visite
+from . import __version__, auth, bruitages, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -630,6 +630,8 @@ PHRASES = {
     "album_cree": (lambda s, c, d: f"Album Immich créé pour {s}.", "immich", "automatique"),
     "photo_perdue": (lambda s, c, d: "Une photo est abandonnée après trop d'essais ratés.", "immich", "automatique"),
     "generique_attend": (lambda s, c, d: f"Le générique de {s} attend son film ({'collage du générique' if (d or {}).get('etat') == 'montage' else 'le PC le tourne encore'}).", None, "automatique"),
+    "video_remplacee": (lambda s, c, d: f"Vidéo du dévoilement de {s} remplacée dans l'album par celle avec les bruitages." if not (d or {}).get("refus") else
+                        f"Vidéo du dévoilement de {s} ajoutée avec les bruitages ; Immich n'a pas voulu retirer l'ancienne ({d['refus']}).", "immich", "automatique"),
     "video_vers_album": (lambda s, c, d: f"Vidéo du dévoilement de {s} envoyée dans l'album.", "immich", "automatique"),
     "film_vers_album": (lambda s, c, d: f"Film de l'ouverture de {s} envoyé dans l'album.", "immich", "automatique"),
     "film_visages": (lambda s, c, d: f"Visages reconnus posés sur le film de {s}.", "immich", "automatique"),
@@ -4271,20 +4273,37 @@ def _videos_oubliees() -> None:
                                                "AND id NOT IN (SELECT soiree_id FROM video_immich)")]
         for sid in ids:
             _video_vers_album(sid, au_demarrage=True)
+        # 1.72.1 (retour du propriétaire du 31/12/2026) : celles parties sans la cloche des points ni le feutre repartent, une seule fois
+        with base(cfg().data) as cx:
+            for r in cx.execute("SELECT soiree_id FROM video_immich WHERE bruitages=0 AND immich_id IS NOT NULL").fetchall():
+                if _fichiers_video(r["soiree_id"])[0].is_file() and _fichier_son("devoilement"):
+                    cx.execute("UPDATE video_immich SET ancien=immich_id, immich_id=NULL, dans_album=0, decrit=0, tague=0, visages=0, envoye_le=NULL, "
+                               "essais=0, erreur='', le=? WHERE soiree_id=?", (maintenant(), r["soiree_id"]))
     except (sqlite3.Error, OSError, KeyError) as e:
         logging.getLogger("douze-points").warning("Vidéos du dévoilement à envoyer : %s", type(e).__name__)
 
 
 def _video_sonorisee(soiree_id: int) -> tuple[Path, Path | None]:
-    """La vidéo du dévoilement avec sa musique, et le fichier à effacer après l'envoi ; sans musique ou sans ffmpeg : la vidéo muette."""
+    """La vidéo du dévoilement avec sa musique et ses bruitages, et le fichier à effacer après l'envoi ; sans musique ou sans ffmpeg : la
+    vidéo muette."""
     video, musique = _fichiers_video(soiree_id)[0], _fichier_son("devoilement")
     if video.is_file() and musique:
         sortie = video.with_name(f"album-devoilement-{soiree_id}.webm")
+        piste = video.with_name(f"album-bruitages-{soiree_id}.wav")
         try:
-            montage.sonoriser(video, musique, sortie)
+            try:
+                with lecture(cfg().data) as cx:
+                    d = _devoilement(cx, _soiree(cx, soiree_id))
+                bruitages.piste(bruitages.moments(d), d["bords"]["reperes"]["fin"] / 1000, piste)
+            except (montage.MontageErreur, OSError, KeyError, ValueError) as e:
+                logging.getLogger("douze-points").warning("Vidéo du dévoilement envoyée sans bruitages : %s", e)
+                piste.unlink(missing_ok=True)
+            montage.sonoriser(video, musique, sortie, piste if piste.is_file() else None)
             return sortie, sortie
         except (montage.MontageErreur, OSError) as e:
             logging.getLogger("douze-points").warning("Vidéo du dévoilement envoyée sans musique : %s", e)
+        finally:
+            piste.unlink(missing_ok=True)
     return video, None
 
 
@@ -4311,7 +4330,7 @@ def _envoyer_film(soiree_id: int, table: str = "film_immich") -> None:
             if a_effacer:
                 a_effacer.unlink(missing_ok=True)
         with base(c.data) as cx:
-            cx.execute(f"UPDATE {table} SET immich_id=? WHERE soiree_id=?", (asset, soiree_id))
+            cx.execute(f"UPDATE {table} SET immich_id=?{', bruitages=1' if devoilement else ''} WHERE soiree_id=?", (asset, soiree_id))
     if not fi["dans_album"]:
         with base(c.data) as cx:
             album = cx.execute("SELECT immich_album FROM soiree WHERE id=?", (soiree_id,)).fetchone()["immich_album"]
@@ -4334,8 +4353,23 @@ def _envoyer_film(soiree_id: int, table: str = "film_immich") -> None:
         _visages_du_film(soiree_id, asset)
         with base(c.data) as cx:
             cx.execute(f"UPDATE {table} SET visages=1 WHERE soiree_id=?", (soiree_id,))
+    if devoilement and fi["ancien"] and fi["ancien"] != asset:
+        _retirer_ancienne_video(soiree_id, fi["ancien"])
     with base(c.data) as cx:
         cx.execute(f"UPDATE {table} SET envoye_le=?, erreur='' WHERE soiree_id=?", (maintenant(), soiree_id))
+
+
+def _retirer_ancienne_video(soiree_id: int, ancien: str) -> None:
+    """1.72.1 : la vidéo sans bruitages quitte l'album (jamais effacée d'Immich). Refus d'Immich : dit au journal, l'envoi est fini quand même."""
+    with lecture(cfg().data) as cx:
+        album = cx.execute("SELECT immich_album FROM soiree WHERE id=?", (soiree_id,)).fetchone()["immich_album"]
+    refus = ""
+    try:
+        immich.retirer_album(cfg(), album, [ancien])
+    except (immich.ImmichErreur, httpx.HTTPError) as e:
+        refus = str(e)[:200] or type(e).__name__
+    with base(cfg().data) as cx:
+        journal(cx, "video_remplacee", str(soiree_id), {"refus": refus})
 
 
 def _visages_du_film(soiree_id: int, asset: str) -> None:
