@@ -2,12 +2,12 @@
 
 Trois dépôts publics, sans clé ni compte :
 - `jekrch/eurovision-ranker` (MIT), la source principale : chansons, ordres de passage, votes, une vidéo YouTube par chanson, de 1956 à
-  l'édition en cours (`mainCurrent.csv`, rempli dès février) ; Eurovision Asia ; pays organisateurs ;
+  l'édition en cours (`mainCurrent.csv`, rempli dès février) ; Eurovision Asia ; pays organisateurs ; paroles (voir `paroles.py`) ;
 - `robertbozsik/eurovision-songs-audio-features` : des titres Spotify, finales de 1956 à 2019 seulement, figé en 2020 ;
 - `EurovisionAPI/dataset` : les votes d'une édition récente, là quelques jours après la finale (la source principale les a eus bien plus tard).
 
 Chaque fichier est gardé dans `<données>/catalogue/` : GitHub muet ou fichier abîmé, la dernière bonne copie sert. Rien n'est écrit ailleurs ;
-les paroles ne sont jamais lues. Module sans FastAPI : `lire(adresse)` rend des octets ou lève une exception."""
+les paroles ne sont lues que pour `paroles.py`. Module sans FastAPI : `lire(adresse)` rend des octets ou lève une exception."""
 from __future__ import annotations
 
 import csv
@@ -35,7 +35,13 @@ FICHIERS = {
     "editions": (RANKER + "contestInfo.csv", 24 * HEURE, ("year", "status", "host_country_id"), 60),
     "spotify": (BRUT + "robertbozsik/eurovision-songs-audio-features/HEAD/data/eurovision_with_uris.csv", 30 * 24 * HEURE,
                 ("Year", "Song", "uri"), 1000),
+    # 1.74 : lus au besoin seulement (paroles.py) : une édition que l'archive des paroles n'a pas encore
+    "textes": (RANKER + "lyrics.csv", 6 * HEURE, ("id", "year", "lyrics", "eng_lyrics"), 1000),
+    "textes_asie": (RANKER + "lyricsAsia.csv", 24 * HEURE, ("id", "year", "lyrics", "eng_lyrics"), 1),
+    "participants": (BRUT + "jekrch/eurovision-scraper/HEAD/data/participants.csv", 24 * HEURE, ("year", "country_id", "languages", "songwriters"), 1000),
 }
+AU_BESOIN = ("textes", "textes_asie", "participants")
+TOUJOURS = tuple(n for n in FICHIERS if n not in AU_BESOIN)
 NOUVEL_ESSAI_S = 300           # après un échec, on ne redemande pas avant cinq minutes
 TAILLE_MAX = 6 * 1024 * 1024
 JURY_ET_PUBLIC = 2016          # avant, un seul total : rien à ranger dans « jury » et « public »
@@ -96,6 +102,21 @@ def _texte(v) -> str:
     return " ".join(str(v or "").split())[:120]
 
 
+def associer(chansons: list[dict], connues: list[dict], code_de) -> dict[int, dict]:
+    """Chanson de la soirée → la même chez `connues` ({code, titre, artiste…}), par le pays ; deux chansons du même pays (1956) : par le titre."""
+    par: dict[str, list[dict]] = {}
+    for x in connues:
+        par.setdefault(x["code"], []).append(x)
+    noms = {cle(v): k for k, v in NOMS.items()}
+    sortie = {}
+    for c in chansons:
+        candidats = par.get(code_de(c) or noms.get(cle(c.get("pays")), ""), [])
+        bons = candidats if len(candidats) == 1 else [x for x in candidats if meme_chanson(c, x)]
+        if len(bons) == 1:
+            sortie[c["id"]] = bons[0]
+    return sortie
+
+
 class Catalogue:
     def __init__(self, dossier: Path, lire, horloge=time.time):
         self.dossier, self.lire, self.horloge = Path(dossier), lire, horloge
@@ -138,7 +159,7 @@ class Catalogue:
             self.echecs[nom] = (t, type(e).__name__)
             LOG.info("Catalogue Eurovision : %s non relu (%s)", nom, type(e).__name__)
 
-    def rafraichir(self, noms=tuple(FICHIERS), force: bool = False) -> None:
+    def rafraichir(self, noms=TOUJOURS, force: bool = False) -> None:
         with self._verrou, ThreadPoolExecutor(max_workers=len(FICHIERS)) as fils:
             list(fils.map(lambda n: self._relire(n, force), noms))
 
@@ -225,17 +246,32 @@ class Catalogue:
 
     def apparier(self, chansons: list[dict], concours, annee: int, emission: str, code_de) -> dict[int, dict]:
         """Chanson de la soirée → chanson du catalogue, par le pays ; deux chansons du même pays (1956) : par le titre."""
-        par = {}
-        for x in self.pays(concours, annee, emission):
-            par.setdefault(x["code"], []).append(x)
-        noms = {cle(v): k for k, v in NOMS.items()}
-        sortie = {}
-        for c in chansons:
-            candidats = par.get(code_de(c) or noms.get(cle(c.get("pays")), ""), [])
-            bons = candidats if len(candidats) == 1 else [x for x in candidats if meme_chanson(c, x)]
-            if len(bons) == 1:
-                sortie[c["id"]] = bons[0]
+        return associer(chansons, self.pays(concours, annee, emission), code_de)
+
+    # ------------------------------------------------ pour les paroles (1.74)
+    def textes(self, concours, annee: int) -> list[dict]:
+        """Paroles et auteurs d'une édition récente, dans la forme de `paroles.fiche` (sans traduction française : il n'y en a pas ici)."""
+        asie = famille(concours) == "asie"
+        dits = {r["id"]: r for r in self.lignes("textes_asie" if asie else "textes") if r.get("id")}
+        gens = {str(r.get("country_id") or "").upper(): r for r in self.lignes("participants") if str(r.get("year")) == str(annee)} if not asie else {}
+        sortie = []
+        for r in self._edition(concours, annee):
+            code, t = str(r.get("to_country_id") or "").upper()[:2], dits.get(r.get("id")) or {}
+            g = gens.get(code) or {}
+            auteurs = [x.strip()[:80] for x in re.split(r"[|;]", g.get("songwriters") or f"{r.get('composers') or ''};{r.get('lyricists') or ''}") if x.strip()]
+            sortie.append({"code": code, "artiste": _texte(r.get("performer")), "titre": _texte(r.get("song")), "vo": t.get("lyrics") or "", "fr": "",
+                           "en": t.get("eng_lyrics") or "", "langues": [x.strip().casefold() for x in (g.get("languages") or "").split("|") if x.strip()],
+                           "infos": {"auteurs": list(dict.fromkeys(auteurs))[:30]}})
         return sortie
+
+    def passe(self, code: str, annee: int) -> dict:
+        """Ce pays à l'Eurovision avant cette édition : jamais son résultat de l'année, un invité ne l'a peut-être pas vu."""
+        lignes = [r for n in ("historique", "courant") for r in self.lignes(n)
+                  if str(r.get("to_country_id") or "").upper() == code and str(r.get("year")).isdigit() and int(r["year"]) < annee and str(r["year"]) != "2020"]
+        rangs = {int(r["year"]): _entier(r.get("place_final"), 99) for r in lignes if _entier(r.get("place_final"), 99) and not (r["year"] == "1956" and r["place_final"] != "1")}
+        meilleur = min(rangs.values(), default=None)
+        return {"participations": len({r["year"] for r in lignes}), "victoires": sorted(a for a, p in rangs.items() if p == 1),
+                "meilleur": meilleur, "meilleur_annee": max((a for a, p in rangs.items() if p == meilleur), default=None)}
 
     # ------------------------------------------------ les vrais votes d'une édition récente
     def _json(self, adresse: str):

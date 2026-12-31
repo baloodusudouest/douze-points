@@ -163,6 +163,10 @@ def preparer(data: Path) -> None:
                    "le TEXT NOT NULL, immich_id TEXT, dans_album INTEGER NOT NULL DEFAULT 0, decrit INTEGER NOT NULL DEFAULT 0, "
                    "tague INTEGER NOT NULL DEFAULT 0, visages INTEGER NOT NULL DEFAULT 0, envoye_le TEXT, essais INTEGER NOT NULL DEFAULT 0, "
                    "erreur TEXT NOT NULL DEFAULT '')")
+        # 1.72.1 : envoyée avec ses bruitages ; `ancien` : celle sans bruitages, à retirer de l'album quand la nouvelle y est
+        for colonne, sorte in (("bruitages", "INTEGER NOT NULL DEFAULT 0"), ("ancien", "TEXT")):
+            if colonne not in {r["name"] for r in cx.execute("PRAGMA table_info(video_immich)")}:
+                cx.execute(f"ALTER TABLE video_immich ADD COLUMN {colonne} {sorte}")
         # 1.30 : les visages des présents posés sur le film (étape de plus, après les tags)
         if "photo_arrivee" not in {r["name"] for r in cx.execute("PRAGMA table_info(invite)")}:     # 1.61 : photo d'Immich choisie
             cx.execute("ALTER TABLE invite ADD COLUMN photo_arrivee TEXT")
@@ -181,6 +185,8 @@ def preparer(data: Path) -> None:
         for colonne in ("lien_youtube", "lien_spotify", "lien_apple"):
             if colonne not in colonnes:
                 cx.execute(f"ALTER TABLE chanson ADD COLUMN {colonne} TEXT")
+        # 1.74 : une traduction faite par l'IA du PC, par texte (l'empreinte des paroles d'origine), gardée d'une soirée à l'autre
+        cx.execute("CREATE TABLE IF NOT EXISTS traduction(empreinte TEXT PRIMARY KEY, texte TEXT NOT NULL, modele TEXT NOT NULL, le TEXT NOT NULL)")
         # 1.28 : « big5 » ou « hote » (qualifiés d'office), donné par la liste collée (colonne Statut)
         if "statut" not in colonnes:
             cx.execute("ALTER TABLE chanson ADD COLUMN statut TEXT NOT NULL DEFAULT ''")

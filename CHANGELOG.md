@@ -1,14 +1,28 @@
 # Journal des versions
 
+## 1.74.0 — 31/12/2026
+Les paroles, leur traduction et les informations sur l'écran de note (demande du propriétaire, maquette A).
+- **Trois onglets quand on note** : « Ma note » (celle d'avant, les voisines du classement, ton mot), « Paroles », « Infos ». Le curseur, « Retour à la liste » et « Suivante » restent en bas : on note sans quitter les paroles.
+- **Paroles** : l'original et le français l'un sous l'autre, ou un seul des deux. Le grec, le cyrillique ou l'hébreu s'affichent en lettres latines.
+- **Infos** : langue, auteurs, tempo, vrai nom ou membres, chœurs, danse, mise en scène, passé du pays au concours, lien pour réécouter. Jamais le résultat de l'année.
+- **Traduction par l'IA du PC** quand le français n'existe pas : toute seule, avant la soirée, dès que le PC est allumé. L'écran dit « Traduction automatique ». Rien pendant une soirée : le PC sert à la télé.
+- **Soirée en préparation** : un bloc dit combien de chansons ont leurs paroles et combien restent à traduire, avec « Traduire maintenant ».
+- **Toutes les autres éditions** : une case dans Réglages › Paroles les fait traduire une à une, de la plus récente à 1956.
+- Les paroles restent sur le NAS. Chanson inconnue : l'écran de note d'avant, sans onglet.
+- Sources : EurovisionAPI/dataset, jekrch/eurovision-ranker et jekrch/eurovision-scraper (textes de Wikipédia, CC BY-SA 4.0).
+
 ## 1.73.0 — 31/12/2026
 Les éditions de l'Eurovision, lues sur GitHub (demande du propriétaire).
 - **« Importer la liste »** dans une soirée en préparation : l'appli cherche elle-même l'édition et l'émission (finales et demi-finales de 1957 à 2026) et remplit l'ordre de passage, les pays, les artistes, les titres, les vrais votes, le rang, le statut (Big 5, Hôte) et les liens. Une liste déjà enregistrée n'est remplacée qu'après confirmation. Le collage reste là.
 - **Les liens d'écoute se remplissent tout seuls** : après un import ou un collage, ou à l'ajout d'une chanson, les liens YouTube et Spotify qui manquent viennent du même endroit. Un lien déjà là et juste n'est jamais remplacé ; une vidéo disparue n'est pas posée. YouTube : toutes les chansons. Spotify : une partie des finales jusqu'à 2019 ; ailleurs, la recherche reste.
 - **« Chercher les vrais votes »** à la clôture : remplit les cases vides (ou les qualifiés d'une demi-finale), à relire avant d'enregistrer. Une case déjà saisie reste comme elle est.
 - **Avant le concours** : les chansons et les vidéos de l'année arrivent entre février et mars, mais pas l'ordre de passage. L'écran le dit ; coller la liste suffit, les liens suivent.
-- Une copie est gardée dans `/data/catalogue/` : GitHub en panne ou fichier abîmé, la dernière bonne copie sert. Aucune clé, aucun compte, rien à régler. Nouvelle fiche dans Connexion. Les paroles ne sont jamais lues.
+- Une copie est gardée dans `/data/catalogue/` : GitHub en panne ou fichier abîmé, la dernière bonne copie sert. Aucune clé, aucun compte, rien à régler. Nouvelle fiche dans Connexion.
 - Jury et public sont séparés à partir de 2016 (public seul dans les demi-finales depuis 2023). 1956 n'a pas d'ordre de passage dans la source.
 - Sources : jekrch/eurovision-ranker (MIT), EurovisionAPI/dataset, robertbozsik/eurovision-songs-audio-features.
+
+## 1.72.1 — 31/12/2026
+- **La vidéo du dévoilement dans l'album a ses bruitages** : la cloche des points et le feutre de « Stop voting », au même moment et au même niveau qu'à la télé (avant : la musique seule). Les vidéos déjà envoyées sans eux repartent une fois, au premier démarrage, si elles sont encore sur le NAS ; l'ancienne quitte l'album mais reste dans Immich.
 
 ## 1.72.0 — 31/12/2026
 Les retours de la soirée du 30/12 (demandes du propriétaire).

@@ -99,6 +99,11 @@ def ajouter_album(cfg, album: str, ids: list[str]) -> bool:
     return True
 
 
+def retirer_album(cfg, album: str, ids: list[str]) -> None:
+    """1.72.1 : ces photos ou vidéos quittent l'album ; elles restent dans Immich."""
+    _json(_appel(cfg, "DELETE", f"/api/albums/{album}/assets", json={"ids": ids}), 200, 204)
+
+
 def decrire(cfg, asset: str, description: str) -> None:
     _json(_appel(cfg, "PUT", f"/api/assets/{asset}", json={"description": description}), 200)
 

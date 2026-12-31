@@ -232,6 +232,16 @@
     { nom: 'generique_finale', titre: 'Finale' }, { nom: 'generique', titre: 'Repli' }]
   let soirees = $state.raw([]), tousReglages = $state.raw({})          // 1.69.1 : pour « Un habillage » (lib/ReglagesHabillage.svelte)
   const lireSoirees = () => api.get('/api/soirees').then((r) => (soirees = r)).catch(() => {})
+  // 1.74 : traduire aussi les paroles des éditions sans soirée
+  let paroles = $state(null), parolesErreur = $state('')
+  const lireParoles = () => api.get('/api/paroles').then((r) => (paroles = r)).catch(() => {})
+  lireParoles()
+  async function basculerParoles(e) {
+    const c = e.currentTarget, v = c.checked
+    parolesErreur = ''
+    try { const r = await api.put('/api/reglages', { paroles_toutes: v }); tousReglages = r.reglages ?? r; journal?.lire(); lireParoles() }
+    catch (x) { c.checked = !v; parolesErreur = x.message }
+  }
   let videoErreur = $state('')
   async function basculerVideo(e) {
     const c = e.currentTarget, v = c.checked
@@ -245,7 +255,7 @@
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
-    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo' }
+    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo', paroles_toutes: 'Traduire les paroles de toutes les éditions' }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
   let dates = $state([])
@@ -524,6 +534,17 @@
   {#if videoMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{videoMessage}</p>{/if}
 </section>
 
+<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Paroles">
+  <h2 class="text-intertitre font-semibold">Paroles</h2>
+  <p class="mt-1 text-secondaire text-muted-foreground">Les chansons d'une soirée en préparation sont traduites par le PC sans rien régler.</p>
+  <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2" data-paroles-toutes>
+    <input type="checkbox" class="size-5 shrink-0 accent-primary" checked={tousReglages.paroles_toutes === true} disabled={!charges || (paroles && !paroles.ia)} onchange={basculerParoles} />
+    <span><span class="block text-secondaire font-medium">Traduire aussi toutes les autres éditions</span>
+      <span class="block text-petit text-muted-foreground">Une chanson à la fois, de la plus récente à 1956, quand le PC est allumé ; en pause pendant une soirée.
+        {#if paroles && !paroles.ia}L'IA du PC n'est pas réglée.{:else if paroles?.paroles}{paroles.a_traduire ? `Reste ${paroles.a_traduire} sur ${paroles.paroles}.` : `Les ${paroles.paroles} chansons se lisent en français.`}{/if}</span></span>
+  </label>
+  {#if parolesErreur}<p class="mt-2 text-secondaire" role="alert">{parolesErreur}</p>{/if}
+</section>
 <section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
   <h2 class="text-intertitre font-semibold">Dévoilement</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent dans la section Calage, juste en dessous ; l'essai est plus bas, avec l'habillage de ton choix.</p>

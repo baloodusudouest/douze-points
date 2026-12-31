@@ -26,6 +26,8 @@
   import Precedent from './Precedent.svelte'
   import Plus from './Plus.svelte'
   import Envies from './Envies.svelte'
+  import Paroles from './Paroles.svelte'
+  import Infos from './Infos.svelte'
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up'
   import Bookmark from '@lucide/svelte/icons/bookmark'
   import { direPlus } from '$lib/plus.js'
@@ -199,8 +201,27 @@
   const photoRecue = (c) => { if (c && e) e.photos = c }
   async function relireResultats() { try { resultats = await appel('GET', 'resultats'); luResultats = Date.now() } catch { /* relu plus tard */ } }
 
+  // 1.74 : paroles et informations de la chanson ouverte, lues une fois par chanson ; sans elles, l'écran de note est celui d'avant
+  let lues = $state({})
+  let volet = $state('note')
+  let corpsFiche = $state()
+  let aLire = $derived(fiche ? lues[fiche.id] ?? null : null)
+  async function lireParoles(c) {
+    if (!c || lues[c.id] !== undefined) return
+    lues[c.id] = null
+    try {
+      const d = await appel('GET', 'paroles/' + c.id)
+      const infosOk = !!(d.langues.length || Object.keys(d.infos).length || d.pays?.participations || Object.keys(d.ecoute).length)
+      lues[c.id] = d.texte.length || infosOk ? { ...d, infosOk } : null
+    } catch { delete lues[c.id] }           // réseau coupé : on redemandera à la prochaine ouverture
+  }
+  function allerVolet(id) { volet = id; corpsFiche?.scrollTo(0, 0) }
+
   function ouvrir(c) {
     fiche = c
+    allerVolet('note')
+    lireParoles(c)
+    lireParoles(chansons[chansons.findIndex((x) => x.id === c.id) + 1])          // la suivante d'avance
     valeur = notes[c.id]?.valeur ?? 10
     commentaire = notes[c.id]?.commentaire ?? ''
     plus = notes[c.id]?.plus ?? null
@@ -560,7 +581,7 @@
   <div class="voisine">
     <span class="text-grand leading-none"><Drapeau pays={x.c.pays} code={x.c.code_pays} seul /></span>
     <span class="min-w-0 flex-1"><span class="block truncate font-medium">{x.c.pays}</span>
-      {#if x.c.titre}<span class={["reste block truncate text-petit text-muted-foreground", precedent && "serre"]}>{x.c.titre}</span>{/if}
+      {#if x.c.titre}<span class={["reste block truncate text-petit text-muted-foreground", precedent && "serre", precedent && aLire && "hidden"]}>{x.c.titre}</span>{/if}
       <!-- 1.50 (demande du propriétaire du 25/12/2026) : ce que tu en avais dit, pour comparer -->
       {#if notes[x.c.id]?.commentaire}<span class="mot text-petit" data-mot>« {notes[x.c.id].commentaire} »</span>
       {:else}<span class="block text-petit text-muted-foreground" data-sans-mot>Tu n'as rien écrit</span>{/if}</span>
@@ -585,8 +606,9 @@
 {/snippet}
 
 {#if fiche}
-  <div class="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-background px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]" role="dialog" aria-label="Noter {fiche.pays}">
-    {#if precedent}<Precedent chanson={precedent} valeur={notes[precedent.id].valeur} commentaire={notes[precedent.id].commentaire} corriger={() => corriger(precedent)} />{/if}
+  <!-- 1.74 (choix du propriétaire, maquette A du 31/12/2026) : trois onglets ; la note, le curseur et les boutons restent en bas quoi qu'on lise -->
+  <div class="fixed inset-0 z-20 flex flex-col bg-background" role="dialog" aria-label="Noter {fiche.pays}">
+    <div class="shrink-0 px-4 pt-[calc(1rem+env(safe-area-inset-top))]">
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
         <p class="text-secondaire text-muted-foreground">Chanson {fiche.ordre} sur {chansons.length}</p>
@@ -595,10 +617,22 @@
       <Plus pays={fiche.pays} {plus} voulue={envies.includes(fiche.id)} onplus={(v) => { plus = v; touche = true; aConfirmer = false }} onvoulue={(v) => vouloir(fiche.id, v)} />
     </div>
     <p class="wrap-anywhere text-muted-foreground">{fiche.artiste}{fiche.titre ? ', ' + fiche.titre : ''}</p>
-
+    {#if aLire}
+      <div class="volets" role="tablist" aria-label="Sur cette chanson">
+        {#each [['note', 'Ma note'], ...(aLire.texte.length ? [['paroles', 'Paroles']] : []), ...(aLire.infosOk ? [['infos', 'Infos']] : [])] as [id, nom] (id)}
+          <BoutonNu class="nu-volet" role="tab" aria-selected={volet === id} onclick={() => allerVolet(id)} data-volet={id}>{nom}</BoutonNu>
+        {/each}
+      </div>
+    {/if}
+    </div>
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3" bind:this={corpsFiche} data-corps={volet}>
+    {#if volet === 'paroles' && aLire}<Paroles donnees={aLire} />
+    {:else if volet === 'infos' && aLire}<Infos donnees={aLire} pays={fiche.pays} />
+    {:else}
+    {#if precedent}<Precedent chanson={precedent} valeur={notes[precedent.id].valeur} commentaire={notes[precedent.id].commentaire} corriger={() => corriger(precedent)} />{/if}
     <!-- 1.9 (choix du propriétaire, visuel 6b) : la chanson en grande carte, entre ses voisines déjà notées -->
     <div class="my-auto">
-      <p class={["reste mb-1 text-center text-petit text-muted-foreground", precedent && "serre"]}>{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
+      <p class={["reste mb-1 text-center text-petit text-muted-foreground", precedent && "serre", precedent && aLire && "hidden"]}>{voisins.dessus ? (voisins.plusHaut ? `${voisins.plusHaut} autre${voisins.plusHaut > 1 ? 's' : ''} plus haut` : 'Rien plus haut') : (voisins.notees ? 'Ta meilleure note pour l\'instant' : '')}</p>
       {#if voisins.dessus}{@render voisine(voisins.dessus)}{/if}
       <div class="carte-note" aria-live="polite">
         <span class="text-titre leading-none"><Drapeau pays={fiche.pays} code={fiche.code_pays} seul /></span>
@@ -607,26 +641,31 @@
       </div>
       {#if voisins.egale}<p class="mt-1 text-center text-petit" style="color: #ffd84d">Même note que <Drapeau pays={voisins.egale.c.pays} code={voisins.egale.c.code_pays} />{voisins.egale.c.pays}{voisins.egale.c.titre ? ', ' + voisins.egale.c.titre : ''}{#if notes[voisins.egale.c.id].commentaire}<span class="mot egale" data-mot>« {notes[voisins.egale.c.id].commentaire} »</span>{/if}</p>{/if}
       {#if voisins.dessous}{@render voisine(voisins.dessous)}{/if}
-      <p class={["reste mt-1 text-center text-petit text-muted-foreground", precedent && "serre"]}>{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
-      <div class="mt-4 flex items-center gap-3">
-        <BoutonNu class="nu-invite-demi" aria-label="Un cran de moins" onclick={() => pas(-1)}>−</BoutonNu>
-        <input type="range" min="0" max="20" step={cran} bind:value={valeur} style="--rempli: {valeur * 5}%" oninput={() => { touche = true; aConfirmer = false }} aria-label="Note sur 20" class="curseur flex-1" />
-        <BoutonNu class="nu-invite-demi" aria-label="Un cran de plus" onclick={() => pas(1)}>+</BoutonNu>
-      </div>
+      <p class={["reste mt-1 text-center text-petit text-muted-foreground", precedent && "serre", precedent && aLire && "hidden"]}>{voisins.dessous ? (voisins.plusBas ? `${voisins.plusBas} autre${voisins.plusBas > 1 ? 's' : ''} plus bas` : 'Rien plus bas') : (voisins.notees ? 'Ta plus petite note pour l\'instant' : '')}</p>
     </div>
-
-    <label class="champ">Un mot sur cette chanson (facultatif, signé, lu au dévoilement et dans le magazine)
+    <label class="champ">Un mot sur cette chanson (signé, lu au dévoilement)
       <textarea bind:value={commentaire} oninput={() => (touche = true)} rows="2" maxlength="280"></textarea>
     </label>
-    {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
     <p class="mt-2 flex min-h-5 items-center text-petit text-muted-foreground">
       {#if notes[fiche.id]}<BoutonNu class="underline" onclick={retirer}>Retirer ma note</BoutonNu>
       {:else if aConfirmer}Tu n'as pas bougé la note.&nbsp;<BoutonNu class="underline" onclick={() => enregistrer(1, true)}>Passer sans noter</BoutonNu>
       {:else if !touche}Pas encore notée : bouge le curseur.{/if}
     </p>
+    {/if}
+    </div>
+    <div class="socle">
+      <div class="flex items-center gap-3">
+        <BoutonNu class="nu-invite-demi" aria-label="Un cran de moins" onclick={() => pas(-1)}>−</BoutonNu>
+        <input type="range" min="0" max="20" step={cran} bind:value={valeur} style="--rempli: {valeur * 5}%" oninput={() => { touche = true; aConfirmer = false }} aria-label="Note sur 20" class="curseur min-w-0 flex-1" />
+        <BoutonNu class="nu-invite-demi" aria-label="Un cran de plus" onclick={() => pas(1)}>+</BoutonNu>
+        {#if volet !== 'note'}<span class="chiffre min-w-14 shrink-0 text-right text-titre leading-none" aria-live="polite" data-note-bas>{note(valeur)}</span>{/if}
+      </div>
+    {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
+      {#if volet !== 'note' && aConfirmer}<p class="mt-2 text-petit text-muted-foreground">Tu n'as pas bougé la note.&nbsp;<BoutonNu class="underline" onclick={() => enregistrer(1, true)}>Passer sans noter</BoutonNu></p>{/if}
     <div class="mt-2 grid grid-cols-2 gap-2">
       <Button variant="outline" size="lg" onclick={() => enregistrer(0)}>Retour à la liste</Button>
       <BoutonNu class="nu-invite-suivante" onclick={() => enregistrer(1)} data-suite>{aConfirmer ? `Laisser ${note(valeur)} ? Confirmer` : rangFiche >= chansons.length - 1 ? 'Terminer' : 'Suivante'}</BoutonNu>
+    </div>
     </div>
   </div>
 {/if}
@@ -697,6 +736,12 @@
   @media (prefers-reduced-motion: reduce) { .feuille { animation: none; } }
   :global(.nu-invite-onglet) { min-height: 2.75rem; border-radius: 0.7rem; font-size: 0.85rem; color: var(--muted-foreground); }
   :global(.nu-invite-onglet[aria-current="page"]), :global(.nu-invite-onglet[aria-pressed="true"]) { background: var(--secondary); color: var(--foreground); }
+  /* 1.74 : les onglets, et le bas qui ne bouge pas */
+  .volets { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.25rem; margin-top: 0.75rem; border-radius: 0.9rem; background: var(--card); padding: 0.25rem; }
+  :global(.nu-volet) { min-height: 2.75rem; border-radius: 0.7rem; font-size: 0.95rem; font-weight: 600; }
+  :global(.nu-volet[aria-selected="true"]) { background: var(--primary); color: var(--primary-foreground); }
+  :global(.nu-volet):focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+  .socle { flex: none; border-top: 1px solid var(--border); background: var(--background); padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
   :global(.nu-invite-demi) { width: 3.25rem; height: 3.25rem; border-radius: 999px; border: 1px solid var(--border); font-size: 1.6rem; font-weight: 300; }
   /* Le curseur de la note : une barre épaisse, remplie de rose jusqu'à la note, et un gros bouton facile à tenir */
   .curseur { height: 3rem; -webkit-appearance: none; appearance: none; background: transparent; touch-action: none; }

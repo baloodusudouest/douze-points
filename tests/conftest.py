@@ -15,6 +15,7 @@ def _pas_de_github(adresse):
     raise OSError("pas de réseau dans les tests")
 
 
+main._telecharger_github = lambda adresse, chemin: _pas_de_github(adresse)       # 1.74
 main._lire_github = _pas_de_github        # 1.73 : un test qui veut le catalogue y met son faux GitHub
 
 

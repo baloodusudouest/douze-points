@@ -32,6 +32,7 @@
   import { heureEnClair } from '$lib/billet.js'
   import PromptListe from './PromptListe.svelte'
   import ImportListe from '$lib/ImportListe.svelte'
+  import ParolesSoiree from '$lib/ParolesSoiree.svelte'
   import ModifierSoiree from './ModifierSoiree.svelte'
   import Lancement from './Lancement.svelte'
   import AlerteDrapeaux from './AlerteDrapeaux.svelte'
@@ -448,6 +449,7 @@
         <textarea class="saisie mt-1 w-full" bind:value={collage} rows="5" aria-labelledby="intitule-collage" placeholder={'Une chanson par ligne :\n1;France;Artiste;Titre;Jury;Public;Rang\n2;Suède;Artiste;Titre;;;'}></textarea>
         <p class="mt-1 text-petit text-muted-foreground">Ordre de passage (facultatif : sinon l'ordre des lignes), pays, artiste et titre, séparés par un point-virgule ou une tabulation ; puis, si le concours a déjà eu lieu, points du jury, du public et rang final.</p>
         <Button class="mt-3" variant="outline" onclick={coller} disabled={!collage.trim()}>Enregistrer la liste</Button>
+        <ParolesSoiree {s} />
       </section>
 
       <section class="rounded-2xl border bg-card p-5">

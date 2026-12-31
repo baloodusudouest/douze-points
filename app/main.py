@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, catalogue, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, pc, resultat, visite
+from . import __version__, auth, bruitages, carnet, catalogue, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, paroles, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -138,6 +138,7 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # musique (REPERES_DEVOILEMENT). 1.50 : plus aucun temps réglable (MODE_EMPLOI_S)
                     # 1.50 : la carte d'un invité qui arrive (choix du propriétaire, 25/12/2026 : la photo, cœur découpé dedans)
                     "carte_arrivee": "photo",
+                    "paroles_toutes": False,       # 1.74 : traduire aussi les éditions sans soirée, quand le PC est allumé et libre
                     "devoilement_video": True,     # 1.70 : le dévoilement filmé d'avance par le PC ; non : toujours en direct
                     "arrivees": "",                # 1.69.1 : l'arrivée choisie pour chaque habillage (JSON : identifiant → choix) ; « decor » : sa mise en scène
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
@@ -193,7 +194,7 @@ REGLAGES_NOMS = {
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
-    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo"}
+    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions"}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -247,7 +248,7 @@ async def cycle(app: FastAPI):
     _videos_oubliees()                                 # 1.72 : celles des soirées clôturées avant
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
-    taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(_boucle_tests()), asyncio.create_task(surveiller_donnees())]
+    taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(_boucle_tests()), asyncio.create_task(_boucle_paroles()), asyncio.create_task(surveiller_donnees())]
     j = ETAT["journal"]
     if j is not None:
         taches.append(asyncio.create_task(j.planifier_purge()))
@@ -490,11 +491,30 @@ def _catalogue() -> catalogue.Catalogue:
     return ETAT["catalogue"]
 
 
+def _telecharger_github(adresse_: str, chemin: Path) -> None:       # remplacé dans les tests
+    """1.74 : l'archive publique des paroles, écrite au fil de l'eau, taille bornée."""
+    with httpx.stream("GET", adresse_, timeout=30, follow_redirects=False, headers={"User-Agent": f"douze-points/{__version__}"}) as r:
+        r.raise_for_status()
+        taille = 0
+        with open(chemin, "wb") as f:
+            for m in r.iter_bytes():
+                taille += len(m)
+                if taille > paroles.ARCHIVE_MAX:
+                    raise ValueError("archive trop grosse")
+                f.write(m)
+
+
+def _paroles() -> paroles.Paroles:
+    if "paroles" not in ETAT:
+        ETAT["paroles"] = paroles.Paroles(cfg().data / "paroles", lambda a, c: _telecharger_github(a, c))
+    return ETAT["paroles"]
+
+
 def _essai_catalogue():
     c = _catalogue()
     c.rafraichir(force=True)
     if c.echecs:
-        return False, (f"GitHub : {len(c.echecs)} fichier(s) sur {len(catalogue.FICHIERS)} pas relus. "
+        return False, (f"GitHub : {len(c.echecs)} fichier(s) sur {len(catalogue.TOUJOURS)} pas relus. "
                        + ("La dernière copie sert en attendant." if c.lignes("historique") else "Aucune copie pour l'instant."))
     annees = [int(r["year"]) for n in ("historique", "courant") for r in c.lignes(n) if str(r["year"]).isdigit()]
     return True, f"{len(annees)} chansons lues, de {min(annees)} à {max(annees)}."
@@ -502,8 +522,9 @@ def _essai_catalogue():
 
 SERVICES.ajouter(
     "catalogue-eurovision", "Éditions de l'Eurovision (GitHub)",
-    lit="Les chansons, l'ordre de passage, les vrais votes et les liens YouTube et Spotify de chaque édition, dans trois dépôts "
-        "publics (eurovision-ranker, EurovisionAPI, eurovision-songs-audio-features), sans clé ni compte. La dernière copie est gardée sur le NAS.",
+    lit="Les chansons, l'ordre de passage, les vrais votes, les liens YouTube et Spotify, les paroles et les informations de chaque édition, dans "
+        "quatre dépôts publics (eurovision-ranker, eurovision-scraper, EurovisionAPI, eurovision-songs-audio-features), sans clé ni compte. "
+        "La dernière copie est gardée sur le NAS.",
     ecrit="Rien.", regle=lambda: True, reglage="aucun", essai=_essai_catalogue)
 
 
@@ -666,6 +687,8 @@ PHRASES = {
     "album_cree": (lambda s, c, d: f"Album Immich créé pour {s}.", "immich", "automatique"),
     "photo_perdue": (lambda s, c, d: "Une photo est abandonnée après trop d'essais ratés.", "immich", "automatique"),
     "generique_attend": (lambda s, c, d: f"Le générique de {s} attend son film ({'collage du générique' if (d or {}).get('etat') == 'montage' else 'le PC le tourne encore'}).", None, "automatique"),
+    "video_remplacee": (lambda s, c, d: f"Vidéo du dévoilement de {s} remplacée dans l'album par celle avec les bruitages." if not (d or {}).get("refus") else
+                        f"Vidéo du dévoilement de {s} ajoutée avec les bruitages ; Immich n'a pas voulu retirer l'ancienne ({d['refus']}).", "immich", "automatique"),
     "video_vers_album": (lambda s, c, d: f"Vidéo du dévoilement de {s} envoyée dans l'album.", "immich", "automatique"),
     "film_vers_album": (lambda s, c, d: f"Film de l'ouverture de {s} envoyé dans l'album.", "immich", "automatique"),
     "film_visages": (lambda s, c, d: f"Visages reconnus posés sur le film de {s}.", "immich", "automatique"),
@@ -1348,6 +1371,10 @@ def changer_reglages(cx, corps: dict, restauration: str = "") -> dict:
         if corps["carte_arrivee"] not in CARTES_ARRIVEE:
             raise HTTPException(400, "L'arrivée est « photo », « collection », « coeur », « metal », « coffre », « coulee » ou « alterne ».")
         propres["carte_arrivee"] = corps["carte_arrivee"]
+    if "paroles_toutes" in corps:                         # 1.74
+        if not isinstance(corps["paroles_toutes"], bool):
+            raise HTTPException(422, "Oui ou non.")
+        propres["paroles_toutes"] = corps["paroles_toutes"]
     if "devoilement_video" in corps:                      # 1.70
         if not isinstance(corps["devoilement_video"], bool):
             raise HTTPException(400, "Le dévoilement en vidéo est oui ou non (vrai ou faux).")
@@ -2754,6 +2781,7 @@ def _liens_en_fond(soiree_id: int) -> None:
     def soigner():
         try:
             _soigner_liens(soiree_id)
+            _relire_paroles(soiree_id)                              # 1.74
         except (HTTPException, sqlite3.Error, KeyError) as e:       # soirée supprimée entre-temps, appli qui s'arrête
             logging.getLogger("douze_points").info("Liens d'écoute non complétés (%s)", type(e).__name__)
     _en_fond(soigner)
@@ -4406,20 +4434,37 @@ def _videos_oubliees() -> None:
                                                "AND id NOT IN (SELECT soiree_id FROM video_immich)")]
         for sid in ids:
             _video_vers_album(sid, au_demarrage=True)
+        # 1.72.1 (retour du propriétaire du 31/12/2026) : celles parties sans la cloche des points ni le feutre repartent, une seule fois
+        with base(cfg().data) as cx:
+            for r in cx.execute("SELECT soiree_id FROM video_immich WHERE bruitages=0 AND immich_id IS NOT NULL").fetchall():
+                if _fichiers_video(r["soiree_id"])[0].is_file() and _fichier_son("devoilement"):
+                    cx.execute("UPDATE video_immich SET ancien=immich_id, immich_id=NULL, dans_album=0, decrit=0, tague=0, visages=0, envoye_le=NULL, "
+                               "essais=0, erreur='', le=? WHERE soiree_id=?", (maintenant(), r["soiree_id"]))
     except (sqlite3.Error, OSError, KeyError) as e:
         logging.getLogger("douze-points").warning("Vidéos du dévoilement à envoyer : %s", type(e).__name__)
 
 
 def _video_sonorisee(soiree_id: int) -> tuple[Path, Path | None]:
-    """La vidéo du dévoilement avec sa musique, et le fichier à effacer après l'envoi ; sans musique ou sans ffmpeg : la vidéo muette."""
+    """La vidéo du dévoilement avec sa musique et ses bruitages, et le fichier à effacer après l'envoi ; sans musique ou sans ffmpeg : la
+    vidéo muette."""
     video, musique = _fichiers_video(soiree_id)[0], _fichier_son("devoilement")
     if video.is_file() and musique:
         sortie = video.with_name(f"album-devoilement-{soiree_id}.webm")
+        piste = video.with_name(f"album-bruitages-{soiree_id}.wav")
         try:
-            montage.sonoriser(video, musique, sortie)
+            try:
+                with lecture(cfg().data) as cx:
+                    d = _devoilement(cx, _soiree(cx, soiree_id))
+                bruitages.piste(bruitages.moments(d), d["bords"]["reperes"]["fin"] / 1000, piste)
+            except (montage.MontageErreur, OSError, KeyError, ValueError) as e:
+                logging.getLogger("douze-points").warning("Vidéo du dévoilement envoyée sans bruitages : %s", e)
+                piste.unlink(missing_ok=True)
+            montage.sonoriser(video, musique, sortie, piste if piste.is_file() else None)
             return sortie, sortie
         except (montage.MontageErreur, OSError) as e:
             logging.getLogger("douze-points").warning("Vidéo du dévoilement envoyée sans musique : %s", e)
+        finally:
+            piste.unlink(missing_ok=True)
     return video, None
 
 
@@ -4446,7 +4491,7 @@ def _envoyer_film(soiree_id: int, table: str = "film_immich") -> None:
             if a_effacer:
                 a_effacer.unlink(missing_ok=True)
         with base(c.data) as cx:
-            cx.execute(f"UPDATE {table} SET immich_id=? WHERE soiree_id=?", (asset, soiree_id))
+            cx.execute(f"UPDATE {table} SET immich_id=?{', bruitages=1' if devoilement else ''} WHERE soiree_id=?", (asset, soiree_id))
     if not fi["dans_album"]:
         with base(c.data) as cx:
             album = cx.execute("SELECT immich_album FROM soiree WHERE id=?", (soiree_id,)).fetchone()["immich_album"]
@@ -4469,8 +4514,23 @@ def _envoyer_film(soiree_id: int, table: str = "film_immich") -> None:
         _visages_du_film(soiree_id, asset)
         with base(c.data) as cx:
             cx.execute(f"UPDATE {table} SET visages=1 WHERE soiree_id=?", (soiree_id,))
+    if devoilement and fi["ancien"] and fi["ancien"] != asset:
+        _retirer_ancienne_video(soiree_id, fi["ancien"])
     with base(c.data) as cx:
         cx.execute(f"UPDATE {table} SET envoye_le=?, erreur='' WHERE soiree_id=?", (maintenant(), soiree_id))
+
+
+def _retirer_ancienne_video(soiree_id: int, ancien: str) -> None:
+    """1.72.1 : la vidéo sans bruitages quitte l'album (jamais effacée d'Immich). Refus d'Immich : dit au journal, l'envoi est fini quand même."""
+    with lecture(cfg().data) as cx:
+        album = cx.execute("SELECT immich_album FROM soiree WHERE id=?", (soiree_id,)).fetchone()["immich_album"]
+    refus = ""
+    try:
+        immich.retirer_album(cfg(), album, [ancien])
+    except (immich.ImmichErreur, httpx.HTTPError) as e:
+        refus = str(e)[:200] or type(e).__name__
+    with base(cfg().data) as cx:
+        journal(cx, "video_remplacee", str(soiree_id), {"refus": refus})
 
 
 def _visages_du_film(soiree_id: int, asset: str) -> None:
@@ -4713,6 +4773,214 @@ def invite_etat(jeton: str, request: Request):
 CLINS: dict[str, dict] = json.loads((Path(__file__).parent / "clins.json").read_text(encoding="utf-8"))
 CLINS_DU_DEVOILEMENT = {"Le 12", "Fin des votes", "Les votes du public", "Le compte à rebours", "La remontée", "Le vainqueur", "Le podium",
                         "Toute la soirée"}
+
+
+# ================================================================ 1.74 : paroles, traduction et informations sur l'écran de note
+# Choix du propriétaire (31/12/2026) : trois onglets (Ma note, Paroles, Infos) ; sans français connu, l'IA du PC traduit, avant la soirée,
+# et l'écran le dit. Les paroles sont protégées : servies aux seuls téléphones de la soirée et à la régie, jamais écrites dans le journal.
+
+PAROLES_PERIODE_S = 300
+PAROLES_ECHEC_S = 24 * 3600
+PAROLES_DELAI_S = 180
+PAROLES_VERROU = threading.Lock()
+
+
+def _fiches(s: dict, chansons: list[dict]) -> dict[int, dict]:
+    """Chanson de la soirée → sa fiche (paroles.fiche). Lecture des copies du NAS seulement : jamais de réseau ici."""
+    if not catalogue.famille(s["concours"]):
+        return {}
+    connues = _paroles().edition(s["annee"]) if catalogue.famille(s["concours"]) == "europe" else []
+    if not connues:
+        connues = [{**f, "vo": paroles.propre(f["vo"]), "en": paroles.propre(f["en"])} for f in _catalogue().textes(s["concours"], s["annee"])]
+    paires = catalogue.associer(chansons, connues, code_de)
+    return {c["id"]: paires[c["id"]] for c in chansons if c["id"] in paires and catalogue.meme_chanson(c, paires[c["id"]])}
+
+
+def _relire_paroles(soiree_id: int) -> None:
+    with lecture(cfg().data) as cx:
+        s = dict(_soiree(cx, soiree_id))
+    f = catalogue.famille(s["concours"])
+    if f == "europe":
+        _paroles().rafraichir(s["annee"])
+    if f and (f == "asie" or not _paroles().edition(s["annee"])):
+        _catalogue().rafraichir(catalogue.AU_BESOIN)
+
+
+def _traductions(cx, fiches) -> dict[str, str]:
+    cles = list({paroles.empreinte(f["vo"]) for f in fiches if paroles.a_traduire(f)})
+    return {r["empreinte"]: r["texte"] for i in range(0, len(cles), 500) for r in cx.execute(
+        f"SELECT empreinte, texte FROM traduction WHERE empreinte IN ({','.join('?' * len(cles[i:i + 500]))})", cles[i:i + 500])}
+
+
+def _demander_traduction(systeme: str, texte: str) -> str:          # remplacé dans les tests
+    c = cfg()
+    def sonder(u):
+        httpx.get(f"{u}/api/tags", timeout=ia_adresses.CONNEXION_S).raise_for_status()
+    url = ia_adresses.Adresses(c.ollama_url, c.ollama_url_secours).choisir(sonder)
+    r = httpx.post(f"{url}/api/chat", timeout=httpx.Timeout(PAROLES_DELAI_S, connect=ia_adresses.CONNEXION_S), json={
+        "model": c.ollama_modele, "stream": False, "options": {"temperature": 0.2, "num_ctx": 4096},
+        "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": texte}]})
+    r.raise_for_status()
+    return str(r.json().get("message", {}).get("content") or "")
+
+
+def _soiree_en_cours() -> bool:
+    """Une soirée ouverte depuis moins de dix-huit heures : le PC sert à la télé et aux vidéos, il ne traduit pas."""
+    limite = (datetime.now().astimezone() - timedelta(hours=18)).isoformat()
+    with lecture(cfg().data) as cx:
+        lignes = [r["ouverte_le"] for r in cx.execute("SELECT ouverte_le FROM soiree WHERE etat IN ('ouverte', 'devoilement') AND ouverte_le IS NOT NULL")]
+    return any(datetime.fromisoformat(x).astimezone() >= datetime.fromisoformat(limite) for x in lignes)
+
+
+def _a_traduire(toutes: bool):
+    """Les fiches sans français, celles des soirées en préparation d'abord, puis (réglage) chaque édition, de la plus récente à 1956."""
+    with lecture(cfg().data) as cx:
+        prevues = [(dict(s), _chansons(cx, s["id"])) for s in cx.execute("SELECT * FROM soiree WHERE etat='brouillon' ORDER BY id DESC").fetchall()]
+    for s, chansons in prevues:
+        yield from _fiches(s, chansons).values()
+    if toutes:
+        for a in _paroles().annees():
+            yield from _paroles().edition(a)
+
+
+def _tour_paroles(budget_s: float = 280, seule: int | None = None) -> dict:
+    """Traduit ce qui manque, une chanson à la fois, tant que le PC répond et qu'aucune soirée n'est en cours. Rend {faites, arret}."""
+    if not (cfg().ollama_url and cfg().ollama_modele):
+        return {"faites": 0, "arret": "sans_ia"}
+    if not PAROLES_VERROU.acquire(blocking=False):
+        return {"faites": 0, "arret": "deja"}
+    faites, debut, echecs, arret = 0, time.monotonic(), ETAT.setdefault("paroles_echecs", {}), "fini"
+    try:
+        if seule is not None:
+            with lecture(cfg().data) as cx:
+                fiches = list(_fiches(dict(_soiree(cx, seule)), _chansons(cx, seule)).values())
+        else:
+            fiches = _a_traduire(bool(_reglage_auto("paroles_toutes")))
+        for f in fiches:
+            if not paroles.a_traduire(f):
+                continue
+            k = paroles.empreinte(f["vo"])
+            if seule is None and time.monotonic() - echecs.get(k, -PAROLES_ECHEC_S) < PAROLES_ECHEC_S:
+                continue
+            with lecture(cfg().data) as cx:
+                if cx.execute("SELECT 1 FROM traduction WHERE empreinte=?", (k,)).fetchone():
+                    continue
+            if _soiree_en_cours():
+                arret = "soiree"
+                break
+            if time.monotonic() - debut > budget_s:
+                arret = "suite"
+                break
+            ETAT["paroles_en_cours"] = True
+            try:
+                texte = paroles.traduire(f, _demander_traduction)
+            except ValueError:                                  # réponse trouée, deux fois : cette chanson attendra demain
+                echecs[k] = time.monotonic()
+                continue
+            except (httpx.HTTPError, OSError) as e:             # PC éteint ou trop lent : on n'insiste pas
+                arret = "pc"
+                logging.getLogger("douze_points").info("Traduction des paroles : IA du PC injoignable (%s)", type(e).__name__)
+                break
+            with base(cfg().data) as cx:
+                cx.execute("INSERT OR REPLACE INTO traduction(empreinte, texte, modele, le) VALUES(?,?,?,?)", (k, texte, cfg().ollama_modele, maintenant()))
+            faites += 1
+    finally:
+        ETAT["paroles_en_cours"], ETAT["paroles_arret"] = False, arret
+        PAROLES_VERROU.release()
+    return {"faites": faites, "arret": arret}
+
+
+async def _boucle_paroles() -> None:
+    while True:
+        await asyncio.sleep(PAROLES_PERIODE_S)
+        try:
+            await asyncio.to_thread(_preparer_paroles)
+        except Exception as e:  # noqa: BLE001 — jamais les paroles n'arrêtent l'appli
+            logging.getLogger("douze_points").warning("Paroles : %s", type(e).__name__)
+
+
+def _preparer_paroles() -> None:
+    """Toutes les cinq minutes : relit les textes si besoin (l'archive se surveille elle-même), puis traduit."""
+    with lecture(cfg().data) as cx:
+        prevues = [r["id"] for r in cx.execute("SELECT id FROM soiree WHERE etat='brouillon'")]
+    for i in prevues:
+        _relire_paroles(i)
+    if _reglage_auto("paroles_toutes"):
+        _paroles().rafraichir()
+    _tour_paroles()
+
+
+def _bilan_paroles(cx, fiches) -> dict:
+    fiches = [f for f in fiches if f.get("vo")]
+    faites = _traductions(cx, fiches)
+    return {"paroles": len(fiches), "a_traduire": sum(paroles.a_traduire(f) and paroles.empreinte(f["vo"]) not in faites for f in fiches)}
+
+
+@app.get("/api/soirees/{soiree_id}/paroles")
+def paroles_soiree(soiree_id: int):
+    """Où en sont les paroles de cette soirée (des nombres, jamais un texte)."""
+    with lecture(cfg().data) as cx:
+        s, chansons = dict(_soiree(cx, soiree_id)), _chansons(cx, soiree_id)
+        bilan = _bilan_paroles(cx, _fiches(s, chansons).values())
+    return {**bilan, "total": len(chansons), "ia": bool(cfg().ollama_url and cfg().ollama_modele),
+            "en_cours": bool(ETAT.get("paroles_en_cours")), "arret": ETAT.get("paroles_arret", "")}
+
+
+@app.post("/api/soirees/{soiree_id}/paroles/traduire")
+def paroles_traduire(soiree_id: int):
+    """Tout de suite, sans attendre le tour de cinq minutes ; retente aussi les chansons ratées."""
+    with lecture(cfg().data) as cx:
+        _soiree(cx, soiree_id)
+    if not (cfg().ollama_url and cfg().ollama_modele):
+        raise HTTPException(409, "L'IA du PC n'est pas réglée.")
+    if _soiree_en_cours():
+        raise HTTPException(409, "Une soirée est en cours : le PC est réservé à la télé.")
+    def faire():
+        try:
+            _relire_paroles(soiree_id)
+            _tour_paroles(budget_s=3600, seule=soiree_id)
+        except (HTTPException, sqlite3.Error, KeyError) as e:
+            ETAT["paroles_en_cours"] = False
+            logging.getLogger("douze_points").info("Paroles non préparées (%s)", type(e).__name__)
+    ETAT["paroles_en_cours"], ETAT["paroles_arret"] = True, ""
+    _en_fond(faire)
+    return {"ok": True}
+
+
+@app.get("/api/paroles")
+def paroles_toutes():
+    """Réglages : l'avancement pour toutes les éditions."""
+    fiches = [f for a in _paroles().annees() for f in _paroles().edition(a)]
+    with lecture(cfg().data) as cx:
+        return {**_bilan_paroles(cx, fiches), "ia": bool(cfg().ollama_url and cfg().ollama_modele),
+                "en_cours": bool(ETAT.get("paroles_en_cours")), "arret": ETAT.get("paroles_arret", "")}
+
+
+@app.get("/invite/{jeton}/api/paroles/{chanson_id}")
+def invite_paroles(jeton: str, chanson_id: int, request: Request):
+    """Pour un téléphone de la soirée : paroles, français et informations d'une chanson. Rien du résultat de l'année."""
+    with lecture(cfg().data) as cx:
+        s = dict(_porte(cx, jeton))
+        if s["etat"] == "brouillon":
+            raise HTTPException(409, "La soirée n'a pas commencé.")
+        _moi(cx, s, request)
+        chanson = next((c for c in _chansons(cx, s["id"]) if c["id"] == chanson_id), None)
+        if chanson is None:
+            raise HTTPException(404, "Chanson inconnue.")
+        f = _fiches(s, [chanson]).get(chanson_id)
+        code = code_de(chanson) or (f or {}).get("code", "")
+        francais, origine = "", ""
+        if f and f["fr"]:
+            francais, origine = f["fr"], "depot"
+        elif f and paroles.a_traduire(f):
+            francais = _traductions(cx, [f]).get(paroles.empreinte(f["vo"]), "")
+            origine = "ia" if francais else ""
+    europe = catalogue.famille(s["concours"]) == "europe"
+    return {"texte": paroles.paires(f["vo"], francais) if f and f["vo"] else [], "francais": origine,
+            "langues": [paroles.langue(x) for x in f["langues"]] if f else [],
+            "infos": {k: v for k, v in (f["infos"] if f else {}).items() if v},
+            "pays": _catalogue().passe(code, s["annee"]) if europe and code else None,
+            "ecoute": {k: v["lien"] for k, v in liens.ecoute(chanson).items() if v["sur"]}}
 
 
 @app.get("/invite/{jeton}/api/decor")

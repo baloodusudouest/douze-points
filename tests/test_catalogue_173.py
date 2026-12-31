@@ -89,7 +89,7 @@ def test_importer_une_finale_passee(client, github):
     assert par["AT"] == "hote" and par["DE"] == "big5" and par["AL"] == ""
     n = len(github.demandes)                                                     # tout est frais : rien n'est redemandé
     client.get(f"/api/soirees/{i}/catalogue")
-    assert len(github.demandes) == n == len(catalogue.FICHIERS)
+    assert len(github.demandes) == n
 
 
 def test_avant_2016_pas_de_jury_ni_de_public(client, github):
