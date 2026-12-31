@@ -906,7 +906,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         enregistrer_bloc(p, "sons")
         p.get_by_role("button", name="Écouter : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)").click()
         assert "ouverture" in sons_demandes(p)
-        fichier = p.get_by_label("Remplacer par un fichier : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)")
+        fichier = p.get_by_label("Remplacer par un fichier : Ouverture du sachet (un invité arrive, carte sur l'écran du QR code)", exact=True)
         fichier.set_input_files(image_de_demo("4x4", "pas-un-son"))           # illisible : refusé avant l'envoi
         # 1.34.2 : le message est sur la ligne du son, pas sous la liste
         p.locator("[data-message-son='ouverture'][role='alert']", has_text="ne se lit pas dans ce navigateur").wait_for()

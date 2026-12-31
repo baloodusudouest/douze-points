@@ -9,7 +9,7 @@ from tests.conftest import connecter
 from tests.test_ecrans import TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_141 import api, entrer  # noqa: F401
 
-SCENES = re.findall(r"cle: '([\w-]+)', nom", (Path(__file__).parent.parent / "frontend/src/lib/visite.js").read_text(encoding="utf-8"))
+SCENES = re.findall(r"cle: '([\w-]+)', nom: (?:'[^']*'|\"[^\"]*\"), s:", (Path(__file__).parent.parent / "frontend/src/lib/visite.js").read_text(encoding="utf-8"))
 HYMNE = ("titre", "defile", "groupe", "invites", "ensemble", "douze")
 # ce qui prouve l'écran, et le temps à attendre pour le voir installé (ms)
 PREUVES = {"controle": ("[data-controle]", 600), "preparation": ("[data-preparation-tele]", 600), "accueil": (".accueil .qr img", 600), "arrivee": ("[data-sachet]", 7500),
