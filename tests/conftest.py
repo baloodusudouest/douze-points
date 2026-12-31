@@ -11,6 +11,13 @@ MOT_DE_PASSE = "mot-de-passe-de-test"
 PRENOMS = ["Aglaé", "Barnabé", "Célestine", "Désiré"]
 
 
+def _pas_de_github(adresse):
+    raise OSError("pas de réseau dans les tests")
+
+
+main._lire_github = _pas_de_github        # 1.73 : un test qui veut le catalogue y met son faux GitHub
+
+
 def faux_annuaire(services):
     """L'annuaire de l'Anneau sans réseau (adresses de la plage de documentation)."""
     return maison.Annuaire(url="http://anneau.exemple", jeton="jeton-commun", lire=lambda: services)

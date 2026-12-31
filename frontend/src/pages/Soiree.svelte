@@ -31,6 +31,7 @@
   import { dateCourte } from '$lib/dates.ts'
   import { heureEnClair } from '$lib/billet.js'
   import PromptListe from './PromptListe.svelte'
+  import ImportListe from '$lib/ImportListe.svelte'
   import ModifierSoiree from './ModifierSoiree.svelte'
   import Lancement from './Lancement.svelte'
   import AlerteDrapeaux from './AlerteDrapeaux.svelte'
@@ -438,6 +439,8 @@
           </ol>
           </Repliable>
         {/if}
+        <!-- 1.73 : la liste de l'édition, lue sur GitHub par le serveur -->
+        <ImportListe {s} onfait={lire} />
         <!-- 1.13 : le « ? » propose un prompt pour obtenir la liste avec une IA (vrais votes compris si le concours est passé) -->
         <div class="mt-4">
           <PromptListe titre={s.nom} emission={s.emission}><span class="text-secondaire font-medium" id="intitule-collage">{s.chansons.length ? 'Remplacer la liste' : 'Coller la liste, dans l\'ordre de passage'}</span></PromptListe>

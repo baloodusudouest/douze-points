@@ -70,3 +70,14 @@ def verifier(service: str, lien: str, artiste: str, titre: str, lire) -> bool | 
     vu = _mots(f"{d.get('title') or ''} {d.get('author_name') or ''}")
     voulu = _mots(titre) or _mots(artiste)
     return bool(voulu) and len(voulu & vu) * 2 >= len(voulu)
+
+
+def vivant(service: str, lien: str, lire) -> bool:
+    """1.73 : pour un lien de confiance (le catalogue) : faux seulement si la page n'existe pas (404, ou 400 pour un identifiant faux).
+    Une vidéo qui refuse l'incrustation (401, 403) se regarde quand même ; pas de réponse : le lien reste."""
+    if service not in OEMBED:
+        return True
+    try:
+        return lire(OEMBED[service] + quote(lien, safe=""))[0] not in (400, 404)
+    except Exception:                       # noqa: BLE001 — pas de réseau
+        return True

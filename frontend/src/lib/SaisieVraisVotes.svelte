@@ -34,6 +34,33 @@
     } catch (e) { erreur = e.message }
   })
 
+  // 1.73 : les vrais votes lus sur GitHub. Ils remplissent les cases vides, à relire avant d'enregistrer ; une case déjà saisie reste.
+  async function trouver() {
+    erreur = ''; message = ''; occupe = true
+    try {
+      const { votes, total } = await api.get(`/api/soirees/${soiree.id}/officiel/catalogue`)
+      let remplis = 0, gardes = 0
+      if (soiree.demi) {
+        const connus = Object.values(votes).filter((v) => v.qualifie !== null && v.qualifie !== undefined)
+        if (connus.length && Object.values(saisie).some((v) => v.qualifie !== null)) gardes = 1
+        else for (const [id, v] of Object.entries(votes)) if (saisie[id] && v.qualifie !== null && v.qualifie !== undefined) { saisie[id].qualifie = v.qualifie; remplis++ }
+      } else for (const [id, v] of Object.entries(votes)) {
+        if (!saisie[id]) continue
+        let neuf = false
+        for (const k of ['jury', 'public', 'rang']) {
+          if (v[k] === null || v[k] === undefined) continue
+          if (saisie[id][k] === '' || saisie[id][k] === null) { saisie[id][k] = v[k]; neuf = true }
+          else if (Number(saisie[id][k]) !== v[k]) gardes++
+        }
+        if (neuf) remplis++
+      }
+      message = remplis ? `${remplis} pays sur ${total} remplis. Relis, puis enregistre.` + (gardes ? ' Tes saisies différentes sont gardées.' : '')
+        : gardes ? 'Rien à remplir : tes saisies sont gardées, même là où elles diffèrent.'
+        : Object.keys(votes).length ? (soiree.demi ? 'Les qualifiés ne sont pas encore connus.' : 'Tout est déjà rempli.')
+        : 'Pas encore publiés. En 2026, ils sont arrivés six jours après la finale.'
+    } catch (e) { erreur = e.message } finally { occupe = false }
+  }
+
   const corps = () => ({ resultats: Object.entries(saisie).map(([id, v]) => soiree.demi
     ? { chanson_id: +id, qualifie: !!v.qualifie }
     : { chanson_id: +id, jury: v.jury, public: v.public, rang: v.rang }) })
@@ -103,6 +130,7 @@
     {#if soiree.manques?.length}<p class="mt-3 text-secondaire text-muted-foreground">Encore à saisir : {soiree.manques.join(' ; ')}. Tu peux clôturer quand même et compléter plus tard.</p>{/if}
     <div class="mt-4 flex flex-wrap gap-2">
       <Button onclick={enregistrer} disabled={occupe}>Enregistrer</Button>
+      <Button variant="outline" onclick={trouver} disabled={occupe} data-trouver-votes>Chercher les vrais votes</Button>
       <Button variant="valider" onclick={cloturer} disabled={occupe}>{soiree.a_cloturer ? 'Clôturer la soirée' : 'Clôturer à nouveau'}</Button>
     </div>
     <p class="mt-2 text-petit text-muted-foreground">La clôture envoie la soirée à carnet et fige le résultat officiel lu par Gazette. Une nouvelle clôture remplace la soirée dans carnet et refait le résultat officiel.</p>

@@ -44,7 +44,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, carnet, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, pc, resultat, visite
+from . import __version__, auth, carnet, catalogue, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -469,6 +469,42 @@ def _essai_ia_du_pc():
     if complet(c.ollama_modele) not in [complet(n) for n in noms]:
         return False, ia_panne.MODELE_ABSENT + voie + "."
     return True, "Le PC répond et le modèle réglé y est" + voie + "."
+
+
+def _lire_github(adresse_: str) -> bytes:       # remplacé dans les tests : jamais de réseau
+    """1.73 : un fichier public de GitHub. Ni clé, ni compte, ni redirection ; taille bornée."""
+    with httpx.stream("GET", adresse_, timeout=8, follow_redirects=False, headers={"User-Agent": f"douze-points/{__version__}"}) as r:
+        r.raise_for_status()
+        morceaux, taille = [], 0
+        for m in r.iter_bytes():
+            taille += len(m)
+            if taille > catalogue.TAILLE_MAX:
+                raise ValueError("fichier trop gros")
+            morceaux.append(m)
+    return b"".join(morceaux)
+
+
+def _catalogue() -> catalogue.Catalogue:
+    if "catalogue" not in ETAT:
+        ETAT["catalogue"] = catalogue.Catalogue(cfg().data / "catalogue", lambda a: _lire_github(a))
+    return ETAT["catalogue"]
+
+
+def _essai_catalogue():
+    c = _catalogue()
+    c.rafraichir(force=True)
+    if c.echecs:
+        return False, (f"GitHub : {len(c.echecs)} fichier(s) sur {len(catalogue.FICHIERS)} pas relus. "
+                       + ("La dernière copie sert en attendant." if c.lignes("historique") else "Aucune copie pour l'instant."))
+    annees = [int(r["year"]) for n in ("historique", "courant") for r in c.lignes(n) if str(r["year"]).isdigit()]
+    return True, f"{len(annees)} chansons lues, de {min(annees)} à {max(annees)}."
+
+
+SERVICES.ajouter(
+    "catalogue-eurovision", "Éditions de l'Eurovision (GitHub)",
+    lit="Les chansons, l'ordre de passage, les vrais votes et les liens YouTube et Spotify de chaque édition, dans trois dépôts "
+        "publics (eurovision-ranker, EurovisionAPI, eurovision-songs-audio-features), sans clé ni compte. La dernière copie est gardée sur le NAS.",
+    ecrit="Rien.", regle=lambda: True, reglage="aucun", essai=_essai_catalogue)
 
 
 SERVICES.ajouter(
@@ -2626,7 +2662,10 @@ def _entier_ou_rien(v) -> int | None:
 @app.put("/api/soirees/{soiree_id}/chansons")
 def chansons_remplacer(soiree_id: int, corps: dict = Body(...)):
     """Brouillon : la liste entière, dans l'ordre de passage (lignes, ou texte collé)."""
-    chansons = lire_collage(str(corps["texte"])) if "texte" in corps else list(corps.get("chansons") or [])
+    return _remplacer_chansons(soiree_id, lire_collage(str(corps["texte"])) if "texte" in corps else list(corps.get("chansons") or []))
+
+
+def _remplacer_chansons(soiree_id: int, chansons: list[dict]) -> dict:
     with base(cfg().data) as cx:      # les noms de pays déjà reliés par l'hôte reçoivent leur drapeau
         alias = {r["cle"]: r["code"] for r in cx.execute("SELECT cle, code FROM alias_pays")}
     for c in chansons:
@@ -2650,8 +2689,8 @@ def chansons_remplacer(soiree_id: int, corps: dict = Body(...)):
                         _entier_ou_rien(c.get("jury")), _entier_ou_rien(c.get("public")), _entier_ou_rien(c.get("rang")),
                         lire_statut(c.get("statut")), *(liens.trier((c.get("liens") or {}).values()).get(x) for x in liens.SERVICES)))
         rendu = {"chansons": _chansons(cx, soiree_id)}
-    if any(c[f"lien_{x}"] for c in rendu["chansons"] for x in liens.OEMBED):
-        _en_fond(lambda: _verifier_liens(soiree_id))
+    if rendu["chansons"]:
+        _liens_en_fond(soiree_id)
     return rendu
 
 
@@ -2663,17 +2702,111 @@ def _lire_oembed(adresse_: str) -> tuple[int, dict | None]:
         return r.status_code, None
 
 
-def _verifier_liens(soiree_id: int) -> None:
+def _verifier_liens(soiree_id: int, connus: dict[int, dict] | None = None) -> None:
     """1.72 : après le collage, hors de la route : un lien qui ne mène pas à la bonne chanson est effacé (la recherche le remplace)."""
     with lecture(cfg().data) as cx:
         chansons = _chansons(cx, soiree_id)
-    faux = [(c["id"], x, c[f"lien_{x}"]) for c in chansons for x in liens.OEMBED
-            if c[f"lien_{x}"] and liens.verifier(x, c[f"lien_{x}"], c["artiste"], c["titre"], _lire_oembed) is False]
+    def faux_lien(c, x) -> bool:
+        lien = c[f"lien_{x}"]
+        if lien == ((connus or {}).get(c["id"]) or {}).get(x):
+            return not liens.vivant(x, lien, _lire_oembed)
+        return liens.verifier(x, lien, c["artiste"], c["titre"], _lire_oembed) is False
+    faux = [(c["id"], x, c[f"lien_{x}"]) for c in chansons for x in liens.OEMBED if c[f"lien_{x}"] and faux_lien(c, x)]
     if faux:
         with base(cfg().data) as cx:
             for cid, x, lien in faux:
                 cx.execute(f"UPDATE chanson SET lien_{x}=NULL WHERE id=? AND lien_{x}=?", (cid, lien))
         logging.getLogger("douze_points").info("Liens d'écoute écartés : %s", len(faux))
+
+
+# ================================================================ 1.73 : les éditions de l'Eurovision, lues sur GitHub
+
+def _liens_du_catalogue(soiree_id: int) -> tuple[list[dict], dict[int, dict]]:
+    """Les chansons de la soirée, et pour chacune les liens que le catalogue lui connaît (même pays, même chanson)."""
+    with lecture(cfg().data) as cx:
+        s, chansons = dict(_soiree(cx, soiree_id)), _chansons(cx, soiree_id)
+    if not catalogue.famille(s["concours"]):
+        return chansons, {}
+    c = _catalogue()
+    c.rafraichir()
+    paires = c.apparier(chansons, s["concours"], s["annee"], s["emission"], code_de)
+    return chansons, {x["id"]: paires[x["id"]]["liens"] for x in chansons if x["id"] in paires and catalogue.meme_chanson(x, paires[x["id"]])}
+
+
+def _soigner_liens(soiree_id: int) -> int:
+    """Hors de la route : écarte les liens faux, puis remplit ceux qui manquent d'après le catalogue. Un lien déjà là n'est jamais remplacé.
+    Un lien du catalogue est cru sur la chanson (des titres de vidéo disent seulement « ESC 2001 Russia ») : seule une page absente l'écarte."""
+    _, connus = _liens_du_catalogue(soiree_id)
+    _verifier_liens(soiree_id, connus)
+    with lecture(cfg().data) as cx:
+        chansons = _chansons(cx, soiree_id)
+    neufs = [(c["id"], x, connus[c["id"]][x]) for c in chansons for x in liens.OEMBED if not c[f"lien_{x}"] and x in connus.get(c["id"], {})]
+    neufs = [n for n in neufs if liens.vivant(n[1], n[2], _lire_oembed)]
+    if neufs:
+        with base(cfg().data) as cx:
+            for cid, x, lien in neufs:
+                cx.execute(f"UPDATE chanson SET lien_{x}=? WHERE id=? AND lien_{x} IS NULL", (lien, cid))
+        logging.getLogger("douze_points").info("Liens d'écoute trouvés dans le catalogue : %s", len(neufs))
+    return len(neufs)
+
+
+def _liens_en_fond(soiree_id: int) -> None:
+    def soigner():
+        try:
+            _soigner_liens(soiree_id)
+        except (HTTPException, sqlite3.Error, KeyError) as e:       # soirée supprimée entre-temps, appli qui s'arrête
+            logging.getLogger("douze_points").info("Liens d'écoute non complétés (%s)", type(e).__name__)
+    _en_fond(soigner)
+
+
+@app.get("/api/soirees/{soiree_id}/catalogue")
+def catalogue_lire(soiree_id: int):
+    """Ce que GitHub sait de cette émission. `etat` : `liste` (tout est là, dans l'ordre), `sans_ordre` (des chansons, pas l'ordre de
+    passage), `absent`, `hors` (un concours que ces dépôts ne couvrent pas)."""
+    with lecture(cfg().data) as cx:
+        s, deja = dict(_soiree(cx, soiree_id)), _chansons(cx, soiree_id)
+    if not catalogue.famille(s["concours"]):
+        return {"etat": "hors", "nombre": 0, "sans_lien": 0}
+    c = _catalogue()
+    c.rafraichir()
+    liste = c.liste(s["concours"], s["annee"], s["emission"])
+    toutes = liste or c.pays(s["concours"], s["annee"])
+    return {"etat": "liste" if liste else "sans_ordre" if toutes else "absent", "nombre": len(toutes),
+            "youtube": sum("youtube" in x["liens"] for x in toutes), "spotify": sum("spotify" in x["liens"] for x in toutes),
+            "votes": sum(x["rang"] is not None for x in liste), "lu_le": c.lu_le(), "panne": bool(c.echecs),
+            "sans_lien": sum(not x["lien_youtube"] for x in deja)}
+
+
+@app.post("/api/soirees/{soiree_id}/catalogue")
+def catalogue_importer(soiree_id: int):
+    """La liste de l'émission remplace celle du brouillon, comme un collage."""
+    with lecture(cfg().data) as cx:
+        s = dict(_soiree(cx, soiree_id))
+    c = _catalogue()
+    c.rafraichir()
+    liste = c.liste(s["concours"], s["annee"], s["emission"])
+    if not liste:
+        raise HTTPException(409, "L'ordre de passage de cette émission n'est pas encore connu.")
+    return _remplacer_chansons(soiree_id, liste)
+
+
+@app.post("/api/soirees/{soiree_id}/catalogue/liens")
+def catalogue_liens(soiree_id: int):
+    """Remplit les liens qui manquent. Rien d'autre ne change, même soirée ouverte."""
+    return {"trouves": _soigner_liens(soiree_id)}
+
+
+@app.get("/api/soirees/{soiree_id}/officiel/catalogue")
+def catalogue_votes(soiree_id: int):
+    """Les vrais votes trouvés sur GitHub, à relire avant d'enregistrer : rien n'est écrit ici."""
+    with lecture(cfg().data) as cx:
+        s, chansons = dict(_soiree(cx, soiree_id)), _chansons(cx, soiree_id)
+    if not catalogue.famille(s["concours"]):
+        return {"votes": {}, "source": "", "total": len(chansons)}
+    c = _catalogue()
+    c.rafraichir()
+    votes, source = c.votes(s["concours"], s["annee"], s["emission"], chansons, code_de)
+    return {"votes": votes, "source": source, "total": len(chansons)}
 
 
 # ================================================================ 1.18 : modifier une soirée
@@ -2782,7 +2915,9 @@ def chanson_ajouter(soiree_id: int, corps: dict = Body(...)):
                                   "WHERE soiree_id=? AND etat='envoye'", (soiree_id,)).rowcount
             cx.execute("UPDATE soiree SET tous_envoye_le=NULL WHERE id=?", (soiree_id,))
         journal(cx, "chanson_ajoutee", str(soiree_id), {"chanson": nouvelle, "rouverts": rouverts})
-        return {"id": nouvelle, "rouverts": rouverts, "chansons": _chansons(cx, soiree_id)}
+        rendu = {"id": nouvelle, "rouverts": rouverts, "chansons": _chansons(cx, soiree_id)}
+    _liens_en_fond(soiree_id)           # 1.73 : son lien d'écoute, si le catalogue le connaît
+    return rendu
 
 
 @app.get("/api/chansons/{chanson_id}/notes")

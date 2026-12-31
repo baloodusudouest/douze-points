@@ -126,6 +126,7 @@ def test_ouvrir_depuis_la_regie_previent_aussi_home_assistant(client, ha):
 
 def test_sans_webhook_rien_ne_part(client, monkeypatch):
     envois = []
+    monkeypatch.setattr(main, "_liens_en_fond", lambda _: None)          # 1.73 : les liens d'écoute se cherchent aussi en fond
     monkeypatch.setattr(main, "_en_fond", lambda f: envois.append(f))
     Soiree(client)
     assert envois == []
