@@ -147,9 +147,10 @@
   {#if e}
     <div class="onglets" role="group" aria-label="Émission">
       {#each toutes as o (o.cle)}
-        <button type="button" class="onglet" aria-pressed={o.cle === sur} onclick={() => aller(o.cle)} data-onglet-emission={o.cle}>
-          <span class="block text-petit text-muted-foreground">{o.emission}</span><span class="block font-semibold break-words">{o.nom}</span>
-        </button>
+        <Button variant="outline" class="h-auto min-h-15 w-full flex-col items-start justify-center gap-0 rounded-xl px-3.5 py-2 text-left whitespace-normal {o.cle === sur ? 'border-primary! bg-primary/22!' : 'border-border! bg-transparent!'}"
+                aria-pressed={o.cle === sur} onclick={() => aller(o.cle)} data-onglet-emission={o.cle}>
+          <span class="text-petit font-normal {o.cle === sur ? '' : 'text-muted-foreground'}">{o.emission}</span><span class="max-w-full font-semibold break-words">{o.nom}</span>
+        </Button>
       {/each}
     </div>
 
@@ -238,10 +239,7 @@
 
 <style>
   .onglets { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; margin-top: 1rem; }
-  .onglet { min-height: 3.75rem; padding: 0.5rem 0.85rem; border: 1px solid var(--border); border-radius: 0.85rem; background: transparent; text-align: left; cursor: pointer; }
-  .onglet[aria-pressed='true'] { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 22%, transparent); }
-  .onglet[aria-pressed='true'] span:first-child { color: var(--foreground); }
-  .onglet:focus-visible, .icone:focus-visible, .caler:focus-visible, .deposer:focus-within { outline: 3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset: 2px; }
+  .icone:focus-visible, .caler:focus-visible, .deposer:focus-within { outline: 3px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset: 2px; }
   .traits { display: flex; gap: 0.25rem; margin-top: 0.35rem; }
   .traits span { flex: 1; height: 0.4rem; border-radius: 1rem; background: var(--border); }
   .traits .plein { background: var(--primary); }
