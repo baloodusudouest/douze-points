@@ -120,6 +120,10 @@ def test_la_telecommande_montre_l_image_de_la_tele(serveur, navigateur, api, lie
         t.get_by_role("button", name="Se connecter").click()
         t.locator("[data-ouvrir-telecommande]").click()
         t.locator("iframe[title=\"Aperçu de l'écran télé\"]").wait_for()
+        for _ in range(20):                              # la première demande de la télécommande peut suivre l'affichage
+            if api.get("/api/tele?onglet=tele").json()["regarde"]:
+                break
+            t.wait_for_timeout(250)
         assert api.get("/api/tele?onglet=tele").json()["regarde"] is True
         assert api.post("/api/tele/vue?onglet=tele", content=_jpeg((30, 90, 200))).status_code == 200
         vue = t.locator("[data-vue-tele]")
