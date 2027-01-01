@@ -173,12 +173,12 @@
     {#if hymneJoue}
       <div class="mt-2 grid gap-2 sm:grid-cols-2">
         <label class="grid gap-1 text-secondaire">Décalage des affichages (ms)
-          <input class="saisie" type="number" step="10" min="-5000" max="5000" bind:value={decalageHymne} data-decalage-hymne /></label>
+          <input class="saisie w-full" type="number" step="10" min="-5000" max="5000" bind:value={decalageHymne} data-decalage-hymne /></label>
         <label class="grid gap-1 text-secondaire">Tag Immich des cartes postales
-          <input class="saisie" type="text" maxlength="60" bind:value={tagHymne} data-tag-hymne /></label>
+          <input class="saisie w-full" type="text" maxlength="60" bind:value={tagHymne} data-tag-hymne /></label>
         <!-- 1.67 -->
         <label class="grid gap-1 text-secondaire sm:col-span-2">Signature, en bas du « 12 »
-          <input class="saisie" type="text" maxlength="90" placeholder="Sur une idée de …, réalisation …" bind:value={signature} data-signature /></label>
+          <input class="saisie w-full" type="text" maxlength="90" placeholder="Sur une idée de …, réalisation …" bind:value={signature} data-signature /></label>
       </div>
       <div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
         <span class="min-w-0 flex-1 basis-48"><span class="block text-secondaire font-medium">Police des textes</span>

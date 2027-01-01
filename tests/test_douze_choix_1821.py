@@ -67,3 +67,23 @@ def test_le_choix_a_l_ecran(serveur, navigateur, api):  # noqa: F811
             e.verifier(f"1821-soiree-{taille['width']}")
         finally:
             e.contexte.close()
+
+
+def test_les_cases_des_sons_communs_restent_dans_leur_cadre(serveur, navigateur, api):  # noqa: F811
+    """Le tag Immich des cartes postales dépassait quand deux pavés se partagent la largeur."""
+    connecter(api)
+    assert api.put("/api/reglages", json={"ouverture_style": "hymne"}).status_code == 200
+    for largeur in (390, 700, 1024, 1180, 1280):
+        e = Ecran(navigateur, {"width": largeur, "height": 900})
+        p = e.page
+        try:
+            entrer(p, f"{serveur}/#/habillage/sons")
+            p.locator("[data-tag-hymne]").scroll_into_view_if_needed()
+            dehors = p.evaluate("""() => [...document.querySelectorAll('input.saisie, select.saisie')].filter((x) => x.offsetWidth && x.closest('label, fieldset')
+              && x.getBoundingClientRect().right > x.closest('fieldset, section, label').getBoundingClientRect().right + 1
+              || x.offsetWidth && x.closest('label') && x.getBoundingClientRect().right > x.closest('label').getBoundingClientRect().right + 1).map((x) => x.outerHTML.slice(0, 120))""")
+            assert dehors == [], largeur
+            e.verifier(f"1821-sons-{largeur}")
+        finally:
+            e.contexte.close()
+    api.put("/api/reglages", json={"ouverture_style": "terre"})
