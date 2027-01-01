@@ -387,6 +387,106 @@
   "ville": "Yougoslavie",
   "pourquoi": "Six matières pour six républiques : en 1990, Zagreb recevait l'Eurovision au nom de la Yougoslavie."
  },
+ "lugano": {
+  "ville": "Lugano",
+  "pourquoi": "Des camélias : ils fleurissent par centaines au bord des lacs du Tessin, dès la fin de l'hiver. Lugano a reçu le tout premier concours, en 1956."
+ },
+ "francfort": {
+  "ville": "Francfort",
+  "pourquoi": "Le grès gris et bleu des cruches à cidre, le Bembel, que l'on pose au milieu de la table à Francfort."
+ },
+ "hilversum": {
+  "ville": "Hilversum",
+  "pourquoi": "De vieux postes de radio : Hilversum est la ville de la radio et de la télévision aux Pays-Bas."
+ },
+ "cannes": {
+  "ville": "Cannes",
+  "pourquoi": "Du mimosa : en plein hiver, il couvre de jaune les collines au-dessus de Cannes."
+ },
+ "naples": {
+  "ville": "Naples",
+  "pourquoi": "De la porcelaine faite à la main, comme celle de Capodimonte, née à Naples au 18e siècle."
+ },
+ "edimbourg": {
+  "ville": "Édimbourg",
+  "pourquoi": "Un tartan et des chardons : le chardon est la fleur de l'Écosse."
+ },
+ "brighton": {
+  "ville": "Brighton",
+  "pourquoi": "Un manège de bord de mer, avec ses miroirs et ses ampoules. C'est à Brighton qu'ABBA a gagné, en 1974."
+ },
+ "la-haye": {
+  "ville": "La Haye",
+  "pourquoi": "Des maisons en faïence bleue et blanche : Delft, qui en a fait sa spécialité, est juste à côté de La Haye."
+ },
+ "harrogate": {
+  "ville": "Harrogate",
+  "pourquoi": "Des caramels durs : le toffee de Harrogate a été inventé pour faire passer le goût de l'eau des thermes, qui sent le soufre."
+ },
+ "munich": {
+  "ville": "Munich",
+  "pourquoi": "Des bretzels dorés au gros sel : en Bavière, on en mange du petit déjeuner à la fête de la bière."
+ },
+ "goteborg": {
+  "ville": "Göteborg",
+  "pourquoi": "Des homards et des langoustines : la halle aux poissons de Göteborg ressemble à une église, on l'appelle Feskekôrka."
+ },
+ "bergen": {
+  "ville": "Bergen",
+  "pourquoi": "Les maisons de bois de Bryggen, le vieux port des marchands, serrées les unes contre les autres sous la pluie."
+ },
+ "lausanne": {
+  "ville": "Lausanne",
+  "pourquoi": "Un découpage : du papier, des ciseaux, des chalets et des vaches. Un art né dans les montagnes vaudoises."
+ },
+ "millstreet": {
+  "ville": "Millstreet",
+  "pourquoi": "Du cuir et du laiton de harnais : en 1993, ce village d'Irlande a reçu l'Eurovision dans son manège à chevaux."
+ },
+ "birmingham": {
+  "ville": "Birmingham",
+  "pourquoi": "Des bijoux : le quartier des joailliers de Birmingham en fabrique depuis plus de 200 ans."
+ },
+ "istanbul": {
+  "ville": "Istanbul",
+  "pourquoi": "Les lampes en mosaïque de verre du Grand Bazar, toutes allumées en même temps."
+ },
+ "lillehammer": {
+  "ville": "Lillehammer",
+  "pourquoi": "De vieux skis de bois : Lillehammer a reçu les Jeux olympiques d'hiver en 1994."
+ },
+ "hasselt": {
+  "ville": "Hasselt",
+  "pourquoi": "Des spéculoos et des baies de genièvre : les deux spécialités de Hasselt, l'une se mange, l'autre se boit."
+ },
+ "limassol": {
+  "ville": "Limassol",
+  "pourquoi": "Des raisins, des amandes et des caroubes : à Chypre, on appelait la caroube « l'or noir »."
+ },
+ "marsa": {
+  "ville": "Marsa",
+  "pourquoi": "Des luzzus, les barques de pêche de Malte, peintes en bandes de couleurs vives."
+ },
+ "ta-qali": {
+  "ville": "Ta' Qali",
+  "pourquoi": "Du verre soufflé à la main : les verriers travaillent dans le village des artisans de Ta' Qali, sur un ancien aérodrome."
+ },
+ "gliwice": {
+  "ville": "Gliwice",
+  "pourquoi": "De la fonte aussi fine que de la dentelle : la fonderie d'art de Gliwice date de la fin du 18e siècle."
+ },
+ "nice": {
+  "ville": "Nice",
+  "pourquoi": "Des fleurs et des confettis : à Nice, pendant le carnaval, les chars fleuris lancent des bouquets à la foule."
+ },
+ "sotchi": {
+  "ville": "Sotchi",
+  "pourquoi": "Les galets de la mer Noire et des feuilles de thé : on cultive le thé dans les collines au-dessus de Sotchi."
+ },
+ "sopot": {
+  "ville": "Sopot",
+  "pourquoi": "La jetée blanche de Sopot : 511 mètres de planches au-dessus de la mer, la plus longue jetée en bois d'Europe."
+ },
  "lot-et-garonne": {
   "ville": "Lot-et-Garonne",
   "pourquoi": "Des courants côte à côte, comme les rivières du Lot-et-Garonne. Chacun part de son côté, et tous finissent dans la Garonne."

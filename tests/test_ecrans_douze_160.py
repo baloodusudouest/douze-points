@@ -56,7 +56,7 @@ def test_le_generique(serveur, navigateur, api, lieux, nom, habillage, annee, vi
 
 
 @pytest.mark.parametrize("nom, annee, ville", [("bakou", 2012, "Bakou"), ("longue", 2031, "Andorre-la-Vieille"), ("courte", 2010, "Oslo"),
-                                               ("pretee", 1985, "Göteborg"), ("disparu", 1990, "Zagreb")])
+                                               ("pretee", 1985, "Uppsala"), ("disparu", 1990, "Zagreb")])
 def test_a_la_tele_et_sur_les_telephones(serveur, navigateur, api, lieux, nom, annee, ville):
     sid = soiree_finale(api)
     poser(sid, annee=annee, ville=ville, logo="", apero="")

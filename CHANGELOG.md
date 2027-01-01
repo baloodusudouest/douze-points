@@ -2,6 +2,7 @@
 
 ## 1.81.0 — 01/01/2027
 Audit des villes et des pays (demande du propriétaire) : tout pays qui a chanté a son nom, son drapeau, ses couleurs et un « 12 ».
+- **Un « 12 » pour chaque ville qui a reçu un concours** : vingt-cinq de plus (Lugano, Cannes, Naples, Brighton, Göteborg, Istanbul, Nice, Sopot, Sotchi…), chacun avec son « Pourquoi ce 12 ? ». Il y en a 123. Une autre ville emprunte toujours celui de sa capitale.
 - **Vingt-trois pays de plus pour les lumières du salon**, dont tous ceux de l'Eurovision Asia 2026 ; ils prenaient les couleurs de repli.
 - **Les pays disparus** : Yougoslavie, Serbie-et-Monténégro, Tchécoslovaquie, URSS et Allemagne de l'Est ont leur drapeau et leurs couleurs, et peuvent être pays hôte.
 - **Corrigé** : une soirée « Eurovision 1990 » se préremplissait avec la Yougoslavie, que le serveur refusait (« Pays inconnu »).
