@@ -15,6 +15,7 @@
   import ModeEmploi from '$lib/ModeEmploi.svelte'
   import ModeEmploiChanson from '$lib/ModeEmploiChanson.svelte'
   import BoutonSon from '$lib/BoutonSon.svelte'
+  import { courbe } from '$lib/sachet.js'
   import * as sons from '$lib/sons.js'
   import Sachet from '$lib/Sachet.svelte'
   import Arrivee from '$lib/Arrivee.svelte'
@@ -125,7 +126,7 @@
   const CARTES_MAX = 12
   let salues = null                 // ids des invités déjà là (null : pas encore lu)
   let file = $state([])             // groupes d'arrivées à montrer : [[{ id, prenom, jury, portrait }]]
-  let courant = $state(null)        // { n, cartes } en cours
+  let courant = $state(null)        // { n, cartes, reperes } en cours
   let numero = 0
   const portrait = (g) => adresse(`/api/soirees/${soiree.id}/invites/${g.id}/portrait?arrivee=1`)      // 1.61 : la photo d'Immich choisie dans la régie d'abord
   // 1.48 : un cœur par invité sur l'écran du QR code (lib/CoeursInvites.svelte ; avant : l'album Panini) ; chaque carte du sachet
@@ -190,7 +191,7 @@
   function enPanne() {
     panneSpectacle = true
     if (!courant) return
-    if (tele === 'ecran') api.post(`/api/soirees/${soiree.id}/deroule/sachet`, { ms: 13400 + 90 * (courant.cartes.length - 1) }).catch(() => {})
+    if (tele === 'ecran') api.post(`/api/soirees/${soiree.id}/deroule/sachet`, { ms: courbe(courant.reperes).fin + 400 + 90 * (courant.cartes.length - 1) }).catch(() => {})
     courant = { ...courant, genre: null }
   }
   // les images sont là, l'arrivée commence : le serveur connaît sa vraie fin
@@ -202,17 +203,18 @@
     if (cartes) {
       lancement = true
       musiqueAttente()
+      const reperes = await sons.lireReperesSachet(), temps = courbe(reperes)          // 1.76 : calés sur la musique de l'émission
       await tick()                                     // les cases existent : on sait où faire voler les cartes
       cibles = mesurer(cartes)
       // décidé à l'arrivée : une panne en route ne rejoue rien. 1.61 : le grand spectacle choisi dans les Réglages passe devant l'habillage
-      const genre = panneSpectacle || (tele === 'visite' && cartes.length > 2) ? null : genreDe(arrivee, numero), ms = genre ? dureeDe(genre, cartes.length) * 1000 : 13000 + 90 * (cartes.length - 1)
-      courant = { n: ++numero, cartes, volume: volume.pret, genre }
+      const genre = panneSpectacle || (tele === 'visite' && cartes.length > 2) ? null : genreDe(arrivee, numero), ms = genre ? dureeDe(genre, cartes.length) * 1000 : temps.fin + 90 * (cartes.length - 1)
+      courant = { n: ++numero, cartes, volume: volume.pret, genre, reperes }
       // 1.58 : le serveur attend la fin des cartes avant le mode d'emploi (durées de lib/Sachet.svelte)
       if (tele === 'ecran') api.post(`/api/soirees/${soiree.id}/deroule/sachet`, { ms: Math.round(ms + (genre ? 4500 : 400)) }).catch(() => {})
       // 1.58 : juste avant l'envol (10 s), les places sont relevées de nouveau : une image chargée entre-temps a pu les déplacer
       const n = numero
       clearTimeout(minuteCibles)
-      minuteCibles = setTimeout(() => { if (courant?.n === n) cibles = { ...cibles, ...mesurer(cartes) } }, genre ? ms - 1700 : 9400)
+      minuteCibles = setTimeout(() => { if (courant?.n === n) cibles = { ...cibles, ...mesurer(cartes) } }, genre ? ms - 1700 : temps.envol - 680)
       lancement = false
     } else {
       courant = null
@@ -448,7 +450,7 @@
   <div class="qr-coin" data-qr-coin style:bottom={hauteurBarre ? `calc(3vmin + ${hauteurBarre}px)` : null}><img src={qr} alt="QR code du lien des invités" /><span>Scanne pour noter</span></div>
 {/if}
 {#if courant && !parLui}
-  {#key courant.n}{#if courant.genre}<ArriveeSpectacle genre={courant.genre} cartes={courant.cartes} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} onpanne={enPanne} ondebut={commence} />{:else if enScene && courant.volume && arrivee === 'decor'}<Arrivee cartes={courant.cartes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={genreDe(arrivee) || arrivee === 'decor' ? 'photo' : arrivee} cartes={courant.cartes} titre={soiree.nom} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}
+  {#key courant.n}{#if courant.genre}<ArriveeSpectacle genre={courant.genre} cartes={courant.cartes} qr={soiree.lien ? qr : null} {cibles} onpose={poser} onfini={suivant} onpanne={enPanne} ondebut={commence} />{:else if enScene && courant.volume && arrivee === 'decor'}<Arrivee cartes={courant.cartes} reperes={courant.reperes} qr={soiree.lien ? qr : null} onpose={poser} onfini={suivant} />{:else}<Sachet modele={genreDe(arrivee) || arrivee === 'decor' ? 'photo' : arrivee} cartes={courant.cartes} titre={soiree.nom} reperes={courant.reperes} qr={soiree.lien ? qr : null} {logo} plaque={soiree.images.logo_plaque || ''} {cibles} onpose={poser} onfini={suivant} />{/if}{/key}
 {/if}
 {#if ouverture}
   {#key ouverture.version}<OuvertureSoiree donnees={ouverture.donnees} version={ouverture.version} {tele} commande={ouvertureTele} onfini={finOuverture} />{/key}

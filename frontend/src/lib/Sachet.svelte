@@ -21,7 +21,7 @@
   // `cibles` : { id: { x, y, l, r } } centre de chaque case par rapport au centre de l'écran (px), largeur de la case,
   // inclinaison ; sans cible (essai dans les Réglages), la carte se pose au centre et s'efface. `onpose(ids)` : les
   // cartes touchent leurs cases ; `onfini()` : fin de l'animation.
-  import { onMount, onDestroy } from 'svelte'
+  import { onMount, onDestroy, untrack } from 'svelte'
   import CarteCoeur from '$lib/CarteCoeur.svelte'
   import CarteDecoupee from '$lib/CarteDecoupee.svelte'
   import CarteMetal from '$lib/CarteMetal.svelte'
@@ -30,10 +30,13 @@
   import { adoucir, ATTENTE, deux, enRvb, rCase, teintes, VAGUES } from '$lib/coeurs.js'
   import { DEPART, E, enMonde } from '$lib/habillage.js'
   import * as sons from '$lib/sons.js'
-  let { cartes = [], modele = 'photo', titre = '', qr = null, logo = null, plaque = '', cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false } = $props()
+  import { courbe } from '$lib/sachet.js'
+  let { cartes = [], modele = 'photo', titre = '', qr = null, logo = null, plaque = '', cibles = {}, onpose = () => {}, onfini = () => {}, forcerSon = false, reperes = null, muet = false } = $props()
 
-  const DUREE = 13000                      // la vidéo de référence dure 13,05 s
-  const POSE = 0.86                       // la carte touche sa case à 86,6 % (11,26 s)
+  // 1.76 : `reperes` : les moments calés sur la musique (Réglages › Habillage des émissions › Calage) ; rien : les temps de l'appli (13 s, la carte
+  // touche sa case à 11,18 s). `muet` : la page de calage joue la musique elle-même.
+  const temps = courbe(untrack(() => reperes))
+  let scene
   const DECALAGE = 90                      // ms entre deux cartes d'un même sachet
   let qrCasse = $state(false)
   let logoCasse = $state(false)
@@ -92,7 +95,8 @@
     const carte = boite(51, 72, 50, { droit: true })
     return modele === 'metal' ? [carte] : [{ ...carte, o: 1 - adoucir(age, 9.3, 9.8) }, boite(50.4, 50.4, 44, { rond: true })]
   }
-  function decor(h, age) {
+  function decor(h, ageVrai) {
+    const age = temps.visuel(ageVrai * 1000) / 1000
     const trous = age < 2.9 ? [{ x: -0.2, y: 0.17, l: 1.4, h: 0.68, droit: true }] : age < NAIT + 0.15 ? [{ x: 0.37, y: 0.2, l: 0.26, h: 0.66 }]
       : autour(age)
     const part = (i) => adoucir((age - NAIT) * 1.5 - rCase(i), -0.03, 0.12) * (1 - adoucir(age, REND, REND + 0.8))
@@ -101,10 +105,20 @@
   }
 
   onMount(() => {
-    sons.jouer('ouverture', forcerSon ? { force: true } : {})
+    if (!muet) sons.jouer('ouverture', forcerSon ? { force: true } : {})
+    // à chaque repère, toute l'animation est remise à l'heure et prend l'allure du tronçon ; entre deux, le navigateur la mène seul (fluide)
+    if (!temps.pareil) {
+      const debut = performance.now()
+      const regler = () => {
+        const ms = performance.now() - debut, s = temps.segments.findLast((x) => ms >= x.a - 4) ?? temps.segments[0]
+        for (const a of scene.getAnimations({ subtree: true })) if (a.effect?.getTiming().duration === 13000) { a.playbackRate = s.pente; a.currentTime = temps.visuel(ms) }
+      }
+      regler()
+      for (const s of temps.segments.slice(1)) minuteries.push(setTimeout(regler, s.a))
+    }
     // 1.58 : chaque place se remplit quand SA carte s'y pose (avant : toutes avec la dernière, les premières photos clignotaient)
-    cartes.forEach((c, j) => minuteries.push(setTimeout(() => onpose([c.id]), DUREE * POSE + DECALAGE * j)))
-    minuteries.push(setTimeout(() => onfini(), DUREE + DECALAGE * (n - 1)))
+    cartes.forEach((c, j) => minuteries.push(setTimeout(() => onpose([c.id]), temps.pose + DECALAGE * j)))
+    minuteries.push(setTimeout(() => onfini(), temps.fin + DECALAGE * (n - 1)))
   })
   onDestroy(() => minuteries.forEach(clearTimeout))
 </script>
@@ -119,7 +133,7 @@
   </div></div>
 {/snippet}
 
-<div class="sc" role="status" aria-live="polite" aria-label={bienvenue} data-sachet>
+<div class="sc" role="status" aria-live="polite" aria-label={bienvenue} bind:this={scene} data-sachet>
   <div class="fond" aria-hidden="true"><Trame nom="sachet" cle="sachet" dessin={decor} /></div>
 
   {#each ['fantome f2', 'fantome f1', ''] as f (f)}

@@ -57,7 +57,8 @@
   const rendre = () => { adopter('', null); poserDouze(null) }
   let essai = $state(0), jury = $state(true), panne = $state(false)
   const logoDe = $derived(aVenir.find((x) => x.images?.logo))
-  async function essayerArrivee() { jury = !jury; panne = false; prendre(); await tick(); essai++ }
+  let reperes = $state.raw(null)           // 1.76 : le calage du sachet de repli (ses essais jouent le repli)
+  async function essayerArrivee() { jury = !jury; panne = false; reperes = await sons.lireReperesSachet(); prendre(); await tick(); essai++ }
   function finArrivee() { essai = 0; rendre() }
   const invite = $derived([{ id: 'essai', prenom: 'Camille', jury, portrait: null }])
 
@@ -169,8 +170,8 @@
 {#if essai}
   {#key essai}
     {#if genreDe(arrivee, essai) && !panne}<ArriveeSpectacle genre={genreDe(arrivee, essai)} cartes={invite} forcerSon onfini={finArrivee} onpanne={() => (panne = true)} />
-    {:else if arrivee === 'decor' && !volume.panne}<Arrivee cartes={invite} onfini={finArrivee} />
-    {:else}<Sachet modele={genreDe(arrivee) || arrivee === 'decor' ? 'photo' : arrivee} cartes={invite} forcerSon
+    {:else if arrivee === 'decor' && !volume.panne}<Arrivee cartes={invite} {reperes} onfini={finArrivee} />
+    {:else}<Sachet modele={genreDe(arrivee) || arrivee === 'decor' ? 'photo' : arrivee} cartes={invite} forcerSon {reperes}
       logo={logoDe ? `/api/soirees/${logoDe.id}/image/logo?v=${logoDe.images.logo}` : null} plaque={logoDe?.images.logo_plaque || ''} onfini={finArrivee} />{/if}
   {/key}
 {/if}

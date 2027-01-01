@@ -1,7 +1,7 @@
 <script>
   // 1.69 : l'accueil de la soirée joué par un décor dessiné à plat : l'attente et le QR code, les arrivées (treize secondes, mêmes appels
   // et même son que lib/Arrivee.svelte), le mode d'emploi, « Tout le monde est là ». Un seul écran, jamais refait : l'arrivée finit sur l'accueil.
-  // `gens` : tous les invités ; `colles` : ceux déjà arrivés ; `courant` : l'arrivée à jouer ({ n, cartes }) ou null ; `reste()` : le décompte (s), ou null.
+  // `gens` : tous les invités ; `colles` : ceux déjà arrivés ; `courant` : l'arrivée à jouer ({ n, cartes, reperes }) ou null ; `reste()` : le décompte (s), ou null.
   import { onDestroy, untrack } from 'svelte'
   import { api } from './api.js'
   import EcranDessin from './EcranDessin.svelte'
@@ -9,9 +9,10 @@
   import { deSalle } from './spectacles/donnees.js'
   import { etat as volume } from './spectacles/direct.svelte.js'
   import * as sons from './sons.js'
+  import { courbe } from './sachet.js'
   import { codePays } from './pays.js'
   let { soireeId, gens = [], colles = new Set(), courant = null, chansons = [], qr = null, coin = false, mode = false, depart = false, reste = () => null, portrait, onpose = () => {}, onfini = () => {} } = $props()
-  const DUREE = 13000, doux = (u) => { const v = Math.min(1, Math.max(0, u)); return v * v * (3 - 2 * v) }
+  const doux = (u) => { const v = Math.min(1, Math.max(0, u)); return v * v * (3 - 2 * v) }
 
   // quand chacun est arrivé : ceux déjà là à l'ouverture de l'écran ont leur courant tout de suite
   const vus = new Map(untrack(() => [...colles].map((id) => [id, -1e9])))
@@ -39,20 +40,21 @@
   const portraits = $derived([...gens.filter((g) => g.arrive), ...(courant?.cartes ?? []).filter((c) => !gens.some((g) => g.id === c.id && g.arrive))].map((g) => ({ id: g.id, portrait: portrait(g) })))
 
   // l'arrivée part quand ses images sont là, ou au bout de deux secondes et demie : la soirée n'attend pas
-  let joue = $state(null)                  // { n, cartes, debut }
+  let joue = $state(null)                  // { n, cartes, debut, temps }
   let minuteries = [], finie = 0
   function partir(c) {
     if (!c || joue?.n === c.n || finie === c.n) return
-    joue = { n: c.n, cartes: c.cartes, debut: performance.now() }
+    const temps = courbe(c.reperes)                     // 1.76 : calée sur la musique de l'émission
+    joue = { n: c.n, cartes: c.cartes, debut: performance.now(), temps }
     sons.jouer('ouverture')
-    minuteries = [setTimeout(() => onpose(c.cartes.map((v) => v.id)), DUREE * 0.86), setTimeout(() => { finie = c.n; joue = null; onfini() }, DUREE + 90 * (c.cartes.length - 1))]
+    minuteries = [setTimeout(() => onpose(c.cartes.map((v) => v.id)), temps.pose), setTimeout(() => { finie = c.n; joue = null; onfini() }, temps.fin + 90 * (c.cartes.length - 1))]
   }
   $effect(() => { const c = courant; if (!c) return; const id = setTimeout(() => partir(c), 2500); return () => clearTimeout(id) })
   const relu = (v) => { if (courant && String(v).startsWith(`${courant.n}|`)) partir(courant) }
   onDestroy(() => { minuteries.forEach(clearTimeout); if (courant && finie !== courant.n && volume.panne) onfini() })          // le dessin a lâché : l'écran habituel reprend, la soirée avance
 
   const moment = $derived(joue ? M.arrivee : mode ? M.mode : depart ? M.depart : M.accueil)
-  const quand = () => (joue ? { m: M.arrivee, t: Math.min(12.99, (performance.now() - joue.debut) / 1000) } : null)
+  const quand = () => (joue ? { m: M.arrivee, t: Math.min(12.99, joue.temps.visuel(performance.now() - joue.debut) / 1000) } : null)
 </script>
 
 <div role={joue ? 'status' : null} aria-label={joue ? `Bienvenue ${joue.cartes.map((c) => c.prenom).join(', ')}` : null} data-accueil-dessin data-arrivee={joue ? '' : null}>

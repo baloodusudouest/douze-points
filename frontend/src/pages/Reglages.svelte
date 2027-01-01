@@ -264,10 +264,19 @@
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
     hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo', paroles_toutes: 'Traduire les paroles de toutes les éditions',
-    noms_habillages: 'Noms des habillages', titres_fichiers: 'Titres des fichiers', calages_a_refaire: 'Calages à refaire', calages_musiques: 'Calages par musique' }
+    noms_habillages: 'Noms des habillages', titres_fichiers: 'Titres des fichiers', calages_a_refaire: 'Calages à refaire', calages_musiques: 'Calages par musique', ouverture_reperes: 'Repères du sachet' }
   const nomReglage = (cle) => { const [de, e] = separer(cle); return NOMS[cle] ?? (NOMS[de] ? `${NOMS[de]} · ${nomEmission(e)}` : cle) }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
-  const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : String(v))
+  // 1.76 : un réglage gardé en JSON se dit en mots (avant : « [object Object] », ou une ligne de chiffres qui sortait de l'écran)
+  function enMots(cle, v) {
+    let d = v
+    if (typeof v === 'string' && v.startsWith('{')) { try { d = JSON.parse(v) } catch { return v } }
+    if (!d || typeof d !== 'object') return null
+    const n = cle === 'calages_a_refaire' ? Object.values(d).filter(Boolean).length : Object.keys(d).length
+    if (/_reperes(_|$)/.test(cle)) return `calé, ${n} repères`
+    return n ? `${n} ${{ calages_a_refaire: 'à refaire', titres_fichiers: n > 1 ? 'titres' : 'titre', calages_musiques: n > 1 ? 'musiques' : 'musique', noms_habillages: n > 1 ? 'noms' : 'nom' }[cle] ?? 'choix'}` : 'aucun'
+  }
+  const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : enMots(cle, v) ?? String(v))
   let dates = $state([])
   let jour = $state('')
   let ecarts = $state(null)
@@ -576,11 +585,11 @@
         <Repliable class="mt-2" titre="Ce que l'import changerait" nombre={importVu.differences.length + importVu.fichiers.length + (importVu.habillages?.length ?? 0)}>
         <ul class="grid gap-1 p-2 text-secondaire" aria-label="Ce que l'import changerait">
           {#each importVu.differences as d (d.cle)}
-            <li><span class="font-medium">{nomReglage(d.cle)}</span> <span class="text-muted-foreground">{montrer(d.cle, d.actuel)} → <span class="text-foreground">{montrer(d.cle, d.sauve)}</span></span></li>
+            <li class="min-w-0 wrap-anywhere"><span class="font-medium">{nomReglage(d.cle)}</span> <span class="text-muted-foreground">{montrer(d.cle, d.actuel)} → <span class="text-foreground">{montrer(d.cle, d.sauve)}</span></span></li>
           {/each}
           {#each importVu.habillages ?? [] as h, i (i)}<li><span class="font-medium">Habillage : {h}</span> <span class="text-muted-foreground">nouveau ici</span></li>{/each}
           {#each importVu.fichiers as f (f.sorte + f.nom)}
-            <li><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? libelle(f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : nomVideo(f.nom)}</span>
+            <li class="min-w-0 wrap-anywhere"><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? libelle(f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : nomVideo(f.nom)}</span>
               <span class="text-muted-foreground">{f.etat === 'remplace' ? 'remplace celui d\'ici' : 'nouveau ici'} ({tailleLisible(f.taille)})</span></li>
           {/each}
         </ul>

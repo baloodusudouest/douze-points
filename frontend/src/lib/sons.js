@@ -182,6 +182,17 @@ function choisir() {
   relancer()
 }
 
+/** 1.76 : le calage de la musique du sachet pour l'émission à l'écran, relu à chaque arrivée (il a pu changer dans les Réglages). null : les temps
+ * de l'appli. Au plus une seconde : l'arrivée n'attend pas le réseau. */
+export async function lireReperesSachet() {
+  try {
+    const r = await fetch('/api/sons', { credentials: 'same-origin', signal: AbortSignal.timeout(1000) })
+    if (!r.ok) return null
+    const tous = await r.json(), de = (nom) => tous.find((s) => s.nom === nom && s.fichier)
+    return ((emission && de(`ouverture_${emission}`)) || de('ouverture'))?.reperes ?? null
+  } catch { return null }
+}
+
 export function oublier(nom) { octets.delete(nom); tampons.delete(nom) }
 
 async function telecharger(nom) {

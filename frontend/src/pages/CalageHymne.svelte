@@ -9,19 +9,27 @@
   // Les tapes restent dans ce navigateur seulement (localStorage), jamais sur le serveur.
   // 1.41 (demande du propriétaire du 23/12/2026) : la même page cale le dévoilement (`sorte="devoilement"`,
   // #/reglages/calage-devoilement, réglage `devoilement_reperes`) : ses écrans, son fichier, ses repères ; ni défilé ni coups.
-  import { onMount, onDestroy, untrack } from 'svelte'
+  // 1.76 (demande du propriétaire du 01/01/2027) : et l'arrivée d'un invité (`sorte="sachet"`, #/reglages/calage-sachet, réglage
+  // `ouverture_reperes`, son « ouverture ») ; « Voir l'arrivée » la joue avec les repères à l'écran, même pas encore enregistrés.
+  import { onMount, onDestroy, tick, untrack } from 'svelte'
   import { api } from '$lib/api.js'
   import { HYMNE_BASE, reperesDeBase } from '$lib/hymne.js'
   import { PAR_EMISSION, nomEmission } from '$lib/emissions.js'
+  import { SACHET } from '$lib/sachet.js'
+  import Sachet from '$lib/Sachet.svelte'
 
   // 1.75 : `emission` (#/reglages/calage_demi1…) : le fichier et le calage de cette émission ; vide : ceux du repli
   let { sorte = 'hymne', emission = '' } = $props()
   const deHymne = untrack(() => sorte) === 'hymne'
   const SUITE = untrack(() => (emission ? '_' + emission : ''))
-  const PAGE = deHymne ? 'calage' : 'calage-devoilement'
-  const REPLI = deHymne ? 'hymne_reperes' : 'devoilement_reperes'
-  const SON = (deHymne ? 'hymne' : 'devoilement') + SUITE, REGLAGE = REPLI + SUITE
-  const ECRANS = !deHymne ? [
+  const deSachet = untrack(() => sorte) === 'sachet'
+  const PAGE = deHymne ? 'calage' : deSachet ? 'calage-sachet' : 'calage-devoilement'
+  const REPLI = deHymne ? 'hymne_reperes' : deSachet ? 'ouverture_reperes' : 'devoilement_reperes'
+  const SON = (deHymne ? 'hymne' : deSachet ? 'ouverture' : 'devoilement') + SUITE, REGLAGE = REPLI + SUITE
+  const ECRANS = deSachet ? [
+    ['Le sachet', [['dechire', 'Le sachet se déchire', '#7aa2e3'], ['sort', 'La carte sort', '#e5559f']]],
+    ['La carte', [['visage', 'Le visage apparaît', '#e9b949'], ['envol', "Le cœur s'envole", '#9a6bff'], ['pose', 'Il se pose', '#5ccf8b']]],
+  ] : !deHymne ? [
     ['Les votes', [['stop', 'Stop voting', '#e5559f'], ['jury', 'Points du jury', '#7aa2e3'], ['public', 'Points du public', '#e5559f']]],
     ['Le dernier pays', [['revelation', 'Révélation (compte à rebours)', '#ddd3e6'], ['remontee', 'Remontée du dernier pays', '#9a6bff'], ['victoire', 'Vainqueur', '#e9b949']]],
     ['Fin', [['podium', 'Podium', '#5ccf8b'], ['fin', 'Jumeaux de vote', '#a79f94']]],
@@ -34,10 +42,10 @@
   ]
   const NOMS = Object.fromEntries(ECRANS.flatMap(([, l]) => l.map(([k, n, c]) => [k, { n, c }])))
   const ORDRE = !deHymne ? ECRANS.flatMap(([, l]) => l.map(([k]) => k)) : ['cesoir', 'titre', 'impact', 'montee', 'competition', 'drop', 'finDefile', 'cartes', 'finCartes', 'ensemble', 'noir', 'accord', 'sting']
-  const CLE_TAPES = deHymne ? 'douze-points-calage-tapes' + SUITE : 'douze-points-calage-tapes-devoilement' + SUITE
+  const CLE_TAPES = deHymne ? 'douze-points-calage-tapes' + SUITE : `douze-points-calage-tapes-${deSachet ? 'sachet' : 'devoilement'}` + SUITE
   let baseDevoilement = {}             // les repères de l'appli, donnés par le serveur
   let duRepli = null, decalage = 0     // 1.75 : une émission part du calage du repli, décalage de l'hymne compris
-  const deAppli = () => (deHymne ? reperesDeBase() : { stop: 0, coups: [], ...baseDevoilement })
+  const deAppli = () => (deHymne ? reperesDeBase() : deSachet ? { coups: [], ...SACHET } : { stop: 0, coups: [], ...baseDevoilement })
   function deBase() {
     const b = { ...deAppli(), ...duRepli }, d = (x) => Math.max(0, x + decalage)
     return decalage ? Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Array.isArray(v) ? v.map(d) : d(v)])) : b
@@ -51,6 +59,7 @@
   let pret = $state(false)
   let sansHymne = $state(false)
   let racine
+  let arrivee = $state.raw(null)       // 1.76 : l'arrivée jouée en grand ({ reperes }), ou null
   let lesMesures = $state([])          // débuts (ms) des mesures du défilé, rendus par {#each}
   let enMesure = $state(-1)            // la mesure en cours de lecture
   const gestes = {}                    // les gestes de la page (jouer, ici, écouter), posés au montage
@@ -143,7 +152,7 @@
     }
     const origine = () => etat.origine ?? (tempo ? tempo.origine : null)
     el('origine').onchange = (e) => { etat.origine = e.target.value === '' ? null : Math.round(+e.target.value * 1000); calculerTempo(); dessiner() }
-    el('origineDrop').onclick = () => { etat.origine = etat.ecrans[deHymne ? 'drop' : 'jury']; calculerTempo(); dessiner() }
+    el('origineDrop').onclick = () => { etat.origine = etat.ecrans[deHymne ? 'drop' : deSachet ? 'sort' : 'jury']; calculerTempo(); dessiner() }
     el('voirGrille').onchange = () => dessiner()
     if (deHymne) el('coupsDepuisTapes').onclick = () => {
       const c = etat.tapes.filter((x) => x < etat.ecrans.titre + 80)
@@ -246,8 +255,9 @@
       const ms = maintenant() * 1000
       let k = null
       for (const c of ORDRE) if (ms >= etat.ecrans[c] && (k == null || etat.ecrans[c] >= etat.ecrans[k])) k = c
-      let nom = k ? NOMS[k].n : 'Avant « Ce soir »', sous = ''
-      if (k === 'public') sous = "Son temps est partagé entre les pays (tous sauf le dernier)"
+      let nom = k ? NOMS[k].n : deSachet ? 'La bande de sachets' : 'Avant « Ce soir »', sous = ''
+      if (k === 'pose') sous = '« Bienvenue », puis retour à l\'accueil'
+      else if (k === 'public') sous = "Son temps est partagé entre les pays (tous sauf le dernier)"
       else if (k === 'revelation') sous = 'Compte à rebours de 6 s, puis les pays en lice'
       else if (k === 'fin') sous = "Musique d'attente"
       if (k === 'drop') { const i = Math.floor((ms - etat.ecrans.drop) / mesure()); if (i < MESURES) { nom = `Pays ${i + 1} / ${MESURES}`; sous = 'Défilé des pays' } }
@@ -276,7 +286,7 @@
         const { stop: _, ...ecrans } = etat.ecrans
         await api.put('/api/reglages', { [REGLAGE]: deHymne ? { ...etat.ecrans, coups: etat.coups } : ecrans })
         enregistre = true; calees = true
-        message = deHymne ? 'Repères enregistrés : l\'hymne les prend ; le film est à refaire.' : 'Repères enregistrés : le prochain dévoilement les prend.'
+        message = deHymne ? 'Repères enregistrés : l\'hymne les prend ; le film est à refaire.' : deSachet ? 'Repères enregistrés : la prochaine arrivée les prend.' : 'Repères enregistrés : le prochain dévoilement les prend.'
       } catch (x) { message = x.message }
     }
     el('appli').onclick = async () => {
@@ -291,6 +301,14 @@
       catch { message = 'Copie refusée par le navigateur.' }
     }
 
+    if (deSachet) el('voirArrivee').onclick = async () => {
+      vitesse = 1; el('vitesse').value = '1'
+      arrivee = null; await tick()
+      arrivee = { reperes: Object.fromEntries(ORDRE.map((c) => [c, etat.ecrans[c]])) }
+      jouer(0)
+    }
+    gestes.finArrivee = () => { arrivee = null; arreter() }
+
     nettoyer = () => { removeEventListener('keydown', clavier); cancelAnimationFrame(image); arreter(true); try { ctx?.close() } catch { /* rien */ } }
     calculerTempo(); liste(); mesures(); dessiner(); maj(); pret = true
   })
@@ -299,7 +317,7 @@
 <div bind:this={racine} class="calage" data-calage>
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <a href="#/reglages?emission={emission || 'repli'}" class="retour" data-retour-reglages>← Revenir aux réglages</a>
-    <h1 class="mr-auto text-grand font-light tracking-tight">{deHymne ? "Calage de l'hymne" : 'Calage du dévoilement'}{emission ? ` · ${nomEmission(emission)}` : ''}</h1>
+    <h1 class="mr-auto text-grand font-light tracking-tight">{deHymne ? "Calage de l'hymne" : deSachet ? 'Calage du sachet' : 'Calage du dévoilement'}{emission ? ` · ${nomEmission(emission)}` : ''}</h1>
     <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : SUITE ? 'Calage du repli' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
   </div>
   <nav class="mb-4 flex flex-wrap gap-2" aria-label="Le fichier à caler" data-calage-emissions>
@@ -310,9 +328,9 @@
   {#if sansHymne && emission}
     <p class="rounded-xl border px-3 py-2 text-secondaire" role="status" data-calage-sans-fichier>Pas de fichier propre à cette émission : elle joue le repli, avec son calage. Rien à faire ici tant que tu n'en déposes pas un dans Réglages › Habillage des émissions.</p>
   {:else if sansHymne}
-    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : 'Aucune musique déposée : dépose le son « Dévoilement »'} dans Réglages › Habillage des émissions, puis reviens ici.</p>
+    <p class="rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert">{deHymne ? "Aucun hymne déposé : dépose le son « Hymne d'ouverture »" : deSachet ? "Aucun fichier déposé : le sachet de l'appli suit déjà l'animation. Pour caler ta musique, dépose le son « Ouverture du sachet »" : 'Aucune musique déposée : dépose le son « Dévoilement »'} dans Réglages › Habillage des émissions, puis reviens ici.</p>
   {/if}
-  <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. {deHymne ? 'La musique ne change jamais : seuls les écrans bougent.' : 'Les écrans se suivent dans cet ordre ; la remontée commence au moins 6,5 s après la révélation.'}</p>
+  <p class="mb-3 text-secondaire text-muted-foreground">Lecture, puis Espace (ou TAPE) sur chaque temps : 8 tapes donnent le tempo et la grille. Fais glisser les écrans sur la frise (ou tape leur temps), écoute, puis Enregistrer. {deHymne ? 'La musique ne change jamais : seuls les écrans bougent.' : deSachet ? "La musique ne change jamais : c'est l'animation qui ralentit ou accélère entre deux repères. Le visage apparaît au moins 1,5 s après la sortie de la carte." : 'Les écrans se suivent dans cet ordre ; la remontée commence au moins 6,5 s après la révélation.'}</p>
 
   <section class="ecran" aria-live="off">
     <div><div id="ecranNom" class="nom-ecran">{pret ? '' : 'Chargement…'}</div><div id="ecranSous" class="sous"></div></div>
@@ -322,6 +340,7 @@
 
   <div class="transport">
     <Button variant="outline" class="plein" id="lire">▶ Lecture</Button>
+    {#if deSachet}<Button variant="outline" id="voirArrivee" disabled={sansHymne} data-voir-arrivee>Voir l'arrivée</Button>{/if}
     <Button variant="outline" id="recul">−2 s</Button>
     <Button variant="outline" id="avance">+2 s</Button>
     <label>Vitesse <select id="vitesse"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option></select></label>
@@ -333,7 +352,7 @@
 
   <div id="frise" class="frise"><div id="piste" class="piste"><canvas id="onde"></canvas><div id="tete" class="tete"></div></div></div>
   <div class="reglages-frise">
-    <label>Zoom <input type="range" id="zoom" min="20" max="400" value="60"></label>
+    <label>Zoom <input type="range" id="zoom" min="20" max="400" value={deSachet ? 110 : 60}></label>
     <label>Aimanter sur <select id="aimant"><option value="non">rien</option><option value="tapes" selected>les tapes</option><option value="temps">les temps</option><option value="mesures">les mesures</option></select></label>
     <label><input type="checkbox" id="suivre" checked> Suivre la lecture</label>
   </div>
@@ -344,7 +363,7 @@
       <p class="chiffre" id="bpm">—</p>
       <p class="petit" id="tempoTexte"></p>
       <div class="ligne"><span class="nom">Grille</span><label class="petit"><input type="checkbox" id="voirGrille" checked> visible</label>
-        <label class="petit">1er temps à <input type="number" id="origine" step="0.01"> s</label><Button variant="outline" id="origineDrop">{deHymne ? '= le défilé' : '= le jury'}</Button></div>
+        <label class="petit">1er temps à <input type="number" id="origine" step="0.01"> s</label><Button variant="outline" id="origineDrop">{deHymne ? '= le défilé' : deSachet ? '= la carte sort' : '= le jury'}</Button></div>
       {#if deHymne}<div class="ligne"><span class="nom">Coups de « Ce soir »</span><span class="petit" id="coupsTexte"></span><Button variant="outline" id="coupsDepuisTapes">Prendre les tapes avant le nom</Button></div>{/if}
     </section>
     {#if deHymne}
@@ -361,7 +380,7 @@
   </div>
 
   <section class="carte mt-4">
-    <h2>Les écrans</h2>
+    <h2>{deSachet ? 'Les moments' : 'Les écrans'}</h2>
     <div id="liste" onchange={(e) => gestes.saisie?.(e)}>
       {#each ECRANS as [groupe, l] (groupe)}
         <p class="groupe">{groupe}</p>
@@ -382,6 +401,14 @@
   </div>
   {#if message}<p class="mt-2 text-secondaire text-muted-foreground" role="status" data-calage-message>{message}</p>{/if}
 </div>
+
+{#if arrivee}
+  <!-- l'animation de la télé, avec la musique de la page ; un toucher l'arrête -->
+  <div class="fixed inset-0 z-40 bg-[#12060f]" data-arrivee-calage>
+    <Sachet cartes={[{ id: 'essai', prenom: 'Camille', jury: true, portrait: null }]} reperes={arrivee.reperes} muet onfini={() => gestes.finArrivee()} />
+    <div class="fixed bottom-4 left-4 z-50"><Button variant="outline" onclick={() => gestes.finArrivee()} data-arreter-arrivee>Arrêter</Button></div>
+  </div>
+{/if}
 
 <style>
   .calage :global(button), .calage select, .calage :global(input[type=number]) { min-height: 2.5rem; border: 1px solid var(--border); background: var(--card); border-radius: .6rem; padding: 0 .8rem; font-size: 1rem; }

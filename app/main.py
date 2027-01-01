@@ -169,7 +169,8 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "hymne_reperes": "",            # 1.31 : repères des écrans calés par l'hôte (JSON), vide : ceux de l'appli
                     "devoilement_reperes": "",      # 1.41 : pareil pour le dévoilement (Réglages › Calage)
                     # 1.75 : le calage du fichier propre à une émission ; vide : celui du repli (les deux réglages ci-dessus)
-                    **{f"{r}_{e}": "" for r in ("hymne_reperes", "devoilement_reperes") for e in ("demi1", "demi2", "finale")},
+                    "ouverture_reperes": "",        # 1.76 : pareil pour l'arrivée d'un invité (le sachet)
+                    **{f"{r}_{e}": "" for r in ("hymne_reperes", "devoilement_reperes", "ouverture_reperes") for e in ("demi1", "demi2", "finale")},
                     # 1.75 : « Habillage des émissions », en texte JSON : le nom de chaque habillage ; le nom des fichiers déposés ; les calages
                     # à refaire (sa musique a changé) ; le calage de chaque musique gardée (son → empreinte → repères), repris si elle revient
                     "noms_habillages": "", "titres_fichiers": "", "calages_a_refaire": "", "calages_musiques": ""}
@@ -209,8 +210,8 @@ REGLAGES_NOMS = {
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
     "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions",
     "noms_habillages": "Noms des habillages des émissions", "titres_fichiers": "Noms des fichiers déposés", "calages_a_refaire": "Calages à refaire",
-    "calages_musiques": "Calages des musiques gardées",
-    **{f"{r}_{e}": f"{n}, {l}" for r, n in (("hymne_reperes", "Repères de l'hymne"), ("devoilement_reperes", "Repères du dévoilement"))
+    "calages_musiques": "Calages des musiques gardées", "ouverture_reperes": "Repères du sachet",
+    **{f"{r}_{e}": f"{n}, {l}" for r, n in (("hymne_reperes", "Repères de l'hymne"), ("devoilement_reperes", "Repères du dévoilement"), ("ouverture_reperes", "Repères du sachet"))
        for e, l in (("demi1", "première demi-finale"), ("demi2", "seconde demi-finale"), ("finale", "finale"))}}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
 LIRE_ANNEAU = None          # tests : un faux Anneau pour maison.lire_sauvegarde (argument lire=)
@@ -262,6 +263,7 @@ async def cycle(app: FastAPI):
     asyncio.get_running_loop().run_in_executor(None, _plaques_en_retard)     # 1.33.3 : logos déposés avant la 1.33.3
     # 1.21 : les sons de l'hôte déposés avant la 1.21 sont mis au niveau une fois (dans un fil : ffmpeg prend du temps)
     asyncio.get_running_loop().run_in_executor(None, _niveler_anciens)
+    _caler_connus()                                    # 1.76
     _videos_oubliees()                                 # 1.72 : celles des soirées clôturées avant
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
@@ -1382,6 +1384,51 @@ def _reperes_devoilement(v, entier: bool = False) -> str:
     return json.dumps(tous, separators=(",", ":")) if entier or tous != REPERES_DEVOILEMENT else ""
 
 
+# 1.76 (demande du propriétaire du 01/01/2027) : l'arrivée d'un invité, calée sur la musique du sachet, en millisecondes : il se déchire, la
+# carte sort, le visage apparaît, le cœur s'envole, il se pose. Mêmes temps et mêmes écarts que lib/sachet.js, qui en fait l'horloge de l'animation.
+REPERES_OUVERTURE = {"dechire": 3430, "sort": 3900, "visage": 6500, "envol": 10080, "pose": 11180}
+ECARTS_OUVERTURE = {"dechire": 500, "sort": 200, "visage": 1500, "envol": 600, "pose": 300}
+# les trois sachets du propriétaire (empreinte du fichier) : repères validés par lui le 01/01/2027, posés une seule fois
+CALAGES_CONNUS = {
+    "2480f709624d1997": {"dechire": 3430, "sort": 3900, "visage": 7260, "envol": 11020, "pose": 12290},
+    "b92198870c99c496": {"dechire": 3430, "sort": 3900, "visage": 7290, "envol": 11070, "pose": 12330},
+    "532742c65053fdd2": {"dechire": 3430, "sort": 3900, "visage": 7130, "envol": 10920, "pose": 12180}}
+
+
+def _reperes_ouverture(v, entier: bool = False) -> str:
+    """`entier` (une émission) : gardés même égaux à ceux de l'appli, car vide y veut dire « comme le repli »."""
+    if v in (None, "", {}):
+        return ""
+    try:
+        v = json.loads(v) if isinstance(v, str) else v
+    except ValueError:
+        raise HTTPException(400, "Les repères du sachet sont illisibles.")
+    if not isinstance(v, dict):
+        raise HTTPException(400, "Les repères du sachet sont illisibles.")
+    tous, avant = {**REPERES_OUVERTURE, **{k: v[k] for k in REPERES_OUVERTURE if k in v}}, 0
+    for k, x in tous.items():
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 30000:
+            raise HTTPException(400, "Un repère du sachet est faux (30 secondes au plus).")
+        tous[k] = x = int(round(x))
+        if x < avant + ECARTS_OUVERTURE[k]:
+            raise HTTPException(400, "Les repères du sachet doivent se suivre : il se déchire, la carte sort, le visage (1,5 s plus tard au moins), l'envol, la pose.")
+        avant = x
+    return json.dumps(tous, separators=(",", ":")) if entier or tous != REPERES_OUVERTURE else ""
+
+
+def _caler_connus() -> None:
+    """Au démarrage et après un import : un sachet connu, jamais calé, reçoit ses repères. Jamais deux fois : l'hôte peut les effacer."""
+    for e in EMISSIONS_A_PART:
+        son, reglage = f"ouverture_{e}", f"ouverture_reperes_{e}"
+        musiques, joue = _lu_json("calages_musiques"), _son_joue(son)
+        if joue not in CALAGES_CONNUS or joue in musiques.get(son, {}) or _reglage_auto(reglage):
+            continue
+        calage = json.dumps(CALAGES_CONNUS[joue], separators=(",", ":"))
+        ETAT["reglages"].changer({reglage: calage})
+        _poser_json("calages_musiques", {**musiques, son: {**musiques.get(son, {}), joue: calage}})
+        _poser_json("calages_a_refaire", {k: v for k, v in _lu_json("calages_a_refaire").items() if k != son})
+
+
 def _calage(reglage: str, son: str, emission: str) -> str:
     """1.75 : le calage du fichier joué pour cette émission : le sien s'il a été calé, sinon celui du repli."""
     propre = _reglage_auto(f"{reglage}_{emission}") if _nom_son(son, emission) != son else ""
@@ -1454,6 +1501,10 @@ def changer_reglages(cx, corps: dict, restauration: str = "", importe: bool = Fa
             propres[k] = _reperes_hymne(corps[k])
         if (k := f"devoilement_reperes_{e}") in corps:
             propres[k] = _reperes_devoilement(corps[k], entier=True)
+        if (k := f"ouverture_reperes_{e}") in corps:
+            propres[k] = _reperes_ouverture(corps[k], entier=True)
+    if "ouverture_reperes" in corps:                      # 1.76 : Réglages › Calage du sachet
+        propres["ouverture_reperes"] = _reperes_ouverture(corps["ouverture_reperes"])
     for k in ("titres_fichiers", "calages_a_refaire", "calages_musiques"):
         if k in corps:
             propres[k] = _json_plat(corps[k], k)
@@ -1958,11 +2009,11 @@ def _garder_son(nom: str, contenu: bytes, ext: str, titre: str) -> None:
 def _reglage_du_calage(son: str) -> str:
     de, _, e = son.rpartition("_")
     de, e = (de, e) if e in EMISSIONS_A_PART else (son, "")
-    return f"{de}_reperes{'_' + e if e else ''}" if de in ("hymne", "devoilement") else ""
+    return f"{de}_reperes{'_' + e if e else ''}" if de in ("hymne", "devoilement", "ouverture") else ""
 
 
 def _son_du_calage(reglage: str) -> str:
-    m = re.fullmatch(r"(hymne|devoilement)_reperes(_demi1|_demi2|_finale)?", reglage)
+    m = re.fullmatch(r"(hymne|devoilement|ouverture)_reperes(_demi1|_demi2|_finale)?", reglage)
     return f"{m[1]}{m[2] or ''}" if m else ""
 
 
@@ -2056,6 +2107,8 @@ def sons_lire():
             de, emission = nom, ""
         sortie.append({"nom": nom, "de": de, "emission": emission, "version": f.stat().st_mtime_ns // 1_000_000 if f else 0, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
                        "nivele": bool(f) and bool(_original_son(nom)), "gardes": _gardes(nom)})
+        if de == "ouverture":                     # 1.76 : le calage qui vaut pour ce fichier
+            sortie[-1]["reperes"] = json.loads(_calage("ouverture_reperes", "ouverture", emission) or "null")
     return sortie
 
 
@@ -2306,7 +2359,8 @@ def restaurer(corps: dict = Body(...)):
 # videos/<nom>.<ext>. Ni soirée, ni invité, ni note. L'import montre d'abord ce qui changerait ; rien n'est retiré :
 # un fichier absent du zip reste tel quel ici. Le zip reste privé (police sous licence, vidéo sous droits).
 CONFIG_JSON = "configuration.json"
-IMPORT_MAX = (400 + 64) * 1024 * 1024                # la vidéo (VIDEO_MAX, 400 Mo) et tout le reste
+# 1.76 : tout ce qui s'exporte doit pouvoir revenir (avant : 464 Mo, une seule vidéo ; l'export du propriétaire en fait 617 depuis les vidéos par émission)
+IMPORT_MAX = (12 * 400 + 200) * 1024 * 1024
 IMPORT_DUREE = 30 * 60                               # un import en attente se périme au bout d'une demi-heure
 IMPORTS: dict = {}                                   # jeton → {"chemin", "le", "contenu"} (un seul à la fois)
 
@@ -2419,6 +2473,9 @@ async def configuration_recevoir(request: Request):
     if annonce and annonce.isdigit() and int(annonce) > IMPORT_MAX:
         raise HTTPException(413, "Fichier trop lourd.")
     _purger_imports()
+    # le zip, puis ses fichiers recopiés à côté : il faut deux fois sa taille, le temps de l'import
+    if annonce and annonce.isdigit() and shutil.disk_usage(cfg().data).free < 2 * int(annonce):
+        raise HTTPException(507, "Pas assez de place sur le NAS pour cet import.")
     jeton = secrets.token_urlsafe(12)
     chemin = cfg().data / f".import-{secrets.token_hex(6)}.zip"
     taille = 0
@@ -2477,6 +2534,7 @@ async def configuration_importer(jeton: str):
                     faits.append(x["zip"])
                 except HTTPException as e:
                     erreurs.append(f"{x['zip']} : {e.detail}")
+        _caler_connus()                                    # 1.76
     finally:
         IMPORTS.pop(jeton, None)
         imp["chemin"].unlink(missing_ok=True)
@@ -8407,7 +8465,7 @@ def video_retirer(nom: str):
 HABILLAGES_EMISSIONS = {"demi1": ("1re demi-finale", "Le rituel"), "demi2": ("2e demi-finale", "La fièvre"), "finale": ("Finale", "Le sacre"),
                         "repli": ("Repli", "Classique")}
 ELEMENTS = ({"cle": "attente", "titre": "Musique d'attente", "genre": "Son, en boucle", "son": "attente", "appli": "La musique de l'appli"},
-            {"cle": "ouverture", "titre": "Ouverture du sachet", "genre": "Son, à chaque arrivée", "son": "ouverture", "appli": "Le sachet de l'appli"},
+            {"cle": "ouverture", "titre": "Ouverture du sachet", "genre": "Son, à chaque arrivée", "son": "ouverture", "appli": "Le sachet de l'appli", "calage": "calage-sachet"},
             {"cle": "mode_emploi", "titre": "Mode d'emploi en chanson", "genre": "Vidéo", "video": "mode_emploi", "vide": "Aucune vidéo : le mode d'emploi dessiné"},
             {"cle": "generique", "titre": "Générique", "genre": "Vidéo", "video": "generique", "vide": "Aucune vidéo : l'hymne commence tout de suite"},
             {"cle": "hymne", "titre": "Hymne d'ouverture", "genre": "Son", "son": "hymne", "vide": "Aucun fichier : pas d'ouverture", "calage": "calage"},

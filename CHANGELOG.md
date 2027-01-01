@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.76.0 — 01/01/2027
+L'arrivée d'un invité suit la musique de chaque émission (demande du propriétaire).
+- **Calage du sachet** : Réglages › Habillage des émissions › Ouverture du sachet › « Caler ». Cinq moments à poser sur la musique : le sachet se déchire, la carte sort, le visage apparaît, le cœur s'envole, il se pose. L'animation ralentit ou accélère entre deux moments ; autour de chacun, elle garde son allure. Un calage par émission, sinon celui du repli, sinon les temps d'avant.
+- **« Voir l'arrivée »** dans cette page : l'animation en grand avec la musique, avant même d'enregistrer.
+- Les trois sachets du propriétaire reçoivent tout seuls les temps qu'il a validés, une seule fois. Un calage fait à la main n'est jamais remplacé.
+- **Un export complet se réimporte** : la limite de l'import était restée à 464 Mo, pour une seule vidéo. Sans assez de place sur le NAS, l'import le dit.
+- **L'écran d'import se lit** : « calé, 7 repères », « 21 titres », au lieu de « [object Object] » et de lignes de chiffres qui débordaient.
+
 ## 1.75.0 — 31/12/2026
 Chaque émission a sa musique et son mode d'emploi, trois gestes en moins, et l'appli à montrer sur le téléphone (demandes du propriétaire).
 - **« Habillage des émissions »** (Réglages) : tout ce qui se joue pour chaque émission, à un seul endroit, dans l'ordre de la soirée. Quatre onglets, avec un nom à soi : « Le rituel » (1re demi-finale), « La fièvre » (2e), « Le sacre » (finale), « Classique » (repli). Musique d'attente, sachet, mode d'emploi, générique, hymne, avant le dévoilement, dévoilement : pour chacun le fichier et sa durée, d'où il vient, écouter ou voir, déposer, retirer. Une note ou une caméra dit ce qu'il faut ; la toucher récupère le fichier. En haut : « 5 sur 7 prêts » (ce qui est propre à l'émission).
