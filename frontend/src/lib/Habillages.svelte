@@ -3,6 +3,7 @@
   // copier dans une IA qui cherche les vidéos sur YouTube, sa réponse à coller ici. Le serveur la contrôle ; rien n'est envoyé dehors.
   // L'habillage d'une soirée se choisit dans la soirée (ChoixHabillage.svelte).
   // 1.52 : « Essayer dans une soirée test » : l'habillage reste « à l'essai » jusqu'à ce qu'on le garde (EssaiHabillage.svelte).
+  import { pave } from '$lib/pave.svelte.js'
   import { onMount, tick } from 'svelte'
   import { api } from './api.js'
   import { copier as copierTexte, lireFichier } from './copier.js'
@@ -42,9 +43,10 @@
     texte = ''; resultat = null; await lire(); vu = tous.find((h) => h.id === r.id) ?? null; dit = `« ${r.nom} » est gardé : choisis-le dans une soirée.`; onchange()
   })
   const supprimer = (h) => faire(async () => { await api.del(`/api/habillages/${h.id}`); if (vu?.id === h.id) vu = null; await lire(); onchange() })
+  const ouvert = pave()
 </script>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Habillages de la télé" data-habillages>
+<section {@attach ouvert} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Habillages de la télé" data-habillages>
   <h2 class="text-intertitre font-semibold">Habillages de la télé</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">L'allure de tous les écrans de la télé. Elle se choisit pour chaque soirée, au-dessus des images de l'évènement. Ici, « Voir animé » joue tous les écrans d'un habillage, et tu en ajoutes.</p>
 

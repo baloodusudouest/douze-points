@@ -171,3 +171,7 @@
 @media print {
   html, body { background: #fff !important; color: #000; }
 }
+
+/* 1.76 : un pavé des Réglages replié ne garde que son titre et sa description (lib/pave.svelte.js) */
+[data-pave] { position: relative; }
+[data-pave='plie'] > :not([data-garde], [data-corps], [data-plier]), [data-pave='plie'] [data-corps] > :not([data-garde], [data-corps]) { display: none; }

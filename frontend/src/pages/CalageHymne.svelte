@@ -386,8 +386,8 @@
         <p class="groupe">{groupe}</p>
         {#each l as [k, n, c] (k)}
           <div class="ligne" style="--c:{c}"><span class="nom"><i></i>{n}</span>
-            <input type="number" step="0.01" id="cal-{k}" data-k={k} disabled={!deplacable(k)} aria-label="{n}, en secondes"> <span class="petit">s</span>
-            <Button variant="outline" size="sm" data-ici={k} disabled={!deplacable(k)} onclick={() => gestes.ici(k)}>Ici</Button><Button variant="outline" size="sm" data-ecouter={k} onclick={() => gestes.ecouter(k)}>Écouter</Button></div>
+            <input type="number" step="0.01" id="cal-{k}" data-k={k} disabled={!pret || !deplacable(k)} aria-label="{n}, en secondes"> <span class="petit">s</span>
+            <Button variant="outline" size="sm" data-ici={k} disabled={!pret || !deplacable(k)} onclick={() => gestes.ici(k)}>Ici</Button><Button variant="outline" size="sm" data-ecouter={k} onclick={() => gestes.ecouter(k)}>Écouter</Button></div>
         {/each}
       {/each}
     </div>

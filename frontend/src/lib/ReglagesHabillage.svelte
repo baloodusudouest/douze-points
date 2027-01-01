@@ -2,6 +2,7 @@
   // 1.69.1 (demande du propriétaire du 29/12/2026) : Réglages › « Par habillage ». On choisit un habillage, puis tout ce qui en dépend :
   // l'arrivée d'un invité (une par habillage : son arche, un sachet…), et les trois essais (arrivée, ouverture, dévoilement) joués avec
   // lui, quel que soit celui des soirées. Ce qui vaut pour tous est au-dessus, dans la page.
+  import { pave } from '$lib/pave.svelte.js'
   import { tick } from 'svelte'
   import { api } from './api.js'
   import { adopter, suivreServeur } from './habillage.js'
@@ -88,9 +89,10 @@
       devoilement = finie
     } catch (x) { ditDev = x.message } finally { attente = false }
   }
+  const ouvert = pave()
 </script>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Un habillage" data-par-habillage={id || 'coeurs'}>
+<section {@attach ouvert} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Un habillage" data-par-habillage={id || 'coeurs'}>
   <h2 class="text-intertitre font-semibold">Un habillage, et ce qui en dépend</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Choisis un habillage : l'arrivée des invités et les essais ci-dessous sont les siens. L'habillage d'une soirée se choisit dans la soirée.</p>
   <div class="mt-3 flex flex-wrap items-center gap-4">

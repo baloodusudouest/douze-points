@@ -6,6 +6,7 @@ L'arrivée d'un invité suit la musique de chaque émission (demande du proprié
 - **« Voir l'arrivée »** dans cette page : l'animation en grand avec la musique, avant même d'enregistrer.
 - Les trois sachets du propriétaire reçoivent tout seuls les temps qu'il a validés, une seule fois. Un calage fait à la main n'est jamais remplacé.
 - **Un export complet se réimporte** : la limite de l'import était restée à 464 Mo, pour une seule vidéo. Sans assez de place sur le NAS, l'import le dit.
+- **Réglages : chaque pavé se replie** sur son titre et sa description, avec la flèche en haut à droite ; « Tout replier » en haut de la page. Le choix reste dans ce navigateur. Un lien vers un pavé l'ouvre.
 - **L'écran d'import se lit** : « calé, 7 repères », « 21 titres », au lieu de « [object Object] » et de lignes de chiffres qui débordaient.
 
 ## 1.75.0 — 31/12/2026

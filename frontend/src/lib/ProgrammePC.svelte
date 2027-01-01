@@ -1,6 +1,7 @@
 <script>
   // 1.47 : le programme du PC (app/pc_programme.cmd), fabriqué par le serveur avec une clé neuve à chaque téléchargement.
   // Il ouvre l'écran de la télé et lance AirParrot 3 au lancement et au dévoilement, puis libère le PC.
+  import { pave } from '$lib/pave.svelte.js'
   import { onDestroy, onMount } from 'svelte'
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -34,9 +35,10 @@
   let phrase = $derived(!etat ? 'lecture…' : !etat.installe ? 'pas installé' : !etat.present ? 'ne répond pas (PC éteint, en veille, ou programme pas encore installé)'
     : etat.verrouille ? 'répond, session Windows verrouillée' : etat.ancien ? 'répond, mais une version plus récente existe : télécharge-la' : 'prêt')
   const ETATS = { attente: 'Ordre envoyé…', en_cours: 'Le PC est en train de le faire…', fait: 'Fait.', perime: "Le PC n'a pas pris l'ordre à temps." }
+  const ouvert = pave()
 </script>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Programme du PC">
+<section {@attach ouvert} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Programme du PC">
   <h2 class="text-intertitre font-semibold">Programme du PC</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Il ouvre l'écran de la télé et lance AirParrot au lancement de la soirée et au dévoilement, puis les ferme quand la télé passe à l'émission.</p>
   <p class="mt-3 text-secondaire" data-pc-etat>État : <strong>{phrase}</strong></p>

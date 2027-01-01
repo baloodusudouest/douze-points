@@ -1,6 +1,7 @@
 """1.55 à l'écran : la ville choisit le pays hôte ; son drapeau passe entre le nom de la soirée et le logo, même en soirée test."""
 from __future__ import annotations
 
+from datetime import date
 import io
 
 import pytest
@@ -42,7 +43,7 @@ def test_la_ville_choisit_le_pays(serveur, navigateur, api, taille):
         assert bloc.get_by_label("Pays hôte").input_value() == "SE"
         bloc.get_by_label("Ville", exact=True).fill("Vienna")
         assert bloc.get_by_label("Pays hôte").input_value() == "AT"
-        assert bloc.locator("input[maxlength=\"80\"]").input_value().startswith("Eurovision Vienna 2026")      # le titre fabriqué suit
+        assert bloc.locator("input[maxlength=\"80\"]").input_value().startswith(f"Eurovision Vienna {date.today().year}")      # le titre fabriqué suit
         e.verifier(f"155-modifier-{taille[0]}")
         bloc.get_by_role("button", name="Enregistrer les informations").click()
         bloc.get_by_text("Informations enregistrées.").wait_for()

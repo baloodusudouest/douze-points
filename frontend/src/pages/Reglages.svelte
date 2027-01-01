@@ -17,6 +17,8 @@
   import ProgrammePC from '$lib/ProgrammePC.svelte'
   import ReglagesHabillage from '$lib/ReglagesHabillage.svelte'
   import Habillages from '$lib/Habillages.svelte'
+  import { pave, plierTout, toutPlie } from '$lib/pave.svelte.js'
+  const plier = pave()          // une seule fonction : un pavé n'est jamais reposé quand la page change
   import HabillageEmissions from '$lib/HabillageEmissions.svelte'
   let { session, deconnecter, onversion = () => {} } = $props()
   let journal = $state(null)          // le Journal se relit par journal.lire(), jamais en le recréant
@@ -384,13 +386,14 @@
   </div>
 {/snippet}
 
-<header class="mb-5">
-  <h1 class="titre">Réglages</h1>
+<header class="mb-5 flex flex-wrap items-center gap-3">
+  <h1 class="titre mr-auto">Réglages</h1>
+  <Button variant="outline" onclick={() => plierTout(!toutPlie())} data-plier-tout>{toutPlie() ? 'Tout déplier' : 'Tout replier'}</Button>
 </header>
 
 <h2 class="mb-1 text-intertitre font-semibold" data-partie="commun">Pour toutes les soirées</h2>
 <p class="mb-4 text-secondaire text-muted-foreground">Vaut quel que soit l'habillage. Plus bas : ce qui dépend de l'habillage, puis la sauvegarde.</p>
-<section class="rounded-2xl border bg-card p-5">
+<section {@attach plier} class="rounded-2xl border bg-card p-5">
   <h2 class="text-intertitre font-semibold">Concours</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">La liste proposée quand tu crées une soirée. Retirer un concours ne touche pas aux soirées déjà faites.</p>
   {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
@@ -411,7 +414,7 @@
   </form>
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Notre pays">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Notre pays">
   <h2 class="text-intertitre font-semibold">Notre pays</h2>
   <p class="text-secondaire text-muted-foreground">Comme au concours, on ne vote pas pour son propre pays. Les invités le notent, le commentent et le classent, mais il ne reçoit aucun point : ses points vont à la chanson suivante de leur classement. Le réglage compte pour les soirées pas encore dévoilées.</p>
   <label class="mt-3 block text-secondaire">
@@ -424,7 +427,7 @@
   {@render enregistrerBloc('pays')}
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5">
   <h2 class="text-intertitre font-semibold">Invités : jury ou public</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Coche les membres du jury ; les autres sont le public. Au dévoilement « jury puis public », les points du jury arrivent d'abord, chanson par chanson, puis ceux du public en partant du bas du classement. Tous les points comptent pareil.</p>
   {#if invites.length}
@@ -449,7 +452,7 @@
 
 {#key imports}<HabillageEmissions volume={volumeSons} onchange={() => { lireSons(); journal?.lire() }} />{/key}
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Sons sur la télé">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Sons sur la télé">
   <!-- 1.11.0 : les sons, joués par la télé seulement (les téléphones des invités restent muets) -->
   <div role="group" aria-label="Sons">
     <div class="flex flex-wrap items-center gap-3">
@@ -469,7 +472,7 @@
   {@render enregistrerBloc('sons')}
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
   <h2 class="text-intertitre font-semibold">Ouverture « tout le monde est là »</h2>
   {#if terreEnChoix}
     <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'ouverture choisie ci-dessous, avant le mode d'emploi.</p>
@@ -534,7 +537,7 @@
   {@render enregistrerBloc('ouverture')}
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Paroles">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Paroles">
   <h2 class="text-intertitre font-semibold">Paroles</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Les chansons d'une soirée en préparation sont traduites par le PC sans rien régler.</p>
   <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2" data-paroles-toutes>
@@ -545,7 +548,7 @@
   </label>
   {#if parolesErreur}<p class="mt-2 text-secondaire" role="alert">{parolesErreur}</p>{/if}
 </section>
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Dévoilement">
   <h2 class="text-intertitre font-semibold">Dévoilement</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Tout passe seul, au rythme de la musique du dévoilement : « Stop voting », le jury, le public (son temps est partagé entre les pays), la révélation, la remontée du dernier pays, le vainqueur, le podium, puis la musique d'attente sur les jumeaux. L'hôte garde Pause, Revenir et Suivant. Les temps se changent par le calage de chaque émission (Habillage des émissions) ; l'essai est plus bas, avec l'habillage de ton choix.</p>
   <!-- 1.70 : la vidéo préparée pendant l'émission ; enregistré au toucher : c'est le retour arrière du soir même -->
@@ -567,7 +570,7 @@
 <Habillages onchange={() => journal?.lire()} />
 
 <h2 class="mt-8 text-intertitre font-semibold" data-partie="sauvegarde">Sauvegarde et état</h2>
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
   <h2 class="text-intertitre font-semibold">Exporter ou importer la configuration</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip avec les réglages, les sons et les vidéos déposés, et la police de l'hymne, pour les remettre ailleurs (le bac à sable par exemple). Ni soirée, ni invité, ni note, ni adresse de webhook. Le fichier reste privé : il contient une police et une vidéo sous droits.</p>
   <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -608,7 +611,7 @@
   {#if importMessage}<p class="mt-2 text-secondaire text-muted-foreground" role="status" data-import-message>{importMessage}</p>{/if}
 </section>
 
-<section class="mt-4 rounded-2xl border bg-card p-5">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5">
   <h2 class="text-intertitre font-semibold">Restaurer les réglages</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">L'Anneau garde chaque nuit une copie des réglages de Douze points . Choisis un jour, regarde ce qui changerait, puis confirme. Les soirées, les invités et les notes ne bougent pas.</p>
   <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -645,7 +648,7 @@
 
 <div class="mt-4 min-w-0"><Journal bind:this={journal} onchange={apresJournal} /></div>
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="État">
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="État">
   <h2 class="text-intertitre font-semibold">État</h2>
   <dl class="mt-3 grid gap-x-6 gap-y-2 text-secondaire sm:grid-cols-[auto_1fr]">
     <dt class="text-muted-foreground">Données</dt>

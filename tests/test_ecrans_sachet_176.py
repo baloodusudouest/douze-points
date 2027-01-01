@@ -110,3 +110,31 @@ def test_176_ecran_d_import_lisible(serveur, navigateur, api, tmp_path):  # noqa
         vu.get_by_role("button", name="Annuler").click()
     finally:
         e.contexte.close()
+
+
+@pytest.mark.parametrize("taille,tactile", ((PC, False), (TELEPHONE, True)), ids=["pc", "telephone"])
+def test_176_paves_repliables(serveur, navigateur, api, taille, tactile):  # noqa: F811
+    e = Ecran(navigateur, taille, tactile=tactile)
+    p = e.page
+    pave = lambda titre: p.locator("[data-pave]").filter(has=p.locator(f"[data-plier='{titre}']"))  # noqa: E731
+    try:
+        entrer(p, serveur + "/#/reglages")
+        p.locator("[data-plier='Concours']").click()
+        assert pave("Concours").get_by_role("heading").inner_text() == "Concours" and "La liste proposée" in pave("Concours").inner_text()
+        assert not pave("Concours").get_by_label("Nom d'un nouveau concours").is_visible()
+        p.reload()                                                                      # le choix reste
+        p.locator("[data-plier='Concours'][aria-expanded='false']").wait_for()
+        p.locator("[data-plier-tout]").click()
+        n = p.locator("[data-plier]").count()
+        assert n >= 12 and p.locator("[data-plier][aria-expanded='false']").count() == n
+        # partout, seuls le titre et la description restent
+        assert p.locator("[data-pave] input:visible, [data-pave] select:visible").count() == 0
+        e.verifier(f"176-paves-{taille['width']}")
+        p.goto(serveur + "/#/reglages?emission=demi1")                                  # un lien vers l'émission ouvre son pavé
+        p.reload()
+        p.locator("[data-onglet-emission='demi1']").wait_for()
+        p.locator("[data-plier-tout]").click()
+        p.get_by_role("button", name="Tout déplier").click()
+        assert pave("Concours").get_by_label("Nom d'un nouveau concours").is_visible()
+    finally:
+        e.contexte.close()

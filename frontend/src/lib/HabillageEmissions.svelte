@@ -2,6 +2,7 @@
   // 1.75 (demande et maquette validées par le propriétaire le 31/12/2026) : tout ce qui se joue pour chaque émission, dans l'ordre de la soirée :
   // sons, vidéos, calages. Le même habillage chaque année ; celui de la ville se choisit toujours dans la soirée. Le serveur dit d'où vient
   // chaque élément (GET /api/emissions) : le fichier de l'émission, sinon le repli, sinon l'appli.
+  import { pave } from '$lib/pave.svelte.js'
   import { onDestroy, onMount, tick } from 'svelte'
   import ArrowDown from '@lucide/svelte/icons/arrow-down'
   import Music from '@lucide/svelte/icons/music'
@@ -34,6 +35,7 @@
   const decrit = (f) => [f.titre, duree(f.duree)].filter(Boolean).join(' · ')
 
   // ---- l'onglet : « #/reglages?emission=demi1 » l'ouvre (la soirée, les pages de calage)
+  const ouvert = pave(location.hash.startsWith('#/reglages?'))          // un lien mène ici : le pavé s'ouvre
   function demande() { return location.hash.startsWith('#/reglages?') ? location.hash.match(/[?&]emission=(demi1|demi2|finale|repli)/)?.[1] : null }
   let placer = 0
   async function suivre() {
@@ -153,7 +155,7 @@
 
 <svelte:window onhashchange={suivre} onwheel={lacher} ontouchstart={lacher} onkeydown={lacher} onpointerdown={lacher} />
 
-<section class="mt-4 rounded-2xl border bg-card p-5" aria-label="Habillage des émissions" bind:this={racine} data-habillage-emissions>
+<section {@attach ouvert} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Habillage des émissions" bind:this={racine} data-habillage-emissions>
   <h2 class="text-intertitre font-semibold">Habillage des émissions</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Les sons et les vidéos de chaque émission, les mêmes chaque année. Le décor de la ville se choisit toujours dans la soirée.</p>
   {#if erreur}<p class="mt-2 text-secondaire text-destructive" role="alert">{erreur}</p>{/if}
