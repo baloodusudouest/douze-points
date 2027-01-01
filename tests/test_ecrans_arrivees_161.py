@@ -164,9 +164,9 @@ def test_essayer_dans_les_reglages(serveur, navigateur, api):  # noqa: F811
     e.contexte.add_init_script("window.__DOUZE_POINTS_ARRIVEE = { largeur: 480, vitesse: 3 }")
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage/decors")
         for genre in ("coffre", "coulee"):
-            p.locator(f"[data-carte-arrivee={genre}] input").check()
+            p.locator("[data-carte-arrivee]").select_option(genre)
             p.get_by_role("button", name="Essayer l'arrivée").click()
             p.locator(f"[data-arrivee-spectacle={genre}].pret").wait_for(timeout=15000)
             p.locator("[data-arrivee-spectacle]").wait_for(state="detached", timeout=20000)

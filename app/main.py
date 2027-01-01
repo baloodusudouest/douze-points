@@ -43,9 +43,10 @@ import httpx
 
 import segno
 from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, bruitages, carnet, catalogue, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, logos, lumieres, maison, montage, paroles, pc, resultat, visite
+from . import __version__, auth, bruitages, carnet, catalogue, deroule, douze_ville, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, logos, lumieres, maison, montage, paroles, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -61,13 +62,23 @@ NOMS_VIDEOS = {"generique": "générique de repli", "generique_demi1": "généri
                "mode_emploi_finale": "mode d'emploi de la finale",
                "avant_devoilement": "vidéo avant le dévoilement, repli", "avant_devoilement_demi1": "vidéo avant le dévoilement de la première demi-finale",
                "avant_devoilement_demi2": "vidéo avant le dévoilement de la seconde demi-finale", "avant_devoilement_finale": "vidéo avant le dévoilement de la finale"}
+
+
+def _dire_video(nom: str) -> str:
+    """« mode_emploi_demi1--lot-et-garonne » : le mode d'emploi de la première demi-finale, décor Lot-et-Garonne."""
+    de, _, decor = nom.partition("--")
+    return NOMS_VIDEOS.get(de, de) + (f", décor {habillages.FOURNIS.get(decor, {}).get('nom', decor)}" if decor else "")
+
+
 PUBLIQUES = ("/api/connexion", "/api/session")
 # 1.47 : ce que l'écran télé ouvert par le programme du PC peut lire et dire (session `auth.COOKIE_ECRAN`), rien de plus
 ECRAN_PERMIS = {
-    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+[12]?)?|visite|videos/(generique|mode_emploi|avant_devoilement)(_demi1|_demi2|_finale)?|ouverture/a-tourner"
+    "GET": re.compile(r"/api/(tele|reglages|sons(/[a-z_]+[12]?)?|visite|videos/(generique|mode_emploi|avant_devoilement)(_demi1|_demi2|_finale)?|videos/mode_emploi_(demi1|demi2|finale)--[a-z0-9-]+|ouverture/a-tourner"
                       r"|soirees/\d+(/(ouverture(/cartes|/film)?|devoilement(/apercu|/film)?|jumeaux|qr\.svg|image/[a-z]+|photos/[\w.-]+"
                       r"|invites/\d+/portrait))?)"),
     "POST": re.compile(r"/api/(tele(/(vue|essai-fini))?|soirees/\d+/(ouverture/(etape|film(/tournage)?)|devoilement/film/tournage|(regard|terminer|pas|deroule/(sachet|chanson))))"),
+    # 1.82 : il filme déjà l'ouverture et le dévoilement (lib/FilmAuto.svelte) ; sans ce droit, le film tourné était refusé à l'arrivée
+    "PUT": re.compile(r"/api/soirees/\d+/(ouverture|devoilement)/film"),
 }
 
 
@@ -173,7 +184,8 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     **{f"{r}_{e}": "" for r in ("hymne_reperes", "devoilement_reperes", "ouverture_reperes") for e in ("demi1", "demi2", "finale")},
                     # 1.75 : « Habillage des émissions », en texte JSON : le nom de chaque habillage ; le nom des fichiers déposés ; les calages
                     # à refaire (sa musique a changé) ; le calage de chaque musique gardée (son → empreinte → repères), repris si elle revient
-                    "noms_habillages": "", "titres_fichiers": "", "calages_a_refaire": "", "calages_musiques": ""}
+                    "noms_habillages": "", "titres_fichiers": "", "calages_a_refaire": "", "calages_musiques": "",
+                    "decors_videos": ""}          # 1.82 : le décor d'une vidéo d'avant le dévoilement (vide : Cœurs)
 STYLES_OUVERTURE = ("terre", "hymne")
 
 
@@ -210,7 +222,7 @@ REGLAGES_NOMS = {
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
     "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions",
     "noms_habillages": "Noms des habillages des émissions", "titres_fichiers": "Noms des fichiers déposés", "calages_a_refaire": "Calages à refaire",
-    "calages_musiques": "Calages des musiques gardées", "ouverture_reperes": "Repères du sachet",
+    "calages_musiques": "Calages des musiques gardées", "decors_videos": "Décors des vidéos d'avant le dévoilement", "ouverture_reperes": "Repères du sachet",
     **{f"{r}_{e}": f"{n}, {l}" for r, n in (("hymne_reperes", "Repères de l'hymne"), ("devoilement_reperes", "Repères du dévoilement"), ("ouverture_reperes", "Repères du sachet"))
        for e, l in (("demi1", "première demi-finale"), ("demi2", "seconde demi-finale"), ("finale", "finale"))}}
 PAS_NOTE = 0.25              # 1.41 (choix du propriétaire, 23/12/2026) : toujours au quart de point, plus de réglage
@@ -662,8 +674,11 @@ PHRASES = {
     "son_garde_supprime": (lambda s, c, d: f"Un fichier gardé pour le son « {_sons(c)} » supprimé.", None, None),
     "police_deposee": (lambda s, c, d: "Police de l'hymne déposée.", None, None),
     "police_retiree": (lambda s, c, d: "Police de l'hymne retirée : Gloock revient.", None, None),
-    "video_deposee": (lambda s, c, d: f"Vidéo « {NOMS_VIDEOS.get(s, s)} » déposée.", None, None),
-    "video_retiree": (lambda s, c, d: f"Vidéo « {NOMS_VIDEOS.get(s, s)} » retirée.", None, None),
+    "video_deposee": (lambda s, c, d: f"Vidéo « {_dire_video(c)} » déposée.", None, None),
+    "video_retiree": (lambda s, c, d: f"Vidéo « {_dire_video(c)} » retirée.", None, None),
+    "douze_depose": (lambda s, c, d: f"Le « 12 » de {(d or {}).get('ville', c)} déposé.", None, None),
+    "douze_retire": (lambda s, c, d: f"Le « 12 » de {(d or {}).get('ville', c)} retiré.", None, None),
+    "film_decor_illisible": (lambda s, c, d: f"La télé n'a pas pu lire « {_dire_video(c)} » : la vidéo en cœurs a pris la suite.", None, "automatique"),
     "concours_retire": (lambda s, c, d: f"Concours « {(d or {}).get('nom', '?')} » retiré de la liste proposée.", None, None),
     "image_retiree": (lambda s, c, d: f"Image « {(d or {}).get('sorte', '?')} » retirée de {s}.", None, None),
     "film_retire": (lambda s, c, d: f"Film de l'ouverture de {s} retiré.", None, None),
@@ -1505,7 +1520,7 @@ def changer_reglages(cx, corps: dict, restauration: str = "", importe: bool = Fa
             propres[k] = _reperes_ouverture(corps[k], entier=True)
     if "ouverture_reperes" in corps:                      # 1.76 : Réglages › Calage du sachet
         propres["ouverture_reperes"] = _reperes_ouverture(corps["ouverture_reperes"])
-    for k in ("titres_fichiers", "calages_a_refaire", "calages_musiques"):
+    for k in ("titres_fichiers", "calages_a_refaire", "calages_musiques", "decors_videos"):
         if k in corps:
             propres[k] = _json_plat(corps[k], k)
     if "noms_habillages" in corps:
@@ -1780,7 +1795,7 @@ def _taguer_pour(invite_id: int, asset: str, poser: bool) -> None:
     exiger_ecriture("Immich")
     nom, p = _tag_cartes(), ARRIVEES_PROPOSEES.get(invite_id, {}).get(asset)
     if not nom:
-        raise HTTPException(409, "Aucun tag réglé (Réglages › Ouverture).")
+        raise HTTPException(409, "Aucun tag réglé (Habillage › Sons communs).")
     if not p:
         raise HTTPException(404, "Cette photo n'est plus proposée : relis la liste.")
     if p["tag"] == poser:
@@ -2374,10 +2389,12 @@ def _fichiers_config() -> list[tuple[str, Path]]:
             sortie.append((f"sons/{nom}{f.suffix}", f))
     if (f := _fichier_police()):
         sortie.append((f"polices/hymne{f.suffix}", f))
-    for nom in VIDEOS:
+    for nom in (*VIDEOS, *_films_decors()):
         if (f := _fichier_video(nom)):
             sortie.append((f"videos/{nom}{f.suffix}", f))
     sortie += [(f"logos/{f.name}", f) for f in logos.tous(cfg().data).values()]
+    sortie += [(f"douze/{k}.{x}", cfg().data / "douze" / f"{k}.{x}") for k in douze_ville.tous(cfg().data) for x in ("json", "webp")
+               if (cfg().data / "douze" / f"{k}.{x}").is_file()]          # 1.82
     return sortie
 
 
@@ -2388,10 +2405,11 @@ def configuration_exporter():
     from starlette.background import BackgroundTask
     with base(cfg().data) as cx:
         reglages = maison.reglages_publics(tous_reglages(cx), EXCLUS_SAUVEGARDE)
-        habits = list(habillages.colles(cx).values())                 # 1.51 : les habillages collés
+        colles = habillages.colles(cx)                                # 1.51 : les habillages collés
+        habits = list(colles.values())
     fichiers = _fichiers_config()
     entete = {"appli": APPLI, "version": __version__, "le": maintenant(), "reglages": reglages,
-              "habillages": habits, "fichiers": [n for n, _ in fichiers]}
+              "habillages": habits, "identifiants": list(colles), "fichiers": [n for n, _ in fichiers]}
     chemin = cfg().data / f".export-{secrets.token_hex(6)}.zip"
     try:
         with zipfile.ZipFile(chemin, "w", zipfile.ZIP_STORED) as z:       # sons, police et vidéo : déjà compressés
@@ -2432,6 +2450,12 @@ def _lire_import(chemin: Path) -> dict:
         for nom, info in sorted(noms.items()):
             if nom == CONFIG_JSON:
                 continue
+            if (m := re.fullmatch(r"douze/([a-z0-9-]{1,60})\.(webp|json)", nom)) and douze_ville.CLE.fullmatch(m[1]):                # 1.82
+                if info.file_size > (douze_ville.OCTETS_MAX if m[2] == "webp" else 4096):
+                    raise HTTPException(413, f"« {nom} » est trop lourd. Rien n'est importé.")
+                if m[2] == "webp":
+                    fichiers.append({"zip": nom, "sorte": "douze", "nom": m[1], "ext": "webp", "taille": info.file_size})
+                continue
             if nom.startswith("logos/") and (m := logos.NOM.fullmatch(nom[6:])):                # 1.81.1
                 if info.file_size > logos.IMAGE_MAX:
                     raise HTTPException(413, f"« {nom} » est trop lourd. Rien n'est importé.")
@@ -2441,12 +2465,12 @@ def _lire_import(chemin: Path) -> dict:
                     raise HTTPException(415, f"« {nom} » n'est pas reconnu. Rien n'est importé.")
                 fichiers.append({"zip": nom, "sorte": "logos", "nom": f"{m[1].lower()}-{m[2]}", "ext": image[0], "taille": info.file_size})
                 continue
-            m = re.fullmatch(r"(sons|polices|videos)/([a-z0-9_]+)\.([a-z0-9]+)", nom)
+            m = re.fullmatch(r"(sons|polices|videos)/([a-z0-9_-]+)\.([a-z0-9]+)", nom)
             sorte, base_nom, ext = m.groups() if m else ("", "", "")
             if sorte == "sons" and base_nom in SONS_RETIRES and ext in TYPES_SON:
                 continue                                     # 1.41.1 : un export d'avant, avec des sons retirés
             permis = {"sons": (SONS, TYPES_SON, SON_MAX), "polices": (("hymne",), TYPES_POLICE, POLICE_MAX),
-                      "videos": (VIDEOS, TYPES_VIDEO, VIDEO_MAX)}.get(sorte)
+                      "videos": ((base_nom,) if _est_video(base_nom) else (), TYPES_VIDEO, VIDEO_MAX)}.get(sorte)
             if not permis or base_nom not in permis[0] or ext not in permis[1]:
                 raise HTTPException(415, f"Fichier inattendu dans le zip : « {nom[:80]} ». Rien n'est importé.")
             if info.file_size > permis[2]:
@@ -2458,15 +2482,18 @@ def _lire_import(chemin: Path) -> dict:
                 raise HTTPException(415, f"« {nom} » n'est pas reconnu. Rien n'est importé.")
             fichiers.append({"zip": nom, "sorte": sorte, "nom": base_nom, "ext": reconnu, "taille": info.file_size})
     habits = entete.get("habillages") if isinstance(entete.get("habillages"), list) else []
+    ids = entete.get("identifiants") if isinstance(entete.get("identifiants"), list) else []
     return {"reglages": entete["reglages"], "version": str(entete.get("version", ""))[:20],
             "habillages": [d for d in habits[:HABILLAGES_MAX] if isinstance(d, dict) and not habillages.controler(d)],      # contrôlés comme un collage
+            # 1.82 : leur ancien identifiant, pour que le film et la vidéo faits dans ce décor le retrouvent
+            "anciens": {i: d for i, d in zip(ids, habits) if isinstance(i, str) and isinstance(d, dict)},
             "le": str(entete.get("le", ""))[:40], "fichiers": fichiers}
 
 
 def _etat_fichiers(fichiers: list[dict]) -> list[dict]:
     """Pour l'écran : chaque fichier du zip, nouveau ici ou remplaçant celui d'ici."""
     def present(x):
-        return {"sons": _fichier_son, "polices": lambda _n: _fichier_police(), "videos": _fichier_video, "logos": logos.tous(cfg().data).get}[x["sorte"]](x["nom"])
+        return {"sons": _fichier_son, "polices": lambda _n: _fichier_police(), "videos": _fichier_video, "logos": logos.tous(cfg().data).get, "douze": lambda n: douze_ville.trouver(cfg().data, n)}[x["sorte"]](x["nom"])
     return [{"sorte": x["sorte"], "nom": x["nom"], "taille": x["taille"],
              "etat": "remplace" if present(x) else "nouveau"} for x in fichiers]
 
@@ -2526,7 +2553,17 @@ async def configuration_importer(jeton: str):
         diffs = maison.differences(tous_reglages(cx), contenu["reglages"], EXCLUS_SAUVEGARDE)
         if diffs:
             changer_reglages(cx, {d["cle"]: d["sauve"] for d in diffs}, importe=True)
-        neufs = [_garder_habillage(cx, d) for d in _habillages_nouveaux(contenu)]
+        nouveaux = _habillages_nouveaux(contenu)
+        ici = [(d, i) for i, d in habillages.colles(cx).items()]
+        neufs = [_garder_habillage(cx, d) for d in nouveaux]
+        places = [*ici, *zip(nouveaux, neufs)]
+        suit = {ancien: i for ancien, d in contenu["anciens"].items() if ancien not in {i for _, i in places} and (i := next((i for x, i in places if x == d), ""))}
+    if suit and (decors := _lu_json("decors_videos")):
+        _poser_json("decors_videos", {k: suit.get(v, v) for k, v in decors.items()})
+    for x in contenu["fichiers"]:
+        debut, sep, decor = x["nom"].partition("--")
+        if x["sorte"] == "videos" and sep and decor in suit:
+            x["nom"] = f"{debut}--{suit[decor]}"
     faits, erreurs = [], []
     try:
         with zipfile.ZipFile(imp["chemin"]) as z:
@@ -2539,13 +2576,20 @@ async def configuration_importer(jeton: str):
                         if _type_police(donnees) != x["ext"]:
                             raise HTTPException(415, "police non reconnue")
                         _ecrire_police(donnees, x["ext"], origine="import")
+                    elif x["sorte"] == "douze":
+                        try:
+                            texte = json.loads(z.read(f"douze/{x['nom']}.json"))
+                            ville, pourquoi = str(texte["ville"])[:60], str(texte.get("pourquoi") or "")[:240]
+                        except (KeyError, TypeError, ValueError):
+                            ville, pourquoi = x["nom"].replace("-", " ").title(), ""
+                        await run_in_threadpool(douze_ville.ranger, cfg().data, x["nom"], ville, z.read(x["zip"]), pourquoi)
                     elif x["sorte"] == "logos":
                         logos.ranger(cfg().data, x["nom"], z.read(x["zip"]), x["ext"])
                     else:
                         await asyncio.get_running_loop().run_in_executor(None, _importer_video, z, x)
                     faits.append(x["zip"])
-                except HTTPException as e:
-                    erreurs.append(f"{x['zip']} : {e.detail}")
+                except (HTTPException, douze_ville.ImageRefusee) as e:
+                    erreurs.append(f"{x['zip']} : {getattr(e, 'detail', e)}")
         _caler_connus()                                    # 1.76
     finally:
         IMPORTS.pop(jeton, None)
@@ -2681,7 +2725,21 @@ def soiree_creer(corps: dict = Body(...)):
             (concours, annee, emission, date_soiree, heure, nom, ville or None, pays,
              secrets.token_urlsafe(18), maintenant())).lastrowid
         journal(cx, "soiree_creee", str(soiree_id))
+    _poser_logo_officiel(soiree_id)
     return {"id": soiree_id}
+
+
+def _poser_logo_officiel(soiree_id: int) -> None:
+    """1.82 (choix du propriétaire du 01/01/2027) : le logo importé de l'édition se met tout seul sur les écrans. Un logo déjà là reste ; une
+    image qui ne convient pas n'empêche rien. Hors de la boucle du serveur (route ordinaire, ou `to_thread`)."""
+    with lecture(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+    if s["logo"] or not (chemin := _logo_edition(s)):
+        return
+    try:
+        asyncio.run(_ranger_image(soiree_id, "logo", chemin.read_bytes()))
+    except (HTTPException, OSError):
+        pass
 
 
 @app.get("/api/soirees/{soiree_id}")
@@ -2786,6 +2844,16 @@ def _logo_edition(s) -> Path | None:
     return logos.trouver(cfg().data, cle_pays(s["concours"] or ""), s["annee"])
 
 
+def _logo_officiel(s) -> dict | None:
+    """1.82 (demande du propriétaire du 01/01/2027) : { cle, version } du logo de l'édition ; version vide : pas importé ; None : aucun concours
+    connu, ou pas d'année."""
+    f, annee = logos.famille(cle_pays(s["concours"] or "")), int(s["annee"] or 0)
+    if not f or not 1950 <= annee <= 2099:
+        return None
+    p = _logo_edition(s)
+    return {"cle": f"{f}-{annee}", "version": f"{p.stat().st_mtime_ns // 1_000_000:x}" if p else ""}
+
+
 @app.get("/api/logos-editions")
 def logos_lire():
     return {"editions": list(logos.tous(cfg().data))}
@@ -2808,6 +2876,34 @@ async def logos_importer(request: Request):
     if not r["recus"]:
         raise HTTPException(422, "Aucun logo reconnu. Il faut des images nommées par édition : esc-1985.png, junior-2012.jpg, asia-2026.png, intervision-2025.png.")
     return {**r, "editions": list(logos.tous(cfg().data))}
+
+
+@app.get("/api/logos-editions/{cle}")
+def logo_officiel_lire(cle: str):
+    if not (p := logos.tous(cfg().data).get(cle)):
+        raise HTTPException(404, "Pas de logo pour cette édition.")
+    return FileResponse(p, headers={"Cache-Control": "no-cache"})
+
+
+@app.put("/api/logos-editions/{cle}")
+async def logo_officiel_deposer(cle: str, request: Request):
+    """1.82 : une seule image, pour une seule édition (le zip reste dans les Réglages)."""
+    if not logos.NOM.fullmatch(f"{cle}.png") or cle != cle.lower():
+        raise HTTPException(404, "Édition inconnue.")
+    contenu = bytearray()
+    async for morceau in request.stream():
+        contenu += morceau
+        if len(contenu) > logos.IMAGE_MAX:
+            raise HTTPException(413, f"Image trop lourde : {logos.IMAGE_MAX // 1024 // 1024} Mo au plus.")
+    if not (vrai := _format_image(bytes(contenu[:16]))):
+        raise HTTPException(415, "Il faut une image png, jpeg ou webp.")
+    await asyncio.to_thread(logos.ranger, cfg().data, cle, bytes(contenu), vrai[0])
+    with lecture(cfg().data) as cx:              # les soirées de cette édition pas encore lancées, sans logo, le prennent
+        attendent = [r["id"] for r in cx.execute("SELECT * FROM soiree WHERE etat='brouillon' AND logo IS NULL AND annee=?", (int(cle[-4:]),))
+                     if (o := _logo_officiel(r)) and o["cle"] == cle]
+    for i in attendent:
+        await asyncio.to_thread(_poser_logo_officiel, i)
+    return {"ok": True}
 
 
 @app.delete("/api/logos-editions")
@@ -5299,7 +5395,7 @@ def invite_decor(jeton: str):
     caches = s["etat"] not in FINIES
     montres = [c for c in clins["clins"] if not (caches and c["quand"] in CLINS_DU_DEVOILEMENT)]
     return {"id": s["habillage"] or "", "nom": nom, **clins, "clins": montres, "suite": len(montres) < len(clins["clins"]),
-            "douze": {**douze, "pourquoi": (f"Un 12 prêté par {douze['de']}. " if douze.get("de") else "") + DOUZE[douze["id"]]["pourquoi"]} if douze else None}
+            "douze": {**douze, "pourquoi": (f"Un 12 prêté par {douze['de']}. " if douze.get("de") else "") + _pourquoi_12(douze["id"])} if douze else None}
 
 
 def _ouverte(s) -> None:
@@ -6568,11 +6664,15 @@ def habillages_liste(donnees: bool = False):
     with lecture(cfg().data) as cx:
         prises = {r["habillage"] for r in cx.execute("SELECT DISTINCT habillage FROM soiree WHERE habillage IS NOT NULL AND test=0 "
                                                      "AND etat IN ('brouillon', 'ouverte')")}
-        return {"habillages": [{**h, "prise": h["id"] in prises} for h in habillages.liste(cx, donnees)], "lieux": habillages.lieux()}
+        # 1.82 (demande du propriétaire du 01/01/2027) : les soirées qui l'ont choisi, toutes années, sans les soirées test, la plus récente d'abord
+        par = {}
+        for r in cx.execute("SELECT id, nom, habillage, emission, annee, concours FROM soiree WHERE habillage IS NOT NULL AND test=0 ORDER BY annee DESC, id DESC"):
+            par.setdefault(r["habillage"], []).append({k: r[k] for k in ("id", "nom", "emission", "annee", "concours")})
+        return {"habillages": [{**h, "prise": h["id"] in prises, "soirees": par.get(h["id"], [])} for h in habillages.liste(cx, donnees)], "lieux": habillages.lieux()}
 
 
 # ---- 1.53 (demande du propriétaire du 26/12/2026) : « Voir animé » montre tous les écrans, avec une soirée inventée (app/visite.py)
-def _visite(emission: str = "finale", entier: bool = False) -> dict:
+def _visite(emission: str = "finale", entier: bool = False, habillage: str = "") -> dict:
     """La soirée inventée de la visite, calculée comme une vraie (mêmes points, même marche) ; rien n'est lu ni écrit en base.
     1.77 : `entier` : le dévoilement aux temps de la vraie musique de l'émission, et la durée de ses sons."""
     chansons = [{"id": k, "ordre": k, "pays": p, "code_pays": CODES_PAYS.get(cle_pays(p), ""), "artiste": f"Artiste {k}", "titre": f"Chanson {k}", "statut": statut,
@@ -6615,13 +6715,13 @@ def _visite(emission: str = "finale", entier: bool = False) -> dict:
                     "durees": {n: _duree_fichier(f) for n in ("attente", "chant", "hymne") if (f := _son_de(n, emission))} if entier else {},
                     "sachet": json.loads(_calage("ouverture_reperes", "ouverture", emission) or "null"),
                     "videos": {de: {"nom": nom, "version": _version_fichier(f)} for de in ("mode_emploi", "generique")
-                               for nom in (_nom_video(de, emission),) if (f := _fichier_video(nom))}
+                               for nom in (_mode_emploi_de(emission, habillage) if de == "mode_emploi" else _nom_video(de, emission),) if (f := _fichier_video(nom))}
                     | ({"avant": a} if (a := _avant_devoilement(emission)) else {})}}
 
 
 @app.get("/api/visite")
-def visite_lire(emission: str = "finale", entier: bool = False):
-    return _visite(emission if emission in LIBELLES else "finale", entier)
+def visite_lire(emission: str = "finale", entier: bool = False, habillage: str = ""):
+    return _visite(emission if emission in LIBELLES else "finale", entier, habillage)
 
 
 @app.get("/api/visite/cartes")
@@ -6630,7 +6730,7 @@ def visite_cartes():
     réglages, tirées au hasard et partagées entre les invités inventés. Sans photo, l'écran en dessine ; `message` dit pourquoi."""
     tag_nom, vide = str(_reglage_auto("hymne_tag") or "").strip(), lambda m: JSONResponse({"cartes": {}, "message": m}, headers=AUCUN_CACHE)
     if not tag_nom:
-        return vide("Aucun tag réglé (Réglages › Ouverture).")
+        return vide("Aucun tag réglé (Habillage › Sons communs).")
     if not immich.regle(cfg()):
         return vide("Immich n'est pas relié.")
     try:
@@ -6841,7 +6941,7 @@ def _deroule_ligne(soiree_id: int) -> dict:
     if phase != d["phase"]:
         d.update(phase=phase, depuis=horloge())
     return {**d, "etat": s["etat"], "emission": s["emission"], "fermee": finie or s["etat"] == "archivee", "forcee": bool(s["forcee"]), "cartes": cartes, "gens": gens, "chansons": chansons, "logo": bool(s["logo"]), "test": bool(s["test"]),
-            "appli": s["appli_emission"] or APPLIS_EMISSION[0]}
+            "habillage": s["habillage"] or "", "douze_manque": _douze_manque(s) if s["etat"] == "brouillon" else None, "appli": s["appli_emission"] or APPLIS_EMISSION[0]}
 
 
 def _deroule_poser(soiree_id: int, phase: str, attendre: bool = False, sans: bool = False, prendre: bool = False) -> None:
@@ -6895,10 +6995,10 @@ def _entrer_mode_emploi(soiree_id: int, sans: bool) -> None:
 CHANSON_AVANT_S = 10.0     # « Regardez la télé » : le temps de s'installer (demande du propriétaire)
 
 
-def _chanson(soiree_id: int) -> dict | None:
+def _chanson(soiree_id: int, sauf: tuple | list = ()) -> dict | None:
     with lecture(cfg().data) as cx:
-        r = cx.execute("SELECT emission FROM soiree WHERE id=?", (soiree_id,)).fetchone()
-    nom = _nom_video("mode_emploi", r["emission"] if r else "")
+        r = cx.execute("SELECT emission, habillage FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+    nom = _mode_emploi_de(r["emission"] if r else "", r["habillage"] if r else None, sauf)          # 1.82 : le film du décor d'abord
     f = _fichier_video(nom)
     if not f:
         return None
@@ -6923,17 +7023,30 @@ def _chanson_dite(d: dict, soiree_id: int) -> str:
 
 def _chanson_jouee(d: dict, soiree_id: int) -> dict | None:
     """La chanson, si c'est elle qui sert de mode d'emploi à cette étape."""
-    return None if _chanson_dite(d, soiree_id) == "panne" else _chanson(soiree_id)
+    if _chanson_dite(d, soiree_id) == "panne":
+        return None
+    dit = ETAT.get("chansons", {}).get(soiree_id)
+    return _chanson(soiree_id, dit["sauf"] if dit and dit["version"] == d["version"] else ())
 
 
 @app.post("/api/soirees/{soiree_id}/deroule/chanson")
 def deroule_chanson(soiree_id: int, corps: dict = Body(...)):
-    """L'écran de la télé : la chanson est finie, ou ne se lit pas (`panne` : l'ancien mode d'emploi prend la suite)."""
+    """L'écran de la télé : la chanson est finie, ou ne se lit pas (`panne`). 1.82 : si c'est le film du décor (`nom`) qui ne se lit pas, la
+    vidéo en cœurs prend la suite, à la même seconde ; si c'est elle, l'ancien mode d'emploi."""
     if corps.get("etat") not in ("finie", "panne"):
         raise HTTPException(422, "État inconnu.")
     d = _deroule_ligne(soiree_id)
     if d["phase"] == "mode_emploi" and corps.get("version") == d["version"]:
-        ETAT.setdefault("chansons", {})[soiree_id] = {"version": d["version"], "etat": corps["etat"]}
+        nom, dit = str(corps.get("nom") or ""), ETAT.get("chansons", {}).get(soiree_id)
+        sauf = dit["sauf"] if dit and dit["version"] == d["version"] else []
+        if corps["etat"] == "panne" and FILM_DECOR.fullmatch(nom):
+            if nom not in sauf:
+                sauf = [*sauf, nom]
+                with base(cfg().data) as cx:
+                    journal(cx, "film_decor_illisible", nom)
+            ETAT.setdefault("chansons", {})[soiree_id] = {"version": d["version"], "etat": "", "sauf": sauf}
+            return {"ok": True}
+        ETAT.setdefault("chansons", {})[soiree_id] = {"version": d["version"], "etat": corps["etat"], "sauf": sauf}
         _deroule_avancer(soiree_id)            # 1.72 : le générique part maintenant, pas à la lecture suivante
         if corps["etat"] == "finie" and (film := _film_se_prepare(soiree_id)) and _deroule_ligne(soiree_id)["phase"] == "mode_emploi":
             with base(cfg().data) as cx:           # le journal dit pourquoi la télé attend
@@ -7072,13 +7185,14 @@ def _deroule_public(soiree_id: int) -> dict:
             "envoyes": len(d["gens"]) - len(manquants),
             "manquants": [{"prenom": g["prenom"], "notees": g["notees"], "papier": g["papier"]} for g in manquants],
             "film": film and {k: film[k] for k in ("etat", "pourcent")}, "video": _video_etat(soiree_id, d),
-            "chanson": chanson and {"nom": chanson["nom"], "version": chanson["version"], "duree_ms": int(chanson["duree"] * 1000)},
+            "chanson": chanson and {"nom": chanson["nom"], "version": chanson["version"], "duree_ms": int(chanson["duree"] * 1000),
+                                     "decor": bool(FILM_DECOR.fullmatch(chanson["nom"]))},
             "chansons": d["chansons"], "logo": d["logo"], "appli": d["appli"], "applis": APPLIS_EMISSION,
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
                                      [g["prenom"] for g in manquants]),
             "avant": _avant_devoilement(d["emission"]) if d["phase"] in ("emission", "preparation_devoilement") else None,           # 1.75
-            "habillage_emission": _resume_habillage(d["emission"]) if d["phase"] == "programmation" else None,
+            "habillage_emission": _resume_habillage(d["emission"], d["habillage"], d["douze_manque"]) if d["phase"] == "programmation" else None,
             "test": d["test"], "sans_telephone": sum(1 for g in d["gens"] if not g["pris"] and not g["papier"] and not g["arrive"]),
             "a_voter": sum(1 for g in manquants if not g["pris"] and not g["papier"]),
             "pc": _pc_public(), "salon": _salon_etat(soiree_id), "maison": bool(_reglage_auto("ha_webhook")),
@@ -7239,6 +7353,34 @@ MODES_EMPLOI = ("mode_emploi_demi1", "mode_emploi_demi2", "mode_emploi_finale", 
 # 1.75 (demande du propriétaire du 31/12/2026) : la vidéo en boucle avant le dévoilement, à la place de « On veut les notes ! »
 AVANT_DEVOILEMENT = ("avant_devoilement_demi1", "avant_devoilement_demi2", "avant_devoilement_finale", "avant_devoilement")
 VIDEOS = (*GENERIQUES, *MODES_EMPLOI, *AVANT_DEVOILEMENT)
+# 1.82 (choix du propriétaire du 01/01/2027) : le mode d'emploi en chanson dans le décor de la soirée, un film tout fait par émission et par
+# décor : « mode_emploi_demi1--lot-et-garonne ». La version en cœurs garde sa place et sert de secours.
+FILM_DECOR = re.compile(r"mode_emploi_(demi1|demi2|finale)--([a-z0-9][a-z0-9-]{0,79})")
+
+
+def _est_video(nom: str) -> bool:
+    if nom in VIDEOS:
+        return True
+    m = FILM_DECOR.fullmatch(nom)
+    return bool(m and (m[2] in habillages.FOURNIS or m[2].startswith("perso-")))
+
+
+def _films_decors() -> list[str]:
+    """Les films déposés pour un décor, dans l'ordre des noms."""
+    d = _dossier_videos()
+    return sorted({f.stem for f in d.glob("mode_emploi_*--*") if f.suffix[1:] in TYPES_VIDEO and _est_video(f.stem)}) if d.is_dir() else []
+
+
+def _nom_film_decor(emission: str, habillage: str | None) -> str | None:
+    """La place du film de cette émission dans ce décor ; un décor en 3D ou en photo prend celui de la même édition, en graphique."""
+    h = habillages.graphique_de(habillage or "")
+    return f"mode_emploi_{emission}--{h}" if h and emission in EMISSIONS_A_PART else None
+
+
+def _mode_emploi_de(emission: str, habillage: str | None, sauf: tuple | list = ()) -> str:
+    """Le mode d'emploi à jouer : le film du décor, sinon la vidéo de l'émission, sinon celle du repli."""
+    film = _nom_film_decor(emission, habillage)
+    return film if film and film not in sauf and _fichier_video(film) else _nom_video("mode_emploi", emission)
 
 
 def _nom_video(de: str, emission: str | None) -> str:
@@ -7402,6 +7544,31 @@ for _i, _f in _DOUZE_FORMES:
 _DOUZE_PAYS.update(YU="yougoslavie", XT="tchecoslovaquie", CS="belgrade", SU="moscou", DD="berlin")           # 1.81
 
 
+def _douze_depose(ville: str) -> dict | None:
+    """1.82 : `id` change avec l'image (« v-lille-18f… ») : un écran ne garde jamais l'ancienne, et le film sait qu'il est à refaire."""
+    if "cfg" not in ETAT:                     # l'appli n'est pas démarrée (un calcul seul)
+        return None
+    ident = next((i for f in sorted(_formes(ville)) if (i := douze_ville.cle(f)) and douze_ville.trouver(cfg().data, i)), "")
+    la = ident and douze_ville.trouver(cfg().data, ident)
+    return {"id": f"v-{ident}-{la['version']}", "ville": la["ville"]} if la else None
+
+
+def _pourquoi_12(ident: str) -> str:
+    if ident in DOUZE:
+        return DOUZE[ident]["pourquoi"]
+    la = (m := re.fullmatch(r"v-(.+)-[0-9a-f]+", ident)) and douze_ville.trouver(cfg().data, m[1])
+    return la["pourquoi"] if la else ""
+
+
+def _douze_manque(s) -> dict | None:
+    """1.82 (demande du propriétaire du 01/01/2027) : la ville de la soirée n'a pas son « 12 » (celui de la capitale le remplace, ou celui de
+    l'appli) ; None : rien à faire. { cle, ville, pays, de }"""
+    ville, d = (s["ville"] or "").strip(), douze_de(s)
+    if not ville or (d and not d.get("de")) or not (ident := douze_ville.cle(cle_ville(ville))):
+        return None
+    return {"cle": ident, "ville": ville, "pays": code_hote(s), "de": d["de"] if d else ""}
+
+
 def douze_de(s) -> dict | None:
     """Le « 12 » de la soirée : celui de l'édition, sinon de la ville, sinon de la capitale du pays hôte. 1.80 (demande du propriétaire du
     01/01/2027) : le « 12 » est toujours celui du pays qui organise. Une ville sans image prend celui de sa capitale et garde son nom dessous
@@ -7415,6 +7582,8 @@ def douze_de(s) -> dict | None:
     if disparu and ville in ("", cle_ville(sa_ville)):
         return {"id": disparu, "ville": sa_ville}
     if ville:
+        if depose := _douze_depose(ville):                       # 1.82 : celui que l'hôte a déposé pour cette ville
+            return depose
         siens = [i for i, f in _DOUZE_FORMES if ville in f]
         ici = next((i for i in siens if grand and i.startswith(f"{annee}-")), siens[0] if siens else None)
         if not ici and (ici := _DOUZE_PAYS.get(s["pays_hote"] or PAYS_DES_VILLES.get(ville))):
@@ -7629,7 +7798,7 @@ def ouverture_cartes(soiree_id: int):
     tag, sans personne Immich liée dans carnet, ou sans photo). `message` dit pourquoi il n'y en a aucune."""
     tag_nom = str(_reglage_auto("hymne_tag") or "").strip()
     if not tag_nom:
-        return {"cartes": {}, "message": "Aucun tag réglé (Réglages › Ouverture)."}
+        return {"cartes": {}, "message": "Aucun tag réglé (Habillage › Sons communs)."}
     if not immich.regle(cfg()) or not carnet.regle(cfg()):
         return {"cartes": {}, "message": "Immich ou carnet n'est pas relié."}
     with lecture(cfg().data) as cx:
@@ -8085,6 +8254,18 @@ def _tele_joue() -> bool:
     return t is not None and horloge_tele() - t["joue"] < 4.0
 
 
+def _place_au_film(soiree_id: int) -> bool:
+    """1.82 : pendant une soirée, le PC ne tourne que pour elle (la photo de l'apéro et les arrivées refont son ouverture pendant le mode
+    d'emploi) ; le film d'une autre attend."""
+    t = ETAT.get("tele")
+    if t is None or t["soiree_id"] in (None, soiree_id) or not _ecran_present(t["soiree_id"]):
+        return True
+    try:                                     # les jumeaux de vote : tout est dévoilé, une soirée laissée là ne retient plus les autres
+        return _deroule_ligne(t["soiree_id"])["phase"] in ("programmation", "jumeaux", "conclusion")
+    except HTTPException:
+        return True
+
+
 def _film_a_tourner() -> dict:
     if _tele_joue():
         return {"soiree_id": None}
@@ -8093,6 +8274,7 @@ def _film_a_tourner() -> dict:
     with lecture(cfg().data) as cx:
         rangs = cx.execute("SELECT id, film_demande FROM soiree WHERE film_demande IS NOT NULL AND cloturee_le IS NULL "
                            f"AND etat IN ({','.join('?' * len(TOURNAGE_ETATS))}) ORDER BY id DESC", TOURNAGE_ETATS).fetchall()
+    rangs = [r for r in rangs if _place_au_film(r["id"])]
     t = _tournages()
     with t["verrou"]:
         for r in rangs:
@@ -8180,6 +8362,7 @@ def tournage_suivre(soiree_id: int, corps: dict = Body(...)):
     if action == "prendre" and not corps.get("force") and _donnees_ouverture(soiree_id)["film"]["a_jour"]:
         _demande_servie(soiree_id)                     # déjà fait
         return {"continuer": False}
+    place = _place_au_film(soiree_id)          # avant le verrou : la base se lit
     t = _tournages()
     with t["verrou"]:
         p = _suivi(t, soiree_id, demande)
@@ -8200,7 +8383,7 @@ def tournage_suivre(soiree_id: int, corps: dict = Body(...)):
             raise HTTPException(422, "Avancement invalide.")
         p.update(onglet=onglet, vu=time.monotonic())
         p["mesures"] = [x for x in p.get("mesures", []) if x[0] > p["vu"] - 12][-30:] + [(p["vu"], p["pourcent"])]
-        return {"continuer": True, "demande": demande, "attendre": _tele_joue()}
+        return {"continuer": True, "demande": demande, "attendre": _tele_joue() or not place}
 
 
 # ================================================================ 1.70 : le dévoilement en vidéo
@@ -8463,7 +8646,7 @@ def _dossier_videos():
 
 
 def _fichier_video(nom: str):
-    if nom not in VIDEOS:
+    if not _est_video(nom):
         raise HTTPException(404, "Vidéo inconnue.")
     for ext in TYPES_VIDEO:
         f = _dossier_videos() / f"{nom}.{ext}"
@@ -8475,7 +8658,7 @@ def _fichier_video(nom: str):
 @app.get("/api/videos")
 def videos_lire():
     sortie = []
-    for nom in VIDEOS:
+    for nom in (*VIDEOS, *_films_decors()):
         f = _fichier_video(nom)
         sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
                        "format": f.suffix[1:] if f else "", "version": int(f.stat().st_mtime) if f else 0})
@@ -8485,8 +8668,9 @@ def videos_lire():
 @app.put("/api/videos/{nom}")
 async def video_deposer(nom: str, request: Request, titre: str = ""):
     """Dépose la vidéo (corps brut, en flux) : mp4 ou webm, 400 Mo au plus. Rien n'est remplacé si l'envoi échoue."""
-    if nom not in VIDEOS:
+    if not _est_video(nom):
         raise HTTPException(404, "Vidéo inconnue.")
+    film = bool(FILM_DECOR.fullmatch(nom))
     annonce = request.headers.get("content-length")
     if annonce and annonce.isdigit() and int(annonce) > VIDEO_MAX:
         raise HTTPException(413, "Vidéo trop lourde : 400 Mo au plus.")
@@ -8513,12 +8697,15 @@ async def video_deposer(nom: str, request: Request, titre: str = ""):
                     sortie.write(morceau)
         if ext is None:
             raise HTTPException(415, "Format non reconnu : il faut une vidéo mp4 ou webm.")
-        if nom in MODES_EMPLOI or nom in AVANT_DEVOILEMENT:      # 1.71 : sa durée mène la soirée : illisible, elle n'entre pas
+        if film or nom in MODES_EMPLOI or nom in AVANT_DEVOILEMENT:      # 1.71 : sa durée mène la soirée : illisible, elle n'entre pas
             try:
-                if (await asyncio.to_thread(montage.decrire, temporaire))["duree"] <= 1:
+                decrit = await asyncio.to_thread(montage.decrire, temporaire)
+                if decrit["duree"] <= 1:
                     raise montage.MontageErreur("durée inconnue")
             except montage.MontageErreur as e:
                 raise HTTPException(415, "Cette vidéo ne se lit pas : dépose un mp4 ou un webm complet.") from e
+            if film and not decrit.get("son"):          # 1.82 : une chanson muette : panne invisible le soir même
+                raise HTTPException(415, "Ce film n'a pas de son : rien n'est déposé.")
         for autre in TYPES_VIDEO:                # une seule vidéo par nom
             (dossier / f"{nom}.{autre}").unlink(missing_ok=True)
         temporaire.replace(dossier / f"{nom}.{ext}")
@@ -8527,6 +8714,8 @@ async def video_deposer(nom: str, request: Request, titre: str = ""):
     with base(cfg().data) as cx:
         journal(cx, "video_deposee", nom, {"format": ext, "taille": taille})
     _titrer(nom, titre)
+    if nom in AVANT_DEVOILEMENT and nom in (decors := _lu_json("decors_videos")):          # une autre vidéo : on ne sait plus son décor
+        _poser_json("decors_videos", {k: v for k, v in decors.items() if k != nom})
     if nom in GENERIQUES:
         _preparer_generique(nom)               # 1.58
     return {"nom": nom, "fichier": True, "taille": taille, "format": ext}
@@ -8542,6 +8731,36 @@ def video_lire(nom: str, telecharger: bool = False):
     if not f:
         raise HTTPException(404, "Pas de vidéo déposée.")
     return FileResponse(f, media_type=TYPES_VIDEO[f.suffix[1:]], headers={"Cache-Control": "private, no-cache"})
+
+
+@app.get("/api/videos/{nom}/image")
+def video_image(nom: str):
+    """1.82 : une image de la vidéo déposée, au tiers de sa durée : la vignette de l'onglet Habillage. Gardée en mémoire tant que le fichier ne change pas."""
+    f = _fichier_video(nom)
+    if not f:
+        raise HTTPException(404, "Pas de vidéo déposée.")
+    cle, gardees = _version_fichier(f), ETAT.setdefault("images_videos", {})
+    if gardees.get(nom, ("",))[0] != cle:
+        try:
+            gardees[nom] = (cle, montage.image(f, _duree_fichier(f) / 3))
+        except montage.MontageErreur:
+            gardees[nom] = (cle, b"")
+    if not gardees[nom][1]:
+        raise HTTPException(404, "Pas d'image dans cette vidéo.")
+    return Response(gardees[nom][1], media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.put("/api/videos/{nom}/decor")
+def video_decor(nom: str, corps: dict = Body(...)):
+    """1.82 : dans quel décor est une vidéo d'avant le dévoilement : « » (Cœurs), un habillage, ou « tous » (elle va partout)."""
+    decor = str(corps.get("decor") or "")
+    if not nom.startswith("avant_devoilement") or not _fichier_video(nom):
+        raise HTTPException(404, "Pas de vidéo déposée.")
+    with base(cfg().data) as cx:
+        if decor and decor != TOUT_DECOR and habillages.trouver(cx, decor) is None:
+            raise HTTPException(422, "Habillage inconnu.")
+    _poser_json("decors_videos", {**{k: v for k, v in _lu_json("decors_videos").items() if k != nom}, **({nom: decor} if decor else {})})
+    return {"ok": True, "decor": decor}
 
 
 @app.delete("/api/videos/{nom}")
@@ -8599,9 +8818,74 @@ def _propres(e: dict, suite: str) -> list[tuple[str, str]]:
     return [(s, f"{e[s]}{suite}") for s in ("video", "son") if s in e and (_fichier_video if s == "video" else _fichier_son)(f"{e[s]}{suite}")]
 
 
-def _resume_habillage(emission: str) -> dict:
+TOUT_DECOR = "tous"          # une vidéo sans décor à elle : elle va avec tous
+
+
+def _decor_video(nom: str) -> str:
+    """1.82 : le décor d'une vidéo d'avant le dévoilement : « » (Cœurs, le cas de celles d'aujourd'hui), un habillage, ou TOUT_DECOR."""
+    return str(_lu_json("decors_videos").get(nom) or "")
+
+
+def _manque(e: dict, cle: str, habillage: str) -> dict | None:
+    """1.82 (choix du propriétaire du 01/01/2027) : ce qui manque à cet élément pour cette émission dans ce décor ; None : rien. Le seul
+    endroit qui le décide : l'onglet Habillage et la télécommande comptent pareil. Le repli ne manque jamais de rien.
+      fichier : rien de déposé pour l'émission, même si le repli ou l'appli prend la place ;
+      film    : le mode d'emploi n'a pas de film dans ce décor, la version en cœurs le remplace ;
+      coeurs  : une vidéo faite pour un autre décor ;
+      calage  : la musique de l'émission n'est pas calée."""
+    if cle not in EMISSIONS_A_PART:
+        return None
+    suite, film = _suite(cle), e["cle"] == "mode_emploi" and _nom_film_decor(cle, habillage)
+    if film and _fichier_video(film):
+        return None
+    propres = _propres(e, suite)
+    if not propres:
+        return {"cause": "fichier", "dit": "Manque : celui du repli sert" if _propres(e, "") else "Manque : le son de l'appli sert" if "appli" in e else "Manque", "geste": "Déposer"}
+    if e["cle"] == "mode_emploi" and habillage:
+        return {"cause": "film", "dit": "En cœurs, pas dans ce décor", "geste": "Déposer" if film else ""}
+    if e["cle"] == "avant" and habillage and propres[0][0] == "video":
+        d = _decor_video(propres[0][1])
+        if d != TOUT_DECOR and (not d or habillages.graphique_de(d) != habillages.graphique_de(habillage)):
+            return {"cause": "coeurs", "dit": "En cœurs, pas dans ce décor" if not d else "Faite pour un autre décor", "geste": "Remplacer"}
+    if "calage" in e:
+        c = _calage_etat(propres[0][1], propres[0][1])
+        if c and c["etat"] in ("a_refaire", "herite"):
+            return {"cause": "calage", "dit": "Calage à refaire" if c["etat"] == "a_refaire" else "Pas encore calé", "geste": "Caler"}
+    return None
+
+
+def _resume_habillage(emission: str, habillage: str | None = None, douze: dict | None = None) -> dict:
+    """`douze` : le « 12 » qui manque à la ville de la soirée (_douze_manque) : un de plus à récupérer."""
     cle = emission if emission in EMISSIONS_A_PART else "repli"
-    return {"cle": cle, "nom": _nom_habillage(cle), "prets": sum(bool(_propres(e, _suite(cle))) for e in ELEMENTS), "total": len(ELEMENTS)}
+    causes = [m["cause"] for e in ELEMENTS if (m := _manque(e, cle, habillage or ""))] + (["douze"] if douze and cle != "repli" else [])
+    return {"cle": cle, "nom": _nom_habillage(cle), "prets": sum(bool(_propres(e, _suite(cle))) for e in ELEMENTS), "total": len(ELEMENTS),
+            "manques": len(causes), "films": causes.count("film")}
+
+
+def _decor_de(emission: str) -> dict:
+    """La prochaine soirée de cette émission et son décor : { id, nom, soiree } ; sans soirée à venir, Cœurs."""
+    with lecture(cfg().data) as cx:
+        r = emission in EMISSIONS_A_PART and cx.execute(
+            "SELECT id, nom, habillage, etat, ville, pays_hote, concours, annee FROM soiree WHERE emission=? AND test=0 AND etat IN ('brouillon','ouverte') "
+            "ORDER BY date IS NULL, date, id DESC LIMIT 1", (emission,)).fetchone()
+        ident = r["habillage"] or "" if r else ""
+        d = habillages.trouver(cx, ident) if ident else None
+    return {"id": ident if d else "", "nom": d["nom"] if d else habillages.COEURS["nom"], "soiree": {"id": r["id"], "nom": r["nom"], "ville": (r["ville"] or "").strip()} if r else None,
+            "douze": {"montre": douze_de(r), "manque": _douze_manque(r)} if r else None, "logo": _logo_officiel(r) if r else None}
+
+
+def _villes_sans_12(vues: dict) -> list[dict]:
+    """1.82 : les villes sans « 12 » des autres soirées à venir (émission unique, deuxième finale, soirée test), une ligne par ville."""
+    deja = {d["douze"]["manque"]["cle"] for d in vues.values() if d["douze"] and d["douze"]["manque"]}
+    with lecture(cfg().data) as cx:
+        rangs = cx.execute("SELECT id, nom, habillage, ville, pays_hote, concours, annee FROM soiree WHERE etat IN ('brouillon','ouverte') AND ville<>'' "
+                           "ORDER BY date IS NULL, date, id DESC").fetchall()
+    sortie = []
+    for r in rangs:
+        if (m := _douze_manque(r)) and m["cle"] not in deja:
+            deja.add(m["cle"])
+            sortie.append({"soiree": {"id": r["id"], "nom": r["nom"], "ville": m["ville"]}, "douze": {"montre": douze_de(r), "manque": m}})
+    return sortie
 
 
 def _calage_etat(son: str, joue: str) -> dict | None:
@@ -8629,7 +8913,7 @@ def _fichier_decrit(sorte: str, nom: str) -> dict:
             "adresse": f"{lien}?v={f.stat().st_mtime_ns // 1_000_000}", "recuperer": recuperer}
 
 
-def _element(e: dict, cle: str) -> dict:
+def _element(e: dict, cle: str, habillage: str = "") -> dict:
     suite = _suite(cle)
     propres = _propres(e, suite)
     joue = propres or (_propres(e, "") if suite else [])
@@ -8638,10 +8922,17 @@ def _element(e: dict, cle: str) -> dict:
               "fichier": _fichier_decrit(*joue[0]) if joue else None, "dit": "" if joue else e.get("appli") or e["vide"],
               # ce que chaque icône récupère : le fichier déposé ici, sinon celui du repli s'il est joué
               "fichiers": {s: _fichier_decrit(s, n) for s, n in (joue if propres else joue[:1])},
-              "gardes": [g for g in _gardes(f"{e['son']}{suite}") if not g["joue"]] if "son" in e else [], "calage": None}
+              "gardes": [g for g in _gardes(f"{e['son']}{suite}") if not g["joue"]] if "son" in e else [], "calage": None,
+              "manque": _manque(e, cle, habillage), "film": None, "films": [], "decor": None}
+    if e["cle"] == "mode_emploi" and cle in EMISSIONS_A_PART:          # 1.82 : les films des décors
+        place = _nom_film_decor(cle, habillage)
+        sortie["film"] = place and {"place": place, "fichier": _fichier_decrit("video", place) if _fichier_video(place) else None}
+        sortie["films"] = [{**_fichier_decrit("video", n), "habillage": n.partition("--")[2]} for n in _films_decors() if n.startswith(f"mode_emploi_{cle}--")]
+    if e["cle"] == "avant" and propres and propres[0][0] == "video":
+        sortie["decor"] = _decor_video(propres[0][1])
     if "calage" in e:
         c = _calage_etat(f"{e['son']}{suite}", joue[0][1] if joue else "")
-        sortie["calage"] = c and {**c, "page": f"#/reglages/{e['calage']}{suite if c['etat'] != 'repli' else ''}"}
+        sortie["calage"] = c and {**c, "page": f"#/habillage/{e['calage']}{suite if c['etat'] != 'repli' else ''}"}
     return sortie
 
 
@@ -8660,14 +8951,23 @@ def _essai_refuse() -> str:
 
 
 @app.get("/api/emissions")
-def emissions_lire():
+def emissions_lire(habillage: str | None = None):
+    """`habillage` : le décor dans lequel on regarde ; absent : celui de la prochaine soirée de chaque émission."""
     for nom in SONS:                             # un fichier d'avant la 1.41 rejoint la liste des fichiers gardés
         _garder_le_joue(nom)
     with ThreadPoolExecutor(max_workers=4) as fils:          # les durées, lues d'avance (une fois par fichier)
-        list(fils.map(_duree_fichier, [f for f in (*map(_fichier_son, SONS), *map(_fichier_video, VIDEOS)) if f]))
+        list(fils.map(_duree_fichier, [f for f in (*map(_fichier_son, SONS), *map(_fichier_video, (*VIDEOS, *_films_decors()))) if f]))
+    with lecture(cfg().data) as cx:
+        vu = habillages.trouver(cx, habillage) if habillage else None
+    if habillage and vu is None:
+        raise HTTPException(404, "Habillage inconnu.")
+    decors = {cle: _decor_de(cle) for cle in HABILLAGES_EMISSIONS}
+    if habillage is not None:
+        decors = {cle: {**d, "id": habillage, "nom": vu["nom"] if vu else habillages.COEURS["nom"]} for cle, d in decors.items()}          # le « 12 » reste celui de la soirée
     refus, essai = _essai_refuse(), _tele().get("essai")
-    return {"emissions": [{**_resume_habillage(cle), "emission": titre, "elements": [_element(e, cle) for e in ELEMENTS]}
+    return {"emissions": [{**_resume_habillage(cle, decors[cle]["id"], (decors[cle]["douze"] or {}).get("manque")), "emission": titre, "decor": decors[cle], "elements": [_element(e, cle, decors[cle]["id"]) for e in ELEMENTS]}
                           for cle, (titre, _) in HABILLAGES_EMISSIONS.items()],
+            "villes": _villes_sans_12(decors),
             "essai": {"possible": not refus, "raison": refus,
                       "en_cours": essai["emission"] if essai and horloge_tele() - essai["depuis"] < ESSAI_EMISSION_S else ""}}
 
@@ -8710,6 +9010,61 @@ def externe_sauvegarde(request: Request):
 # ================================================================ Journal commun : les routes du socle (1.33)
 # Montées AVANT la route fourre-tout qui sert l'interface (adresse « {…:path} »).
 historique.monter(app, lambda r: "sessions" in ETAT and ETAT["sessions"].connecte(r.cookies), exiger_ecriture)
+
+
+# ================================================================ 1.82 : le « 12 » d'une ville, déposé par l'hôte (app/douze_ville.py)
+
+@app.get("/api/douze")
+def douze_lire(ville: str = "", pays_hote: str = "", concours: str = "", annee: int = 0, habillage: str = ""):
+    """Le « 12 » qu'aurait une soirée dans cette ville (Nouvelle soirée, Modifier la soirée), et s'il manque."""
+    s = {"ville": ville[:60], "pays_hote": pays_hote[:2].upper(), "concours": concours[:60], "annee": annee, "habillage": habillage}
+    return {"douze": douze_de(s), "manque": _douze_manque(s), "logo": _logo_officiel(s)}
+
+
+@app.get("/api/douze/{cle}/demande")
+def douze_demande(cle: str, ville: str, pays: str = ""):
+    """Le texte pour ChatGPT. `pays` : son nom, tel que l'écran l'écrit."""
+    if not douze_ville.CLE.fullmatch(cle):
+        raise HTTPException(404, "Ville inconnue.")
+    propre = lambda x: re.sub(r"[^\w '’.,()-]", "", x).strip()[:60]  # noqa: E731
+    return {"texte": douze_ville.demande(propre(ville), propre(pays), cle)}
+
+
+@app.put("/api/douze/{cle}")
+async def douze_deposer(cle: str, request: Request, ville: str, pourquoi: str = ""):
+    """L'image rendue par l'IA (corps brut) : le fond part, le « 12 » prend la taille des autres. Rien n'est remplacé si elle est refusée."""
+    if not douze_ville.CLE.fullmatch(cle) or len(cle) > 60 or cle not in {douze_ville.cle(f) for f in (cle_ville(ville), *_formes(cle_ville(ville)))}:
+        raise HTTPException(404, "Ville inconnue.")
+    octets = b""
+    async for morceau in request.stream():
+        octets += morceau
+        if len(octets) > douze_ville.OCTETS_MAX:
+            raise HTTPException(413, "Image trop lourde : 15 Mo au plus.")
+    try:
+        await run_in_threadpool(douze_ville.ranger, cfg().data, cle, ville.strip()[:60], octets, " ".join(pourquoi.split())[:240])
+    except douze_ville.ImageRefusee as e:
+        raise HTTPException(415, str(e)) from e
+    with base(cfg().data) as cx:
+        journal(cx, "douze_depose", cle, {"ville": ville.strip()[:60]})
+    return {"douze": _douze_depose(cle_ville(ville))}
+
+
+@app.delete("/api/douze/{cle}")
+def douze_retirer(cle: str):
+    la = douze_ville.trouver(cfg().data, cle)
+    if la and douze_ville.retirer(cfg().data, cle):
+        with base(cfg().data) as cx:
+            journal(cx, "douze_retire", cle, {"ville": la["ville"]})
+    return {"ok": True}
+
+
+@app.get("/douze/v-{nom}.webp")
+def douze_image(nom: str):
+    """L'image d'un « 12 » déposé, à côté de celles de l'appli : publique comme elles (les téléphones des invités la montrent)."""
+    m = re.fullmatch(r"(.+)-[0-9a-f]+(-petit)?", nom)
+    if not m or not douze_ville.trouver(cfg().data, m[1]):
+        raise HTTPException(404, "Pas de « 12 » pour cette ville.")
+    return FileResponse(cfg().data / "douze" / f"{m[1]}{m[2] or ''}.webp", media_type="image/webp", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 # ================================================================ interface

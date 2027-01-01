@@ -27,17 +27,18 @@ def test_un_habillage_et_ses_essais(serveur, navigateur, api):  # noqa: F811
     e.contexte.add_init_script(FAUX_AUDIO)
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage/decors")
         bloc = p.locator("[data-par-habillage]")
-        quel = p.locator("[data-quel-habillage]")
-        quel.locator("option[value='lot-et-garonne']").wait_for(state="attached")
-        quel.select_option("")
-        assert bloc.locator("[data-carte-arrivee]").count() == 7                                       # Cœurs : pas d'arrivée à lui
-        bloc.locator("[data-carte-arrivee=metal] input").check()
+        prendre = lambda h: p.locator(f"[data-decor='{h}']").click()  # noqa: E731
+        prendre("coeurs")
+        arrivee = bloc.locator("[data-carte-arrivee]")
+        p.wait_for_function("!document.querySelector('[data-carte-arrivee]').disabled")
+        assert arrivee.locator("option").count() == 7                                       # Cœurs : pas d'arrivée à lui
+        arrivee.select_option("metal")
         bloc.locator("[data-enregistrer-bloc=arrivee]").click()
         bloc.get_by_text("Enregistré.", exact=True).wait_for()
-        quel.select_option("lot-et-garonne")
-        assert bloc.locator("[data-carte-arrivee=decor] input").is_checked()
+        prendre("lot-et-garonne")
+        assert arrivee.input_value() == "decor"
         assert json.loads(api.get("/api/reglages").json()["reglages"]["arrivees"]) == {"": "metal"}
         e.verifier("1691-reglages")
         # l'arrivée : la sienne, puis un sachet, sans rien enregistrer
@@ -46,7 +47,7 @@ def test_un_habillage_et_ses_essais(serveur, navigateur, api):  # noqa: F811
         p.wait_for_timeout(5000)
         e.verifier("1691-essai-arrivee")
         p.locator("[data-spectacle]").wait_for(state="detached", timeout=20000)
-        bloc.locator("[data-carte-arrivee=coeur] input").check()
+        arrivee.select_option("coeur")
         p.get_by_role("button", name="Essayer l'arrivée").click()
         p.locator("[data-sachet]").wait_for(timeout=9000)
         p.locator("[data-sachet]").wait_for(state="detached", timeout=20000)
@@ -58,8 +59,7 @@ def test_un_habillage_et_ses_essais(serveur, navigateur, api):  # noqa: F811
         e.verifier("1691-essai-ouverture")
         p.keyboard.press("Escape")
         p.reload()
-        quel.locator("option[value='lot-et-garonne']").wait_for(state="attached")
-        quel.select_option("lot-et-garonne")
+        prendre("lot-et-garonne")
         # le dévoilement d'une soirée en Cœurs, joué en Lot-et-Garonne ; un portrait ne répond jamais
         p.route(f"**/invites/{s.part[PRENOMS[1]]}/portrait*", lambda r: None)
         p.get_by_label("Soirée finie à rejouer").select_option(str(s.id))

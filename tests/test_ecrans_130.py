@@ -39,13 +39,14 @@ def test_130_reglages_hymne_seul(serveur, navigateur, sans_terre, taille, nom):
         p.goto(f"{serveur}/#/a-traiter")
         p.locator("[data-hymne-manquant]").wait_for()
         e.verifier(f"{nom}-130-a-traiter-hymne-manquant")
-        p.goto(f"{serveur}/#/reglages")
+        p.goto(f"{serveur}/#/habillage/sons")
         p.locator("[data-hymne-manquant]").wait_for()
         assert p.locator("[data-fond-carte]").count() == 0
         assert p.locator('input[name="style-ouverture"]').count() == 0
         p.locator("[data-decalage-hymne]").wait_for()
         p.locator("[data-hymne-manquant]").scroll_into_view_if_needed()
         e.verifier(f"{nom}-130-ouverture-hymne-seul")
+        p.goto(f"{serveur}/#/reglages")
         resume = p.locator("[data-terre-en-sommeil] summary")
         resume.scroll_into_view_if_needed()
         resume.click()
@@ -61,16 +62,19 @@ def test_130_exporter_puis_importer(serveur, navigateur, tmp_path):
     try:
         connecter_page(p, serveur)
         p.goto(f"{serveur}/#/reglages")
-        p.locator("[data-element='devoilement']").wait_for()
-        assert p.get_by_label("Volume des sons").input_value() == "70"
+        p.locator("[data-exporter-config]").wait_for()
         with p.expect_download() as tele:
             p.locator("[data-exporter-config]").click()
         fichier = tmp_path / tele.value.suggested_filename
         tele.value.save_as(fichier)
         assert fichier.name.startswith("douze-points-configuration-") and fichier.stat().st_size > 100
         # un réglage change ici, puis l'import le remet
+        p.goto(f"{serveur}/#/habillage/sons")
+        p.wait_for_function("!document.querySelector('input[type=range]').disabled")
+        assert p.get_by_label("Volume des sons").input_value() == "70"
         p.get_by_label("Volume des sons").fill("25")
         enregistrer_bloc(p, "sons")
+        p.goto(f"{serveur}/#/reglages")
         p.locator("[data-importer-config]").set_input_files(str(fichier))
         p.locator("[data-import-vu]").wait_for()
         assert "Volume des sons" in p.locator("[data-import-vu]").inner_text()
@@ -78,7 +82,8 @@ def test_130_exporter_puis_importer(serveur, navigateur, tmp_path):
         e.verifier("pc-130-import-vu")
         p.locator("[data-appliquer-import]").click()
         p.locator("[data-import-message]").filter(has_text="Importé").wait_for()
-        playwright.expect(p.get_by_label("Volume des sons")).to_have_value("70")
         e.verifier("pc-130-import-fait")
+        p.goto(f"{serveur}/#/habillage/sons")
+        playwright.expect(p.get_by_label("Volume des sons")).to_have_value("70")
     finally:
         e.contexte.close()

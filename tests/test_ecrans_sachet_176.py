@@ -6,7 +6,7 @@ import pytest
 
 from app import main
 from tests.conftest import Soiree, connecter
-from tests.test_ecrans import PC, TELEPHONE, Ecran, jouer_ici, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import ouvrir_pave, PC, TELEPHONE, Ecran, jouer_ici, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_141 import api, entrer, wav_long  # noqa: F401
 from tests.test_sachet_cale_176 import CALE, sachet
 
@@ -29,7 +29,8 @@ def test_176_page_et_arrivee(serveur, navigateur, api, cale, taille, tactile):  
     e = Ecran(navigateur, taille, tactile=tactile)
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages?emission=demi1")
+        entrer(p, serveur + "/#/reglages?emission=demi1")          # une ancienne adresse mène au bon écran (1.82)
+        ouvrir_pave(p, "ouverture")
         p.locator("[data-element='ouverture'] [data-caler]").click()
         p.get_by_role("heading", name="Calage du sachet · Première demi-finale").wait_for()
         for k, v in CALE.items():
@@ -126,7 +127,7 @@ def test_176_paves_repliables(serveur, navigateur, api, taille, tactile):  # noq
         p.locator("[data-plier='Concours'][aria-expanded='false']").wait_for()
         p.locator("[data-plier-tout]").click()
         n = p.locator("[data-plier]").count()
-        assert n >= 12 and p.locator("[data-plier][aria-expanded='false']").count() == n
+        assert n >= 8 and p.locator("[data-plier][aria-expanded='false']").count() == n
         # partout, seuls le titre et la description restent
         assert p.locator("[data-pave] input:visible, [data-pave] select:visible").count() == 0
         restes = p.evaluate('''() => [...document.querySelectorAll('[data-pave]')].flatMap((s) => [...s.querySelectorAll('*')].filter((e) => e.checkVisibility()
@@ -134,10 +135,10 @@ def test_176_paves_repliables(serveur, navigateur, api, taille, tactile):  # noq
         assert restes == []
         p.wait_for_timeout(300)
         e.verifier(f"176-paves-{taille['width']}")
-        p.goto(serveur + "/#/reglages?emission=demi1")                                  # un lien vers l'émission ouvre son pavé
-        p.reload()
+        p.goto(serveur + "/#/reglages?emission=demi1")                                  # 1.82 : les émissions sont dans Habillage
         p.locator("[data-onglet-emission='demi1']").wait_for()
-        p.locator("[data-plier-tout]").click()
+        assert p.evaluate("location.hash") == "#/habillage?emission=demi1"
+        p.goto(serveur + "/#/reglages")
         p.get_by_role("button", name="Tout déplier").click()
         assert pave("Concours").get_by_label("Nom d'un nouveau concours").is_visible()
     finally:

@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from tests.conftest import Soiree, connecter
-from tests.test_ecrans import MOT_DE_PASSE, PC, TELEPHONE, Ecran, navigateur, serveur, sons_demandes  # noqa: F401
+from tests.test_ecrans import ouvrir_pave, MOT_DE_PASSE, PC, TELEPHONE, Ecran, navigateur, serveur, sons_demandes  # noqa: F401
 
 TELE = {"width": 1920, "height": 1080}
 COURTS = {"jury": 7500, "public": 10000, "revelation": 14000, "remontee": 20600, "victoire": 24600, "podium": 26600, "fin": 29600}
@@ -86,8 +86,9 @@ def test_141_calage_du_devoilement(serveur, navigateur, api, taille, nom):
     e = Ecran(navigateur, taille)
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage")
         p.locator("[data-onglet-emission='repli']").click()          # 1.75 : le calage s'ouvre depuis la ligne du dévoilement
+        ouvrir_pave(p, "devoilement")
         p.locator("[data-caler='devoilement']").click()
         p.get_by_role("heading", name="Calage du dévoilement").wait_for()
         p.locator("#cal-jury").wait_for()
@@ -132,7 +133,7 @@ def test_142_essayer_le_devoilement(serveur, navigateur, api, taille, nom):
     e.contexte.add_init_script("window.__DOUZE_POINTS_SONS = []")
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage/decors")
         p.get_by_label("Soirée finie à rejouer").select_option(str(finies[0]))
         p.locator("[data-essayer-devoilement]").scroll_into_view_if_needed()
         e.verifier(f"{nom}-142-essai")
@@ -185,7 +186,7 @@ def test_143_les_lumieres_se_preparent_puis_le_depart(serveur, navigateur, api):
     e.contexte.add_init_script("window.__DOUZE_POINTS_SONS = []")
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage/decors")
         p.get_by_label("Soirée finie à rejouer").select_option(str(finie))
         p.locator("[data-essai-lumieres] input").check()
         p.locator("[data-essayer-devoilement]").click()

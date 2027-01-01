@@ -7,7 +7,7 @@ import pytest
 from app import main
 from tests.conftest import Soiree
 from tests.test_catalogue_173 import ecrire
-from tests.test_ecrans import PC, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import ouvrir_pave, PC, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_141 import api, entrer, wav_long  # noqa: F401
 from tests.test_ecrans_catalogue_173 import github  # noqa: F401
 from tests.test_emissions_175 import COL
@@ -24,11 +24,12 @@ def test_reglages_et_calage(serveur, navigateur, api, tmp_path, taille, tactile)
     f = Ecran(navigateur, taille, tactile=tactile)
     p = f.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage")
         p.locator("[data-onglet-emission='finale']").click()
         hymne = p.locator("[data-element='hymne']")
+        ouvrir_pave(p, "hymne")
         assert hymne.get_attribute("data-etat") == "vide" and not hymne.locator("[data-calage-de]").count()
-        hymne.locator("input[type=file]").set_input_files(str(wav))
+        hymne.locator("[data-deposer=hymne]").set_input_files(str(wav))
         hymne.locator("[data-calage-de='herite']").wait_for(timeout=15000)
         assert p.locator("[data-prets]").get_attribute("data-prets") == "1"
         hymne.locator("[data-caler]").click()
@@ -45,7 +46,8 @@ def test_reglages_et_calage(serveur, navigateur, api, tmp_path, taille, tactile)
         p.locator("[data-calage-emissions]").get_by_role("link", name="Seconde demi-finale").click()
         p.locator("[data-calage-sans-fichier]").wait_for()
         f.verifier(f"175-calage-sans-{taille['width']}")
-        p.goto(serveur + "/#/reglages?emission=finale")
+        p.goto(serveur + "/#/habillage?emission=finale")
+        ouvrir_pave(p, "hymne")
         p.locator("[data-element='hymne'] [data-calage-de='fait']").wait_for()
     finally:
         f.contexte.close()

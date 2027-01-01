@@ -28,7 +28,7 @@
   import { ETAPES } from './demoInvite.js'
   import { Button } from './components/ui/button/index.js'
   // `court` : « Essayer cette émission » (Réglages › Habillage des émissions) : les extraits, puis c'est fini ; `tv` : sur l'écran télé, sans bouton
-  let { habillage = null, emission = 'finale', court = false, entier = false, tv = false, onferme } = $props()          // `habillage` : { id, donnees }, celui de la soirée ; vide : Cœurs
+  let { habillage = null, emission = 'finale', court = false, entier = false, tv = false, depart = '', onferme } = $props()          // `habillage` : { id, donnees }, celui de la soirée ; vide : Cœurs
   // 1.77 : `entier` : « Essayer sur cet appareil » : chaque musique jusqu'au bout, puis le film des écrans des invités (lib/filmInvite.js)
   const L = 1280, H = 720, TEL = { l: 390, h: 700 }
   // le côté invité : la vraie page du téléphone, qu'on touche pour de vrai (pages/DemoInvite.svelte) ; la télé se tait pendant ce temps
@@ -46,12 +46,21 @@
     if (!pret || !liste.length) return
     envoyer({ ecran: ici.n ?? 0, fois, emission, entier, habillage: habillage?.donnees ? { id: habillage.id, donnees: $state.snapshot(habillage.donnees) } : null })
   }
+  /** 1.82 : `depart` : le moment où le lecteur s'ouvre (Habillage › Le déroulé) : ses écrans, une vidéo ou le film d'un téléphone. */
+  function partir() {
+    const d = depart ? liste.findIndex((x) => x.cle === depart) : 0
+    k = Math.max(0, d)
+    if (ici.video || ici.film) enAttente = k
+    donner()
+  }
+  let enAttente = -1          // une vidéo demandée au départ : elle part dès que le cadre est prêt
   function recevoir(e) {
     const m = e.data?.visite
     if (e.origin !== location.origin) return
     if (e.data?.filmFini && ici?.film && e.source === cadreTel?.contentWindow) { aller(tenu ? k : k + 1); return }
     if (e.source !== cadre?.contentWindow || !m) return
     if (m.pret) { pret = true; donner() }
+    if (Number.isInteger(m.ecran) && enAttente >= 0) { const d = enAttente; enAttente = -1; aller(d); return }
     if (court && Number.isInteger(m.ecran) && !lance) { lance = true; envoyer({ tenir: true }); aller(k) }          // la visite est prête : le premier extrait part ; c'est lui qui mène, l'écran ne passe pas seul au suivant
     if (!Number.isInteger(m.ecran) || m.fois !== fois || !ici || ici.video || ici.film || tel || court || m.ecran === ici.n) return
     if (liste[k + 1]?.video || liste[k + 1]?.film) aller(k + 1); else k = Math.max(k, liste.findIndex((x) => x.n === m.ecran))          // il est passé tout seul au suivant
@@ -92,7 +101,7 @@
     contexteLa = true
     montrerBoutons()
     navigator.wakeLock?.request('screen').then((v) => (verrou = v)).catch(() => {})
-    try { const son = (await api.get(`/api/visite?emission=${emission}${entier ? '&entier=true' : ''}`)).son, { videos } = son; liste = entier ? toutEntier(son) : court ? extraits(videos) : programme(videos); donner() } catch (x) { erreur = x.message }
+    try { const son = (await api.get(`/api/visite?emission=${emission}${entier ? '&entier=true' : ''}${habillage?.id ? `&habillage=${encodeURIComponent(habillage.id)}` : ''}`)).son, { videos } = son; liste = entier ? toutEntier(son) : court ? extraits(videos) : programme(videos); partir() } catch (x) { erreur = x.message }
   })
   onDestroy(() => { clearTimeout(garde); clearTimeout(cache); clearTimeout(extrait); verrou?.release().catch(() => {}); rendre(tv) })
 </script>

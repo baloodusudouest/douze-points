@@ -34,7 +34,7 @@ def ouvrir(navigateur, serveur, taille, tactile):  # noqa: F811
     e = Ecran(navigateur, taille, tactile=tactile)
     e.contexte.add_init_script(ESPION)
     p = e.page
-    entrer(p, f"{serveur}/#/reglages?emission=demi1")
+    entrer(p, f"{serveur}/#/habillage?emission=demi1")
     p.get_by_role("button", name="Essayer sur cet appareil").click()
     p.locator("[data-montrer='accueil']").wait_for(timeout=20000)
     choix = p.locator("[data-montrer-ecran]")

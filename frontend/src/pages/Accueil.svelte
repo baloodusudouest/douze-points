@@ -97,14 +97,14 @@
     untrack(() => {
       if (tele !== 'ecran') return
       if (p === 'mode_emploi' && !c) chanson = null
-      else if (p === 'mode_emploi' && la && chanson?.etape !== dit) chanson = { ...c, etape: dit, debut: c.duree_ms - reste }          // négatif : « Regardez la télé », le temps de s'installer
+      else if (p === 'mode_emploi' && la && (chanson?.etape !== dit || chanson.nom !== c.nom)) chanson = { ...c, etape: dit, debut: c.duree_ms - reste, reprise: chanson?.etape === dit }          // négatif : « Regardez la télé », le temps de s'installer
      
       else if (p === 'mode_emploi' && !la) chanson = null
       else if (p !== 'mode_emploi' && (p !== 'ouverture' || ouverture)) chanson = null
     })
   })
   $effect(() => { if (ouverture) chanson = null })
-  const direChanson = (etat) => api.post(`/api/soirees/${soiree.id}/deroule/chanson`, { etat, version: chanson?.etape }).then(relire).catch(() => {})
+  const direChanson = (etat) => api.post(`/api/soirees/${soiree.id}/deroule/chanson`, { etat, version: chanson?.etape, nom: chanson?.nom }).then(relire).catch(() => {})
   let presents = $state(0), attendus = $state(0)
   let chansons = $state([])          // pour les exemples du mode d'emploi
   let reglages = $state({ carte_arrivee: 'photo' })
@@ -461,7 +461,7 @@
   </div>
 {/if}
 {#if chanson}
-  {#key chanson.etape}<ModeEmploiChanson nom={chanson.nom} version={chanson.version} debut={chanson.debut} onfin={() => direChanson('finie')} onpanne={() => direChanson('panne')} />{/key}
+  {#key `${chanson.etape}-${chanson.nom}`}<ModeEmploiChanson nom={chanson.nom} version={chanson.version} debut={chanson.debut} decor={chanson.decor} reprise={chanson.reprise} onfin={() => direChanson('finie')} onpanne={() => direChanson('panne')} />{/key}
 {:else if tele === 'apercu' && modeEmploi && deroule?.chanson}
   <div class="fixed inset-0 z-50 grid place-items-center bg-[var(--e-nuit,#0b0a09)]"><p class="text-[clamp(3rem,8vw,4.5rem)] font-light">Mode d'emploi en chanson</p></div>
 {:else if modeEmploi && !(dessine && volume.pret)}

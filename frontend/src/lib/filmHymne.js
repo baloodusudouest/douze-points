@@ -157,7 +157,7 @@ function exigerApero(donnees, tout) {
 
 async function entier(donnees, reglage, outils) {
   const tout = await chargerHymne(donnees)
-  if (!tout.brut) throw new Error("Le fichier de l'hymne ne se lit pas (Réglages › Sons).")
+  if (!tout.brut) throw new Error("Le fichier de l'hymne ne se lit pas (Habillage › Le déroulé).")
   exigerApero(donnees, tout)
   const { d } = tout, { fps } = reglage
   const duree = d.fin / 1000

@@ -48,6 +48,15 @@ def duree(fichier: Path) -> float:
     return float(json.loads(_lancer(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(fichier)], 30)).get("format", {}).get("duration") or 0)
 
 
+def image(fichier: Path, a: float = 0.0, large: int = 480) -> bytes:
+    """Une image jpeg de la vidéo, à `a` secondes."""
+    octets = _lancer(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0.0, a):.2f}", "-i", str(fichier), "-frames:v", "1", "-vf", f"scale={large}:-2",
+                      "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "5", "-"], 20)
+    if not octets:
+        raise MontageErreur("Aucune image.")
+    return octets
+
+
 def mettre_au_format(source: Path, sortie: Path, f: dict) -> None:
     """Le générique au format `f` (celui du film) : image entière, bandes noires si besoin, toujours une piste son."""
     if f["codec"] not in ENCODEURS:

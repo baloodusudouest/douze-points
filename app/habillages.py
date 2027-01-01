@@ -82,6 +82,15 @@ def lieux() -> list[dict]:
     return [{**x, **{m: [{**v, "habillage": v["habillage"] if v["habillage"] in FOURNIS else None} for v in x[m]] for m in MODES}} for x in LIEUX]
 
 
+_GRAPHIQUES = {v["habillage"]: (x["graphique"][0]["habillage"] if x["graphique"] else "") for x in LIEUX for m in MODES for v in x[m] if v["habillage"]}
+
+
+def graphique_de(identifiant: str) -> str:
+    """1.82 : l'habillage graphique de la même édition (« 2024-malmo-3d » : « 2024-malmo ») ; lui-même pour un thème ou un habillage de l'hôte ;
+    vide pour une capitale, qui n'en a pas, et pour Cœurs."""
+    return _GRAPHIQUES.get(identifiant, identifiant) or ""
+
+
 def ia(d: dict) -> str:
     """L'IA qui a rendu ce fichier, d'après elle ; vide si elle ne l'a pas dit (ou a laissé le modèle tel quel)."""
     nom = str(d.get("ia") or "").strip()

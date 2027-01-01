@@ -25,7 +25,7 @@ def test_176_reglages(client):
     assert sachet(client)["reperes"]["visage"] == 7000                                   # pas de fichier à elle : celui du repli, avec son calage
     son(client, "ouverture_demi1", b"a", "Sachet rituel")
     c = onglet(client, "demi1")[1]["ouverture"]["calage"]
-    assert c == {"etat": "herite", "page": "#/reglages/calage-sachet_demi1"}
+    assert c == {"etat": "herite", "page": "#/habillage/calage-sachet_demi1"}
     assert client.put("/api/reglages", json={"ouverture_reperes_demi1": CALE}).status_code == 200
     assert sachet(client)["reperes"] == CALE and sachet(client, "ouverture_demi2")["reperes"]["visage"] == 7000
     assert onglet(client, "demi1")[1]["ouverture"]["calage"]["etat"] == "fait"

@@ -7,7 +7,7 @@ import pytest
 from app import auth, main
 from tests.conftest import Soiree, connecter
 from tests.test_chanson_171 import video
-from tests.test_ecrans import PC, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import ouvrir_pave, PC, TELEPHONE, Ecran, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_141 import api, entrer, wav_long  # noqa: F401
 from tests.test_ecrans_ouverture_121 import TELE
 
@@ -46,14 +46,16 @@ def test_la_section(serveur, navigateur, api, tmp_path, taille, tactile):  # noq
     ligne = lambda k: p.locator(f"[data-element='{k}']")  # noqa: E731
 
     def poser(k, fichier):
-        ligne(k).locator("input[type=file]").set_input_files(str(fichier))
+        ouvrir_pave(p, k)
+        ligne(k).locator(f"[data-deposer='{k}']").set_input_files(str(fichier))
         ligne(k).get_by_text(f"« {fichier.name} » est déposé.").wait_for(timeout=20000)
     try:
-        entrer(p, serveur + "/#/reglages?emission=demi1")
+        entrer(p, serveur + "/#/habillage?emission=demi1")
         p.locator("[data-onglet-emission='demi1'][aria-pressed='true']").wait_for()
-        assert [x.get_attribute("data-element") for x in p.locator("[data-element]").all()] == ["attente", "ouverture", "mode_emploi", "generique", "hymne", "avant", "devoilement"]
+        assert [x.get_attribute("data-element") for x in p.locator("[data-element]").all()] == ["attente", "ouverture", "mode_emploi", "generique", "hymne", "avant", "devoilement", "jumeaux", "telephones"]
+        ouvrir_pave(p, "hymne")
         assert ligne("hymne").get_attribute("data-etat") == "repli" and "Hymne d'avant.wav · 9 s" in ligne("hymne").inner_text()
-        assert ligne("hymne").locator("[data-caler]").get_attribute("href") == "#/reglages/calage"
+        assert ligne("hymne").locator("[data-caler]").get_attribute("href") == "#/habillage/calage"
         # un son, deux vidéos, un nom
         son = tmp_path / "Sachet - Demi 1.wav"
         son.write_bytes(wav_long(3))
@@ -80,12 +82,14 @@ def test_la_section(serveur, navigateur, api, tmp_path, taille, tactile):  # noq
         e.verifier(f"175-habillage-bas-{nom}")
         # l'icône récupère le fichier déposé
         with p.expect_download() as d:
+            ouvrir_pave(p, "ouverture")
             ligne("ouverture").locator("[data-recuperer='son']").click()
         assert d.value.suggested_filename.startswith("Sachet - Demi 1") and open(d.value.path(), "rb").read() == wav_long(3)
         # voir, puis le mauvais genre de fichier, puis retirer
+        ouvrir_pave(p, "avant")
         ligne("avant").get_by_role("button", name="Voir").click()
         ligne("avant").locator("video").wait_for()
-        ligne("generique").locator("input[type=file]").set_input_files(str(son))
+        ligne("generique").locator("[data-deposer-vite]").set_input_files(str(son))
         ligne("generique").get_by_role("alert").filter(has_text="Il faut une vidéo ici").wait_for()
         retirer = ligne("avant").get_by_role("button", name="Retirer", exact=True)
         if tactile:
@@ -121,7 +125,7 @@ def test_la_ligne_de_la_soiree(serveur, navigateur, api):  # noqa: F811
         entrer(p, f"{serveur}/#/soiree/{s.id}")
         lien = p.locator("[data-habillage-emission='demi2']")
         lien.wait_for()
-        assert re.sub(r"\s+", " ", lien.inner_text()) == "Habillage : La fièvre 1 sur 7 prêts"
+        assert re.sub(r"\s+", " ", lien.inner_text()) == "Habillage : La fièvre 7 manquent"
         lien.scroll_into_view_if_needed()
         e.verifier("175-ligne-soiree")
         lien.click()

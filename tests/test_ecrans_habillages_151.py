@@ -198,15 +198,15 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
         faux = copy.deepcopy(d)
         faux["textes"]["texte"] = "#222222"
         try:
-            entrer(p, serveur + "/#/reglages")
+            entrer(p, serveur + "/#/habillage/decors")
             bloc = p.locator("[data-habillages]")
-            bloc.scroll_into_view_if_needed()
-            bloc.locator("summary").click()
-            bloc.get_by_role("button", name="Voir « 2027 Burgas » animé").click()
-            p.frame_locator("[data-habillage-vu] iframe").locator("[data-controle] canvas").wait_for(timeout=15000)
+            p.locator("[data-decor='2027-burgas']").click()
+            p.locator("[data-voir-anime]").click()
+            p.frame_locator("[data-visite] iframe").locator("[data-controle] canvas").wait_for(timeout=15000)
             p.wait_for_timeout(2500)
             e.verifier(f"151-reglages-{k}-vu")
-            bloc.locator("[data-habillage-vu]").get_by_role("button", name="Fermer").click()
+            p.locator("[data-voir-anime]").click()
+            p.locator("[data-ajouter-ia]").click()
             bloc.locator("[data-demande]").fill("Eurovision 2016 à Stockholm")
             with p.expect_response("**/api/habillages/prompt") as r:
                 bloc.locator("[data-copier-prompt]").click()
@@ -226,9 +226,10 @@ def test_les_habillages_dans_les_reglages(serveur, navigateur, api):
             assert api.put(f"/api/soirees/{sid}/habillage", json={"habillage": ident}).status_code == 200
             assert api.post(f"/api/soirees/{sid}/habillage/coeurs").status_code == 200
             p.reload()
-            bloc.locator("summary").click()
-            supprimer_maintenu(p, bloc.get_by_role("button", name="Supprimer").first)
-            bloc.locator("ul[aria-label='Les tiens'] li", has_text=d["nom"]).wait_for(state="detached")
+            p.locator("[data-mode=perso]").click()
+            p.locator(f"[data-decor='{ident}']").click()
+            supprimer_maintenu(p, p.locator("[data-par-habillage]").get_by_role("button", name="Supprimer"))
+            p.locator(f"[data-decor='{ident}']").wait_for(state="detached")
             assert ident not in [h["id"] for h in api.get("/api/habillages").json()["habillages"]]
             e.verifier(f"151-reglages-{k}-fin")
         finally:
@@ -245,7 +246,8 @@ def test_essayer_puis_corriger(serveur, navigateur, api):
         e = Ecran(navigateur, taille)
         p = e.page
         try:
-            entrer(p, serveur + "/#/reglages")
+            entrer(p, serveur + "/#/habillage/decors")
+            p.locator("[data-ajouter-ia]").click()
             p.locator("[data-coller]").fill(json.dumps(d))
             p.locator("[data-verifier]").click()
             p.locator("[data-essayer]").click()
@@ -286,12 +288,11 @@ def test_essayer_puis_corriger(serveur, navigateur, api):
             p.goto(serveur + f"/#/soiree/{s.id}")
             bloc = p.locator("[data-choix-habillage]")
             bloc.locator("[data-changer-habillage]").click()
+            p.locator("[data-importer]").wait_for()
             p.wait_for_timeout(2500)
-            bloc.scroll_into_view_if_needed()
-            p.evaluate("document.querySelector('[data-choix-habillage]').scrollIntoView()")
-            p.wait_for_timeout(1500)
             e.verifier(f"152-choix-{k}")
-            bloc.locator('[data-habillage="2016-stockholm"]').click()
+            p.locator('[data-habillage="2016-stockholm"]').click()
+            p.locator("[data-importer-decor]").click()
             bloc.locator("[data-habillage-actuel]", has_text="2016 Stockholm").wait_for()
             assert api.get(f"/api/soirees/{s.id}").json()["habillage"]["id"] == "2016-stockholm"
             api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": ""})

@@ -9,6 +9,7 @@
   import { onMount, untrack } from 'svelte'
   import { api } from '$lib/api.js'
   import { EMISSIONS, titreEvenement } from '$lib/pays.js'
+  import LogoVille from '$lib/LogoVille.svelte'
   import VillePays from '$lib/VillePays.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import ArrowUp from '@lucide/svelte/icons/arrow-up'
@@ -112,10 +113,11 @@
         <input class="saisie" type="time" bind:value={infos.heure} />
       </label>
     {/if}
-    <label class="grid gap-1 text-secondaire sm:col-span-2">Titre
+    <label class="grid content-start gap-1 text-secondaire {modifiable ? '' : 'sm:col-span-2'}">Titre
       <input class="saisie" bind:value={infos.nom} maxlength="80" placeholder={titreAuto} />
       <span class="text-petit text-muted-foreground">Vide : « {titreAuto} ».</span>
     </label>
+    {#if modifiable}<LogoVille ville={infos.ville} pays={infos.pays_hote} concours={infos.concours} annee={infos.annee} />{/if}
     <div class="sm:col-span-2"><Button type="submit" disabled={occupe}>Enregistrer les informations</Button></div>
   </form>
 
