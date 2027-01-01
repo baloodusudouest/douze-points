@@ -36,6 +36,15 @@
       await onchange()
     } catch (e) { erreur = e.message } finally { envoi = '' }
   }
+  // 1.81 : celui importé dans Réglages › Logos des éditions, pour ce concours et cette année
+  async function logoEdition() {
+    erreur = ''; envoi = 'logo'
+    try {
+      const r = await fetch(`/api/soirees/${soiree.id}/logo-edition`, { method: 'POST', credentials: 'same-origin' })
+      if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || `Le serveur a répondu ${r.status}.`)
+      await onchange()
+    } catch (e) { erreur = e.message } finally { envoi = '' }
+  }
   async function retirer(sorte) {
     erreur = ''
     const r = await fetch(`/api/soirees/${soiree.id}/image/${sorte}`, { method: 'DELETE', credentials: 'same-origin' })
@@ -62,6 +71,10 @@
           {/if}
         </div>
         <p class="text-petit text-muted-foreground">{s.ou}</p>
+        {#if s.cle === 'logo' && soiree.logo_edition && !soiree.images.logo}
+          <Button variant="outline" class="h-auto justify-start gap-2 py-1 pl-1" onclick={logoEdition} disabled={!!envoi} data-logo-edition>
+            <img class="edition" src="/api/soirees/{soiree.id}/logo-edition?v={soiree.logo_edition}" alt="" />Logo de l'édition</Button>
+        {/if}
         <div class="mt-auto flex flex-wrap gap-2">
           <label class="depot">
             {envoi === s.cle ? 'Envoi…' : soiree.images[s.cle] ? 'Remplacer' : s.photo ? 'Prendre ou choisir' : 'Choisir une image'}
@@ -77,6 +90,7 @@
 
 <style>
   .depot { display: inline-flex; min-height: 2rem; cursor: pointer; align-items: center; border-radius: 0.6rem; border: 1px solid var(--border); padding: 0 0.75rem; font-size: 0.85rem; font-weight: 500; }
+  .edition { height: 2rem; width: 3.2rem; flex: none; border-radius: 0.35rem; background: #d9d9d9; object-fit: contain; }
   .depot:focus-within { border-color: var(--ring); }
   .case.survol { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); }
 </style>

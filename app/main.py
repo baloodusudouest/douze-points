@@ -45,7 +45,7 @@ import segno
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, bruitages, carnet, catalogue, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, lumieres, maison, montage, paroles, pc, resultat, visite
+from . import __version__, auth, bruitages, carnet, catalogue, deroule, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, logos, lumieres, maison, montage, paroles, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -2686,6 +2686,7 @@ def soiree_lire(soiree_id: int):
                 "participants": gens,
                 "tous_envoye": bool(attendus) and all(g["etat"] == "envoye" for g in attendus),
                 "ouverture_le": s["ouverture_le"],       # 1.21 : l'ouverture « tout le monde est là » déjà jouée
+                "logo_edition": p.name + f"-{p.stat().st_mtime_ns}" if (p := _logo_edition(s)) else "",         # 1.81
                 "titre_lignes": titre_lignes(s),     # 1.34 : le billet d'invitation écrit le titre sur trois lignes
                 "lien": f"{lien}/invite/{s['jeton_invite']}" if (lien := adresse()) else ""}
 
@@ -2696,7 +2697,10 @@ async def image_deposer(soiree_id: int, sorte: str, request: Request):
     1.9 : la photo apéro passe par PUT /api/soirees/<id>/apero (HEIC accepté, copie réduite, envoi à Immich)."""
     if sorte not in IMAGES or sorte == "apero":
         raise HTTPException(404, "Image inconnue.")
-    contenu = await request.body()
+    return await _ranger_image(soiree_id, sorte, await request.body())
+
+
+async def _ranger_image(soiree_id: int, sorte: str, contenu: bytes) -> dict:
     trouve = _format_photo(contenu[:16])
     # 1.13.1 : une photo d'iPhone en HEIC est acceptée (25 Mo, comme les photos) et rangée en JPEG : ni la télé ni
     # Safari ailleurs que sur Apple ne lisent le HEIC. Les autres formats restent à 6 Mo.
@@ -2763,6 +2767,59 @@ def image_lire(soiree_id: int, sorte: str):
     with base(cfg().data) as cx:
         s = _soiree(cx, soiree_id)
     return _servir_image(s, sorte)
+
+
+# ---------------------------------------------------------------- 1.81 : les logos des éditions (app/logos.py)
+def _logo_edition(s) -> Path | None:
+    return logos.trouver(cfg().data, cle_pays(s["concours"] or ""), s["annee"])
+
+
+@app.get("/api/logos-editions")
+def logos_lire():
+    return {"editions": list(logos.tous(cfg().data))}
+
+
+@app.put("/api/logos-editions")
+async def logos_importer(request: Request):
+    """Un zip d'images nommées « esc-1985.png ». Les éditions déjà là sont remplacées, les autres restent."""
+    if int(request.headers.get("content-length") or 0) > logos.ZIP_MAX:
+        raise HTTPException(413, f"Fichier trop lourd : {logos.ZIP_MAX // 1024 // 1024} Mo au plus.")
+    contenu = bytearray()
+    async for morceau in request.stream():
+        contenu += morceau
+        if len(contenu) > logos.ZIP_MAX:
+            raise HTTPException(413, f"Fichier trop lourd : {logos.ZIP_MAX // 1024 // 1024} Mo au plus.")
+    try:
+        r = await asyncio.to_thread(logos.importer, cfg().data, bytes(contenu), _format_image)
+    except ValueError:
+        raise HTTPException(415, "Ce n'est pas un fichier zip.")
+    if not r["recus"]:
+        raise HTTPException(422, "Aucun logo reconnu. Il faut des images nommées par édition : esc-1985.png, junior-2012.jpg, asia-2026.png, intervision-2025.png.")
+    return {**r, "editions": list(logos.tous(cfg().data))}
+
+
+@app.delete("/api/logos-editions")
+def logos_vider():
+    return {"retires": logos.vider(cfg().data)}
+
+
+@app.get("/api/soirees/{soiree_id}/logo-edition")
+def logo_edition_lire(soiree_id: int):
+    with lecture(cfg().data) as cx:
+        chemin = _logo_edition(_soiree(cx, soiree_id))
+    if not chemin:
+        raise HTTPException(404, "Pas de logo pour cette édition.")
+    return FileResponse(chemin, headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/soirees/{soiree_id}/logo-edition")
+async def logo_edition_poser(soiree_id: int):
+    """Le logo importé de cette édition devient celui de la soirée, comme s'il était déposé à la main."""
+    with lecture(cfg().data) as cx:
+        chemin = _logo_edition(_soiree(cx, soiree_id))
+    if not chemin:
+        raise HTTPException(404, "Pas de logo pour cette édition.")
+    return await _ranger_image(soiree_id, "logo", chemin.read_bytes())
 
 
 @app.get("/api/soirees/{soiree_id}/qr.svg")
@@ -2995,10 +3052,14 @@ def _liens_en_fond(soiree_id: int) -> None:
 
 @app.get("/api/editions/{annee}")
 def edition_lire(annee: int, concours: str = "Eurovision"):
-    """1.75 : pour préremplir une nouvelle soirée : la ville (en français), le pays hôte et la date de chaque émission. Vide si inconnu."""
+    """1.75 : pour préremplir une nouvelle soirée : la ville (en français), le pays hôte et la date de chaque émission. Vide si inconnu.
+    1.81 : le Junior, l'Eurovision Asia et l'Intervision, d'après app/editions.json (aucun dépôt ne les donne)."""
     vide = {"ville": "", "pays_hote": "", "dates": {}}
     if catalogue.famille(concours) != "europe":
-        return vide
+        sorte = {"junior": "junior", "asia": "asie", "intervision": "intervision"}.get(logos.famille(cle_pays(concours)), "")
+        if not (e := EDITIONS.get(sorte, {}).get(str(annee))):
+            return vide
+        return {"ville": e[0], "pays_hote": e[1], "dates": {"finale": e[2]}}
     c = _catalogue()
     c.rafraichir()
     e = c.edition(annee)
@@ -7274,6 +7335,8 @@ def cle_ville(nom: str) -> str:
     return " ".join(cle_pays(nom).translate(LETTRES).split())
 
 
+# 1.81 : ville, pays hôte et jour de la finale, pour les concours que le catalogue ne connaît pas (Wikipédia, relevé le 01/01/2027)
+EDITIONS: dict[str, dict[str, list[str]]] = json.loads((Path(__file__).parent / "editions.json").read_text(encoding="utf-8"))
 PAYS_DES_VILLES = {cle_ville(f): code for code, villes in VILLES.items() for formes in villes for f in formes}
 
 
@@ -7291,8 +7354,17 @@ def lire_pays_hote(valeur) -> str | None:
     return code or None
 
 
+# 1.80 (choix du propriétaire du 01/01/2027) : deux pays disparus, pour l'édition et la ville où ils recevaient (Prague et Bratislava gardent le leur)
+_DOUZE_DISPARUS = {("eurovision", 1990): ("yougoslavie", "Zagreb"), ("intervision", 1968): ("tchecoslovaquie", "Karlovy Vary")}
+# 1.81 : le pays de l'époque, même si la ville dit la Croatie, la Tchéquie ou la Slovaquie : c'est lui qui chante
+_HOTES_DISPARUS = {("esc", 1990): ("YU", {"HR"}), **{("intervision", a): ("XT", {"CZ", "SK"}) for a in (1965, 1966, 1967, 1968)}}
+
+
 def code_hote(s) -> str:
     c = cle_pays(s["concours"] or "")
+    disparu, actuels = _HOTES_DISPARUS.get((logos.famille(c), int(s["annee"] or 0)), ("", ()))
+    if disparu and (s["pays_hote"] or PAYS_DES_VILLES.get(cle_ville(s["ville"] or "")) or disparu) in {disparu, *actuels}:
+        return disparu
     return (s["pays_hote"] or PAYS_DES_VILLES.get(cle_ville(s["ville"] or ""))
             or ("eurovision" in c and not re.search("junior|asia|asie", c) and HOTES.get(int(s["annee"] or 0))) or "")
 
@@ -7315,8 +7387,7 @@ for _i, _f in _DOUZE_FORMES:
     _p = PAYS_DES_VILLES.get(next(iter(_f)))
     if _p and (_i[0].isdigit() is False or _p in {"AT", "AZ", "DK", "NO", "PT", "SE", "UA"} and DOUZE[_i]["ville"] not in ("Malmö",)):
         _DOUZE_PAYS.setdefault(_p, _i)
-# 1.80 (choix du propriétaire du 01/01/2027) : deux pays disparus, pour l'édition et la ville où ils recevaient (Prague et Bratislava gardent le leur)
-_DOUZE_DISPARUS = {("eurovision", 1990): ("yougoslavie", "Zagreb"), ("intervision", 1968): ("tchecoslovaquie", "Karlovy Vary")}
+_DOUZE_PAYS.update(YU="yougoslavie", XT="tchecoslovaquie", CS="belgrade", SU="moscou", DD="berlin")           # 1.81
 
 
 def douze_de(s) -> dict | None:

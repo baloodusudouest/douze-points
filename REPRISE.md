@@ -1,8 +1,10 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 01/01/2027, version 1.80.0.
+À lire en premier. Mis à jour le 01/01/2027, version 1.81.0.
 
-> **1.80.0** : `douze_de` (main.py) : édition, sinon ville, sinon capitale du pays (`_DOUZE_PAYS`), aussi pour une ville écrite sans image : `{id, ville, de}`, `ville` = celle de la soirée, `de` = celle qui prête. `_DOUZE_DISPARUS` : Yougoslavie (Eurovision 1990), Tchécoslovaquie (Intervision 1968). 98 images dans `public/douze`. Un pays de plus dans `villes.json` doit avoir son « 12 » (`tests/test_douze_160.py`). `poserDouze` compare aussi la ville. Sans couleurs dans `app/drapeaux.json` (les lumières prennent le repli) : BD, BT, KH, LA, MY, NP, AE, CO, ET, KE, MG, QA, SA, TM, ZA. **Jamais essayé sur la vraie installation.**
+> **1.81.0** : pays disparus : `YU`, `CS` (Serbie-et-Monténégro), `XT` (Tchécoslovaquie, code de la maison), `SU`, `DD` ; images dans `frontend/src/drapeaux/`, lues par `urlDrapeau` (`drapeaux.js`), la seule porte vers les drapeaux. `code_hote` rend le pays de l'époque (`_HOTES_DISPARUS`). `app/editions.json` : préremplissage du Junior, de l'Asia et de l'Intervision (à compléter à chaque édition). `app/logos.py` : logos importés dans `<données>/logos/` (**jamais dans le dépôt**), absents de l'export de configuration. `tests/test_pays_181.py` refuse un pays incomplet. **Jamais essayé sur la vraie installation.**
+
+> **1.80.0** : `douze_de` (main.py) : édition, sinon ville, sinon capitale du pays (`_DOUZE_PAYS`), aussi pour une ville écrite sans image : `{id, ville, de}`, `ville` = celle de la soirée, `de` = celle qui prête. `_DOUZE_DISPARUS` : Yougoslavie (Eurovision 1990), Tchécoslovaquie (Intervision 1968). 98 images dans `public/douze`. Un pays de plus dans `villes.json` doit avoir son « 12 » (`tests/test_douze_160.py`). `poserDouze` compare aussi la ville. **Jamais essayé sur la vraie installation.**
 
 > **1.79.2** : `filmInvite.js` : le doigt se place avec `translate`, jamais `transform` (la propriété `scale` de l'appui multiplie `transform` : il filait de 22 % vers le coin). `animer` : image par image, 24 ms de trajet au plus par image ; la cible est relue à chaque image. Essai : `tests/test_ecrans_doigt_179.py` (pas entre deux images, clics dans leur bouton, doigt sur le curseur). `GrilleHabillages.svelte` : la grille partagée par `ChoixHabillage` et `HabillageEmissions` (décor de l'essai, `localStorage` `douze-points:habillage-essai`).
 

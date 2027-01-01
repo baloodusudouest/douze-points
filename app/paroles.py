@@ -37,12 +37,17 @@ LANGUES = {"albanian": "albanais", "amharic": "amharique", "antillean creole": "
            "norwegian": "norvégien", "polish": "polonais", "pontic greek": "grec pontique", "portuguese": "portugais", "romani": "romani",
            "romanian": "roumain", "romansh": "romanche", "russian": "russe", "serbian": "serbe", "serbo-croatian": "serbo-croate", "slovak": "slovaque",
            "slovene": "slovène", "spanish": "espagnol", "swahili": "swahili", "swedish": "suédois", "tahitian": "tahitien", "turkish": "turc",
-           "udmurt": "oudmourte", "ukrainian": "ukrainien", "viennese": "viennois", "võro": "võro"}
+           "udmurt": "oudmourte", "ukrainian": "ukrainien", "viennese": "viennois", "võro": "võro",
+           # 1.81 : toutes celles de l'archive, et celles de l'Eurovision Asia
+           "samogitian": "samogitien", "surzhyk": "sourjyk", "sranan tongo": "sranan tongo", "yankunytjatjara": "yankunytjatjara", "franglais": "franglais",
+           "lithuanian sign language": "langue des signes lituanienne", "bengali": "bengali", "dzongkha": "dzongkha", "khmer": "khmer", "korean": "coréen", "lao": "lao",
+           "malay": "malais", "mongolian": "mongol", "nepali": "népalais", "filipino": "filipino", "tagalog": "tagalog", "thai": "thaï", "vietnamese": "vietnamien"}
 NOTES = {"C": "do", "D": "ré", "E": "mi", "F": "fa", "G": "sol", "A": "la", "B": "si"}
 
 
 def langue(nom) -> str:
     n = str(nom or "").strip().casefold()
+    n = "franglais" if "franglais" in n else n
     return LANGUES.get(n, n)
 
 

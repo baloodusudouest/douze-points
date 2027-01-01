@@ -200,7 +200,7 @@ def test_la_soiree_preremplie(client, github):
     lire = lambda a, c="Eurovision": client.get(f"/api/editions/{a}", params={"concours": c}).json()  # noqa: E731
     assert lire(2026) == {"ville": "Vienne", "pays_hote": "AT", "dates": {"demi1": "2026-05-12", "finale": "2026-05-16"}}
     assert lire(2020)["ville"] == "" and lire(1900)["dates"] == {}
-    assert lire(2026, "Eurovision Asia") == {"ville": "", "pays_hote": "", "dates": {}}
+    assert lire(2026, "Eurovision Asia") == {"ville": "Bangkok", "pays_hote": "TH", "dates": {"finale": "2026-11-14"}}          # 1.81
     assert lire(2027)["pays_hote"] == main.HOTES.get(2027, "")
 
 

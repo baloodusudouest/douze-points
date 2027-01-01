@@ -2,11 +2,13 @@
 // l'ouverture. Les images viennent du paquet flag-icons (licence MIT), comme Drapeau.svelte ; chacune n'est chargée
 // que si elle sert. Même dessin en direct (marqueurs de la carte) et dans le film (canvas).
 const IMAGES = import.meta.glob('/node_modules/flag-icons/flags/4x3/*.svg', { eager: true, query: '?url', import: 'default' })
+// 1.81 : les pays disparus, dessinés ici
+const DISPARUS = import.meta.glob('/src/drapeaux/*.svg', { eager: true, query: '?url', import: 'default' })
 
 /** L'adresse de l'image du drapeau d'un pays (code ISO à deux lettres), ou null. */
 export function urlDrapeau(code) {
   const c = (code || '').toLowerCase()
-  return c ? IMAGES[`/node_modules/flag-icons/flags/4x3/${c}.svg`] ?? null : null
+  return c ? IMAGES[`/node_modules/flag-icons/flags/4x3/${c}.svg`] ?? DISPARUS[`/src/drapeaux/${c}.svg`] ?? null : null
 }
 
 // 1.26.1 (capture du propriétaire du 18/12/2026 : des aplats et des drapeaux blancs au lieu des vrais) : les SVG de

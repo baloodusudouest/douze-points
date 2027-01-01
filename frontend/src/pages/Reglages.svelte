@@ -1,4 +1,5 @@
 <script>
+  import LogosEditions from '$lib/LogosEditions.svelte'
   import Repliable from '$lib/components/Repliable.svelte'
   // « Réglages » (charte 0.17.0) : ce qui n'est pas un service, en blocs par moment d'usage : Soirées (concours, notation,
   // invités), Dévoilement (étapes, sons), Ouverture, Configuration (exporter, importer), Restaurer, Journal, lignes d'état,
@@ -412,6 +413,11 @@
     <input class="saisie min-w-0 flex-1" bind:value={nom} placeholder="Nom du concours" maxlength="60" aria-label="Nom d'un nouveau concours" required />
     <Button type="submit">Ajouter</Button>
   </form>
+</section>
+
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Logos des éditions">
+  <h2 class="text-intertitre font-semibold">Logos des éditions</h2>
+  <LogosEditions />
 </section>
 
 <section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Notre pays">

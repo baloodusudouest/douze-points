@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.81.0 — 01/01/2027
+Audit des villes et des pays (demande du propriétaire) : tout pays qui a chanté a son nom, son drapeau, ses couleurs et un « 12 ».
+- **Vingt-trois pays de plus pour les lumières du salon**, dont tous ceux de l'Eurovision Asia 2026 ; ils prenaient les couleurs de repli.
+- **Les pays disparus** : Yougoslavie, Serbie-et-Monténégro, Tchécoslovaquie, URSS et Allemagne de l'Est ont leur drapeau et leurs couleurs, et peuvent être pays hôte.
+- **Corrigé** : une soirée « Eurovision 1990 » se préremplissait avec la Yougoslavie, que le serveur refusait (« Pays inconnu »).
+- **Listes collées** : Macedonia, The Netherlands, Holland, Great Britain, Wales, Bosnia & Herzegovina et d'autres écritures sont reconnues.
+- **Nouvelle soirée préremplie** aussi pour l'Eurovision Junior (2003 à 2026), l'Eurovision Asia 2026 et l'Intervision (1965 à 2025) : ville, pays hôte et date.
+- **Logos des éditions** : Réglages › « Logos des éditions » importe un zip d'images (esc-1985.png, junior-2012.jpg…). Dans une soirée, « Logo de l'édition » pose la bonne. Elles restent sur le NAS.
+- Toutes les langues de l'archive des paroles ont leur nom français, et celles de l'Eurovision Asia.
+
 ## 1.80.0 — 01/01/2027
 Le « 12 » est toujours celui du pays qui organise (demande du propriétaire).
 - **32 « 12 » de plus**, avec leur « Pourquoi ce 12 ? » : les onze pays de l'Eurovision Asia, les pays passés par l'Intervision, et deux pays disparus qui ont organisé un concours. Il y en a 98.

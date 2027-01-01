@@ -59,7 +59,6 @@ NOMS = {"AD": "Andorre", "AL": "Albanie", "AM": "Arménie", "AT": "Autriche", "A
         "MT": "Malte", "MY": "Malaisie", "NL": "Pays-Bas", "NO": "Norvège", "NP": "Népal", "PH": "Philippines", "PL": "Pologne",
         "PT": "Portugal", "RO": "Roumanie", "RS": "Serbie", "RU": "Russie", "SE": "Suède", "SI": "Slovénie", "SK": "Slovaquie",
         "SM": "Saint-Marin", "TH": "Thaïlande", "TR": "Turquie", "UA": "Ukraine", "VN": "Viêt Nam", "YU": "Yougoslavie"}
-DISPARUS = ("CS", "YU")        # sans drapeau dans l'appli : le nom seul
 LOG = logging.getLogger("douze_points")
 
 
@@ -221,7 +220,7 @@ class Catalogue:
         office = not demi and annee >= PLACES_D_OFFICE and code
         titre = _texte(r.get("song"))
         titre = "" if titre.casefold() in ("tba", "tbd") else titre
-        return {"code": code, "code_pays": "" if code in DISPARUS else code, "pays": NOMS.get(code) or _texte(r.get("to_country")),
+        return {"code": code, "code_pays": code, "pays": NOMS.get(code) or _texte(r.get("to_country")),
                 "artiste": "" if _texte(r.get("performer")).casefold() in ("tba", "tbd") else _texte(r.get("performer")), "titre": titre,
                 "jury": _entier(r.get(f"points_jury_{cote}")) if deux else None, "public": _entier(r.get(f"points_tele_{cote}")) if deux else None,
                 "rang": rang, "statut": ("Big 5" if code in BIG5 else "Hôte" if code == hote else "") if office else "",

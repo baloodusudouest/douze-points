@@ -71,6 +71,10 @@ def test_drapeaux_couleurs_et_sens():
                   "IS", "IE", "IL", "IT", "LV", "LT", "LU", "MT", "MD", "ME", "NL", "MK", "NO", "PL", "PT", "RO", "SM",
                   "RS", "SI", "ES", "SE", "CH", "UA", "GB"}
     assert eurovision <= set(lumieres.DRAPEAUX) and eurovision <= set(codes)
+    # 1.81 : ceux de l'Eurovision Asia 2026 et les pays passés par l'Intervision aussi
+    ailleurs = {"BD", "BT", "KH", "LA", "MY", "MN", "NP", "PH", "KR", "TH", "VN", "AE", "BR", "BY", "CA", "CN", "CO", "CU", "EG", "ET", "HU", "IN", "KE", "KG", "KZ",
+                "MA", "MG", "QA", "RU", "SA", "SK", "TJ", "TM", "UZ", "VE", "ZA", "XK", "LI", "VA", "YU", "CS", "XT", "SU", "DD"}
+    assert ailleurs <= set(lumieres.DRAPEAUX) and ailleurs <= set(codes)
     assert lumieres.drapeau("FR") == {"couleurs": [[0, 35, 149], [255, 235, 210], [237, 41, 57]], "sens": "vertical"}
     assert lumieres.drapeau("UA")["sens"] == "horizontal"
 
