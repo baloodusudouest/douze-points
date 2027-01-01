@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 01/01/2027, version 1.77.0.
+À lire en premier. Mis à jour le 01/01/2027, version 1.78.0.
+
+> **1.78.0** : 25 habillages en photo. `spectacles/ville.js` : le moteur commun de 23 villes (classe `Ville`, `Semis` pour les objets, `VOLS` pour les arrivées, `Air`) ; `spectacles/villes/<ville>.js` : la fiche (tout ce qui est propre à la ville) ; `villes/objets.js` : ce qui vaut un point et ce qui porte un drapeau ; `villes/photos.json` : la liste des photos ; `seuils.json` : l'ouverture transparente de la photo 02 (l'aplat vert d'origine est retiré à la préparation). Tout se place en coordonnées de photo (u, v) à une distance Z. Une ville de plus : douze photos du même jeu, sa fiche, sa ligne dans `SCENES` (`index.js` et `app/habillages.py`) et `FONDS` (`mondes/photo.js`), son JSON, `clins.json`, `modes.json`. Paris les toits et Athènes l'atelier ont leur propre module. Règle gardée : un objet montré = un point.
 
 > **1.77.0** : `GET /api/visite?entier=true` : dévoilement aux vrais repères, `son.durees`, `son.sachet`, `son.hymne_nom`. `visite.js` : `scenesEntieres(son)` (les mêmes `SCENES`, d'autres temps), la même liste dans la page (`entier`) et dans son cadre (`creerVisite(…, scenes)`). `CarteHymne.allerA` ne saute pas s'il y est déjà (2,5 s) : la musique de l'hymne part une fois. Film des invités : `lib/filmInvite.js` (`FILMS` : étape, phrase, gestes ; `jouerFilm`), joué dans `#/tele?invite=<étape>&film=<clé>`, étape « jumeaux » de `demoInvite.js` (après le dévoilement). Un bouton renommé dans `Invite.svelte` : changer son geste, sinon il est sauté.
 

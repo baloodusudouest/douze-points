@@ -27,7 +27,12 @@ def _charger(dossier: Path) -> dict[str, dict]:
 
 FOURNIS = _charger(DOSSIER)                                         # les éditions, de la plus récente à la plus ancienne
 # 1.59 : les mises en scène en volume, sur les photos du lieu (frontend/src/lib/spectacles) ; leur décor s'appelle « photo »
-SCENES = ("malmo-2024", "copenhague-2014", "malmo-2024-notice", "copenhague-2014-papier", "lot-et-garonne")
+SCENES = ("malmo-2024", "copenhague-2014", "malmo-2024-notice", "copenhague-2014-papier", "lot-et-garonne",
+          # 1.78 : les villes en photo (frontend/src/lib/spectacles/villes), et Paris les toits, Athènes l'atelier
+          "burgas-2027", "vienne-2026", "bale-2025", "liverpool-2023", "turin-2022", "rotterdam-2021", "rotterdam-2020",
+          "tel-aviv-2019", "lisbonne-2018", "kyiv-2017", "stockholm-2016", "vienne-2015", "malmo-2013", "bakou-2012",
+          "dusseldorf-2011", "oslo-2010", "londres", "paris-toits", "paris-cabaret", "paris-vitrines", "rome",
+          "athenes-atelier", "athenes-theatre", "helsinki-brise-glace", "helsinki-sauna")
 # 1.63 (demande du propriétaire du 29/12/2026) : trois modes par lieu, graphique, 3D et photo réaliste. `habillage` : vide tant qu'il
 # n'est pas fait ; l'écran montre alors son image, « En cours » en filigrane (frontend/public/modes/<image>.webp).
 MODES = ("graphique", "volume", "photo")
@@ -61,7 +66,7 @@ def liste(cx=None, donnees: bool = False) -> list[dict]:
     """Ce qui se choisit : « Cœurs », les thèmes personnels, les éditions de la plus récente à la plus ancienne, puis ceux de l'hôte."""
     sortie, essais = [dict(COEURS)], a_l_essai(cx) if cx is not None else set()
     themes = {k: FOURNIS[k] for k in THEMES if k in FOURNIS}
-    for groupe, tous in (("themes", themes), ("editions", {k: d for k, d in FOURNIS.items() if k not in themes}), ("perso", colles(cx) if cx is not None else {})):
+    for groupe, tous in (("themes", themes), ("editions", dict(sorted(((k, d) for k, d in FOURNIS.items() if k not in themes), key=lambda x: not x[0][0].isdigit()))), ("perso", colles(cx) if cx is not None else {})):
         for k, d in tous.items():
             sortie.append({"id": k, "nom": d["nom"], "description": d["description"], "groupe": groupe, "ia": ia(d), "sources": d.get("sources") or [], "essai": k in essais,
                            **({"donnees": complet(k, d)} if donnees else {})})

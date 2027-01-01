@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.78.0 — 01/01/2027
+Vingt-cinq habillages en photo de plus (demande du propriétaire) : il n'y a plus de ville « En cours » en photo.
+- **Seize éditions** : Burgas 2027, Vienne 2026, Bâle 2025, Liverpool 2023, Turin 2022, Rotterdam 2021 et 2020, Tel-Aviv 2019, Lisbonne 2018, Kyiv 2017, Stockholm 2016, Vienne 2015, Malmö 2013, Bakou 2012, Düsseldorf 2011, Oslo 2010.
+- **Neuf décors de capitales** : Londres, Paris (les toits de zinc, le cabaret, les vitrines), Rome, Athènes (l'atelier des dieux, le théâtre), Helsinki (le brise-glace, le sauna). Dans les Réglages, elles viennent après les éditions.
+- Chaque ville joue les douze moments sur ses propres photos, avec son objet qui vaut un point (seau de sable, parapluie, sardine, pièce…), ce qui porte les drapeaux, sa façon d'arriver, sa police et son passage d'un écran à l'autre. « Pourquoi ce décor ? » a le texte de chacune.
+
 ## 1.77.0 — 01/01/2027
 L'essai d'une émission, en entier, et le côté des invités (demande du propriétaire).
 - **« Essayer sur cet appareil »** : chaque moment va jusqu'au bout de sa musique ou de sa vidéo ; l'hymne et le dévoilement passent section par section, aux temps calés de l'émission, sans couper la musique. « Suivant », « Précédent » et la liste des écrans restent là. « Essayer cette émission » (à la télé) garde ses courts extraits.

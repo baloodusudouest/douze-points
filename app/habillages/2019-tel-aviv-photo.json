@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2019 Tel-Aviv, la plage vue du ciel",
+  "description": "Photos et 3D : on regarde la plage d’en haut, du plein soleil à la nuit. Un point est un parasol.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "onde",
+    "nuit": "#06333d",
+    "clairiere": "#0a4450",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff6f61",
+      "#1fb5c4",
+      "#ffd23f"
+    ],
+    "passage": [
+      "#ff5f56",
+      "#9b5753"
+    ],
+    "or": [
+      "#ffa05e",
+      "#ffe066"
+    ],
+    "fetes": [
+      "#ff5f56",
+      "#ffd23f",
+      "#1fb5c4",
+      "#ffffff",
+      "#ff8fb0"
+    ],
+    "rebours": {
+      "fond": "#444246",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "tel-aviv-2019"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff3c9",
+    "or": "#ffe066",
+    "accent": "#ffb0a6",
+    "police": {
+      "famille": "Unbounded",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff5f56",
+      "#514044"
+    ],
+    [
+      "#ffd23f",
+      "#51633e"
+    ],
+    [
+      "#1fb5c4",
+      "#0e5a66"
+    ],
+    [
+      "#ffffff",
+      "#517077"
+    ],
+    [
+      "#ff8fb0",
+      "#514f60"
+    ],
+    [
+      "#ff6f61",
+      "#514548"
+    ],
+    [
+      "#1fb5c4",
+      "#0e5a66"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#fcebb9",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeeab",
+      "#ffe066",
+      "#d0ac48"
+    ],
+    "encre": "#052b34",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffe066"
+  },
+  "sachet": {
+    "matiere": [
+      "#b45d56",
+      "#ff6f61",
+      "#b45d56",
+      "#da665c",
+      "#764e4d"
+    ],
+    "reflets": [
+      "#ffe066",
+      "#fffaf0",
+      "#ffd23f"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffe066"
+  }
+}

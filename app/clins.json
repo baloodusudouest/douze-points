@@ -574,5 +574,613 @@
     "quoi": "Deux rivières se rejoignent, à un vrai confluent."
    }
   ]
+ },
+ "2027-burgas-photo": {
+  "ville": "Burgas",
+  "annee": 2027,
+  "hote": "La Bulgarie reçoit pour la première fois, après la victoire de Dara en 2026.",
+  "lien": "Burgas est un grand port de la mer Noire, avec sa jetée et ses longues plages. L'été, on y voit de grandes sculptures de sable.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Une cabine de plage s'ouvre, et tu es dedans."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est démoulé dans le sable, devant la mer."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "La marée monte et recouvre tout : plus personne ne peut voter."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Un point, un seau de sable démoulé au pied du drapeau."
+   }
+  ]
+ },
+ "2026-vienne-photo": {
+  "ville": "Vienne",
+  "annee": 2026,
+  "hote": "L'Autriche reçoit après la victoire de JJ en 2025. C'est la 70e édition ; la Bulgare Dara gagne avec « Bangaranga ».",
+  "lien": "À Vienne, la saison des bals est une vraie tradition : chaque hiver, on y danse la valse dans des centaines de bals.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Le rideau d'une loge s'ouvre, et la salle te découvre."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau traverse la salle de bal dans un cadre doré."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il se compose en cristaux, au-dessus de la rosace du parquet."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Les lustres s'allument d'un coup : la salle bleue devient dorée."
+   }
+  ]
+ },
+ "2025-bale-photo": {
+  "ville": "Bâle",
+  "annee": 2025,
+  "hote": "La Suisse reçoit après la victoire de Nemo en 2024. Elle avait déjà reçu le tout premier concours, à Lugano, en 1956. L'Autrichien JJ gagne avec « Wasted Love ».",
+  "lien": "Le carnaval de Bâle commence un lundi à quatre heures du matin : toutes les lumières de la ville s'éteignent, et les lanternes peintes sortent au son des fifres et des tambours.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Un pays, une grande lanterne éclairée de l'intérieur, qui se balance comme si on la portait."
+   },
+   {
+    "quand": "Les invités",
+    "quoi": "La cave voûtée, où l'on se réchauffe autour d'une table."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Des centaines de papiers de lanterne le recollent devant l'hôtel de ville imaginaire."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Le jour se lève sur le fleuve quand son drapeau est complet."
+   }
+  ]
+ },
+ "2023-liverpool-photo": {
+  "ville": "Liverpool",
+  "annee": 2023,
+  "hote": "L'Ukraine avait gagné en 2022, mais la guerre empêchait d'y organiser le concours. Le Royaume-Uni, deuxième, l'a reçu à sa place, dans la ville des Beatles. La Suédoise Loreen gagne avec « Tattoo ».",
+  "lien": "Liverpool vit pour le football autant que pour la musique. Dans les tribunes, les supporters lèvent parfois chacun un carton de couleur : vus de loin, ils dessinent une image géante.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton casier du vestiaire s'ouvre."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est fait de cartons levés, comme dans une tribune."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "On avance dans le tunnel, vers la pelouse."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Les projecteurs s'allument et tout le stade lève ses cartons."
+   }
+  ]
+ },
+ "2022-turin-photo": {
+  "ville": "Turin",
+  "annee": 2022,
+  "hote": "L'Italie reçoit après la victoire de Måneskin en 2021. Les Ukrainiens de Kalush Orchestra gagnent avec « Stefania ».",
+  "lien": "Turin a été la première capitale du cinéma italien, au temps du muet. Son monument le plus connu, la Mole, abrite aujourd'hui le musée national du cinéma.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est une image de pellicule, perforations comprises."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "Il s'affiche sur la table du monteur."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "La ville passe du noir et blanc à la couleur."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "De la poussière danse dans le faisceau du projecteur."
+   }
+  ]
+ },
+ "2021-rotterdam-photo": {
+  "ville": "Rotterdam",
+  "annee": 2021,
+  "hote": "Rotterdam reçoit enfin, un an après l'annulation. Les Italiens de Måneskin gagnent avec « Zitti e buoni ».",
+  "lien": "Rotterdam a le plus grand port d'Europe : des millions de conteneurs y passent chaque année.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Tu es dans la cabine de la grue, tout en haut."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque pays descend au bout des câbles, peint sur la tôle de son conteneur."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "Les portes de l'écluse se ferment."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Un point, un conteneur empilé sur le quai."
+   }
+  ]
+ },
+ "2020-rotterdam-photo": {
+  "ville": "Rotterdam",
+  "annee": 2020,
+  "hote": "Les Pays-Bas devaient recevoir après la victoire de Duncan Laurence en 2019. L'édition a été annulée à cause de l'épidémie de Covid-19 : la seule fois de l'histoire du concours. Aucun vainqueur.",
+  "lien": "Le slogan prévu en 2020 était « Open Up », ouvre-toi. L'édition n'a jamais eu lieu : ici, les portes s'ouvrent enfin.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les portes d'un conteneur s'écartent, et tu es là."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Deux portes s'ouvrent sur chaque drapeau."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il est fait de petites portes, devant un mur de conteneurs."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "On referme les portes : trop tard pour voter."
+   }
+  ]
+ },
+ "2019-tel-aviv-photo": {
+  "ville": "Tel-Aviv",
+  "annee": 2019,
+  "hote": "Israël reçoit après la victoire de Netta en 2018. Le Néerlandais Duncan Laurence gagne avec « Arcade ».",
+  "lien": "Tel-Aviv est bordée d'une plage de plusieurs kilomètres, tout le long de la ville. Le slogan de 2019 était « Dare to Dream », ose rêver.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque pays ouvre un parasol à ses couleurs, vu du ciel."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Des parasols flottent sur une piscine."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "Une grande vague passe sur la plage."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "La plage se couvre de parasols, et la nuit tombe."
+   }
+  ]
+ },
+ "2018-lisbonne-photo": {
+  "ville": "Lisbonne",
+  "annee": 2018,
+  "hote": "Le Portugal reçoit pour la première fois, après la victoire de Salvador Sobral en 2017. L'Israélienne Netta gagne avec « Toy ».",
+  "lien": "En juin, Lisbonne fête saint Antoine : on tend des guirlandes dans les vieux quartiers et on grille des sardines dans la rue. Les carreaux peints des murs s'appellent des azulejos.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Une fenêtre s'ouvre sur un balcon, et tu regardes la rue."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Les drapeaux pendent comme des draps entre les maisons."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "Les carreaux se rangent jusqu'à couvrir le mur."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Un point, une sardine rangée sur le belvédère."
+   }
+  ]
+ },
+ "2017-kyiv-photo": {
+  "ville": "Kyiv",
+  "annee": 2017,
+  "hote": "L'Ukraine reçoit après la victoire de Jamala en 2016. Le Portugais Salvador Sobral gagne avec « Amar pelos dois » : la première victoire de son pays.",
+  "lien": "Au printemps, les marronniers en fleurs sont partout à Kyiv : leur feuille est même devenue un emblème de la ville.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Le volet d'un petit kiosque se lève."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau passe à sa hampe, sous les arbres."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Les pétales tombent sans s'arrêter."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Les feuilles volent et composent son drapeau au-dessus du fleuve."
+   }
+  ]
+ },
+ "2016-stockholm-photo": {
+  "ville": "Stockholm",
+  "annee": 2016,
+  "hote": "La Suède reçoit après la victoire de Måns Zelmerlöw en 2015. La salle est une immense boule blanche, le Globe ; l'Ukrainienne Jamala gagne avec « 1944 ».",
+  "lien": "Stockholm est une des capitales mondiales du jeu vidéo : beaucoup de studios y travaillent. Ici, la ville entière devient un niveau.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Une borne s'allume dans le noir : nouvelle partie, et c'est toi."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est fait de gros blocs, et saute au-dessus des toits."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "On avance dans un tunnel creusé dans la roche, comme ceux du métro."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Les blocs tombent à leur place un par un."
+   }
+  ]
+ },
+ "2015-vienne-photo": {
+  "ville": "Vienne",
+  "annee": 2015,
+  "hote": "L'Autriche reçoit après la victoire de Conchita Wurst en 2014. C'est la 60e édition ; l'Australie est invitée pour la première fois, et le Suédois Måns Zelmerlöw gagne avec « Heroes ».",
+  "lien": "La boule à neige est née à Vienne, vers 1900, dans l'atelier d'un fabricant d'instruments médicaux.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est dans sa boule, sur son socle de bois."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "On secoue tout : la neige recouvre l'écran."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "Les flocons dessinent les chiffres sur la place, vue d'en haut."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "La ville est une maquette, construite sur un établi."
+   }
+  ]
+ },
+ "2013-malmo-photo": {
+  "ville": "Malmö",
+  "annee": 2013,
+  "hote": "La Suède reçoit après la victoire de Loreen en 2012, et choisit Malmö. Le Danemark, juste en face, gagne avec Emmelie de Forest et « Only Teardrops ».",
+  "lien": "Depuis 2000, un pont de près de huit kilomètres relie Malmö à Copenhague, au-dessus du détroit de l'Øresund. En 2013, c'est le voisin danois qui gagne.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est une travée, portée par ses câbles."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il est monté avec des pièces d'acier, au-dessus du détroit."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Un point, un segment de plus."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Le matin se lève quand la dernière pièce est posée."
+   }
+  ]
+ },
+ "2012-bakou-photo": {
+  "ville": "Bakou",
+  "annee": 2012,
+  "hote": "L'Azerbaïdjan reçoit après la victoire d'Ell et Nikki en 2011. Une salle neuve est construite au bord de la mer Caspienne ; la Suédoise Loreen gagne avec « Euphoria ».",
+  "lien": "L'Azerbaïdjan est surnommé le pays du feu : près de Bakou, du gaz brûle tout seul à flanc de colline. Le slogan de 2012 était « Light your fire! », allume ton feu.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau passe le long des remparts, une flamme en haut de sa hampe."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il s'allume en braises sur la colline."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "Le feu envahit l'écran."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Des braises montent dans la nuit."
+   }
+  ]
+ },
+ "2011-dusseldorf-photo": {
+  "ville": "Düsseldorf",
+  "annee": 2011,
+  "hote": "L'Allemagne reçoit après la victoire de Lena en 2010. La scène est installée dans un stade de football ; l'Azerbaïdjan gagne avec Ell et Nikki, « Running Scared ».",
+  "lien": "Düsseldorf est un berceau de la musique électronique : dès les années soixante-dix, des groupes y inventaient leurs propres machines.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Tu es derrière la vitre de la cabine d'enregistrement."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est un tableau de voyants lumineux."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il s'allume devant un mur de haut-parleurs."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Le studio endormi se rallume d'un coup."
+   }
+  ]
+ },
+ "2010-oslo-photo": {
+  "ville": "Oslo",
+  "annee": 2010,
+  "hote": "La Norvège reçoit après la victoire d'Alexander Rybak en 2009, avec « Fairytale ». La finale se joue à côté d'Oslo ; l'Allemande Lena gagne avec « Satellite ».",
+  "lien": "Le saut à ski est né en Norvège, et le tremplin de Holmenkollen domine Oslo depuis 1892 : il a été reconstruit juste avant le concours de 2010.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Le portillon de la cabane de départ s'ouvre."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau passe au-dessus de la piste, à l'allure d'un sauteur."
+   },
+   {
+    "quand": "Les invités",
+    "quoi": "Le refuge, ses coussins et ses peaux, pour se réchauffer."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "L'aube rosit la neige quand son drapeau est complet."
+   }
+  ]
+ },
+ "londres-photo": {
+  "ville": "Londres",
+  "annee": "",
+  "hote": "Londres n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours quatre fois, la dernière en 1977.",
+  "lien": "Le quartier des théâtres de Londres compte une quarantaine de salles. Et sous la pluie, ses enseignes se reflètent partout.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "La porte d'une cabine téléphonique rouge s'ouvre."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque pays ouvre son grand parapluie devant le théâtre."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il est fait de centaines de parapluies, vus d'une place pavée."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "La pluie s'arrête et le ciel rosit sur les toits."
+   }
+  ]
+ },
+ "paris-photo": {
+  "ville": "Paris",
+  "annee": "",
+  "hote": "Paris n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 1978.",
+  "lien": "Les toits de Paris sont gris-bleu parce qu'ils sont couverts de zinc. Le savoir-faire des couvreurs-zingueurs est reconnu par l'Unesco depuis 2024.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ta lucarne s'allume, et un chat noir vient voir."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Les drapeaux sont le linge du soir, tendu entre deux toits."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "On ferme les volets : plus personne ne peut voter."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Un point, une fenêtre qui s'allume dans la ville."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Un chat noir se promène sur presque tous les écrans : cherche-le."
+   }
+  ]
+ },
+ "paris-photo-2": {
+  "ville": "Paris",
+  "annee": "",
+  "hote": "Paris n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 1978.",
+  "lien": "Le cabaret est né à Paris à la fin du XIXe siècle : un spectacle, des tables, des costumes à plumes et un grand escalier pour le final.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Tu es dans le miroir de la loge, entouré d'ampoules."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est un médaillon au milieu d'une rosace de plumes."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "On est en coulisses, entre les cordes et les malles."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Le rideau rouge s'ouvre enfin."
+   }
+  ]
+ },
+ "paris-photo-3": {
+  "ville": "Paris",
+  "annee": "",
+  "hote": "Paris n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 1978.",
+  "lien": "Les grands magasins sont nés à Paris au milieu du XIXe siècle : de hautes verrières, des escaliers de théâtre, et des vitrines qu'on vient voir comme un spectacle.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Le rideau de la vitrine se lève, et c'est toi qu'on regarde."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau habille une grande boîte à chapeau."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "Le rideau de velours tombe : le magasin ferme."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Toute la façade s'illumine, fenêtre après fenêtre."
+   }
+  ]
+ },
+ "rome-photo": {
+  "ville": "Rome",
+  "annee": "",
+  "hote": "Rome n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 1991.",
+  "lien": "À Rome, on lance une pièce dans une fontaine, dos à l'eau, pour être sûr de revenir un jour. La ville compte environ deux mille fontaines.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est frappé sur une grande médaille."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Des pièces le dessinent au fond du bassin."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "L'eau monte et recouvre tout."
+   },
+   {
+    "quand": "Les votes du public",
+    "quoi": "Un point, une pièce lancée."
+   }
+  ]
+ },
+ "athenes-photo": {
+  "ville": "Athènes",
+  "annee": "",
+  "hote": "Athènes n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 2006.",
+  "lien": "Les statues et les temples grecs n'étaient pas blancs : ils étaient peints de couleurs vives. Ici, chaque drapeau rend ses couleurs au marbre.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Trois coups de ciseau, et la niche s'ouvre."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque dalle de marbre se peint quand on la frappe."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il sort d'un bloc, éclat après éclat."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "La façade du temple prend ses couleurs."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Personne ne tient les outils : c'est l'atelier des dieux."
+   }
+  ]
+ },
+ "athenes-photo-2": {
+  "ville": "Athènes",
+  "annee": "",
+  "hote": "Athènes n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 2006.",
+  "lien": "Le théâtre est né à Athènes, au VIe siècle avant notre ère, sur des gradins de pierre en plein air. On y votait déjà pour désigner la meilleure pièce.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est une constellation qui s'allume entre les colonnes."
+   },
+   {
+    "quand": "Les invités",
+    "quoi": "Tout le monde prend place sur les gradins, avec un coussin."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Les étoiles le dessinent au-dessus de la mer."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "L'aube arrive sur la scène."
+   }
+  ]
+ },
+ "helsinki-photo": {
+  "ville": "Helsinki",
+  "annee": "",
+  "hote": "Helsinki n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 2007.",
+  "lien": "L'hiver, la mer gèle devant Helsinki : des navires spéciaux, les brise-glaces, ouvrent le chemin aux autres. La plupart de ceux du monde ont été dessinés en Finlande.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Tu regardes le port par le hublot."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est pris dans un bloc de glace."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "La glace se referme sur le chenal, et les votes avec."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "On avance dans le chenal ouvert, et on dépasse les autres."
+   }
+  ]
+ },
+ "helsinki-photo-2": {
+  "ville": "Helsinki",
+  "annee": "",
+  "hote": "Helsinki n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 2007.",
+  "lien": "La Finlande compte environ trois millions de saunas pour cinq millions et demi d'habitants. On jette une louche d'eau sur les pierres chaudes, puis on court se baigner dans le lac.",
+  "clins": [
+   {
+    "quand": "Le défilé",
+    "quoi": "Les drapeaux sont des serviettes, pendues au bord du lac."
+   },
+   {
+    "quand": "Les invités",
+    "quoi": "Tout le monde sur les bancs, bien au chaud."
+   },
+   {
+    "quand": "Fin des votes",
+    "quoi": "La porte de bois se referme sur la vapeur."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Le soleil se lève sur le lac."
+   }
+  ]
  }
 }

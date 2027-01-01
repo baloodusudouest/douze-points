@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Paris, les vitrines du grand magasin",
+  "description": "Photos et 3D : derrière la glace, tout est en boîte. Un point est une boîte à chapeau.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bandes",
+    "nuit": "#0c261b",
+    "clairiere": "#123224",
+    "lumiere": 0.3,
+    "attente": [
+      "#6a0f26",
+      "#d8a94a",
+      "#4a8a78"
+    ],
+    "passage": [
+      "#f2b8c6",
+      "#441822"
+    ],
+    "or": [
+      "#f8c8a8",
+      "#ffd98a"
+    ],
+    "fetes": [
+      "#f2b8c6",
+      "#7fc8b8",
+      "#ffe2a0",
+      "#d84a5a",
+      "#f6efe2"
+    ],
+    "rebours": {
+      "fond": "#24201e",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "paris-vitrines"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff1d3",
+    "or": "#ffd98a",
+    "accent": "#ffb8c8",
+    "police": {
+      "famille": "Bodoni Moda",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#f2b8c6",
+      "#51524e"
+    ],
+    [
+      "#7fc8b8",
+      "#2e574a"
+    ],
+    [
+      "#ffe2a0",
+      "#555e43"
+    ],
+    [
+      "#d84a5a",
+      "#49312e"
+    ],
+    [
+      "#f6efe2",
+      "#526257"
+    ],
+    [
+      "#6a0f26",
+      "#281f1e"
+    ],
+    [
+      "#d8a94a",
+      "#494d29"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#cfd9c8",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeabf",
+      "#ffd98a",
+      "#d0a75f"
+    ],
+    "encre": "#0a2017",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd98a"
+  },
+  "sachet": {
+    "matiere": [
+      "#4e1623",
+      "#6a0f26",
+      "#4e1623",
+      "#5c1224",
+      "#361c20"
+    ],
+    "reflets": [
+      "#ffd98a",
+      "#fffaf0",
+      "#7fc8b8"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd98a"
+  }
+}

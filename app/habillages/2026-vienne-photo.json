@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2026 Vienne, le grand bal",
+  "description": "Photos et 3D : une salle blanc et or, des cadres dorés qui valsent. Un point est un cristal du lustre.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "eventail",
+    "nuit": "#2a0a12",
+    "clairiere": "#3a0f1a",
+    "lumiere": 0.3,
+    "attente": [
+      "#a8203a",
+      "#d9a441",
+      "#f2e2c0"
+    ],
+    "passage": [
+      "#ffd98a",
+      "#76172a"
+    ],
+    "or": [
+      "#ffbd6f",
+      "#ffd98a"
+    ],
+    "fetes": [
+      "#ffd98a",
+      "#ffffff",
+      "#ffc2d0",
+      "#e6efff",
+      "#f0b94a"
+    ],
+    "rebours": {
+      "fond": "#4a101c",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "vienne-2026"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff1d3",
+    "or": "#ffd98a",
+    "accent": "#ffb3c4",
+    "police": {
+      "famille": "Bodoni Moda",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffd98a",
+      "#6a4836"
+    ],
+    [
+      "#ffffff",
+      "#6a5459"
+    ],
+    [
+      "#ffc2d0",
+      "#6a414b"
+    ],
+    [
+      "#e6efff",
+      "#624f59"
+    ],
+    [
+      "#f0b94a",
+      "#653e23"
+    ],
+    [
+      "#a8203a",
+      "#50111e"
+    ],
+    [
+      "#d9a441",
+      "#5e3820"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f9efda",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeabf",
+      "#ffd98a",
+      "#d0a75f"
+    ],
+    "encre": "#24080f",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd98a"
+  },
+  "sachet": {
+    "matiere": [
+      "#82192e",
+      "#a8203a",
+      "#82192e",
+      "#951d34",
+      "#631424"
+    ],
+    "reflets": [
+      "#ffd98a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd98a"
+  }
+}

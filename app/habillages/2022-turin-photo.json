@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2022 Turin, le film muet",
+  "description": "Photos et 3D : tout est en noir et blanc, la couleur arrive avec le vainqueur. Un point est un photogramme.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "disque",
+    "nuit": "#0c0b09",
+    "clairiere": "#17150f",
+    "lumiere": 0.3,
+    "attente": [
+      "#8d887c",
+      "#3a362e",
+      "#d8d2c4"
+    ],
+    "passage": [
+      "#ffffff",
+      "#59564e"
+    ],
+    "or": [
+      "#fff9e7",
+      "#fff3cf"
+    ],
+    "fetes": [
+      "#ffffff",
+      "#f4efe2",
+      "#b9b3a4",
+      "#e9d8ad",
+      "#8d887c"
+    ],
+    "rebours": {
+      "fond": "#2c2a26",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "turin-2022"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff8e7",
+    "or": "#fff3cf",
+    "accent": "#e9d8ad",
+    "police": {
+      "famille": "Federo",
+      "graisse": 400
+    }
+  },
+  "invites": [
+    [
+      "#ffffff",
+      "#555453"
+    ],
+    [
+      "#f4efe2",
+      "#524f4a"
+    ],
+    [
+      "#b9b3a4",
+      "#403d38"
+    ],
+    [
+      "#e9d8ad",
+      "#4e483a"
+    ],
+    [
+      "#8d887c",
+      "#33302c"
+    ],
+    [
+      "#8d887c",
+      "#33302c"
+    ],
+    [
+      "#3a362e",
+      "#1a1814"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f2ebda",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#fff8e5",
+      "#fff3cf",
+      "#d0b88c"
+    ],
+    "encre": "#0a0908",
+    "pointilles": "#fffaf0",
+    "lumiere": "#fff3cf"
+  },
+  "sachet": {
+    "matiere": [
+      "#66625a",
+      "#8d887c",
+      "#66625a",
+      "#7a756b",
+      "#46433d"
+    ],
+    "reflets": [
+      "#fff3cf",
+      "#fffaf0",
+      "#f4efe2"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#fff3cf"
+  }
+}

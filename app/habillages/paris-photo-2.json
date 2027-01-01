@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Paris, le cabaret",
+  "description": "Photos et 3D : rideau rouge, escalier lumineux et coulisses. Un point est une plume.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "eventail",
+    "nuit": "#26060c",
+    "clairiere": "#360a12",
+    "lumiere": 0.3,
+    "attente": [
+      "#a01020",
+      "#3f6fa8",
+      "#d8b0a0"
+    ],
+    "passage": [
+      "#ffffff",
+      "#6f0c18"
+    ],
+    "or": [
+      "#ffe8bc",
+      "#ffd27a"
+    ],
+    "fetes": [
+      "#ffffff",
+      "#ff5a7a",
+      "#ffd27a",
+      "#ff2f4a",
+      "#ffd0dc"
+    ],
+    "rebours": {
+      "fond": "#440811",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "paris-cabaret"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefcf",
+    "or": "#ffd27a",
+    "accent": "#ffb0bc",
+    "police": {
+      "famille": "Federo",
+      "graisse": 400
+    }
+  },
+  "invites": [
+    [
+      "#ffffff",
+      "#675155"
+    ],
+    [
+      "#ff5a7a",
+      "#671f2d"
+    ],
+    [
+      "#ffd27a",
+      "#67432d"
+    ],
+    [
+      "#ff2f4a",
+      "#67121f"
+    ],
+    [
+      "#ffd0dc",
+      "#67434a"
+    ],
+    [
+      "#a01020",
+      "#4b0912"
+    ],
+    [
+      "#3f6fa8",
+      "#2e263b"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f2e2d2",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe6b6",
+      "#ffd27a",
+      "#d0a255"
+    ],
+    "encre": "#20050a",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd27a"
+  },
+  "sachet": {
+    "matiere": [
+      "#7b0d1a",
+      "#a01020",
+      "#7b0d1a",
+      "#8e0e1d",
+      "#5d0a15"
+    ],
+    "reflets": [
+      "#ffd27a",
+      "#fffaf0",
+      "#ff5a7a"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd27a"
+  }
+}

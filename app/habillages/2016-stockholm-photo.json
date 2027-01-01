@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2016 Stockholm, dernier niveau",
+  "description": "Photos et 3D : la vraie ville devient un jeu en gros blocs, aux règles inventées. Un point est un bloc.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "pavage",
+    "nuit": "#0c0a30",
+    "clairiere": "#141044",
+    "lumiere": 0.3,
+    "attente": [
+      "#19a8e0",
+      "#ff3fa4",
+      "#ffd62e"
+    ],
+    "passage": [
+      "#19c8ff",
+      "#14699a"
+    ],
+    "or": [
+      "#8cd4a4",
+      "#ffe14a"
+    ],
+    "fetes": [
+      "#19c8ff",
+      "#ff3fa4",
+      "#ffd62e",
+      "#4ae08a",
+      "#a56bff"
+    ],
+    "rebours": {
+      "fond": "#0f325c",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "stockholm-2016"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff3c2",
+    "or": "#ffe14a",
+    "accent": "#ff9ad0",
+    "police": {
+      "famille": "Space Grotesk",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#19c8ff",
+      "#10436e"
+    ],
+    [
+      "#ff3fa4",
+      "#551a53"
+    ],
+    [
+      "#ffd62e",
+      "#55472f"
+    ],
+    [
+      "#4ae08a",
+      "#1f4a4b"
+    ],
+    [
+      "#a56bff",
+      "#3a276e"
+    ],
+    [
+      "#19a8e0",
+      "#103965"
+    ],
+    [
+      "#ff3fa4",
+      "#551a53"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#fcecb5",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffee9b",
+      "#ffe14a",
+      "#d0ac36"
+    ],
+    "encre": "#0a0829",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffe14a"
+  },
+  "sachet": {
+    "matiere": [
+      "#1579ab",
+      "#19a8e0",
+      "#1579ab",
+      "#1790c6",
+      "#12517f"
+    ],
+    "reflets": [
+      "#ffe14a",
+      "#fffaf0",
+      "#ff3fa4"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffe14a"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2013 Malmö, la traversée",
+  "description": "Photos et 3D : un pont se construit au-dessus de la mer, pièce après pièce. Un point est un segment.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "colonnes",
+    "nuit": "#0e2236",
+    "clairiere": "#142c44",
+    "lumiere": 0.3,
+    "attente": [
+      "#54788f",
+      "#ffbe7a",
+      "#cfd8e2"
+    ],
+    "passage": [
+      "#e6edf5",
+      "#38566b"
+    ],
+    "or": [
+      "#f2d6b8",
+      "#ffbe7a"
+    ],
+    "fetes": [
+      "#e6edf5",
+      "#a9c6de",
+      "#ffbe7a",
+      "#7fc0e0",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#20384c",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "malmo-2013"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffe9cf",
+    "or": "#ffbe7a",
+    "accent": "#a9d4f0",
+    "police": {
+      "famille": "Red Hat Display",
+      "graisse": 800
+    }
+  },
+  "invites": [
+    [
+      "#e6edf5",
+      "#4f5f6f"
+    ],
+    [
+      "#a9c6de",
+      "#3c5368"
+    ],
+    [
+      "#ffbe7a",
+      "#56514a"
+    ],
+    [
+      "#7fc0e0",
+      "#305169"
+    ],
+    [
+      "#ffffff",
+      "#566472"
+    ],
+    [
+      "#54788f",
+      "#233c51"
+    ],
+    [
+      "#ffbe7a",
+      "#56514a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f0ece2",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffdbb6",
+      "#ffbe7a",
+      "#d09555"
+    ],
+    "encre": "#0c1d2e",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffbe7a"
+  },
+  "sachet": {
+    "matiere": [
+      "#3f5e74",
+      "#54788f",
+      "#3f5e74",
+      "#4a6b82",
+      "#2e495e"
+    ],
+    "reflets": [
+      "#ffbe7a",
+      "#fffaf0",
+      "#a9c6de"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffbe7a"
+  }
+}

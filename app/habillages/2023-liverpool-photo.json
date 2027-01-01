@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2023 Liverpool, le grand match",
+  "description": "Photos et 3D : un stade imaginaire et ses tribunes. Un point est un carton levé par un supporter.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bandes",
+    "nuit": "#06180f",
+    "clairiere": "#0a2417",
+    "lumiere": 0.3,
+    "attente": [
+      "#e5322d",
+      "#1c7a34",
+      "#f0f0f0"
+    ],
+    "passage": [
+      "#ffffff",
+      "#8c2821"
+    ],
+    "or": [
+      "#fff0a4",
+      "#ffe14a"
+    ],
+    "fetes": [
+      "#ffffff",
+      "#e5322d",
+      "#ffd62e",
+      "#35c06a",
+      "#dff2ff"
+    ],
+    "rebours": {
+      "fond": "#3e1e16",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "liverpool-2023"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff3c2",
+    "or": "#ffe14a",
+    "accent": "#ff9a92",
+    "police": {
+      "famille": "Rubik",
+      "graisse": 800
+    }
+  },
+  "invites": [
+    [
+      "#ffffff",
+      "#515d57"
+    ],
+    [
+      "#e5322d",
+      "#492018"
+    ],
+    [
+      "#ffd62e",
+      "#515118"
+    ],
+    [
+      "#35c06a",
+      "#144a2a"
+    ],
+    [
+      "#dff2ff",
+      "#475957"
+    ],
+    [
+      "#e5322d",
+      "#492018"
+    ],
+    [
+      "#1c7a34",
+      "#0d351a"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f8f2e6",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffee9b",
+      "#ffe14a",
+      "#d0ac36"
+    ],
+    "encre": "#05140d",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffe14a"
+  },
+  "sachet": {
+    "matiere": [
+      "#a22a24",
+      "#e5322d",
+      "#a22a24",
+      "#c42e28",
+      "#6a241c"
+    ],
+    "reflets": [
+      "#ffe14a",
+      "#fffaf0",
+      "#e5322d"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffe14a"
+  }
+}

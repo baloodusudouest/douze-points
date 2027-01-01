@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2018 Lisbonne, la fête de la sardine",
+  "description": "Photos et 3D : un vieux quartier en pente, des draps aux balcons. Un point est une sardine.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bulles",
+    "nuit": "#0c1a4a",
+    "clairiere": "#12245e",
+    "lumiere": 0.3,
+    "attente": [
+      "#2fa08a",
+      "#ff5f8a",
+      "#3f74d8"
+    ],
+    "passage": [
+      "#ffd23f",
+      "#216a70"
+    ],
+    "or": [
+      "#ffb93e",
+      "#ffd23f"
+    ],
+    "fetes": [
+      "#ffd23f",
+      "#ff6f8a",
+      "#5fd0c0",
+      "#b8d4ea",
+      "#7fb0d8"
+    ],
+    "rebours": {
+      "fond": "#153c5a",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "lisbonne-2018"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefbe",
+    "or": "#ffd23f",
+    "accent": "#ff9ab4",
+    "police": {
+      "famille": "Fredoka",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#ffd23f",
+      "#555147"
+    ],
+    [
+      "#ff6f8a",
+      "#55345d"
+    ],
+    [
+      "#5fd0c0",
+      "#25516d"
+    ],
+    [
+      "#b8d4ea",
+      "#40527a"
+    ],
+    [
+      "#7fb0d8",
+      "#2e4775"
+    ],
+    [
+      "#2fa08a",
+      "#16425d"
+    ],
+    [
+      "#ff5f8a",
+      "#552f5d"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#ccd3e0",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe695",
+      "#ffd23f",
+      "#d0a22f"
+    ],
+    "encre": "#0a163f",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd23f"
+  },
+  "sachet": {
+    "matiere": [
+      "#247877",
+      "#2fa08a",
+      "#247877",
+      "#2a8c80",
+      "#1c5667"
+    ],
+    "reflets": [
+      "#ffd23f",
+      "#fffaf0",
+      "#ff6f8a"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd23f"
+  }
+}

@@ -43,7 +43,8 @@ def test_l_ecran_tele_recoit_l_habillage(client):
 def test_la_liste_commence_par_coeurs(client):
     connecter(client)
     ids = [h["id"] for h in client.get("/api/habillages").json()["habillages"]]
-    assert ids[0] == "" and ids[1:] == sorted(habillages.FOURNIS, reverse=True)
+    themes, capitales = list(habillages.THEMES), [i for i in sorted(habillages.FOURNIS, reverse=True) if not i[0].isdigit() and i not in habillages.THEMES]
+    assert ids == ["", *themes, *(i for i in sorted(habillages.FOURNIS, reverse=True) if i[0].isdigit()), *capitales]      # 1.78 : les capitales après les éditions
 
 
 def test_les_films_en_coeurs_restent_bons(client):

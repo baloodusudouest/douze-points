@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2020 Rotterdam, le port aux portes",
+  "description": "Photos et 3D : des conteneurs qui s’ouvrent, un pays derrière chaque porte. Un point est une porte.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "pavage",
+    "nuit": "#1c0a08",
+    "clairiere": "#2a100c",
+    "lumiere": 0.3,
+    "attente": [
+      "#c8452f",
+      "#2f6f8f",
+      "#3f9a8f"
+    ],
+    "passage": [
+      "#c8452f",
+      "#832d1f"
+    ],
+    "or": [
+      "#e4843c",
+      "#ffc24a"
+    ],
+    "fetes": [
+      "#c8452f",
+      "#e0a52c",
+      "#3f9a8f",
+      "#2f6f8f",
+      "#e6dcc6"
+    ],
+    "rebours": {
+      "fond": "#471912",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "rotterdam-2020"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeac2",
+    "or": "#ffc24a",
+    "accent": "#9fe0d6",
+    "police": {
+      "famille": "Lexend",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#c8452f",
+      "#501c14"
+    ],
+    [
+      "#e0a52c",
+      "#573813"
+    ],
+    [
+      "#3f9a8f",
+      "#263530"
+    ],
+    [
+      "#2f6f8f",
+      "#222830"
+    ],
+    [
+      "#e6dcc6",
+      "#594941"
+    ],
+    [
+      "#c8452f",
+      "#501c14"
+    ],
+    [
+      "#2f6f8f",
+      "#222830"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#ccddcd",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffdd9b",
+      "#ffc24a",
+      "#d09836"
+    ],
+    "encre": "#180807",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffc24a"
+  },
+  "sachet": {
+    "matiere": [
+      "#943323",
+      "#c8452f",
+      "#943323",
+      "#ae3c29",
+      "#69251a"
+    ],
+    "reflets": [
+      "#ffc24a",
+      "#fffaf0",
+      "#e0a52c"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffc24a"
+  }
+}

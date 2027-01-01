@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2011 Düsseldorf, la machine à sons",
+  "description": "Photos et 3D : un studio géant s’allume voyant après voyant. Un point est un voyant.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "barres",
+    "nuit": "#101216",
+    "clairiere": "#181b20",
+    "lumiere": 0.3,
+    "attente": [
+      "#e03030",
+      "#3f7fd0",
+      "#ffcf3a"
+    ],
+    "passage": [
+      "#ff3030",
+      "#8d2426"
+    ],
+    "or": [
+      "#ff8035",
+      "#ffcf3a"
+    ],
+    "fetes": [
+      "#ff3030",
+      "#ffb02e",
+      "#35e08a",
+      "#3fa8ff",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#441a1c",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "dusseldorf-2011"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeebd",
+    "or": "#ffcf3a",
+    "accent": "#ff9a9a",
+    "police": {
+      "famille": "Space Grotesk",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#ff3030",
+      "#581b1e"
+    ],
+    [
+      "#ffb02e",
+      "#58411d"
+    ],
+    [
+      "#35e08a",
+      "#1b5039"
+    ],
+    [
+      "#3fa8ff",
+      "#1e3f5c"
+    ],
+    [
+      "#ffffff",
+      "#58595c"
+    ],
+    [
+      "#e03030",
+      "#4e1b1e"
+    ],
+    [
+      "#3f7fd0",
+      "#1e334e"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#fceab8",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe593",
+      "#ffcf3a",
+      "#d0a02b"
+    ],
+    "encre": "#0e0f13",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffcf3a"
+  },
+  "sachet": {
+    "matiere": [
+      "#a22728",
+      "#e03030",
+      "#a22728",
+      "#c12c2c",
+      "#6e2022"
+    ],
+    "reflets": [
+      "#ffcf3a",
+      "#fffaf0",
+      "#ffb02e"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffcf3a"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2027 Burgas, marée haute",
+  "description": "Photos et 3D : une plage de la mer Noire, du grand soir au lever du soleil. Un pays est une dalle de sable, un point est un seau de sable.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "onde",
+    "nuit": "#082a38",
+    "clairiere": "#0c3646",
+    "lumiere": 0.3,
+    "attente": [
+      "#c8643a",
+      "#1f8fa0",
+      "#f2d6a0"
+    ],
+    "passage": [
+      "#ffd27a",
+      "#7b4d39"
+    ],
+    "or": [
+      "#ffb964",
+      "#ffd27a"
+    ],
+    "fetes": [
+      "#ffd27a",
+      "#f4cf95",
+      "#1fb5c4",
+      "#ffb060",
+      "#7fe0e8"
+    ],
+    "rebours": {
+      "fond": "#383838",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "burgas-2027"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefcf",
+    "or": "#ffd27a",
+    "accent": "#7fe0e8",
+    "police": {
+      "famille": "Fredoka",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#ffd27a",
+      "#525c4c"
+    ],
+    [
+      "#f4cf95",
+      "#4f5c54"
+    ],
+    [
+      "#1fb5c4",
+      "#0f5462"
+    ],
+    [
+      "#ffb060",
+      "#525244"
+    ],
+    [
+      "#7fe0e8",
+      "#2c616d"
+    ],
+    [
+      "#c8643a",
+      "#423b39"
+    ],
+    [
+      "#1f8fa0",
+      "#0f4857"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f9ecd2",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe6b6",
+      "#ffd27a",
+      "#d0a255"
+    ],
+    "encre": "#072430",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd27a"
+  },
+  "sachet": {
+    "matiere": [
+      "#8e5339",
+      "#c8643a",
+      "#8e5339",
+      "#ab5b3a",
+      "#5e4439"
+    ],
+    "reflets": [
+      "#ffd27a",
+      "#fffaf0",
+      "#f4cf95"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd27a"
+  }
+}

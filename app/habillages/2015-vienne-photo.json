@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2015 Vienne, la boule à neige",
+  "description": "Photos et 3D : la ville en miniature sous le verre. Un point est un flocon.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "disque",
+    "nuit": "#101c34",
+    "clairiere": "#182844",
+    "lumiere": 0.3,
+    "attente": [
+      "#f0c878",
+      "#4a6ea8",
+      "#d8a0a8"
+    ],
+    "passage": [
+      "#ffffff",
+      "#96835d"
+    ],
+    "or": [
+      "#ffecc4",
+      "#ffd98a"
+    ],
+    "fetes": [
+      "#ffffff",
+      "#dff0ff",
+      "#ffd98a",
+      "#8fbcf2",
+      "#c9e2ff"
+    ],
+    "rebours": {
+      "fond": "#484745",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "vienne-2015"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff1d3",
+    "or": "#ffd98a",
+    "accent": "#b8d4ff",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffffff",
+      "#586071"
+    ],
+    [
+      "#dff0ff",
+      "#4e5c71"
+    ],
+    [
+      "#ffd98a",
+      "#58554e"
+    ],
+    [
+      "#8fbcf2",
+      "#364c6d"
+    ],
+    [
+      "#c9e2ff",
+      "#485771"
+    ],
+    [
+      "#f0c878",
+      "#535048"
+    ],
+    [
+      "#4a6ea8",
+      "#213557"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f2ded4",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeabf",
+      "#ffd98a",
+      "#d0a75f"
+    ],
+    "encre": "#0e182c",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd98a"
+  },
+  "sachet": {
+    "matiere": [
+      "#ad9464",
+      "#f0c878",
+      "#ad9464",
+      "#ceae6e",
+      "#756953"
+    ],
+    "reflets": [
+      "#ffd98a",
+      "#fffaf0",
+      "#dff0ff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd98a"
+  }
+}

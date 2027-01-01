@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2017 Kyiv, sous les marronniers",
+  "description": "Photos et 3D : un grand boulevard en fleurs, des drapeaux à leur hampe. Un point est une feuille de marronnier.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "eventail",
+    "nuit": "#0c2416",
+    "clairiere": "#12301e",
+    "lumiere": 0.3,
+    "attente": [
+      "#6fae3a",
+      "#f0e2c0",
+      "#d88aa4"
+    ],
+    "passage": [
+      "#8fca3c",
+      "#47772c"
+    ],
+    "or": [
+      "#c7d65b",
+      "#ffe27a"
+    ],
+    "fetes": [
+      "#8fca3c",
+      "#c6dc4a",
+      "#ffc94a",
+      "#ffe9f0",
+      "#5fae3a"
+    ],
+    "rebours": {
+      "fond": "#25461f",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "kyiv-2017"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff3cf",
+    "or": "#ffe27a",
+    "accent": "#ffd0dc",
+    "police": {
+      "famille": "Bodoni Moda",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#8fca3c",
+      "#335621"
+    ],
+    [
+      "#c6dc4a",
+      "#445b26"
+    ],
+    [
+      "#ffc94a",
+      "#555626"
+    ],
+    [
+      "#ffe9f0",
+      "#555f57"
+    ],
+    [
+      "#5fae3a",
+      "#254d21"
+    ],
+    [
+      "#6fae3a",
+      "#2a4d21"
+    ],
+    [
+      "#f0e2c0",
+      "#505d49"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f2d9d2",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffefb6",
+      "#ffe27a",
+      "#d0ad55"
+    ],
+    "encre": "#0a1f13",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffe27a"
+  },
+  "sachet": {
+    "matiere": [
+      "#51852f",
+      "#6fae3a",
+      "#51852f",
+      "#609935",
+      "#396226"
+    ],
+    "reflets": [
+      "#ffe27a",
+      "#fffaf0",
+      "#c6dc4a"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffe27a"
+  }
+}

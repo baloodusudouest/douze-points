@@ -4,6 +4,10 @@
 // du temps donné. Chargé seulement quand un écran en a besoin (three.js pèse) ; en panne, l'écran habituel est dessous.
 // Une scène de plus : ses photos dans public/spectacles/<nom>/, son module (une classe `Spectacle` qui étend Train), sa ligne dans SCENES.
 import { chargerDrapeaux } from '../drapeaux.js'
+import PHOTOS from './villes/photos.json'
+
+// 1.78 : les villes en photo partagent un moteur (ville.js) ; chacune a sa fiche, sa police et ses douze photos
+const ville = (nom, titre, module, police) => ({ module, titre, photos: PHOTOS[nom], polices: () => Promise.all([police(), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]) })
 
 export const SCENES = {
   'malmo-2024': { module: () => import('./malmo2024.js'), polices: () => Promise.all([import('@fontsource/barlow-condensed/700.css'), import('@fontsource/barlow-condensed/600.css')]), titre: 'Barlow Condensed',
@@ -16,6 +20,33 @@ export const SCENES = {
   // 1.69 : dessiné à plat (canvas 2D) : aussi l'accueil, le mode d'emploi, le départ, l'émission, notre pays et les jumeaux
   'lot-et-garonne': { plat: true, module: () => import('./lot-et-garonne/dessin.js'), polices: () => Promise.all([import('@fontsource/syne/600.css'), import('@fontsource/syne/800.css'), import('@fontsource-variable/bricolage-grotesque/wdth.css')]),
     fontes: ['600 60px Syne', '800 60px Syne', '800 condensed 60px "Bricolage Grotesque Variable"'], titre: 'Syne', photos: [] },
+  'paris-toits': { module: () => import('./paris-toits.js'), polices: () => Promise.all([import('@fontsource/federo/400.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Federo',
+    photos: ['01-toits-axe', '02-lucarne', '03-faitages-profil', '04-avant', '04-mansarde', '05-facade-face', '07-escalier', '08-mur-pignon', '09-rue-dessous', '10-ville-nuit', '11-ville-allumee', '12-zinc', 'l01', 'l03', 'l05', 'l09', 'l10', 'm07'] },
+  'athenes-atelier': { module: () => import('./athenes-atelier.js'), polices: () => Promise.all([import('@fontsource/cinzel/700.css'), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]), titre: 'Cinzel',
+    photos: ['01-cour-axe', '02-niche', '03-etabli-profil', '04-banc-de-marbre', '06-carriere', '07-colonnade-nuit', '08-stele', '09-cour-dessus', '10-temple-nuit', '11-temple-aube', '12-marbre-brut', 'm10'] },
+  'athenes-theatre': ville('athenes-theatre', 'Cinzel', () => import('./villes/athenes-theatre.js'), () => import('@fontsource/cinzel/700.css')),
+  'bakou-2012': ville('bakou-2012', 'Cinzel', () => import('./villes/bakou-2012.js'), () => import('@fontsource/cinzel/700.css')),
+  'bale-2025': ville('bale-2025', 'Permanent Marker', () => import('./villes/bale-2025.js'), () => import('@fontsource/permanent-marker/400.css')),
+  'burgas-2027': ville('burgas-2027', 'Fredoka', () => import('./villes/burgas-2027.js'), () => import('@fontsource/fredoka/700.css')),
+  'dusseldorf-2011': ville('dusseldorf-2011', 'Space Grotesk', () => import('./villes/dusseldorf-2011.js'), () => import('@fontsource/space-grotesk/700.css')),
+  'helsinki-brise-glace': ville('helsinki-brise-glace', 'Figtree', () => import('./villes/helsinki-brise-glace.js'), () => import('@fontsource/figtree/700.css')),
+  'helsinki-sauna': ville('helsinki-sauna', 'Plus Jakarta Sans', () => import('./villes/helsinki-sauna.js'), () => import('@fontsource/plus-jakarta-sans/700.css')),
+  'kyiv-2017': ville('kyiv-2017', 'Gloock', () => import('./villes/kyiv-2017.js'), () => import('@fontsource/gloock/400.css')),
+  'lisbonne-2018': ville('lisbonne-2018', 'Fredoka', () => import('./villes/lisbonne-2018.js'), () => import('@fontsource/fredoka/700.css')),
+  'liverpool-2023': ville('liverpool-2023', 'Rubik', () => import('./villes/liverpool-2023.js'), () => import('@fontsource/rubik/700.css')),
+  'londres': ville('londres', 'Bodoni Moda', () => import('./villes/londres.js'), () => import('@fontsource/bodoni-moda/700.css')),
+  'malmo-2013': ville('malmo-2013', 'Red Hat Display', () => import('./villes/malmo-2013.js'), () => import('@fontsource/red-hat-display/700.css')),
+  'oslo-2010': ville('oslo-2010', 'Outfit', () => import('./villes/oslo-2010.js'), () => import('@fontsource/outfit/700.css')),
+  'paris-cabaret': ville('paris-cabaret', 'Federo', () => import('./villes/paris-cabaret.js'), () => import('@fontsource/federo/400.css')),
+  'paris-vitrines': ville('paris-vitrines', 'Gloock', () => import('./villes/paris-vitrines.js'), () => import('@fontsource/gloock/400.css')),
+  'rome': ville('rome', 'Cinzel', () => import('./villes/rome.js'), () => import('@fontsource/cinzel/700.css')),
+  'rotterdam-2020': ville('rotterdam-2020', 'Lexend', () => import('./villes/rotterdam-2020.js'), () => import('@fontsource/lexend/700.css')),
+  'rotterdam-2021': ville('rotterdam-2021', 'Montserrat', () => import('./villes/rotterdam-2021.js'), () => import('@fontsource/montserrat/700.css')),
+  'stockholm-2016': ville('stockholm-2016', 'Space Grotesk', () => import('./villes/stockholm-2016.js'), () => import('@fontsource/space-grotesk/700.css')),
+  'tel-aviv-2019': ville('tel-aviv-2019', 'Unbounded', () => import('./villes/tel-aviv-2019.js'), () => import('@fontsource/unbounded/700.css')),
+  'turin-2022': ville('turin-2022', 'Federo', () => import('./villes/turin-2022.js'), () => import('@fontsource/federo/400.css')),
+  'vienne-2015': ville('vienne-2015', 'Cinzel', () => import('./villes/vienne-2015.js'), () => import('@fontsource/cinzel/700.css')),
+  'vienne-2026': ville('vienne-2026', 'Bodoni Moda', () => import('./villes/vienne-2026.js'), () => import('@fontsource/bodoni-moda/700.css')),
 }
 /** Un décor dessiné à plat joue tous les écrans de la télé, pas seulement ceux du dévoilement. */
 export const estPlat = (nom) => !!SCENES[nom]?.plat

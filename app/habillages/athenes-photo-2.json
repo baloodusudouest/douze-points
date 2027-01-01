@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Athènes, le théâtre sous les étoiles",
+  "description": "Photos et 3D : des gradins au-dessus de la mer. Un pays est une constellation, un point est une étoile.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "disque",
+    "nuit": "#0a1638",
+    "clairiere": "#102048",
+    "lumiere": 0.3,
+    "attente": [
+      "#4a6ac0",
+      "#b8a890",
+      "#e0805a"
+    ],
+    "passage": [
+      "#fff6d8",
+      "#30488a"
+    ],
+    "or": [
+      "#ffebb1",
+      "#ffe08a"
+    ],
+    "fetes": [
+      "#fff6d8",
+      "#ffe08a",
+      "#cfe0ff",
+      "#ffffff",
+      "#9ab8ff"
+    ],
+    "rebours": {
+      "fond": "#1a2b5a",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "athenes-theatre"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff3d3",
+    "or": "#ffe08a",
+    "accent": "#c0d4ff",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#fff6d8",
+      "#545968"
+    ],
+    [
+      "#ffe08a",
+      "#545351"
+    ],
+    [
+      "#cfe0ff",
+      "#455374"
+    ],
+    [
+      "#ffffff",
+      "#545c74"
+    ],
+    [
+      "#9ab8ff",
+      "#354774"
+    ],
+    [
+      "#4a6ac0",
+      "#1d2f61"
+    ],
+    [
+      "#b8a890",
+      "#3e4252"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f4d6c0",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeebf",
+      "#ffe08a",
+      "#d0ac5f"
+    ],
+    "encre": "#081330",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffe08a"
+  },
+  "sachet": {
+    "matiere": [
+      "#375197",
+      "#4a6ac0",
+      "#375197",
+      "#405dac",
+      "#273c75"
+    ],
+    "reflets": [
+      "#ffe08a",
+      "#fffaf0",
+      "#ffe08a"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffe08a"
+  }
+}

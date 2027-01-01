@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2010 Oslo, le grand saut",
+  "description": "Photos et 3D : un tremplin au-dessus de la ville, la nuit, sous la neige. Un point est une balise.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "balayage",
+    "nuit": "#0a1c3e",
+    "clairiere": "#10264e",
+    "lumiere": 0.3,
+    "attente": [
+      "#ff4a3a",
+      "#3f7fc8",
+      "#e8f0fa"
+    ],
+    "passage": [
+      "#ff4a3a",
+      "#9d383c"
+    ],
+    "or": [
+      "#ff8e42",
+      "#ffd24a"
+    ],
+    "fetes": [
+      "#ff4a3a",
+      "#ffd24a",
+      "#3fb6ff",
+      "#ffffff",
+      "#9fd0ff"
+    ],
+    "rebours": {
+      "fond": "#47283d",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "oslo-2010"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefc2",
+    "or": "#ffd24a",
+    "accent": "#ffa89a",
+    "police": {
+      "famille": "Outfit",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#ff4a3a",
+      "#542a3d"
+    ],
+    [
+      "#ffd24a",
+      "#545342"
+    ],
+    [
+      "#3fb6ff",
+      "#1a4a78"
+    ],
+    [
+      "#ffffff",
+      "#546078"
+    ],
+    [
+      "#9fd0ff",
+      "#375278"
+    ],
+    [
+      "#ff4a3a",
+      "#542a3d"
+    ],
+    [
+      "#3f7fc8",
+      "#1a3a67"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f6f2e8",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe69b",
+      "#ffd24a",
+      "#d0a236"
+    ],
+    "encre": "#081835",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd24a"
+  },
+  "sachet": {
+    "matiere": [
+      "#b63c3b",
+      "#ff4a3a",
+      "#b63c3b",
+      "#da433b",
+      "#78313c"
+    ],
+    "reflets": [
+      "#ffd24a",
+      "#fffaf0",
+      "#ffd24a"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd24a"
+  }
+}

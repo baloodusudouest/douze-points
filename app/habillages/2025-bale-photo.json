@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2025 Bâle, quatre heures du matin",
+  "description": "Photos et 3D : la ville s’éteint, les lanternes de papier marchent. Un point est un papier de lanterne.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "trame",
+    "nuit": "#060d1a",
+    "clairiere": "#0c1830",
+    "lumiere": 0.3,
+    "attente": [
+      "#e2853a",
+      "#2a4470",
+      "#c43a4a"
+    ],
+    "passage": [
+      "#ffb347",
+      "#8a552d"
+    ],
+    "or": [
+      "#ffb648",
+      "#ffb84a"
+    ],
+    "fetes": [
+      "#ffb347",
+      "#ff8a3d",
+      "#ffd27a",
+      "#ff5d5d",
+      "#7fd0c0"
+    ],
+    "rebours": {
+      "fond": "#3d2b22",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "bale-2025"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffe8c2",
+    "or": "#ffb84a",
+    "accent": "#ff9a78",
+    "police": {
+      "famille": "Barlow Condensed",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffb347",
+      "#513f28"
+    ],
+    [
+      "#ff8a3d",
+      "#513224"
+    ],
+    [
+      "#ffd27a",
+      "#514837"
+    ],
+    [
+      "#ff5d5d",
+      "#51252e"
+    ],
+    [
+      "#7fd0c0",
+      "#2a484c"
+    ],
+    [
+      "#e2853a",
+      "#483124"
+    ],
+    [
+      "#2a4470",
+      "#111e34"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#edc5bc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffd89b",
+      "#ffb84a",
+      "#d09236"
+    ],
+    "encre": "#050b16",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffb84a"
+  },
+  "sachet": {
+    "matiere": [
+      "#a06130",
+      "#e2853a",
+      "#a06130",
+      "#c17335",
+      "#694328"
+    ],
+    "reflets": [
+      "#ffb84a",
+      "#fffaf0",
+      "#ff8a3d"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffb84a"
+  }
+}

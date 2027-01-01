@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Paris, les toits de zinc",
+  "description": "Photos et 3D : la ville vue d’en haut, chats et cheminées. Un pays est un drap sur son fil, un point est une fenêtre allumée.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bandes",
+    "nuit": "#0a1836",
+    "clairiere": "#0f2146",
+    "lumiere": 0.3,
+    "attente": [
+      "#2c5aa6",
+      "#c8503a",
+      "#2c7a55"
+    ],
+    "passage": [
+      "#ffcf6b",
+      "#1e4079"
+    ],
+    "or": [
+      "#ffb75b",
+      "#ffcf6b"
+    ],
+    "fetes": [
+      "#ffcf6b",
+      "#ffffff",
+      "#2b55b0",
+      "#e0402f",
+      "#8fd0a8"
+    ],
+    "rebours": {
+      "fond": "#122852",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "paris-toits"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeecb",
+    "or": "#ffcf6b",
+    "accent": "#ffb0a0",
+    "police": {
+      "famille": "Federo",
+      "graisse": 400
+    }
+  },
+  "invites": [
+    [
+      "#ffcf6b",
+      "#544f46"
+    ],
+    [
+      "#ffffff",
+      "#545d72"
+    ],
+    [
+      "#2b55b0",
+      "#142a5b"
+    ],
+    [
+      "#e0402f",
+      "#4a2434"
+    ],
+    [
+      "#8fd0a8",
+      "#324f58"
+    ],
+    [
+      "#2c5aa6",
+      "#142c58"
+    ],
+    [
+      "#c8503a",
+      "#432937"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#c7d5bf",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe5ae",
+      "#ffcf6b",
+      "#d0a04b"
+    ],
+    "encre": "#08142e",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffcf6b"
+  },
+  "sachet": {
+    "matiere": [
+      "#224684",
+      "#2c5aa6",
+      "#224684",
+      "#275095",
+      "#193668"
+    ],
+    "reflets": [
+      "#ffcf6b",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffcf6b"
+  }
+}

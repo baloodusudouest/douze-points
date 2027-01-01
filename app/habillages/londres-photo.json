@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Londres, mille parapluies",
+  "description": "Photos et 3D : des rues de théâtres sous la pluie. Un pays et un point sont des parapluies.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bulles",
+    "nuit": "#240a0e",
+    "clairiere": "#320e14",
+    "lumiere": 0.3,
+    "attente": [
+      "#c8323a",
+      "#2f5f9a",
+      "#e0a94a"
+    ],
+    "passage": [
+      "#e0323a",
+      "#862228"
+    ],
+    "or": [
+      "#f0825a",
+      "#ffd27a"
+    ],
+    "fetes": [
+      "#e0323a",
+      "#ffc94a",
+      "#2f7fd0",
+      "#3aa070",
+      "#d8579a"
+    ],
+    "rebours": {
+      "fond": "#4d1419",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "londres"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefcf",
+    "or": "#ffd27a",
+    "accent": "#ffb0a8",
+    "police": {
+      "famille": "Bodoni Moda",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#e0323a",
+      "#5c161b"
+    ],
+    [
+      "#ffc94a",
+      "#664320"
+    ],
+    [
+      "#2f7fd0",
+      "#272d48"
+    ],
+    [
+      "#3aa070",
+      "#2b372b"
+    ],
+    [
+      "#d8579a",
+      "#5a2138"
+    ],
+    [
+      "#c8323a",
+      "#55161b"
+    ],
+    [
+      "#2f5f9a",
+      "#272438"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f4e0bc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe6b6",
+      "#ffd27a",
+      "#d0a255"
+    ],
+    "encre": "#1f080c",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd27a"
+  },
+  "sachet": {
+    "matiere": [
+      "#97262d",
+      "#c8323a",
+      "#97262d",
+      "#af2c33",
+      "#6e1c22"
+    ],
+    "reflets": [
+      "#ffd27a",
+      "#fffaf0",
+      "#ffc94a"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd27a"
+  }
+}

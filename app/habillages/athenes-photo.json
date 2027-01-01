@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Athènes, l’atelier des dieux",
+  "description": "Photos et 3D : un atelier de sculpteur, des blocs de marbre. Un pays est une dalle qui se peint, un point est un coup de ciseau.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "pavage",
+    "nuit": "#2a160c",
+    "clairiere": "#3a2012",
+    "lumiere": 0.3,
+    "attente": [
+      "#c8a070",
+      "#2f5f9a",
+      "#a5301c"
+    ],
+    "passage": [
+      "#ffd08a",
+      "#896948"
+    ],
+    "or": [
+      "#ffb86f",
+      "#ffd08a"
+    ],
+    "fetes": [
+      "#ffd08a",
+      "#ffffff",
+      "#a5301c",
+      "#6f9fd8",
+      "#e8dcc4"
+    ],
+    "rebours": {
+      "fond": "#523825",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "athenes-atelier"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeed3",
+    "or": "#ffd08a",
+    "accent": "#9fc4ff",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffd08a",
+      "#6a4e32"
+    ],
+    [
+      "#ffffff",
+      "#6a5c55"
+    ],
+    [
+      "#a5301c",
+      "#4f1e11"
+    ],
+    [
+      "#6f9fd8",
+      "#3f3f49"
+    ],
+    [
+      "#e8dcc4",
+      "#635143"
+    ],
+    [
+      "#c8a070",
+      "#593f2a"
+    ],
+    [
+      "#2f5f9a",
+      "#2c2c37"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#e6c2b0",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe5bf",
+      "#ffd08a",
+      "#d0a15f"
+    ],
+    "encre": "#24130a",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd08a"
+  },
+  "sachet": {
+    "matiere": [
+      "#997752",
+      "#c8a070",
+      "#997752",
+      "#b08b61",
+      "#715439"
+    ],
+    "reflets": [
+      "#ffd08a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd08a"
+  }
+}

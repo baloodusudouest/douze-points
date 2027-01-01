@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Helsinki, le sauna au bord du lac",
+  "description": "Photos et 3D : vapeur et bouleaux, du soir au matin. Un pays est une serviette, un point est une louche d’eau.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "trame",
+    "nuit": "#24110a",
+    "clairiere": "#331a0e",
+    "lumiere": 0.3,
+    "attente": [
+      "#c8824a",
+      "#2f5a8a",
+      "#a8b0c8"
+    ],
+    "passage": [
+      "#a8e0ff",
+      "#865530"
+    ],
+    "or": [
+      "#d4d8bc",
+      "#ffcf7a"
+    ],
+    "fetes": [
+      "#a8e0ff",
+      "#dff4ff",
+      "#ffcf7a",
+      "#ffffff",
+      "#e6b070"
+    ],
+    "rebours": {
+      "fond": "#4d2d1a",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "helsinki-sauna"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeecf",
+    "or": "#ffcf7a",
+    "accent": "#a8e0ff",
+    "police": {
+      "famille": "Plus Jakarta Sans",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#a8e0ff",
+      "#4c4f54"
+    ],
+    [
+      "#dff4ff",
+      "#5c5554"
+    ],
+    [
+      "#ffcf7a",
+      "#664a2c"
+    ],
+    [
+      "#ffffff",
+      "#665854"
+    ],
+    [
+      "#e6b070",
+      "#5e4129"
+    ],
+    [
+      "#c8824a",
+      "#55331d"
+    ],
+    [
+      "#2f5a8a",
+      "#272730"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#e6e2dc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe5b6",
+      "#ffcf7a",
+      "#d0a055"
+    ],
+    "encre": "#1f0e08",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffcf7a"
+  },
+  "sachet": {
+    "matiere": [
+      "#976037",
+      "#c8824a",
+      "#976037",
+      "#af7140",
+      "#6e4427"
+    ],
+    "reflets": [
+      "#ffcf7a",
+      "#fffaf0",
+      "#dff4ff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffcf7a"
+  }
+}

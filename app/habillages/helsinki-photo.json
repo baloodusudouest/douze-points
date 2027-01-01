@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Helsinki, le brise-glace",
+  "description": "Photos et 3D : une mer gelée, un navire qui avance. Un point est un bloc de glace.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "pavage",
+    "nuit": "#0a2638",
+    "clairiere": "#0f3248",
+    "lumiere": 0.3,
+    "attente": [
+      "#5fb4d0",
+      "#ffd27a",
+      "#e6f8ff"
+    ],
+    "passage": [
+      "#bfeaff",
+      "#3d7b93"
+    ],
+    "or": [
+      "#dfdebc",
+      "#ffd27a"
+    ],
+    "fetes": [
+      "#bfeaff",
+      "#8fd4f0",
+      "#ffffff",
+      "#ffd27a",
+      "#6fc0e6"
+    ],
+    "rebours": {
+      "fond": "#1f4a5e",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "helsinki-brise-glace"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefcf",
+    "or": "#ffd27a",
+    "accent": "#9fe4ff",
+    "police": {
+      "famille": "Figtree",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#bfeaff",
+      "#406174"
+    ],
+    [
+      "#8fd4f0",
+      "#325a6f"
+    ],
+    [
+      "#ffffff",
+      "#546774"
+    ],
+    [
+      "#ffd27a",
+      "#545a4c"
+    ],
+    [
+      "#6fc0e6",
+      "#28546c"
+    ],
+    [
+      "#5fb4d0",
+      "#245166"
+    ],
+    [
+      "#ffd27a",
+      "#545a4c"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f6f4e9",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe6b6",
+      "#ffd27a",
+      "#d0a255"
+    ],
+    "encre": "#082030",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd27a"
+  },
+  "sachet": {
+    "matiere": [
+      "#4689a2",
+      "#5fb4d0",
+      "#4689a2",
+      "#529fb9",
+      "#30667c"
+    ],
+    "reflets": [
+      "#ffd27a",
+      "#fffaf0",
+      "#8fd4f0"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd27a"
+  }
+}

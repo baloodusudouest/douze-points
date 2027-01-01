@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2021 Rotterdam, le port géant",
+  "description": "Photos et 3D : grues et conteneurs, toute la nuit. Un point est un conteneur.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bandes",
+    "nuit": "#0a1a2a",
+    "clairiere": "#102438",
+    "lumiere": 0.3,
+    "attente": [
+      "#e2542b",
+      "#2f7fc4",
+      "#f0b429"
+    ],
+    "passage": [
+      "#e2542b",
+      "#8c3d2b"
+    ],
+    "or": [
+      "#f0863a",
+      "#ffb84a"
+    ],
+    "fetes": [
+      "#e2542b",
+      "#2f7fc4",
+      "#f0b429",
+      "#2f9e77",
+      "#d8dde3"
+    ],
+    "rebours": {
+      "fond": "#40282a",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "rotterdam-2021"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffe8c2",
+    "or": "#ffb84a",
+    "accent": "#9fd6ff",
+    "police": {
+      "famille": "Montserrat",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#e2542b",
+      "#4b2b2a"
+    ],
+    [
+      "#2f7fc4",
+      "#153858"
+    ],
+    [
+      "#f0b429",
+      "#4f482a"
+    ],
+    [
+      "#2f9e77",
+      "#154241"
+    ],
+    [
+      "#d8dde3",
+      "#485462"
+    ],
+    [
+      "#e2542b",
+      "#4b2b2a"
+    ],
+    [
+      "#2f7fc4",
+      "#153858"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f8e3b4",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffd89b",
+      "#ffb84a",
+      "#d09236"
+    ],
+    "encre": "#081624",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffb84a"
+  },
+  "sachet": {
+    "matiere": [
+      "#a1432b",
+      "#e2542b",
+      "#a1432b",
+      "#c24b2b",
+      "#6b342a"
+    ],
+    "reflets": [
+      "#ffb84a",
+      "#fffaf0",
+      "#2f7fc4"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffb84a"
+  }
+}

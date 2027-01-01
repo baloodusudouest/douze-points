@@ -11,6 +11,32 @@ const FONDS = {
   'copenhague-2014-papier': { attente: ['01-mer', '02-chateau', '03-cygnes'], fort: '04-soldats' },
   // 1.69 : dessiné à plat ; quatre vues de ses propres scènes, sans texte
   'lot-et-garonne': { attente: ['01-pont', '02-lune', '03-riviere'], fort: '04-courants' },
+  // 1.78 : les villes
+  'burgas-2027': { attente: ['01-plage-axe', '06-jetee', '07-sous-la-jetee'], fort: '03-rivage-profil' },
+  'vienne-2026': { attente: ['01-salle-axe', '03-galerie-profil', '10-salle-sombre'], fort: '07-escalier' },
+  'bale-2025': { attente: ['01-ruelle-axe', '03-rue-profil', '10-fleuve'], fort: '07-escalier-ruelle' },
+  'liverpool-2023': { attente: ['01-stade-axe', '03-touche-profil', '10-stade-eteint'], fort: '07-tunnel' },
+  'turin-2022': { attente: ['01-arcades', '03-rue-profil', '10-coupole'], fort: '07-studio' },
+  'rotterdam-2021': { attente: ['01-terminal-axe', '03-quai-profil', '10-mer-nuit'], fort: '07-ecluse' },
+  'rotterdam-2020': { attente: ['01-allee-axe', '03-mur-de-portes', '10-fleuve-nuit'], fort: '07-piles-dessus' },
+  'tel-aviv-2019': { attente: ['07-rivage-axe', '01-plage-dessus', '10-plage-crepuscule'], fort: '05-eau-dessus' },
+  'lisbonne-2018': { attente: ['01-rue-en-pente', '03-rue-profil', '10-fleuve'], fort: '07-belvedere' },
+  'kyiv-2017': { attente: ['01-allee', '03-boulevard-profil', '10-fleuve'], fort: '07-passerelle' },
+  'stockholm-2016': { attente: ['01-quais-axe', '03-toits-profil', '10-ville-haut'], fort: '07-tunnel-roche' },
+  'vienne-2015': { attente: ['01-etabli', '03-rue-miniature', '10-ville-loin-nuit'], fort: '07-palais-miniature' },
+  'malmo-2013': { attente: ['01-mer-axe', '03-mer-profil', '10-detroit-nuit'], fort: '07-digue' },
+  'bakou-2012': { attente: ['01-baie', '03-rempart-profil', '10-mer-nuit'], fort: '07-colline' },
+  'dusseldorf-2011': { attente: ['01-allee-machines', '03-mur-profil', '10-salle-eteinte'], fort: '07-haut-parleurs' },
+  'oslo-2010': { attente: ['01-elan', '03-piste-profil', '10-fjord-nuit'], fort: '07-tremplin-face' },
+  'londres': { attente: ['01-rue-des-theatres', '03-trottoir-profil', '09-toits'], fort: '07-galerie' },
+  'paris-toits': { attente: ['01-toits-axe', '10-ville-nuit', '05-facade-face'], fort: '07-escalier' },
+  'paris-cabaret': { attente: ['09-facade', '10-rideau-ferme', '05-escalier'], fort: '03-scene-profil' },
+  'paris-vitrines': { attente: ['01-boulevard', '10-facade-nuit', '07-hall'], fort: '04-scene' },
+  'rome': { attente: ['01-place', '06-colonnade', '07-arche'], fort: '09-toits-rome' },
+  'athenes-atelier': { attente: ['01-cour-axe', '07-colonnade-nuit', '10-temple-nuit'], fort: '09-cour-dessus' },
+  'athenes-theatre': { attente: ['01-theatre-axe', '03-colonnes-profil', '07-oliveraie'], fort: '08-fronton' },
+  'helsinki-brise-glace': { attente: ['01-banquise-axe', '03-quai-gele', '10-large-nuit'], fort: '07-chenal' },
+  'helsinki-sauna': { attente: ['01-ponton-axe', '10-lac-nuit', '07-bouleaux'], fort: '08-mur-rondins' },
 }
 const TOUR = 24, lues = new Map()
 function photo(scene, nom) {
