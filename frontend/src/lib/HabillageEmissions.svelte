@@ -12,6 +12,8 @@
   import { Button } from './components/ui/button/index.js'
   import BoutonMaintenu from './components/BoutonMaintenu.svelte'
   import MontrerAppli, { amorcer } from './MontrerAppli.svelte'
+  import ApercuHabillage from './ApercuHabillage.svelte'
+  import GrilleHabillages from './GrilleHabillages.svelte'
   // `volume` : celui des Réglages ; `onchange` : un fichier ou un nom a changé (le reste de la page se relit)
   let { volume = 70, onchange = () => {} } = $props()
 
@@ -27,6 +29,19 @@
   const e = $derived(toutes.find((x) => x.cle === sur))
   const repli = $derived(sur === 'repli')
   const nomme = $derived(e ? `${e.emission} · ${e.nom}` : '')
+
+  // 1.79.2 (demande du propriétaire du 01/01/2027) : le décor de « Essayer sur cet appareil » se choisit ici ; l'appareil le retient. Aucune soirée ne change.
+  const GARDE = 'douze-points:habillage-essai'
+  let habillages = $state.raw([]), lieux = $state.raw([]), choix = $state(''), choisir = $state(false)
+  try { choix = localStorage.getItem(GARDE) ?? '' } catch { /* stockage fermé */ }
+  const decor = $derived(habillages.find((h) => h.id === choix) ?? { id: '', nom: 'Cœurs' })
+  const charges = api.get('/api/habillages?donnees=1').then((r) => { habillages = r.habillages; lieux = r.lieux }).catch((x) => (erreur = x.message))
+  async function prendre(h) {
+    choix = h.id; choisir = false
+    try { localStorage.setItem(GARDE, h.id) } catch { /* stockage fermé */ }
+    await tick()
+    racine?.querySelector('[data-changer-decor]')?.focus()
+  }
 
   async function lire() {
     try { const r = await api.get('/api/emissions'); toutes = r.emissions; essai = r.essai; erreur = '' } catch (x) { erreur = x.message }
@@ -142,7 +157,7 @@
     lire()
   }
   async function arreterEssai() { try { await api.post('/api/tele/essai-fini', {}); essaiDit = '' } catch (x) { essaiDit = x.message } lire() }
-  function ici() { taire(); amorcer(); montre = repli ? 'unique' : sur }
+  async function ici() { taire(); amorcer(); await charges; montre = repli ? 'unique' : sur }          // `amorcer` d'abord : le son veut le geste
 
   let minuterie = 0
   onMount(async () => {
@@ -183,6 +198,12 @@
       <Button variant="outline" onclick={ici} data-essayer-ici>Essayer sur cet appareil</Button>
       {#if essai && !essai.possible}<p id="essai-raison" class="basis-full text-secondaire text-muted-foreground" data-essai-raison>Essai à la télé impossible. {essai.raison}</p>
       {:else if essaiDit}<p class="basis-full text-secondaire text-muted-foreground" role="status">{essaiDit}</p>{/if}
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-4 rounded-xl border p-3" data-decor-essai={decor.id || 'coeurs'}>
+      <div class="w-32 shrink-0">{#key decor.id}<ApercuHabillage habillage={decor} />{/key}</div>
+      <p class="min-w-0 flex-1 basis-40"><span class="block text-petit text-muted-foreground">Décor pour essayer sur cet appareil</span><span class="block font-medium">{decor.nom}</span></p>
+      <Button variant="outline" aria-expanded={choisir} disabled={!habillages.length} onclick={() => (choisir = !choisir)} data-changer-decor>{choisir ? 'Fermer' : 'Changer'}</Button>
+      {#if choisir}<div class="min-w-0 basis-full"><GrilleHabillages tous={habillages} {lieux} choisi={decor.id} onprendre={prendre} /></div>{/if}
     </div>
 
     <p class="mt-4 text-secondaire text-muted-foreground">L'icône dit ce qu'il faut : une note pour un son, une caméra pour une vidéo. Touche-la pour récupérer le fichier.</p>
@@ -250,7 +271,7 @@
   {/if}
 </section>
 
-{#if montre}<MontrerAppli entier emission={montre} onferme={() => { montre = null; lire() }} />{/if}
+{#if montre}<MontrerAppli entier habillage={decor.donnees ? { id: decor.id, donnees: decor.donnees } : null} emission={montre} onferme={() => { montre = null; lire() }} />{/if}
 
 <style>
   .onglets { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; margin-top: 1rem; }

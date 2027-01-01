@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 01/01/2027, version 1.79.1.
+À lire en premier. Mis à jour le 01/01/2027, version 1.79.2.
+
+> **1.79.2** : `filmInvite.js` : le doigt se place avec `translate`, jamais `transform` (la propriété `scale` de l'appui multiplie `transform` : il filait de 22 % vers le coin). `animer` : image par image, 24 ms de trajet au plus par image ; la cible est relue à chaque image. Essai : `tests/test_ecrans_doigt_179.py` (pas entre deux images, clics dans leur bouton, doigt sur le curseur). `GrilleHabillages.svelte` : la grille partagée par `ChoixHabillage` et `HabillageEmissions` (décor de l'essai, `localStorage` `douze-points:habillage-essai`).
 
 > **1.79.1** : `spectacles/invite.js` dessine les photos, le prénom et le rôle d'un invité dans l'hymne ; chaque décor donne la place libre par `cotePhotos(i, n)` (zone, `role`, `nom` si c'est l'hymne qui écrit le prénom, `avecNom` si plusieurs invités restent à l'écran). Un décor sans cette méthode recouvre les visages : `tests/test_mondes_179.py` la demande. Toucher au dessin du film : monter `volume` dans `empreinte_film`.
 >

@@ -177,5 +177,7 @@
 [data-pave='plie'] > :not([data-garde], [data-corps], [data-plier]), [data-pave='plie'] [data-corps] > :not([data-garde], [data-corps]) { display: none !important; }
 
 /* 1.77 : le doigt du film des écrans des invités (lib/filmInvite.js) */
-.doigt-film { position: fixed; top: -1.4rem; left: -1.4rem; z-index: 90; width: 2.8rem; height: 2.8rem; border: 2px solid #fff; border-radius: 50%; background: rgb(255 255 255 / 0.28); box-shadow: 0 2px 14px rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; transition-property: transform, opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-.doigt-film.appuie { background: var(--app); scale: 0.78; }
+.doigt-film { position: fixed; top: -1.4rem; left: -1.4rem; z-index: 90; width: 2.8rem; height: 2.8rem; border: 2px solid #fff; border-radius: 50%; background: rgb(255 255 255 / 0.28); box-shadow: 0 2px 14px rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; will-change: translate; transition: opacity 0.25s, scale 0.16s, background-color 0.16s; }
+.doigt-film.appuie { background: color-mix(in srgb, var(--app) 65%, transparent); scale: 0.78; }
+/* 1.79.2 : un téléphone n'a pas de barre de défilement ; celle du PC décalait la page dans le cadre */
+.film-invite, .film-invite * { scrollbar-width: none; }

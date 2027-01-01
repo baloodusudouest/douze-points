@@ -5,7 +5,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import ApercuHabillage from './ApercuHabillage.svelte'
-  import ModesHabillage from './ModesHabillage.svelte'
+  import GrilleHabillages from './GrilleHabillages.svelte'
   import { Button } from './components/ui/button/index.js'
   let { soiree, onchange = async () => {} } = $props()
   let tous = $state.raw([]), lieux = $state.raw([]), ouvert = $state(false), occupe = $state(''), erreur = $state('')
@@ -27,20 +27,7 @@
     <Button variant="outline" onclick={() => (ouvert = !ouvert)} aria-expanded={ouvert} disabled={!tous.length} data-changer-habillage>{ouvert ? 'Fermer' : 'Changer'}</Button>
   </div>
   {#if ouvert}
-    {#each [['Thèmes personnels', tous.filter((h) => h.groupe === 'coeurs' || h.groupe === 'themes')], ['Les tiens', tous.filter((h) => h.groupe === 'perso')]] as [titre, ceux] (titre)}
-      {#if ceux.length}
-        <h3 class="mt-4 font-medium">{titre}</h3>
-        <ul class="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={titre}>
-          {#each ceux as h (h.id)}
-            <li><Button variant="outline" class="h-auto w-full flex-col items-stretch gap-2 rounded-xl p-2 text-left font-normal whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10" aria-pressed={h.id === choisi} disabled={!!occupe} onclick={() => prendre(h)} data-habillage={h.id || 'coeurs'}>
-              <ApercuHabillage habillage={h} />
-              <span class="text-secondaire">{h.nom}{#if h.essai}<span class="text-petit text-muted-foreground">, à l'essai</span>{/if}</span>
-            </Button></li>
-          {/each}
-        </ul>
-      {/if}
-    {/each}
-    <ModesHabillage {lieux} {tous} {choisi} occupe={!!occupe} onprendre={prendre} />
+    <GrilleHabillages {lieux} {tous} {choisi} occupe={!!occupe} onprendre={prendre} />
     <p class="mt-3 text-petit text-muted-foreground">Une vidéo de l'ouverture déjà tournée est à refaire si tu changes. Pour en ajouter un avec une IA : Réglages › Habillages de la télé.</p>
   {/if}
   {#if erreur}<p class="mt-2 text-secondaire" role="alert">{erreur}</p>{/if}

@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.79.2 — 01/01/2027
+
+- « Essayer sur cet appareil » : tu choisis le décor de la télé juste sous le bouton (thèmes, les tiens, chaque édition en graphique, 3D ou photo). L'appareil le retient ; aucune soirée ne change.
+- Le film des écrans des invités : le doigt ne saute plus. Il filait vers le coin à chaque clic et flottait au-dessus du curseur ; il avance maintenant image par image, touche ce qu'il montre et reste sur le bouton du curseur. Plus de barre de défilement dans le téléphone montré.
+
 ## 1.79.1 — 01/01/2027
 Les invités dans l'ouverture (remarque du propriétaire) : leurs photos ne passent plus sur leur visage.
 - **Tous les décors en photo et en 3D** : le portrait d'un côté, les photos de l'autre, sur des rangs de même hauteur, entières, et sans qu'elles se touchent. Dans le train de Malmö, à Nyhavn, sous les toits de Paris et à l'atelier d'Athènes, elles passent en haut, au-dessus des têtes.
