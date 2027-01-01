@@ -15,6 +15,7 @@ export const MONDE = monde({
   // une borne kilométrique : un petit bloc au sommet arrondi
   geo: () => { const s = new THREE.Shape(); s.moveTo(-0.34, -0.46); s.lineTo(0.34, -0.46); s.lineTo(0.34, 0.12); s.absarc(0, 0.12, 0.34, 0, PI, false); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.26, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1, curveSegments: 8 }); g.translate(0, 0, -0.13); return g },
   mat: { rough: 0.45, lueur: 0.16, env: 0.8, vernis: 0.5 },
+  sombre: 0.38,
   N: 3400, serre: 1.2, serreT: 1.25, voile: 0.66, voile8: 0.62,
   cadre: { f: () => 1, n: 120, c: '#23262e', metal: 0.5, rough: 0.35, e: 0.13, p: 0.16 },
   sol: { c: '#4f8a3a', y: -0.9, l: 300, p: 220 }, rig: [],

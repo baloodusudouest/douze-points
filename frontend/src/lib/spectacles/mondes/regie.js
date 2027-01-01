@@ -191,6 +191,8 @@ export class Regie {
     if (n === 6) { f(0, 0, 0, 230, 0.6); const a = 0.8 * pas(t, 8.6, 9.2); if (this.W.top5?.[2] === 'g') f(0, 900, 0, 0, a); else f(1920, 1020, 0, 0, a) }
     if (n === 9) f(0, 900, 0, 0, 0.72)
     if (n === 10) f(0, 0, 1080, 640, 0.75)
+    // un décor clair s'assombrit sous les titres et les écrans habituels
+    if (n === 12 && this.W.sombre) { x.fillStyle = `rgba(4,8,20,${this.W.sombre})`; x.fillRect(0, 0, W, H) }
   }
   textes() { for (const f of this.ecrits) f() }
 

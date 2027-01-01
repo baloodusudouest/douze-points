@@ -22,6 +22,7 @@ export const MONDE = monde({
   },
   mat: { rough: 0.28, metal: 0.15, lueur: 0.16, env: 1.4, facettes: true },
   voile: 0.72,
+  sombre: 0.25,
   N: 3600,
   taille: 1.05,
   cadre: {

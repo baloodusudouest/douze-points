@@ -26,6 +26,7 @@ export const MONDE = monde({
     return g
   },
   mat: { metal: 0.75, rough: 0.3, lueur: 0.22, env: 1.7 },
+  sombre: 0.32,
   N: 3200, serre: 1.18, serreT: 1.2, voile: 0.66, voile8: 0.86,
   cadre: { f: (a) => 1 + (sin(a * 24) > 0 ? 0.07 : 0), n: 240, c: '#e0aa4e', metal: 1, rough: 0.22, e: 0.12, p: 0.22 },
   sol: { miroir: 0.28, c: '#0a0d14', y: -1.5, motif: 'float l=.5+.5*sin(m.x*3.+sin(m.z*.3)*.4);b+=vec3(.05,.07,.1)*l*l;' },

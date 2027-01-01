@@ -16,6 +16,7 @@ export const MONDE = monde({
     return g
   },
   mat: { rough: 0.55, lueur: 0.24, env: 0.8, double: true },
+  sombre: 0.25,
   N: 4200, serre: 1.3, serreT: 1.3, taille: 1, voile: 0.42,
   cadre: { f: (a) => 0.94 + 0.13 * abs(sin(a * 3)), n: 200, c: '#ffc23c', rough: 0.5, e: 0.12, p: 0.18 },
   sol: { c: '#2c5a2a', y: -0.4, l: 260, p: 200 }, rig: [],

@@ -40,6 +40,7 @@ export const MONDE = monde({
       { depth: 0.06, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 },
     ),
   mat: { rough: 0.12, lueur: 0.1, env: 1.2, vernis: 1 },
+  sombre: 0.58,
   N: NC * NL,
   serre: 1,
   taille: 1,

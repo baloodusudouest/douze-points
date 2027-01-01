@@ -16,6 +16,7 @@ export const MONDE = monde({
   geo: () => new THREE.CapsuleGeometry(0.27, 0.4, 4, 12).rotateX(PI / 2),
   mat: { metal: 1, rough: 0.2, lueur: 0.26, env: 2 },
   voile: 0.72,
+  sombre: 0.3,
   N: 3800,
   dv: 2,
   serre: 1.9,
