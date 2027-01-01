@@ -37,6 +37,24 @@ const FONDS = {
   'athenes-theatre': { attente: ['01-theatre-axe', '03-colonnes-profil', '07-oliveraie'], fort: '08-fronton' },
   'helsinki-brise-glace': { attente: ['01-banquise-axe', '03-quai-gele', '10-large-nuit'], fort: '07-chenal' },
   'helsinki-sauna': { attente: ['01-ponton-axe', '10-lac-nuit', '07-bouleaux'], fort: '08-mur-rondins' },
+  // 1.79 : les mondes tout en 3D, pris en photo par eux-mêmes
+  'burgas-2027-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'vienne-2026-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'bale-2025-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'liverpool-2023-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'turin-2022-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'rotterdam-2021-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'rotterdam-2020-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'tel-aviv-2019-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'lisbonne-2018-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'kyiv-2017-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'stockholm-2016-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'vienne-2015-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'malmo-2013-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'bakou-2012-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'dusseldorf-2011-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'oslo-2010-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
+  'paris-3d': { attente: ['fond-1', 'fond-2', 'fond-3'], fort: 'fond-4' },
 }
 const TOUR = 24, lues = new Map()
 function photo(scene, nom) {

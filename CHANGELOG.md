@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.79.0 — 01/01/2027
+Dix-sept habillages tout en 3D de plus (demande du propriétaire) : plus aucune case « En cours » en 3D.
+- **Seize éditions et Paris** : la nuit des Kukeri (Burgas 2027), la cordée (Vienne 2026), l'horloger (Bâle 2025), l'école de magie (Liverpool 2023), le grand opéra (Turin 2022), le musée la nuit et les champs de tulipes (Rotterdam 2021 et 2020), la mosaïque retrouvée (Tel-Aviv 2019), le mur d'azulejos (Lisbonne 2018), la broderie vivante (Kyiv 2017), la nuit de Midsommar (Stockholm 2016), la symphonie mécanique (Vienne 2015), l'hôtel de glace (Malmö 2013), le tapis volant (Bakou 2012), les contes de la forêt (Düsseldorf 2011), la saga viking (Oslo 2010), la grande course à vélo (Paris).
+- **Un seul matériau par monde** : trois à quatre mille cloches, tulipes, cailloux ou boucliers se rangent en drapeau, en chiffre, en mot, puis en tas : un objet, un point.
+- Les vignettes du choix montrent le vrai décor, plus le dessin d'intention.
+
 ## 1.78.0 — 01/01/2027
 Vingt-cinq habillages en photo de plus (demande du propriétaire) : il n'y a plus de ville « En cours » en photo.
 - **Seize éditions** : Burgas 2027, Vienne 2026, Bâle 2025, Liverpool 2023, Turin 2022, Rotterdam 2021 et 2020, Tel-Aviv 2019, Lisbonne 2018, Kyiv 2017, Stockholm 2016, Vienne 2015, Malmö 2013, Bakou 2012, Düsseldorf 2011, Oslo 2010.

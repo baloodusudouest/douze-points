@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2015 Vienne, la symphonie mécanique",
+  "description": "Tout en 3D : une boîte à musique géante, son cylindre et ses lames. Un point est un picot.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "colonnes",
+    "nuit": "#1e0f06",
+    "clairiere": "#30190a",
+    "lumiere": 0.3,
+    "attente": [
+      "#c8862a",
+      "#8a2438",
+      "#a9a08c"
+    ],
+    "passage": [
+      "#ffd27a",
+      "#84561c"
+    ],
+    "or": [
+      "#ffd582",
+      "#ffd88a"
+    ],
+    "fetes": [
+      "#ffd27a",
+      "#ffffff",
+      "#ff8a6a",
+      "#e0a23a",
+      "#ffe9b8"
+    ],
+    "rebours": {
+      "fond": "#482d0f",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "vienne-2015-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff0d3",
+    "or": "#ffd88a",
+    "accent": "#ffc8b0",
+    "police": {
+      "famille": "Federo",
+      "graisse": 400
+    }
+  },
+  "invites": [
+    [
+      "#ffd27a",
+      "#624a29"
+    ],
+    [
+      "#ffffff",
+      "#625751"
+    ],
+    [
+      "#ff8a6a",
+      "#623424"
+    ],
+    [
+      "#e0a23a",
+      "#583b16"
+    ],
+    [
+      "#ffe9b8",
+      "#62503b"
+    ],
+    [
+      "#c8862a",
+      "#513311"
+    ],
+    [
+      "#8a2438",
+      "#3e1515"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#e6decc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeabf",
+      "#ffd88a",
+      "#d0a65f"
+    ],
+    "encre": "#1a0d05",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd88a"
+  },
+  "sachet": {
+    "matiere": [
+      "#95621f",
+      "#c8862a",
+      "#95621f",
+      "#ae7425",
+      "#6a4516"
+    ],
+    "reflets": [
+      "#ffd88a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd88a"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2021 Rotterdam, le musée la nuit",
+  "description": "Tout en 3D : un tableau géant prend vie quand la salle s’éteint. Un point est un coup de pinceau.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bandes",
+    "nuit": "#0b0f1a",
+    "clairiere": "#141a2a",
+    "lumiere": 0.3,
+    "attente": [
+      "#2f4f9a",
+      "#c8862a",
+      "#2f7a5a"
+    ],
+    "passage": [
+      "#ffd23f",
+      "#213567"
+    ],
+    "or": [
+      "#ffd564",
+      "#ffd88a"
+    ],
+    "fetes": [
+      "#ffd23f",
+      "#2f7de1",
+      "#ff5a4a",
+      "#ffffff",
+      "#22b8a8"
+    ],
+    "rebours": {
+      "fond": "#141f3a",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "rotterdam-2021-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff0d3",
+    "or": "#ffd88a",
+    "accent": "#b8ccff",
+    "police": {
+      "famille": "Bodoni Moda",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffd23f",
+      "#544a25"
+    ],
+    [
+      "#2f7de1",
+      "#163056"
+    ],
+    [
+      "#ff5a4a",
+      "#542628"
+    ],
+    [
+      "#ffffff",
+      "#54575f"
+    ],
+    [
+      "#22b8a8",
+      "#124245"
+    ],
+    [
+      "#2f4f9a",
+      "#162240"
+    ],
+    [
+      "#c8862a",
+      "#44331f"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#c8d5c0",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeabf",
+      "#ffd88a",
+      "#d0a65f"
+    ],
+    "encre": "#090d16",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd88a"
+  },
+  "sachet": {
+    "matiere": [
+      "#243c74",
+      "#2f4f9a",
+      "#243c74",
+      "#2a4587",
+      "#1b2c54"
+    ],
+    "reflets": [
+      "#ffd88a",
+      "#fffaf0",
+      "#2f7de1"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd88a"
+  }
+}

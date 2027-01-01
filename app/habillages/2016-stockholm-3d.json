@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2016 Stockholm, la nuit de Midsommar",
+  "description": "Tout en 3D : un mât fleuri, une ronde, un soleil qui ne se couche pas. Un point est une fleur.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "onde",
+    "nuit": "#101c34",
+    "clairiere": "#182a48",
+    "lumiere": 0.3,
+    "attente": [
+      "#3f7a4a",
+      "#e0a23a",
+      "#5a5a9a"
+    ],
+    "passage": [
+      "#ffe59a",
+      "#2c5441"
+    ],
+    "or": [
+      "#ffe292",
+      "#ffe08a"
+    ],
+    "fetes": [
+      "#ffe59a",
+      "#ff8fd0",
+      "#8fb8ff",
+      "#ffffff",
+      "#ffa04a"
+    ],
+    "rebours": {
+      "fond": "#1c343a",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "stockholm-2016-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff3d3",
+    "or": "#ffe08a",
+    "accent": "#ffc0dc",
+    "police": {
+      "famille": "Fredoka",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#ffe59a",
+      "#585853"
+    ],
+    [
+      "#ff8fd0",
+      "#583e63"
+    ],
+    [
+      "#8fb8ff",
+      "#364b71"
+    ],
+    [
+      "#ffffff",
+      "#586071"
+    ],
+    [
+      "#ffa04a",
+      "#58443b"
+    ],
+    [
+      "#3f7a4a",
+      "#1e383b"
+    ],
+    [
+      "#e0a23a",
+      "#4e4436"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#d3cdd0",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeebf",
+      "#ffe08a",
+      "#d0ac5f"
+    ],
+    "encre": "#0e182c",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffe08a"
+  },
+  "sachet": {
+    "matiere": [
+      "#315e43",
+      "#3f7a4a",
+      "#315e43",
+      "#386c47",
+      "#25463e"
+    ],
+    "reflets": [
+      "#ffe08a",
+      "#fffaf0",
+      "#ff8fd0"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffe08a"
+  }
+}

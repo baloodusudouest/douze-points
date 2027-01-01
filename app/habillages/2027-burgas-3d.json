@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2027 Burgas, la nuit des Kukeri",
+  "description": "Tout en 3D : de grands masques velus dansent autour des feux pour chasser l’hiver. Un point est une cloche de bronze.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "onde",
+    "nuit": "#1c0806",
+    "clairiere": "#2e0f08",
+    "lumiere": 0.3,
+    "attente": [
+      "#c8541c",
+      "#8a1a1e",
+      "#d8c9b0"
+    ],
+    "passage": [
+      "#ff7a1c",
+      "#833613"
+    ],
+    "or": [
+      "#ffa44b",
+      "#ffcf7a"
+    ],
+    "fetes": [
+      "#ff7a1c",
+      "#ffb347",
+      "#fff0c8",
+      "#e0443a",
+      "#ffffff"
+    ],
+    "rebours": {
+      "fond": "#471b0c",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "burgas-2027-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeecf",
+    "or": "#ffcf7a",
+    "accent": "#ffb89a",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff7a1c",
+      "#602a0d"
+    ],
+    [
+      "#ffb347",
+      "#603b1a"
+    ],
+    [
+      "#fff0c8",
+      "#604e40"
+    ],
+    [
+      "#e0443a",
+      "#571a16"
+    ],
+    [
+      "#ffffff",
+      "#605251"
+    ],
+    [
+      "#c8541c",
+      "#501f0d"
+    ],
+    [
+      "#8a1a1e",
+      "#3d0d0d"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f2e8d6",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe5b6",
+      "#ffcf7a",
+      "#d0a055"
+    ],
+    "encre": "#180705",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffcf7a"
+  },
+  "sachet": {
+    "matiere": [
+      "#943d15",
+      "#c8541c",
+      "#943d15",
+      "#ae4919",
+      "#692a10"
+    ],
+    "reflets": [
+      "#ffcf7a",
+      "#fffaf0",
+      "#ffb347"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffcf7a"
+  }
+}

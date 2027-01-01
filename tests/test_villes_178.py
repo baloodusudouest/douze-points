@@ -14,7 +14,7 @@ SEUILS = json.loads((SPECTACLES / "seuils.json").read_text(encoding="utf-8"))
 
 def test_chaque_scene_est_connue_des_deux_cotes():
     index = (SPECTACLES / "index.js").read_text(encoding="utf-8")
-    assert set(re.findall(r"^  '([a-z0-9-]+)': (?:\{|ville\()", index, re.M)) == set(habillages.SCENES)
+    assert set(re.findall(r"^  '([a-z0-9-]+)': (?:\{|ville\(|monde\()", index, re.M)) == set(habillages.SCENES)
     fonds = (RACINE / "src/lib/mondes/photo.js").read_text(encoding="utf-8")
     for scene in habillages.SCENES:
         m = re.search(rf"'{scene}': {{ attente: \[([^\]]+)\], fort: '([^']+)'", fonds)

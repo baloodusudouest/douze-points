@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2022 Turin, le grand opéra",
+  "description": "Tout en 3D : une salle à l’italienne, ses loges et son rideau rouge. Un point est une feuille d’or.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "eventail",
+    "nuit": "#1e070a",
+    "clairiere": "#300c10",
+    "lumiere": 0.3,
+    "attente": [
+      "#a81c28",
+      "#d9a23a",
+      "#3f2a4a"
+    ],
+    "passage": [
+      "#ffd06a",
+      "#71141c"
+    ],
+    "or": [
+      "#ffd172",
+      "#ffd27a"
+    ],
+    "fetes": [
+      "#ffd06a",
+      "#ffffff",
+      "#ff6a5a",
+      "#e0a23a",
+      "#ffb0a4"
+    ],
+    "rebours": {
+      "fond": "#400c12",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "turin-2022-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefcf",
+    "or": "#ffd27a",
+    "accent": "#ffb0a4",
+    "police": {
+      "famille": "Bodoni Moda",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffd06a",
+      "#624327"
+    ],
+    [
+      "#ffffff",
+      "#625154"
+    ],
+    [
+      "#ff6a5a",
+      "#622522"
+    ],
+    [
+      "#e0a23a",
+      "#583618"
+    ],
+    [
+      "#ffb0a4",
+      "#623a38"
+    ],
+    [
+      "#a81c28",
+      "#470d13"
+    ],
+    [
+      "#d9a23a",
+      "#563618"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#ccc1bc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe6b6",
+      "#ffd27a",
+      "#d0a255"
+    ],
+    "encre": "#1a0608",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd27a"
+  },
+  "sachet": {
+    "matiere": [
+      "#7f161f",
+      "#a81c28",
+      "#7f161f",
+      "#931924",
+      "#5c1018"
+    ],
+    "reflets": [
+      "#ffd27a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd27a"
+  }
+}

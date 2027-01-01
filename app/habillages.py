@@ -32,7 +32,11 @@ SCENES = ("malmo-2024", "copenhague-2014", "malmo-2024-notice", "copenhague-2014
           "burgas-2027", "vienne-2026", "bale-2025", "liverpool-2023", "turin-2022", "rotterdam-2021", "rotterdam-2020",
           "tel-aviv-2019", "lisbonne-2018", "kyiv-2017", "stockholm-2016", "vienne-2015", "malmo-2013", "bakou-2012",
           "dusseldorf-2011", "oslo-2010", "londres", "paris-toits", "paris-cabaret", "paris-vitrines", "rome",
-          "athenes-atelier", "athenes-theatre", "helsinki-brise-glace", "helsinki-sauna")
+          "athenes-atelier", "athenes-theatre", "helsinki-brise-glace", "helsinki-sauna",
+          # 1.79 : les mondes tout en 3D (frontend/src/lib/spectacles/mondes)
+          "burgas-2027-3d", "vienne-2026-3d", "bale-2025-3d", "liverpool-2023-3d", "turin-2022-3d", "rotterdam-2021-3d",
+          "rotterdam-2020-3d", "tel-aviv-2019-3d", "lisbonne-2018-3d", "kyiv-2017-3d", "stockholm-2016-3d", "vienne-2015-3d",
+          "malmo-2013-3d", "bakou-2012-3d", "dusseldorf-2011-3d", "oslo-2010-3d", "paris-3d")
 # 1.63 (demande du propriétaire du 29/12/2026) : trois modes par lieu, graphique, 3D et photo réaliste. `habillage` : vide tant qu'il
 # n'est pas fait ; l'écran montre alors son image, « En cours » en filigrane (frontend/public/modes/<image>.webp).
 MODES = ("graphique", "volume", "photo")

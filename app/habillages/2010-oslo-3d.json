@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2010 Oslo, la saga viking",
+  "description": "Tout en 3D : des drakkars remontent un fjord dans la brume. Un point est un bouclier peint.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "diagonale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bandes",
+    "nuit": "#08141a",
+    "clairiere": "#0f222a",
+    "lumiere": 0.3,
+    "attente": [
+      "#a82a24",
+      "#3f6a74",
+      "#d9a24a"
+    ],
+    "passage": [
+      "#ffb04a",
+      "#682120"
+    ],
+    "or": [
+      "#ffc06a",
+      "#ffcf8a"
+    ],
+    "fetes": [
+      "#ffb04a",
+      "#ffffff",
+      "#e0443a",
+      "#8fd0cc",
+      "#ffd9a0"
+    ],
+    "rebours": {
+      "fond": "#301a1c",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "oslo-2010-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeed3",
+    "or": "#ffcf8a",
+    "accent": "#a8e0dc",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffb04a",
+      "#524328"
+    ],
+    [
+      "#ffffff",
+      "#525a5f"
+    ],
+    [
+      "#e0443a",
+      "#492224"
+    ],
+    [
+      "#8fd0cc",
+      "#304c4f"
+    ],
+    [
+      "#ffd9a0",
+      "#524f42"
+    ],
+    [
+      "#a82a24",
+      "#381b1d"
+    ],
+    [
+      "#3f6a74",
+      "#182e35"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f2dfbc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe5bf",
+      "#ffcf8a",
+      "#d0a05f"
+    ],
+    "encre": "#071116",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffcf8a"
+  },
+  "sachet": {
+    "matiere": [
+      "#782321",
+      "#a82a24",
+      "#782321",
+      "#902722",
+      "#501e1e"
+    ],
+    "reflets": [
+      "#ffcf8a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffcf8a"
+  }
+}

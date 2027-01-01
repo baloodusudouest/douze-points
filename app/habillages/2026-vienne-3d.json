@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2026 Vienne, la cordée",
+  "description": "Tout en 3D : une montagne au soleil couchant, que l’on gravit de drapeau en drapeau. Un point est une pierre du sentier.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "eventail",
+    "nuit": "#0c1a34",
+    "clairiere": "#142848",
+    "lumiere": 0.3,
+    "attente": [
+      "#3f68a8",
+      "#c8442c",
+      "#a9b9cc"
+    ],
+    "passage": [
+      "#ff9a5c",
+      "#2b497a"
+    ],
+    "or": [
+      "#ffb473",
+      "#ffcf8a"
+    ],
+    "fetes": [
+      "#ff9a5c",
+      "#ffffff",
+      "#7fb7ff",
+      "#ffd7bd",
+      "#ffcf8a"
+    ],
+    "rebours": {
+      "fond": "#192e51",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "vienne-2026-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeed3",
+    "or": "#ffcf8a",
+    "accent": "#ffb694",
+    "police": {
+      "famille": "Montserrat",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff9a5c",
+      "#554040"
+    ],
+    [
+      "#ffffff",
+      "#555f71"
+    ],
+    [
+      "#7fb7ff",
+      "#2e4971"
+    ],
+    [
+      "#ffd7bd",
+      "#55535d"
+    ],
+    [
+      "#ffcf8a",
+      "#55504e"
+    ],
+    [
+      "#3f68a8",
+      "#1b3157"
+    ],
+    [
+      "#c8442c",
+      "#442732"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#e6e4dc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe5bf",
+      "#ffcf8a",
+      "#d0a05f"
+    ],
+    "encre": "#0a162c",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffcf8a"
+  },
+  "sachet": {
+    "matiere": [
+      "#305185",
+      "#3f68a8",
+      "#305185",
+      "#375c97",
+      "#233d68"
+    ],
+    "reflets": [
+      "#ffcf8a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffcf8a"
+  }
+}

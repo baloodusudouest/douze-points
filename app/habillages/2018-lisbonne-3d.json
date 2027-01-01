@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2018 Lisbonne, le mur d’azulejos",
+  "description": "Tout en 3D : un immense mur de carreaux bleus qui se retournent pour tout dessiner. Un point est un carreau.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "pavage",
+    "nuit": "#081a44",
+    "clairiere": "#0e2760",
+    "lumiere": 0.3,
+    "attente": [
+      "#1f4fb0",
+      "#7fb0e8",
+      "#f4f0e6"
+    ],
+    "passage": [
+      "#ffcf4a",
+      "#163a85"
+    ],
+    "or": [
+      "#ffd662",
+      "#ffdc7a"
+    ],
+    "fetes": [
+      "#ffcf4a",
+      "#ffffff",
+      "#7fb7ff",
+      "#1f5fd0",
+      "#ffe9a8"
+    ],
+    "rebours": {
+      "fond": "#0e275f",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "lisbonne-2018-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff2cf",
+    "or": "#ffdc7a",
+    "accent": "#a8d4ff",
+    "police": {
+      "famille": "Cormorant Garamond",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffcf4a",
+      "#525046"
+    ],
+    [
+      "#ffffff",
+      "#525f7c"
+    ],
+    [
+      "#7fb7ff",
+      "#2c497c"
+    ],
+    [
+      "#1f5fd0",
+      "#0f2f6e"
+    ],
+    [
+      "#ffe9a8",
+      "#525862"
+    ],
+    [
+      "#1f4fb0",
+      "#0f2a64"
+    ],
+    [
+      "#7fb0e8",
+      "#2c4775"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f9f2e3",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffecb6",
+      "#ffdc7a",
+      "#d0a955"
+    ],
+    "encre": "#07163a",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffdc7a"
+  },
+  "sachet": {
+    "matiere": [
+      "#183f90",
+      "#1f4fb0",
+      "#183f90",
+      "#1c47a0",
+      "#123275"
+    ],
+    "reflets": [
+      "#ffdc7a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffdc7a"
+  }
+}

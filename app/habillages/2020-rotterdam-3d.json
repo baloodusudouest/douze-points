@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2020 Rotterdam, les champs de tulipes",
+  "description": "Tout en 3D : des rangs de fleurs jusqu’à l’horizon, un canal et des moulins. Un point est une tulipe.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bulles",
+    "nuit": "#1c1430",
+    "clairiere": "#2c1e44",
+    "lumiere": 0.3,
+    "attente": [
+      "#e0564a",
+      "#8c3fe0",
+      "#4f8a3a"
+    ],
+    "passage": [
+      "#ff3b30",
+      "#923c40"
+    ],
+    "or": [
+      "#ff8655",
+      "#ffd27a"
+    ],
+    "fetes": [
+      "#ff3b30",
+      "#ffc21f",
+      "#ff6fb5",
+      "#ffffff",
+      "#8c3fe0"
+    ],
+    "rebours": {
+      "fond": "#4d2436",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "rotterdam-2020-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefcf",
+    "or": "#ffd27a",
+    "accent": "#ffb8d8",
+    "police": {
+      "famille": "Fredoka",
+      "graisse": 600
+    }
+  },
+  "invites": [
+    [
+      "#ff3b30",
+      "#602030"
+    ],
+    [
+      "#ffc21f",
+      "#60482b"
+    ],
+    [
+      "#ff6fb5",
+      "#602f58"
+    ],
+    [
+      "#ffffff",
+      "#605a6e"
+    ],
+    [
+      "#8c3fe0",
+      "#3e2165"
+    ],
+    [
+      "#e0564a",
+      "#572838"
+    ],
+    [
+      "#8c3fe0",
+      "#3e2165"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#d0d9b8",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe6b6",
+      "#ffd27a",
+      "#d0a255"
+    ],
+    "encre": "#181129",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd27a"
+  },
+  "sachet": {
+    "matiere": [
+      "#a54242",
+      "#e0564a",
+      "#a54242",
+      "#c34c46",
+      "#74323c"
+    ],
+    "reflets": [
+      "#ffd27a",
+      "#fffaf0",
+      "#ffc21f"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd27a"
+  }
+}

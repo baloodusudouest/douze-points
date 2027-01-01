@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2017 Kyiv, la broderie vivante",
+  "description": "Tout en 3D : une aiguille géante court sur la toile, le fil rouge la suit. Un point est un point de croix.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "trame",
+    "nuit": "#1c0810",
+    "clairiere": "#2c0d18",
+    "lumiere": 0.3,
+    "attente": [
+      "#b01c30",
+      "#4a2a34",
+      "#e8cdb0"
+    ],
+    "passage": [
+      "#ff4a5a",
+      "#751423"
+    ],
+    "or": [
+      "#ff9381",
+      "#ffdca8"
+    ],
+    "fetes": [
+      "#ff4a5a",
+      "#ffffff",
+      "#ffc24a",
+      "#e3122b",
+      "#ffb0a8"
+    ],
+    "rebours": {
+      "fond": "#410d18",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "kyiv-2017-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff2dc",
+    "or": "#ffdca8",
+    "accent": "#ffb0a8",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ff4a5a",
+      "#601c26"
+    ],
+    [
+      "#ffffff",
+      "#605258"
+    ],
+    [
+      "#ffc24a",
+      "#604021"
+    ],
+    [
+      "#e3122b",
+      "#580b18"
+    ],
+    [
+      "#ffb0a8",
+      "#603a3e"
+    ],
+    [
+      "#b01c30",
+      "#480e1a"
+    ],
+    [
+      "#4a2a34",
+      "#2a121b"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f6ead6",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffeccf",
+      "#ffdca8",
+      "#d0a973"
+    ],
+    "encre": "#18070e",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffdca8"
+  },
+  "sachet": {
+    "matiere": [
+      "#841626",
+      "#b01c30",
+      "#841626",
+      "#9a192b",
+      "#5f111e"
+    ],
+    "reflets": [
+      "#ffdca8",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffdca8"
+  }
+}

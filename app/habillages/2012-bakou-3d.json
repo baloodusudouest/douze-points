@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2012 Bakou, le tapis volant",
+  "description": "Tout en 3D : un tapis se tisse, puis survole une ville de coupoles. Un point est un nœud.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "eventail",
+    "nuit": "#22100c",
+    "clairiere": "#361a12",
+    "lumiere": 0.3,
+    "attente": [
+      "#b8322a",
+      "#2f6f7a",
+      "#e8dcc8"
+    ],
+    "passage": [
+      "#e0443a",
+      "#7c241e"
+    ],
+    "or": [
+      "#f08c62",
+      "#ffd48a"
+    ],
+    "fetes": [
+      "#e0443a",
+      "#ffd48a",
+      "#2f9aa4",
+      "#ffffff",
+      "#ff9a5a"
+    ],
+    "rebours": {
+      "fond": "#481814",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "bakou-2012-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffefd3",
+    "or": "#ffd48a",
+    "accent": "#ffc0a8",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#e0443a",
+      "#5b201a"
+    ],
+    [
+      "#ffd48a",
+      "#644b32"
+    ],
+    [
+      "#2f9aa4",
+      "#26393a"
+    ],
+    [
+      "#ffffff",
+      "#645855"
+    ],
+    [
+      "#ff9a5a",
+      "#643923"
+    ],
+    [
+      "#b8322a",
+      "#4f1a15"
+    ],
+    [
+      "#2f6f7a",
+      "#262c2d"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f6eddc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe7bf",
+      "#ffd48a",
+      "#d0a45f"
+    ],
+    "encre": "#1d0e0a",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd48a"
+  },
+  "sachet": {
+    "matiere": [
+      "#8b2821",
+      "#b8322a",
+      "#8b2821",
+      "#a22d26",
+      "#661f1a"
+    ],
+    "reflets": [
+      "#ffd48a",
+      "#fffaf0",
+      "#ffd48a"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd48a"
+  }
+}

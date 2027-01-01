@@ -1182,5 +1182,413 @@
     "quoi": "Le soleil se lève sur le lac."
    }
   ]
+ },
+ "2027-burgas-3d": {
+  "ville": "Burgas",
+  "annee": 2027,
+  "hote": "La Bulgarie reçoit pour la première fois, après la victoire de Dara en 2026.",
+  "lien": "Dans les villages bulgares, des hommes masqués et couverts de cloches, les Kukeri, font le tour des maisons en hiver pour chasser les mauvais esprits.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les cloches se rangent en soleil autour de toi."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est fait de trois mille cloches qui s'entrechoquent."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays a sa ceinture de cloches, en ronde autour du feu."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Le plus grand masque s'envole et dévoile le drapeau."
+   }
+  ]
+ },
+ "2026-vienne-3d": {
+  "ville": "Vienne",
+  "annee": 2026,
+  "hote": "L'Autriche reçoit après la victoire de JJ en 2025. C'est la 70e édition ; la Bulgare Dara gagne avec « Bangaranga ».",
+  "lien": "Les Alpes couvrent près des deux tiers de l'Autriche : la montagne n'est jamais bien loin de Vienne.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les pierres se rangent autour de ton portrait, devant le sommet."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays s'installe sur une arête, le premier tout en haut."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays grimpe la face, un drapeau dépassé après l'autre."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "Son drapeau se plante au sommet."
+   }
+  ]
+ },
+ "2025-bale-3d": {
+  "ville": "Bâle",
+  "annee": 2025,
+  "hote": "La Suisse reçoit après la victoire de Nemo en 2024. Elle avait déjà reçu le tout premier concours, à Lugano, en 1956. L'Autrichien JJ gagne avec « Wasted Love ».",
+  "lien": "Bâle a longtemps accueilli le plus grand salon mondial de la montre. Dans un mouvement, les petites pierres rouges sont des rubis : elles évitent l'usure des axes.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton portrait est une roue dentée, et elle tourne."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays est une roue : un point, une dent de plus."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "Le grand balancier bat vraiment la seconde."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Les roues tournent à la bonne vitesse les unes par rapport aux autres."
+   }
+  ]
+ },
+ "2023-liverpool-3d": {
+  "ville": "Liverpool",
+  "annee": 2023,
+  "hote": "L'Ukraine avait gagné en 2022, mais la guerre empêchait d'y organiser le concours. Le Royaume-Uni, deuxième, l'a reçu à sa place, dans la ville des Beatles. La Suédoise Loreen gagne avec « Tattoo ».",
+  "lien": "L'Angleterre adore les histoires de sorciers et de vieux châteaux. Celui-ci est entièrement inventé, potions comprises.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton portrait est accroché au mur, comme dans une galerie de château."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays a son flacon, et les étincelles le remplissent."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il sort du chaudron, étincelle par étincelle."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Des bougies flottent sous la voûte."
+   }
+  ]
+ },
+ "2022-turin-3d": {
+  "ville": "Turin",
+  "annee": 2022,
+  "hote": "L'Italie reçoit après la victoire de Måneskin en 2021. Les Ukrainiens de Kalush Orchestra gagnent avec « Stefania ».",
+  "lien": "Le théâtre à l'italienne, avec sa salle en fer à cheval et ses loges empilées, a fait le tour du monde. Turin a le sien depuis 1740, reconstruit après un incendie.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Des feuilles d'or rayonnent autour de toi, au milieu de la scène."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays a sa loge, et les feuilles d'or s'y entassent."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau se monte sur scène comme une toile peinte."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "La poussière d'or ne retombe jamais tout à fait."
+   }
+  ]
+ },
+ "2021-rotterdam-3d": {
+  "ville": "Rotterdam",
+  "annee": 2021,
+  "hote": "Rotterdam reçoit enfin, un an après l'annulation. Les Italiens de Måneskin gagnent avec « Zitti e buoni ».",
+  "lien": "Les Pays-Bas ont donné au monde des dizaines de grands peintres. La toile de ce musée, elle, est inventée, et elle bouge.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton portrait entre au musée, dans son cadre doré."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est peint sous tes yeux, touche après touche."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays a son tableau : un point, un coup de pinceau."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "La grande toile ondule doucement, comme de la peinture fraîche."
+   }
+  ]
+ },
+ "2020-rotterdam-3d": {
+  "ville": "Rotterdam",
+  "annee": 2020,
+  "hote": "Les Pays-Bas devaient recevoir après la victoire de Duncan Laurence en 2019. L'édition a été annulée à cause de l'épidémie de Covid-19 : la seule fois de l'histoire du concours. Aucun vainqueur.",
+  "lien": "Au printemps, les champs de bulbes des Pays-Bas dessinent des rayures de couleur que l'on voit très bien d'avion. Au XVIIe siècle, un bulbe rare pouvait valoir le prix d'une maison.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les tulipes s'ouvrent en grande fleur autour de toi."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Un pays, un rang : il fleurit d'un pied par point."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il pousse au-dessus du canal, en quelques secondes."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Les ailes des moulins tournent, et des pétales passent dans le vent."
+   }
+  ]
+ },
+ "2019-tel-aviv-3d": {
+  "ville": "Tel-Aviv",
+  "annee": 2019,
+  "hote": "Israël reçoit après la victoire de Netta en 2018. Le Néerlandais Duncan Laurence gagne avec « Arcade ».",
+  "lien": "Près de Tel-Aviv, on a retrouvé sous une rue un grand sol de mosaïque vieux de dix-sept siècles, presque intact.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton portrait est un médaillon, au milieu d'une couronne de pierres."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau se pose carreau par carreau, comme sur un vrai sol."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Les points sont de petits tas de pierres, triés sur le sable."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Le sol du chantier est une mosaïque, et elle sert à tout dessiner."
+   }
+  ]
+ },
+ "2018-lisbonne-3d": {
+  "ville": "Lisbonne",
+  "annee": 2018,
+  "hote": "Le Portugal reçoit pour la première fois, après la victoire de Salvador Sobral en 2017. L'Israélienne Netta gagne avec « Toy ».",
+  "lien": "Les azulejos sont des carreaux de faïence peints, souvent en bleu et blanc. À Lisbonne, ils couvrent des façades entières, des églises et même des stations de métro.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les carreaux forment des cadres de couleur autour de toi."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Aucun carreau ne bouge de place : ils changent seulement de couleur."
+   },
+   {
+    "quand": "Le 12",
+    "quoi": "Il apparaît dans le mur, en jaune sur bleu."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Un reflet traverse le mur, comme si le soleil passait."
+   }
+  ]
+ },
+ "2017-kyiv-3d": {
+  "ville": "Kyiv",
+  "annee": 2017,
+  "hote": "L'Ukraine reçoit après la victoire de Jamala en 2016. Le Portugais Salvador Sobral gagne avec « Amar pelos dois » : la première victoire de son pays.",
+  "lien": "La chemise brodée, la vychyvanka, est le vêtement traditionnel le plus connu d'Ukraine. Chaque région a ses motifs, et elle a même sa fête, en mai.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Le fil rouge brode une grande fleur autour de ton portrait."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Un point du jury, un point de croix : chaque ligne est un ouvrage."
+   },
+   {
+    "quand": "Le compte à rebours",
+    "quoi": "L'aiguille brode les chiffres un par un."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Suis le fil : il part d'une vraie bobine, posée à côté."
+   }
+  ]
+ },
+ "2016-stockholm-3d": {
+  "ville": "Stockholm",
+  "annee": 2016,
+  "hote": "La Suède reçoit après la victoire de Måns Zelmerlöw en 2015. La salle est une immense boule blanche, le Globe ; l'Ukrainienne Jamala gagne avec « 1944 ».",
+  "lien": "À la Saint-Jean, les Suédois dressent un grand mât couvert de feuilles et de fleurs, puis dansent autour. Ce soir-là, il ne fait presque pas nuit.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Des centaines de fleurs se rangent autour de toi."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau éclot dans le pré, pétale après pétale."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Les pays font la ronde, une couronne de fleurs chacun."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Le soleil reste posé sur l'horizon : en Suède, en juin, c'est normal."
+   }
+  ]
+ },
+ "2015-vienne-3d": {
+  "ville": "Vienne",
+  "annee": 2015,
+  "hote": "L'Autriche reçoit après la victoire de Conchita Wurst en 2014. C'est la 60e édition ; l'Australie est invitée pour la première fois, et le Suédois Måns Zelmerlöw gagne avec « Heroes ».",
+  "lien": "Dans une boîte à musique, chaque picot du cylindre soulève une lame d'acier : c'est elle qui fait la note. Vienne en fabriquait déjà au temps de Beethoven.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton portrait est une roue de la boîte à musique."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Vingt-six lames, vingt-six pays : les picots s'empilent devant chacune."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau s'enroule sur un tambour, comme une partition."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Les lames se soulèvent quand un picot passe."
+   }
+  ]
+ },
+ "2013-malmo-3d": {
+  "ville": "Malmö",
+  "annee": 2013,
+  "hote": "La Suède reçoit après la victoire de Loreen en 2012, et choisit Malmö. Le Danemark, juste en face, gagne avec Emmelie de Forest et « Only Teardrops ».",
+  "lien": "Dans le nord de la Suède, un hôtel entier est sculpté dans la glace chaque hiver depuis 1989. Au printemps, il fond et retourne à la rivière.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton portrait est taillé dans un bloc à huit côtés."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Les pays sont des colonnes de glace, et la nef se remplit."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays monte les marches jusqu'au trône."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "La glace s'allume de l'intérieur, bleue puis violette."
+   }
+  ]
+ },
+ "2012-bakou-3d": {
+  "ville": "Bakou",
+  "annee": 2012,
+  "hote": "L'Azerbaïdjan reçoit après la victoire d'Ell et Nikki en 2011. Une salle neuve est construite au bord de la mer Caspienne ; la Suédoise Loreen gagne avec « Euphoria ».",
+  "lien": "L'Azerbaïdjan est un pays de tapis : leur tissage est inscrit au patrimoine de l'Unesco, et Bakou leur a construit un musée en forme de tapis roulé.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les nœuds se rangent en fleur autour de ton médaillon."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau se tisse rang par rang, puis se met à voler."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Une ligne par pays, un nœud par point : c'est le métier à tisser."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Le tapis ondule avec le vent du vol."
+   }
+  ]
+ },
+ "2011-dusseldorf-3d": {
+  "ville": "Düsseldorf",
+  "annee": 2011,
+  "hote": "L'Allemagne reçoit après la victoire de Lena en 2010. La scène est installée dans un stade de football ; l'Azerbaïdjan gagne avec Ell et Nikki, « Running Scared ».",
+  "lien": "L'Allemagne est le pays de beaucoup de contes de la forêt, recueillis au XIXe siècle. Celui de ce soir est à nous : il n'y a qu'un chemin à suivre.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les cailloux font la ronde autour de toi."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays fait son petit tas de cailloux dans la clairière."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays remonte le chemin, vers la maison."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Regarde entre les arbres : il y a des yeux, et ils clignent."
+   }
+  ]
+ },
+ "2010-oslo-3d": {
+  "ville": "Oslo",
+  "annee": 2010,
+  "hote": "La Norvège reçoit après la victoire d'Alexander Rybak en 2009, avec « Fairytale ». La finale se joue à côté d'Oslo ; l'Allemande Lena gagne avec « Satellite ».",
+  "lien": "Les Vikings accrochaient leurs boucliers ronds au bord de leurs bateaux. À Oslo, on peut encore voir des navires vieux de plus de mille ans.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Les boucliers se rangent en couronne autour de toi."
+   },
+   {
+    "quand": "Le défilé",
+    "quoi": "Chaque drapeau est une voile, qui se gonfle au vent du fjord."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Chaque pays est à sa place dans la flotte, avec ses boucliers."
+   },
+   {
+    "quand": "Le vainqueur",
+    "quoi": "La plus grande voile se hisse à ses couleurs."
+   }
+  ]
+ },
+ "paris-3d": {
+  "ville": "Paris",
+  "annee": "",
+  "hote": "Paris n'appartient à aucune édition ici : c'est la ville elle-même qu'on visite. Elle a reçu le concours en 1978.",
+  "lien": "Chaque été, la plus célèbre des courses cyclistes finit en France, souvent à Paris. Celle-ci est inventée, maillots compris.",
+  "clins": [
+   {
+    "quand": "Ton arrivée",
+    "quoi": "Ton portrait est la roue du vélo de tête."
+   },
+   {
+    "quand": "Les votes du jury",
+    "quoi": "Une borne par point : le pays qui a le plus roulé est devant."
+   },
+   {
+    "quand": "La remontée",
+    "quoi": "Le dernier pays grimpe les lacets jusqu'au col."
+   },
+   {
+    "quand": "Toute la soirée",
+    "quoi": "Le peloton avance vraiment, et le col est tout en haut."
+   }
+  ]
  }
 }

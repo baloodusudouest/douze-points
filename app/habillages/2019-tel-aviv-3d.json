@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2019 Tel-Aviv, la mosaïque retrouvée",
+  "description": "Tout en 3D : un chantier de fouilles, une image cachée sous le sable. Un point est une petite pierre.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "pavage",
+    "nuit": "#24130a",
+    "clairiere": "#382010",
+    "lumiere": 0.3,
+    "attente": [
+      "#b0503a",
+      "#4f9a94",
+      "#d8d0c0"
+    ],
+    "passage": [
+      "#e8c48c",
+      "#783827"
+    ],
+    "or": [
+      "#f4cc93",
+      "#ffd59a"
+    ],
+    "fetes": [
+      "#e8c48c",
+      "#7fd0c8",
+      "#ffffff",
+      "#e0764a",
+      "#ffe0a8"
+    ],
+    "rebours": {
+      "fond": "#472216",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "tel-aviv-2019-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff0d8",
+    "or": "#ffd59a",
+    "accent": "#a8e4dc",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#e8c48c",
+      "#5f4831"
+    ],
+    [
+      "#7fd0c8",
+      "#3f4c43"
+    ],
+    [
+      "#ffffff",
+      "#665a54"
+    ],
+    [
+      "#e0764a",
+      "#5c311d"
+    ],
+    [
+      "#ffe0a8",
+      "#665039"
+    ],
+    [
+      "#b0503a",
+      "#4e2518"
+    ],
+    [
+      "#4f9a94",
+      "#313c33"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f2eada",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe8c7",
+      "#ffd59a",
+      "#d0a46a"
+    ],
+    "encre": "#1f1008",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd59a"
+  },
+  "sachet": {
+    "matiere": [
+      "#863e2c",
+      "#b0503a",
+      "#863e2c",
+      "#9b4733",
+      "#632e20"
+    ],
+    "reflets": [
+      "#ffd59a",
+      "#fffaf0",
+      "#7fd0c8"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd59a"
+  }
+}

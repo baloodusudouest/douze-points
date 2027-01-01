@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "Paris, la grande course à vélo",
+  "description": "Tout en 3D : une étape de montagne vue d’hélicoptère, un peloton et ses lacets. Un point est un kilomètre.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "vagues",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "balayage",
+    "nuit": "#0c2444",
+    "clairiere": "#143460",
+    "lumiere": 0.3,
+    "attente": [
+      "#3f8a3a",
+      "#2f6fc0",
+      "#e0b02a"
+    ],
+    "passage": [
+      "#ffd21f",
+      "#2b613e"
+    ],
+    "or": [
+      "#ffd834",
+      "#ffdf4a"
+    ],
+    "fetes": [
+      "#ffd21f",
+      "#ffffff",
+      "#ff6a4a",
+      "#2f7fe0",
+      "#1ea85a"
+    ],
+    "rebours": {
+      "fond": "#193e42",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "paris-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff2c2",
+    "or": "#ffdf4a",
+    "accent": "#ffc0b0",
+    "police": {
+      "famille": "Montserrat",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffd21f",
+      "#555839"
+    ],
+    [
+      "#ffffff",
+      "#55667c"
+    ],
+    [
+      "#ff6a4a",
+      "#553946"
+    ],
+    [
+      "#2f7fe0",
+      "#163f73"
+    ],
+    [
+      "#1ea85a",
+      "#114c4b"
+    ],
+    [
+      "#3f8a3a",
+      "#1b4341"
+    ],
+    [
+      "#2f6fc0",
+      "#163a69"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#f4e2b4",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffed9b",
+      "#ffdf4a",
+      "#d0ab36"
+    ],
+    "encre": "#0a1f3a",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffdf4a"
+  },
+  "sachet": {
+    "matiere": [
+      "#306b3d",
+      "#3f8a3a",
+      "#306b3d",
+      "#377b3c",
+      "#235240"
+    ],
+    "reflets": [
+      "#ffdf4a",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffdf4a"
+  }
+}

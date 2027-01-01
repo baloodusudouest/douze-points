@@ -8,6 +8,9 @@ import PHOTOS from './villes/photos.json'
 
 // 1.78 : les villes en photo partagent un moteur (ville.js) ; chacune a sa fiche, sa police et ses douze photos
 const ville = (nom, titre, module, police) => ({ module, titre, photos: PHOTOS[nom], polices: () => Promise.all([police(), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]) })
+// 1.79 : les mondes tout en 3D partagent une régie et un plateau (mondes/) ; chacun a son fichier, et aucune photo
+const monde = (titre, module, police) => ({ titre, photos: [], module: async () => { const [r, m] = await Promise.all([import('./mondes/regie.js'), module()]); return { Spectacle: r.spectacle(m.MONDE) } },
+  polices: () => Promise.all([police(), import('@fontsource/barlow-condensed/600.css'), import('@fontsource/barlow-condensed/700.css')]) })
 
 export const SCENES = {
   'malmo-2024': { module: () => import('./malmo2024.js'), polices: () => Promise.all([import('@fontsource/barlow-condensed/700.css'), import('@fontsource/barlow-condensed/600.css')]), titre: 'Barlow Condensed',
@@ -47,6 +50,23 @@ export const SCENES = {
   'turin-2022': ville('turin-2022', 'Federo', () => import('./villes/turin-2022.js'), () => import('@fontsource/federo/400.css')),
   'vienne-2015': ville('vienne-2015', 'Cinzel', () => import('./villes/vienne-2015.js'), () => import('@fontsource/cinzel/700.css')),
   'vienne-2026': ville('vienne-2026', 'Bodoni Moda', () => import('./villes/vienne-2026.js'), () => import('@fontsource/bodoni-moda/700.css')),
+  'bakou-2012-3d': monde('Cormorant SC', () => import('./mondes/bakou-2012-3d.js'), () => import('@fontsource/cormorant-sc/700.css')),
+  'burgas-2027-3d': monde('Metamorphous', () => import('./mondes/burgas-2027-3d.js'), () => import('@fontsource/metamorphous/400.css')),
+  'kyiv-2017-3d': monde('Forum', () => import('./mondes/kyiv-2017-3d.js'), () => import('@fontsource/forum/400.css')),
+  'lisbonne-2018-3d': monde('Yeseva One', () => import('./mondes/lisbonne-2018-3d.js'), () => import('@fontsource/yeseva-one/400.css')),
+  'liverpool-2023-3d': monde('Almendra SC', () => import('./mondes/liverpool-2023-3d.js'), () => import('@fontsource/almendra-sc/400.css')),
+  'malmo-2013-3d': monde('Syncopate', () => import('./mondes/malmo-2013-3d.js'), () => import('@fontsource/syncopate/700.css')),
+  'oslo-2010-3d': monde('Uncial Antiqua', () => import('./mondes/oslo-2010-3d.js'), () => import('@fontsource/uncial-antiqua/400.css')),
+  'rotterdam-2021-3d': monde('Abril Fatface', () => import('./mondes/rotterdam-2021-3d.js'), () => import('@fontsource/abril-fatface/400.css')),
+  'stockholm-2016-3d': monde('Vollkorn SC', () => import('./mondes/stockholm-2016-3d.js'), () => import('@fontsource/vollkorn-sc/700.css')),
+  'tel-aviv-2019-3d': monde('Marcellus SC', () => import('./mondes/tel-aviv-2019-3d.js'), () => import('@fontsource/marcellus-sc/400.css')),
+  'turin-2022-3d': monde('Bodoni Moda', () => import('./mondes/turin-2022-3d.js'), () => import('@fontsource/bodoni-moda/900.css')),
+  'vienne-2015-3d': monde('Federo', () => import('./mondes/vienne-2015-3d.js'), () => import('@fontsource/federo/400.css')),
+  'vienne-2026-3d': monde('Oswald', () => import('./mondes/vienne-2026-3d.js'), () => import('@fontsource/oswald/700.css')),
+  'rotterdam-2020-3d': monde('Lilita One', () => import('./mondes/rotterdam-2020-3d.js'), () => import('@fontsource/lilita-one/400.css')),
+  'paris-3d': monde('Bowlby One', () => import('./mondes/paris-3d.js'), () => import('@fontsource/bowlby-one/400.css')),
+  'dusseldorf-2011-3d': monde('Grenze Gotisch', () => import('./mondes/dusseldorf-2011-3d.js'), () => import('@fontsource/grenze-gotisch/700.css')),
+  'bale-2025-3d': monde('Righteous', () => import('./mondes/bale-2025-3d.js'), () => import('@fontsource/righteous/400.css')),
 }
 /** Un décor dessiné à plat joue tous les écrans de la télé, pas seulement ceux du dévoilement. */
 export const estPlat = (nom) => !!SCENES[nom]?.plat
@@ -132,7 +152,7 @@ export async function creerSpectacle(nom, { largeur = 1280, samples = 4, sans = 
   const s = SCENES[nom]
   if (!s) throw new Error(`Mise en scène inconnue : ${nom}`)
   if (s.plat) return creerPlat(s)
-  const [mod, , photos] = await Promise.all([s.module(), s.polices().then(() => Promise.all([`700 40px "${s.titre}"`, '700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"'].map((f) => document.fonts.load(f, 'Aéėł0'))).catch(() => {})),
+  const [mod, , photos] = await Promise.all([s.module(), s.polices().then(() => Promise.all([`700 40px "${s.titre}"`, `400 40px "${s.titre}"`, '700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"'].map((f) => document.fonts.load(f, 'Aéėł0'))).catch(() => {})),
     Promise.all(s.photos.map(async (p) => [p, await charger(`/spectacles/${nom}/${p}.webp`)]))])
   const g = toile(16, 9), d = toile(1920, 1080), n = new mod.Spectacle(g, d, { photos: Object.fromEntries(photos), gens: [], visages: [], drapeaux: {}, teintes: {} }, { largeur, samples })
   n.preparer?.()

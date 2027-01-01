@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2023 Liverpool, l’école de magie",
+  "description": "Tout en 3D : un vieux château inventé, des vitraux et des étagères de potions. Un point est une étincelle.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pluie",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "bulles",
+    "nuit": "#120a24",
+    "clairiere": "#1c1036",
+    "lumiere": 0.3,
+    "attente": [
+      "#6a3fb0",
+      "#c8923a",
+      "#2f7a8a"
+    ],
+    "passage": [
+      "#ffd06a",
+      "#472a78"
+    ],
+    "or": [
+      "#ffd272",
+      "#ffd57a"
+    ],
+    "fetes": [
+      "#ffd06a",
+      "#c99aff",
+      "#7fe0e8",
+      "#ffffff",
+      "#ff9ac4"
+    ],
+    "rebours": {
+      "fond": "#281747",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "liverpool-2023-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#fff0cf",
+    "or": "#ffd57a",
+    "accent": "#d8b8ff",
+    "police": {
+      "famille": "Cinzel",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffd06a",
+      "#594539"
+    ],
+    [
+      "#c99aff",
+      "#493566"
+    ],
+    [
+      "#7fe0e8",
+      "#334a5f"
+    ],
+    [
+      "#ffffff",
+      "#595466"
+    ],
+    [
+      "#ff9ac4",
+      "#593554"
+    ],
+    [
+      "#6a3fb0",
+      "#2c1a4e"
+    ],
+    [
+      "#c8923a",
+      "#49332b"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#c8d5cc",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe8b6",
+      "#ffd57a",
+      "#d0a455"
+    ],
+    "encre": "#0f081f",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffd57a"
+  },
+  "sachet": {
+    "matiere": [
+      "#502f86",
+      "#6a3fb0",
+      "#502f86",
+      "#5d379b",
+      "#3a2263"
+    ],
+    "reflets": [
+      "#ffd57a",
+      "#fffaf0",
+      "#c99aff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffd57a"
+  }
+}

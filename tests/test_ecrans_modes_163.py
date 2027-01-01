@@ -19,8 +19,8 @@ def test_trois_cases_par_edition(serveur, navigateur, api):
             assert ligne.locator("[data-mode]").count() == 3
             assert ligne.locator('[data-etat="en-cours"]').count() == 0        # 1.64 : ses trois modes sont faits
             autre = bloc.locator('[data-lieu="2023-liverpool"]')
-            assert autre.locator('[data-mode="volume"][data-etat="en-cours"] button').count() == 0
-            assert autre.locator('[data-mode="volume"]', has_text="En cours").count() == 1
+            assert autre.locator('[data-mode="volume"] [data-habillage="2023-liverpool-3d"]').count() == 1        # 1.79 : la dernière case « En cours » est faite
+            assert bloc.locator('[data-mode="volume"][data-etat="en-cours"]').count() == 0
             ligne.scroll_into_view_if_needed()
             p.wait_for_timeout(1500)
             e.verifier(f"163-modes-{nom}")

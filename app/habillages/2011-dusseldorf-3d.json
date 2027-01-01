@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2011 Düsseldorf, les contes de la forêt",
+  "description": "Tout en 3D : une clairière sous la lune, des cailloux blancs jusqu’à une fenêtre allumée. Un point est un caillou.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "spirale",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "disque",
+    "nuit": "#07121e",
+    "clairiere": "#0e2030",
+    "lumiere": 0.3,
+    "attente": [
+      "#2f5a7a",
+      "#3f6a44",
+      "#c8842a"
+    ],
+    "passage": [
+      "#ffffff",
+      "#1f3d55"
+    ],
+    "or": [
+      "#ffe7c4",
+      "#ffcf8a"
+    ],
+    "fetes": [
+      "#ffffff",
+      "#9fd0ff",
+      "#ffb45a",
+      "#dce8ff",
+      "#ff8a6a"
+    ],
+    "rebours": {
+      "fond": "#112435",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "dusseldorf-2011-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#ffeed3",
+    "or": "#ffcf8a",
+    "accent": "#b8dcff",
+    "police": {
+      "famille": "Cormorant Garamond",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#ffffff",
+      "#515962"
+    ],
+    [
+      "#9fd0ff",
+      "#354b62"
+    ],
+    [
+      "#ffb45a",
+      "#514330"
+    ],
+    [
+      "#dce8ff",
+      "#475262"
+    ],
+    [
+      "#ff8a6a",
+      "#513635"
+    ],
+    [
+      "#2f5a7a",
+      "#13283a"
+    ],
+    [
+      "#3f6a44",
+      "#182c29"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#eed7b4",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#ffe5bf",
+      "#ffcf8a",
+      "#d0a05f"
+    ],
+    "encre": "#060f1a",
+    "pointilles": "#fffaf0",
+    "lumiere": "#ffcf8a"
+  },
+  "sachet": {
+    "matiere": [
+      "#23445e",
+      "#2f5a7a",
+      "#23445e",
+      "#294f6c",
+      "#193247"
+    ],
+    "reflets": [
+      "#ffcf8a",
+      "#fffaf0",
+      "#9fd0ff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#ffcf8a"
+  }
+}

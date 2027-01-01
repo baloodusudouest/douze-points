@@ -1,0 +1,130 @@
+{
+  "format": "douze-points-habillage",
+  "version": 2,
+  "nom": "2013 Malmö, l’hôtel de glace",
+  "description": "Tout en 3D : une nef de neige, des blocs transparents, un trône au fond. Un point est un bloc de glace.",
+  "sources": [],
+  "motif": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "decoupe": {
+    "nom": "rond",
+    "trace": "M50 2C76 2 98 24 98 50C98 76 76 98 50 98C24 98 2 76 2 50C2 24 24 2 50 2Z"
+  },
+  "mouvement": {
+    "style": "pulsation",
+    "vitesse": 1,
+    "creux": 0.12,
+    "plein": 1.05
+  },
+  "decor": {
+    "nom": "photo",
+    "passage_forme": "trame",
+    "nuit": "#06162c",
+    "clairiere": "#0c2442",
+    "lumiere": 0.3,
+    "attente": [
+      "#2f7ab0",
+      "#e0ccff",
+      "#6a4ab0"
+    ],
+    "passage": [
+      "#7fe0ff",
+      "#1f527b"
+    ],
+    "or": [
+      "#a4e8ff",
+      "#c8f0ff"
+    ],
+    "fetes": [
+      "#7fe0ff",
+      "#ffffff",
+      "#c77dff",
+      "#d8f6ff",
+      "#4fc8ff"
+    ],
+    "rebours": {
+      "fond": "#102f4d",
+      "chiffre": "#fffdf6"
+    },
+    "vif": null,
+    "scene": "malmo-2013-3d"
+  },
+  "textes": {
+    "texte": "#fffaf0",
+    "texte_doux": "#f0f7f4",
+    "or": "#c8f0ff",
+    "accent": "#e0ccff",
+    "police": {
+      "famille": "Montserrat",
+      "graisse": 700
+    }
+  },
+  "invites": [
+    [
+      "#7fe0ff",
+      "#2a536b"
+    ],
+    [
+      "#ffffff",
+      "#515c6b"
+    ],
+    [
+      "#c77dff",
+      "#40356b"
+    ],
+    [
+      "#d8f6ff",
+      "#45596b"
+    ],
+    [
+      "#4fc8ff",
+      "#1c4b6b"
+    ],
+    [
+      "#2f7ab0",
+      "#123454"
+    ],
+    [
+      "#e0ccff",
+      "#474d6b"
+    ]
+  ],
+  "carte": {
+    "modele": "photo",
+    "detachement": "lumiere",
+    "sortie": "glisse",
+    "arrondi": 2.0,
+    "semis": 0.14,
+    "cadre_public": [
+      "#fbf3e2",
+      "#d7c9d6",
+      "#fbf3e2"
+    ],
+    "cadre_jury": [
+      "#e1f7ff",
+      "#c8f0ff",
+      "#adb6ab"
+    ],
+    "encre": "#051325",
+    "pointilles": "#fffaf0",
+    "lumiere": "#c8f0ff"
+  },
+  "sachet": {
+    "matiere": [
+      "#235c88",
+      "#2f7ab0",
+      "#235c88",
+      "#296b9c",
+      "#184367"
+    ],
+    "reflets": [
+      "#c8f0ff",
+      "#fffaf0",
+      "#ffffff"
+    ],
+    "encre": "#fffaf0",
+    "lueur": "#c8f0ff"
+  }
+}
