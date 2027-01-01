@@ -35,6 +35,17 @@ def trouver(donnees: Path, concours_simple: str, annee) -> Path | None:
     return tous(donnees).get(f"{f}-{int(annee or 0)}") if f else None
 
 
+def ranger(donnees: Path, cle: str, image: bytes, ext: str) -> None:
+    """Pose l'image d'une édition (« esc-1985 ») ; celle d'avant est remplacée, quel que soit son format."""
+    dossier = Path(donnees) / "logos"
+    dossier.mkdir(parents=True, exist_ok=True)
+    essai = dossier / f".{cle}.tmp"
+    essai.write_bytes(image)
+    for ancien in dossier.glob(f"{cle}.*"):
+        ancien.unlink()
+    essai.replace(dossier / f"{cle}.{ext}")
+
+
 def importer(donnees: Path, contenu: bytes, format_image) -> dict:
     """Range les images reconnues ; une édition déjà là est remplacée. Rien du nom reçu n'est gardé (ni dossier, ni extension) : il est refait.
     ValueError : ce n'est pas un zip."""
@@ -42,7 +53,7 @@ def importer(donnees: Path, contenu: bytes, format_image) -> dict:
         z = zipfile.ZipFile(io.BytesIO(contenu))
     except zipfile.BadZipFile as e:
         raise ValueError("zip") from e
-    dossier, recus, ignores = Path(donnees) / "logos", set(), 0
+    recus, ignores = set(), 0
     with z:
         for x in [i for i in z.infolist() if not i.is_dir()][:FICHIERS_MAX]:
             m = NOM.fullmatch(x.filename.replace("\\", "/").rsplit("/", 1)[-1])
@@ -59,13 +70,8 @@ def importer(donnees: Path, contenu: bytes, format_image) -> dict:
             if not vrai:
                 ignores += 1
                 continue
-            dossier.mkdir(parents=True, exist_ok=True)
             cle = f"{m[1].lower()}-{m[2]}"
-            essai = dossier / f".{cle}.tmp"
-            essai.write_bytes(image)
-            for ancien in dossier.glob(f"{cle}.*"):
-                ancien.unlink()
-            essai.replace(dossier / f"{cle}.{vrai[0]}")
+            ranger(donnees, cle, image, vrai[0])
             recus.add(cle)
     return {"recus": len(recus), "ignores": ignores}
 

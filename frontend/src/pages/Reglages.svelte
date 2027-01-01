@@ -85,6 +85,8 @@
   let importProgression = $state(-1)
   let importMessage = $state('')
   let importAttente = $state(false), imports = $state(0)          // imports : « Habillage des émissions » se relit après un import
+  // 1.81.1 : les logos des éditions sur une seule ligne (ils sont une centaine)
+  const logosVus = $derived((importVu?.fichiers ?? []).filter((f) => f.sorte === 'logos'))
   const NOMS_SORTES = { sons: 'Son', polices: 'Police', videos: 'Vidéo' }
   function envoyerImport(ev) {
     const fichier = ev.currentTarget.files?.[0]
@@ -578,7 +580,7 @@
 <h2 class="mt-8 text-intertitre font-semibold" data-partie="sauvegarde">Sauvegarde et état</h2>
 <section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
   <h2 class="text-intertitre font-semibold">Exporter ou importer la configuration</h2>
-  <p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip avec les réglages, les sons et les vidéos déposés, et la police de l'hymne, pour les remettre ailleurs (le bac à sable par exemple). Ni soirée, ni invité, ni note, ni adresse de webhook. Le fichier reste privé : il contient une police et une vidéo sous droits.</p>
+  <p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip avec les réglages, les sons et les vidéos déposés, la police de l'hymne et les logos des éditions, pour les remettre ailleurs (le bac à sable par exemple). Ni soirée, ni invité, ni note, ni adresse de webhook. Le fichier reste privé : il contient une police et une vidéo sous droits.</p>
   <div class="mt-3 flex flex-wrap items-center gap-2">
     <a class="bouton-lien" href="/api/configuration/export" download data-exporter-config>Exporter la configuration</a>
     <label class="remplacer">
@@ -591,13 +593,18 @@
     <div class="mt-3 rounded-xl border px-3 py-2" data-import-vu>
       <p class="text-secondaire">Exportée {importVu.exporte_le ? `le ${dateCourte(importVu.exporte_le)}` : ''}{importVu.version ? ` par la version ${importVu.version}` : ''}. Ce qui changerait ici :</p>
       {#if importVu.differences.length || importVu.fichiers.length || importVu.habillages?.length}
-        <Repliable class="mt-2" titre="Ce que l'import changerait" nombre={importVu.differences.length + importVu.fichiers.length + (importVu.habillages?.length ?? 0)}>
+        <Repliable class="mt-2" titre="Ce que l'import changerait" nombre={importVu.differences.length + importVu.fichiers.length - Math.max(0, logosVus.length - 1) + (importVu.habillages?.length ?? 0)}>
         <ul class="grid gap-1 p-2 text-secondaire" aria-label="Ce que l'import changerait">
           {#each importVu.differences as d (d.cle)}
             <li class="min-w-0 wrap-anywhere"><span class="font-medium">{nomReglage(d.cle)}</span> <span class="text-muted-foreground">{montrer(d.cle, d.actuel)} → <span class="text-foreground">{montrer(d.cle, d.sauve)}</span></span></li>
           {/each}
           {#each importVu.habillages ?? [] as h, i (i)}<li><span class="font-medium">Habillage : {h}</span> <span class="text-muted-foreground">nouveau ici</span></li>{/each}
-          {#each importVu.fichiers as f (f.sorte + f.nom)}
+          {#if logosVus.length}
+            {@const la = logosVus.filter((f) => f.etat === 'remplace').length}
+            <li data-import-logos><span class="font-medium">Logos des éditions : {logosVus.length}</span>
+              <span class="text-muted-foreground">{la === logosVus.length ? `${la} remplacés` : la ? `${la} remplacés, ${logosVus.length - la} nouveaux` : 'nouveaux ici'} ({tailleLisible(logosVus.reduce((t, f) => t + f.taille, 0))})</span></li>
+          {/if}
+          {#each importVu.fichiers.filter((f) => f.sorte !== 'logos') as f (f.sorte + f.nom)}
             <li class="min-w-0 wrap-anywhere"><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? libelle(f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : nomVideo(f.nom)}</span>
               <span class="text-muted-foreground">{f.etat === 'remplace' ? 'remplace celui d\'ici' : 'nouveau ici'} ({tailleLisible(f.taille)})</span></li>
           {/each}

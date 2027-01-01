@@ -27,7 +27,7 @@
   }
 </script>
 
-<p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip d'images, une par édition : esc-1985.png, junior-2012.jpg, asia-2026.png, intervision-2025.png. Elles restent sur le NAS. Dans une soirée, le bouton « Logo de l'édition » pose la bonne.</p>
+<p class="mt-1 text-secondaire text-muted-foreground">Un fichier zip d'images, une par édition : esc-1985.png, junior-2012.jpg, asia-2026.png, intervision-2025.png. Elles restent sur le NAS et partent avec « Exporter la configuration ». Dans une soirée, le bouton « Logo de l'édition » pose la bonne.</p>
 <div class="mt-3 flex flex-wrap items-center gap-2">
   <label class="depot" class:attente={envoi}>{envoi ? 'Envoi…' : 'Importer des logos'}
     <input type="file" accept=".zip,application/zip" class="sr-only" aria-label="Importer des logos d'éditions" disabled={envoi} onchange={importer} data-importer-logos /></label>

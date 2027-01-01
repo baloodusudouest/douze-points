@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.81.1 — 01/01/2027
+- **Les logos des éditions voyagent avec la configuration** (demande du propriétaire) : « Exporter la configuration » les met dans le zip, « Importer une configuration » les remet, sur une seule ligne dans la liste de ce qui changerait. Les logos absents du zip restent.
+- Un zip qui contient des logos demande la 1.81.1 là où on l'importe ; les anciens zips marchent toujours.
+
 ## 1.81.0 — 01/01/2027
 Audit des villes et des pays (demande du propriétaire) : tout pays qui a chanté a son nom, son drapeau, ses couleurs et un « 12 ».
 - **Un « 12 » pour chaque ville qui a reçu un concours** : vingt-cinq de plus (Lugano, Cannes, Naples, Brighton, Göteborg, Istanbul, Nice, Sopot, Sotchi…), chacun avec son « Pourquoi ce 12 ? ». Il y en a 123. Une autre ville emprunte toujours celui de sa capitale.

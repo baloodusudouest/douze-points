@@ -2356,7 +2356,7 @@ def restaurer(corps: dict = Body(...)):
 # Demande du propriétaire (19/12/2026) : un fichier pour emporter la configuration ailleurs (le bac à sable par exemple).
 # Un zip : configuration.json (les réglages, sans secret ni webhook : mêmes règles que la sauvegarde de l'Anneau),
 # sons/<nom>.<ext> (l'original déposé par l'hôte quand il existe : remis au niveau à l'import), polices/hymne.<ext>,
-# videos/<nom>.<ext>. Ni soirée, ni invité, ni note. L'import montre d'abord ce qui changerait ; rien n'est retiré :
+# videos/<nom>.<ext>, logos/<édition>.<ext> (1.81.1). Ni soirée, ni invité, ni note. L'import montre d'abord ce qui changerait ; rien n'est retiré :
 # un fichier absent du zip reste tel quel ici. Le zip reste privé (police sous licence, vidéo sous droits).
 CONFIG_JSON = "configuration.json"
 # 1.76 : tout ce qui s'exporte doit pouvoir revenir (avant : 464 Mo, une seule vidéo ; l'export du propriétaire en fait 617 depuis les vidéos par émission)
@@ -2377,6 +2377,7 @@ def _fichiers_config() -> list[tuple[str, Path]]:
     for nom in VIDEOS:
         if (f := _fichier_video(nom)):
             sortie.append((f"videos/{nom}{f.suffix}", f))
+    sortie += [(f"logos/{f.name}", f) for f in logos.tous(cfg().data).values()]
     return sortie
 
 
@@ -2431,6 +2432,15 @@ def _lire_import(chemin: Path) -> dict:
         for nom, info in sorted(noms.items()):
             if nom == CONFIG_JSON:
                 continue
+            if nom.startswith("logos/") and (m := logos.NOM.fullmatch(nom[6:])):                # 1.81.1
+                if info.file_size > logos.IMAGE_MAX:
+                    raise HTTPException(413, f"« {nom} » est trop lourd. Rien n'est importé.")
+                with z.open(info) as f:
+                    image = _format_image(f.read(16))
+                if not image:
+                    raise HTTPException(415, f"« {nom} » n'est pas reconnu. Rien n'est importé.")
+                fichiers.append({"zip": nom, "sorte": "logos", "nom": f"{m[1].lower()}-{m[2]}", "ext": image[0], "taille": info.file_size})
+                continue
             m = re.fullmatch(r"(sons|polices|videos)/([a-z0-9_]+)\.([a-z0-9]+)", nom)
             sorte, base_nom, ext = m.groups() if m else ("", "", "")
             if sorte == "sons" and base_nom in SONS_RETIRES and ext in TYPES_SON:
@@ -2456,7 +2466,7 @@ def _lire_import(chemin: Path) -> dict:
 def _etat_fichiers(fichiers: list[dict]) -> list[dict]:
     """Pour l'écran : chaque fichier du zip, nouveau ici ou remplaçant celui d'ici."""
     def present(x):
-        return {"sons": _fichier_son, "polices": lambda _n: _fichier_police(), "videos": _fichier_video}[x["sorte"]](x["nom"])
+        return {"sons": _fichier_son, "polices": lambda _n: _fichier_police(), "videos": _fichier_video, "logos": logos.tous(cfg().data).get}[x["sorte"]](x["nom"])
     return [{"sorte": x["sorte"], "nom": x["nom"], "taille": x["taille"],
              "etat": "remplace" if present(x) else "nouveau"} for x in fichiers]
 
@@ -2529,6 +2539,8 @@ async def configuration_importer(jeton: str):
                         if _type_police(donnees) != x["ext"]:
                             raise HTTPException(415, "police non reconnue")
                         _ecrire_police(donnees, x["ext"], origine="import")
+                    elif x["sorte"] == "logos":
+                        logos.ranger(cfg().data, x["nom"], z.read(x["zip"]), x["ext"])
                     else:
                         await asyncio.get_running_loop().run_in_executor(None, _importer_video, z, x)
                     faits.append(x["zip"])

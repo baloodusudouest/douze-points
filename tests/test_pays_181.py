@@ -104,6 +104,28 @@ def test_les_logos_des_editions(client):
     assert client.get(f"/api/soirees/{s.id}/image/logo").status_code == 200                    # celui de la soirée reste
 
 
+def test_les_logos_voyagent_avec_la_configuration(client):
+    Soiree(client, n=3)
+    client.put("/api/logos-editions", content=paquet(**{"esc-1985.png": image(), "asia-2026.jpg": image(sorte="JPEG")}))
+    zipe = client.get("/api/configuration/export").content
+    assert {"logos/esc-1985.png", "logos/asia-2026.jpg"} <= set(zipfile.ZipFile(io.BytesIO(zipe)).namelist())
+    client.delete("/api/logos-editions")
+    client.put("/api/logos-editions", content=paquet(**{"esc-1985.webp": image((1, 2, 3), "WEBP"), "junior-2012.png": image()}))
+    vu = client.post("/api/configuration/import", content=zipe).json()
+    assert {f["nom"]: f["etat"] for f in vu["fichiers"] if f["sorte"] == "logos"} == {"esc-1985": "remplace", "asia-2026": "nouveau"}
+    r = client.post(f"/api/configuration/import/{vu['jeton']}", json={}).json()
+    assert r["erreurs"] == [] and "logos/esc-1985.png" in r["fichiers"]
+    assert {p.name for p in (main.cfg().data / "logos").iterdir()} == {"esc-1985.png", "asia-2026.jpg", "junior-2012.png"}
+    assert (main.cfg().data / "logos/esc-1985.png").read_bytes() == image()
+
+
+@pytest.mark.parametrize("nom, contenu", [("logos/esc-1985.png", b"pas une image"), ("logos/../esc-1985.png", image()), ("logos/autre.png", image())])
+def test_un_logo_douteux_refuse_tout_l_import(client, nom, contenu):
+    Soiree(client, n=3)
+    zipe = paquet(**{"configuration.json": json.dumps({"appli": main.APPLI, "reglages": {}}), nom: contenu})
+    assert client.post("/api/configuration/import", content=zipe).status_code == 415 and not (main.cfg().data / "logos").exists()
+
+
 def test_un_mauvais_fichier_de_logos(client):
     Soiree(client, n=3)
     assert client.put("/api/logos-editions", content=b"rien").status_code == 415
