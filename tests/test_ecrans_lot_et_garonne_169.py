@@ -74,8 +74,24 @@ def test_l_accueil_d_une_vraie_soiree(serveur, navigateur, api):
         e.contexte.close()
 
 
-def test_le_douze_de_l_habillage(api):
+def test_le_douze_de_la_ville_passe_avant_celui_du_decor(api):
+    """1.82.1 (demande du propriétaire du 01/01/2027)."""
     s = Grande(api)
     ligne = {"concours": "Eurovision", "annee": 2024, "ville": "Malmö", "pays_hote": ""}
-    assert main.douze_de({**ligne, "habillage": "lot-et-garonne"}) == {"id": "lot-et-garonne", "ville": "Lot-et-Garonne"}
+    assert main.douze_de({**ligne, "habillage": "lot-et-garonne"}) == {"id": "2024-malmo", "ville": "Malmö"}
+    burgas = {**ligne, "annee": 2027, "ville": "Burgas", "habillage": "lot-et-garonne"}
+    assert main.douze_de(burgas)["id"] == "2027-burgas" and main._douze_manque(burgas) is None
+    assert main.douze_de({**burgas, "ville": "Agen"}) == {"id": "paris", "ville": "Agen", "de": "Paris"}          # la capitale prête, pas le décor
+    # le choix de l'hôte, dans tous les décors
+    assert main.douze_de({**burgas, "douze_choix": "pays"}) == {"id": "sofia", "ville": "Burgas", "de": "Sofia"}
+    for decor in ("2024-malmo", "2024-malmo-3d", "2024-malmo-photo"):
+        assert main.douze_de({**burgas, "habillage": decor})["id"] == "2027-burgas"
+        assert main.douze_de({**burgas, "habillage": decor, "douze_choix": "decor"}) == {"id": "2024-malmo", "ville": "Burgas", "de": "Malmö"}
+    assert main.douze_de({**burgas, "habillage": "rome-photo", "douze_choix": "decor"})["id"] == "rome"
+    assert main.douze_de({**burgas, "habillage": "", "douze_choix": "decor"}) is None          # Cœurs : celui de l'appli
+    assert main._douze_manque({**burgas, "ville": "Agen"})["de"] == "Paris" and main._douze_manque({**burgas, "ville": "Agen", "douze_choix": "pays"}) is None
+    # rien de connu : celui du décor
+    inconnu = {"concours": "Concours", "annee": 0, "ville": "", "pays_hote": "", "habillage": "lot-et-garonne"}
+    assert main.douze_de(inconnu) == {"id": "lot-et-garonne", "ville": "Lot-et-Garonne"}
+    assert main.douze_de({**inconnu, "ville": "Trifouilly"}) == {"id": "lot-et-garonne", "ville": "Trifouilly", "de": "Lot-et-Garonne"}
     assert main.douze_de({**ligne, "habillage": ""})["id"] == "2024-malmo" and s.id

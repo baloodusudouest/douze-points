@@ -19,6 +19,7 @@
   import { CARTES } from '../arrivees/cartes.js'
   import { srcDouze } from '../douze.svelte.js'
   import BoutonFichier from './BoutonFichier.svelte'
+  import ChoixDouze from '../ChoixDouze.svelte'
   import DouzeVille from './DouzeVille.svelte'
   import Vignette from './Vignette.svelte'
   import { PAVES, carte, ditManques, image, imageTelephone } from './moments.js'
@@ -240,11 +241,11 @@
       {#if soiree?.ville}{@const d = e.decor.douze}
         <li class="pave" class:manque={d.manque} data-element="douze" data-manque={d.manque ? 'douze' : ''}>
           <div class="image grid justify-items-center">{#if d.montre}<img src={srcDouze(d.montre.id, true)} alt="" class="h-18 w-auto" />{:else}<span class="text-grand font-light text-muted-foreground">12</span>{/if}</div>
-          <div class="nom"><h2 class="font-semibold">Le 12 de la ville</h2><p class="text-petit text-muted-foreground">Sur tous les écrans, dès le lancement</p></div>
+          <div class="nom"><h2 class="font-semibold">Le 12 de la soirée</h2><p class="text-petit text-muted-foreground">Sur tous les écrans, dès le lancement</p></div>
           <p class="min-w-0 flex-[2_1_17rem]"><span class="block text-secondaire">{soiree.ville}</span>
-            <span class="block text-petit {d.manque ? 'alerte' : 'text-muted-foreground'}">{d.manque ? (d.manque.de ? `Manque : ${d.manque.de} prête le sien` : 'Manque : celui de l\'appli sert') : d.montre?.ville !== soiree.ville && !d.montre?.id.startsWith('v-') ? `Celui du décor : ${d.montre?.ville}` : 'En place'}</span></p>
+            <span class="block text-petit {d.manque ? 'alerte' : 'text-muted-foreground'}">{d.manque ? (d.manque.de ? `Manque : ${d.manque.de} prête le sien` : 'Manque : celui de l\'appli sert') : { ville: 'En place', pays: `12 du pays : ${d.montre?.de ?? d.montre?.ville ?? ''}`, decor: `12 du décor : ${d.montre ? d.montre.de ?? d.montre.ville : "celui de l'appli"}` }[d.choix]}</span></p>
           <div class="gestes"><Button variant={d.manque ? 'default' : 'outline'} class={d.manque ? 'bouton-manque' : ''} aria-expanded={ouvert === 'douze'} onclick={() => { taire(); vue = ''; ouvert = ouvert === 'douze' ? '' : 'douze' }} data-ouvrir="douze">{ouvert === 'douze' ? 'Fermer' : d.manque ? 'Le faire' : 'Ouvrir'}</Button></div>
-          {#if ouvert === 'douze'}<DouzeVille douze={d} ville={soiree.ville} onchange={lire} />{/if}
+          {#if ouvert === 'douze'}<ChoixDouze soiree={soiree.id} version={`${d.montre?.id}-${d.choix}`} onchange={lire} />{#if d.choix === 'ville'}<DouzeVille douze={d} ville={soiree.ville} onchange={lire} />{/if}{/if}
         </li>
       {/if}
       {#each PAVES as p (p.cle)}

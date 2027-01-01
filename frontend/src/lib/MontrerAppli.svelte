@@ -44,7 +44,8 @@
   const envoyer = (m) => cadre?.contentWindow?.postMessage({ visite: m }, location.origin)
   function donner() {
     if (!pret || !liste.length) return
-    envoyer({ ecran: ici.n ?? 0, fois, emission, entier, habillage: habillage?.donnees ? { id: habillage.id, donnees: $state.snapshot(habillage.donnees) } : null })
+    // 1.82.1 : le lecteur s'ouvre sur une vidéo ou un film : le cadre se prépare sans rien montrer (l'accueil y lançait sa musique d'attente)
+    envoyer({ ecran: ici.n ?? 0, rien: enAttente >= 0, fois, emission, entier, habillage: habillage?.donnees ? { id: habillage.id, donnees: $state.snapshot(habillage.donnees) } : null })
   }
   /** 1.82 : `depart` : le moment où le lecteur s'ouvre (Habillage › Le déroulé) : ses écrans, une vidéo ou le film d'un téléphone. */
   function partir() {
@@ -60,7 +61,7 @@
     if (e.data?.filmFini && ici?.film && e.source === cadreTel?.contentWindow) { aller(tenu ? k : k + 1); return }
     if (e.source !== cadre?.contentWindow || !m) return
     if (m.pret) { pret = true; donner() }
-    if (Number.isInteger(m.ecran) && enAttente >= 0) { const d = enAttente; enAttente = -1; aller(d); return }
+    if (m.prepare) { enAttente = -1; aller(k); return }
     if (court && Number.isInteger(m.ecran) && !lance) { lance = true; envoyer({ tenir: true }); aller(k) }          // la visite est prête : le premier extrait part ; c'est lui qui mène, l'écran ne passe pas seul au suivant
     if (!Number.isInteger(m.ecran) || m.fois !== fois || !ici || ici.video || ici.film || tel || court || m.ecran === ici.n) return
     if (liste[k + 1]?.video || liste[k + 1]?.film) aller(k + 1); else k = Math.max(k, liste.findIndex((x) => x.n === m.ecran))          // il est passé tout seul au suivant

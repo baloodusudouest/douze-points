@@ -39,15 +39,18 @@
     }
     visite = creerVisite(donnees, m.habillage, undefined, cartes, m.entier ? scenesEntieres(donnees.son) : undefined)
     if (voulu) visite.aller(voulu)
-    visiter(visite); visite.tenir(tenu); tour = ++tours; annoncer()
+    visiter(visite); visite.tenir(tenu)
+    if (repos) { if (m.rien) dire({ prepare: true }); return }
+    tour = ++tours; annoncer()
   }
   let tenu = false
+  let repos = false          // 1.82.1 : une vidéo passe par-dessus, même demandée pendant le chargement : aucun écran derrière avant qu'on en demande un
   async function recevoir(e) {
     const m = e.data?.visite
     if (e.origin !== location.origin || e.source !== window.parent || !m) return
     if ('tenir' in m) { tenu = m.tenir; visite?.tenir(tenu); return }
-    if (m.repos) { sons.arreterTout(); tour = 0; return }          // une vidéo passe par-dessus
-    fois = m.fois ?? 0
+    if (m.repos) { repos = true; sons.arreterTout(); tour = 0; return }          // une vidéo passe par-dessus
+    fois = m.fois ?? 0; repos = !!m.rien
     if ('habillage' in m) voulu = m.ecran ?? 0
     if ('habillage' in m) {
       try { await ouvrir(m) } catch (x) { erreur = x.message }

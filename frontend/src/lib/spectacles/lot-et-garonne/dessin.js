@@ -20,14 +20,15 @@ export const place = (X, al) => (al === 'c' ? 2 * Math.min(X, 1920 - X) : al ===
 export class Dessin {
   PASSE = 0.7
   constructor(x) {
-    this.x = x; this.douze = null; this.soiree = null
+    this.x = x; this.douze = null; this.sien = null; this.soiree = null
     // les textes des écrans de l'appli (temps.js, sceneHymne.js), dans notre police
     this.tx = { T: (s, X, Y, px, o = {}) => T(s, X, Y, px, { c: o.c, p: o.p, q: o.q, max: Math.min(o.max ?? 9999, place(X, o.al ?? 'c')), al: o.al ?? 'c', g: o.f === 2 ? 600 : 800 }), puce: (code, X, Y, h) => drapeau(code, X, Y, h), score: (t) => Math.round(carte.score(t)) }
     this.charger({ pays: [], gens: [], classement: [], devant: [], appels: [], titre: [], hote: -1 }, {})
   }
-  async preparer() { this.douze = await image('/douze/lot-et-garonne.webp') }
-  /** `D` : donnees.js ; `A` : images() d'index.js, et `cartes` : Map id → [images]. */
+  async preparer() { this.douze = this.sien = await image('/douze/lot-et-garonne.webp') }
+  /** `D` : donnees.js ; `A` : images() d'index.js, `cartes` : Map id → [images], et `douze` : le « 12 » de la ville (1.82.1 ; sans lui, celui du décor). */
   charger(D, A) {
+    this.douze = A.douze ?? this.sien
     // la couleur et la rivière d'un invité : son rang parmi tous ceux de la soirée, le même sur tous les écrans
     const gens = D.salle?.length ? D.salle : D.gens, rang = new Map(gens.map((g) => +g.id || 0).sort((a, b) => a - b).map((id, k) => [id, k]))
     const GENS = gens.map((g, i) => { const k = rang.get(+g.id || 0) ?? i; return { id: g.id, nom: g.prenom || '', jury: !!g.jury, k, c: INVITES[k % INVITES.length] } }), place = new Map(GENS.map((g, i) => [String(g.id), i]))

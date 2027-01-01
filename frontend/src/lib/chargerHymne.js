@@ -62,18 +62,18 @@ export async function chargerHymne(donnees, { delai = 6000, leger = false, moteu
   }))
   const habillage = donnees.habillage?.donnees
   await preparerPhotos(habillage)
-  return { d, drapeaux, images: { logo, apero, portraits, cartes, douze }, famille, brut: await brut, message: c.message || '', spectacle: await spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur, cartes) }
+  return { d, drapeaux, images: { logo, apero, portraits, cartes, douze }, famille, brut: await brut, message: c.message || '', spectacle: await spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur, cartes, douze) }
 }
 
 /** 1.59 : la mise en scène en volume de l'habillage, avec les données de l'ouverture ; null : pas de mise en scène, ou pas de 3D ici.
  * `moteur` : celui de l'écran en direct ; sinon (le film) le sien, en grand, à rendre avec `spectacle.detruire()`. */
-async function spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur, cartes = new Map()) {
+async function spectacleDe(habillage, donnees, d, drapeaux, portraits, moteur, cartes = new Map(), douze = null) {
   if (!habillage?.decor.scene) return null
   try {
     const m = moteur ? await moteur(habillage.decor.scene) : await creerSpectacle(habillage.decor.scene, { largeur: 1920, samples: 4, ...(globalThis.__DOUZE_POINTS_SPECTACLE ?? {}) })
     if (!m) return null
     const D = deOuverture(donnees, d.cartons)
-    m.charger(D, { ...await imagesDuSpectacle(D, { portraits, drapeaux }), cartes })
+    m.charger(D, { ...await imagesDuSpectacle(D, { portraits, drapeaux }), cartes, douze })
     return Object.assign(m, { D })
   } catch (e) { console.warn('Décor en volume absent de l\'ouverture :', e); return null }
 }

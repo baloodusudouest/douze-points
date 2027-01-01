@@ -215,11 +215,13 @@
     charge = true
     suivreMusique(lu)
   }
+  let parti = false                                // 1.82.1 : l'écran est fermé : une lecture encore en route ne relance pas la musique
   async function relire() {
     if (!d || document.hidden) return
     const g = gestes
     try {
       const lu = await api.get(`${racine}/devoilement`)
+      if (parti) return
       if (g === gestes && lu.etat === 'devoilement') appliquer(lu)
       // 1.9 : le podium a eu son temps, le serveur a terminé le dévoilement : place aux jumeaux
       else if (lu.etat === 'devoilee' && d.etat === 'devoilement') { revenirAttente(true); d.etat = 'devoilee'; vientDeFinir = true; jumeaux = true }
@@ -300,6 +302,7 @@
      .catch(() => {})
     try {
       const lu = await api.get(`${racine}/devoilement`)
+      if (parti) return
       // 1.12 : notre pays n'est ni dans le tableau, ni appelé, ni au podium ; « Et notre pays ? » suit le podium
       if (!tele) { poserDouze(lu.douze); sons.pourEmission(lu.emission) }
       if (!tele) suivreServeur(lu.habillage)              // 1.51 : la régie et l'essai ; l'écran télé le tient de /api/tele
@@ -329,7 +332,7 @@
   function visibilite() {
     if (!document.hidden) { garderEcran(); relire(); if (d?.etat === 'devoilement' && !apercu) api.post(`${racine}/regard`).catch(() => {}) }
   }
-  onDestroy(() => { if (!tele) { adopter('', null); poserDouze(null) } sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(aussi); if (essai) api.post(`${racine}/terminer`).catch(() => {}); try { verrou?.release() } catch { /* rien */ } })
+  onDestroy(() => { parti = true; if (!tele) { adopter('', null); poserDouze(null) } sons.arreterTout(); clearTimeout(attenteVoile); clearInterval(suivi); clearInterval(horlogeEcran); clearInterval(regard); clearTimeout(echeance); clearTimeout(aussi); if (essai) api.post(`${racine}/terminer`).catch(() => {}); try { verrou?.release() } catch { /* rien */ } })
 
   // Le temps qui reste avant le pays suivant (barre rose sous l'addition)
   let resteMs = $derived(auto?.actif && !auto.pause && auto.prochain_dans !== null ? Math.max(0, auto.prochain_dans - (maintenantMs - luA)) : null)

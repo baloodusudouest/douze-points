@@ -677,6 +677,7 @@ PHRASES = {
     "video_deposee": (lambda s, c, d: f"Vidéo « {_dire_video(c)} » déposée.", None, None),
     "video_retiree": (lambda s, c, d: f"Vidéo « {_dire_video(c)} » retirée.", None, None),
     "douze_depose": (lambda s, c, d: f"Le « 12 » de {(d or {}).get('ville', c)} déposé.", None, None),
+    "douze_choisi": (lambda s, c, d: f"« 12 » de {s} : celui {({'ville': 'de la ville', 'pays': 'du pays', 'decor': 'du décor'}).get((d or {}).get('choix'), '?')}.", None, None),
     "douze_retire": (lambda s, c, d: f"Le « 12 » de {(d or {}).get('ville', c)} retiré.", None, None),
     "film_decor_illisible": (lambda s, c, d: f"La télé n'a pas pu lire « {_dire_video(c)} » : la vidéo en cœurs a pris la suite.", None, "automatique"),
     "concours_retire": (lambda s, c, d: f"Concours « {(d or {}).get('nom', '?')} » retiré de la liste proposée.", None, None),
@@ -4325,10 +4326,10 @@ def _creer_test(soiree_id: int, habillage: str | None = None) -> int:
             if source and source.is_file():
                 copies[sorte] = source
         neuf = cx.execute(
-            "INSERT INTO soiree(concours, annee, emission, nom, ville, pays_hote, jeton_invite, cree_le, logo_plaque, appli_emission, habillage, habillage_fige, test) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"], s["pays_hote"],
+            "INSERT INTO soiree(concours, annee, emission, nom, ville, pays_hote, jeton_invite, cree_le, logo_plaque, appli_emission, habillage, habillage_fige, douze_choix, test) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)", (s["concours"], s["annee"], s["emission"], s["nom"], s["ville"], s["pays_hote"],
                                             secrets.token_urlsafe(18), maintenant(), s["logo_plaque"], s["appli_emission"], s["habillage"],
-                                            s["habillage_fige"] if (s["habillage"] or "").startswith("perso-") else None)).lastrowid
+                                            s["habillage_fige"] if (s["habillage"] or "").startswith("perso-") else None, s["douze_choix"])).lastrowid
         cx.execute("INSERT INTO chanson(soiree_id, ordre, pays, code_pays, artiste, titre, statut, lien_youtube, lien_spotify, lien_apple) "
                    "SELECT ?, ordre, pays, code_pays, artiste, titre, statut, lien_youtube, lien_spotify, lien_apple FROM chanson WHERE soiree_id=? ORDER BY ordre", (neuf, soiree_id))
         cx.execute("INSERT INTO participation(soiree_id, invite_id) SELECT ?, p.invite_id FROM participation p JOIN invite i "
@@ -7562,20 +7563,27 @@ def _pourquoi_12(ident: str) -> str:
 
 def _douze_manque(s) -> dict | None:
     """1.82 (demande du propriétaire du 01/01/2027) : la ville de la soirée n'a pas son « 12 » (celui de la capitale le remplace, ou celui de
-    l'appli) ; None : rien à faire. { cle, ville, pays, de }"""
+    l'appli) ; None : rien à faire, ou l'hôte a choisi un autre « 12 » (1.82.1). { cle, ville, pays, de }"""
+    if _douze_choisi(s) != "ville":
+        return None
     ville, d = (s["ville"] or "").strip(), douze_de(s)
     if not ville or (d and not d.get("de")) or not (ident := douze_ville.cle(cle_ville(ville))):
         return None
     return {"cle": ident, "ville": ville, "pays": code_hote(s), "de": d["de"] if d else ""}
 
 
-def douze_de(s) -> dict | None:
-    """Le « 12 » de la soirée : celui de l'édition, sinon de la ville, sinon de la capitale du pays hôte. 1.80 (demande du propriétaire du
-    01/01/2027) : le « 12 » est toujours celui du pays qui organise. Une ville sans image prend celui de sa capitale et garde son nom dessous
-    (`de` : la ville du « 12 » prêté). Ni ville ni pays connus : le « 12 » de l'appli (None). 1.69 : un thème personnel qui a le sien le met
-    à la place."""
-    if (theme := dict(s).get("habillage") or "") in habillages.THEMES and theme in DOUZE:
-        return {"id": theme, "ville": DOUZE[theme]["ville"]}
+# 1.82.1 (demande du propriétaire du 01/01/2027) : dans tous les décors, le « 12 » de la ville, celui du pays ou celui du décor, au choix pour
+# chaque soirée ; sans choix, ou si le choisi n'existe pas, le premier qui existe, dans cet ordre.
+DOUZE_CHOIX = ("ville", "pays", "decor")
+
+
+def _douze_choisi(s) -> str:
+    choix = dict(s).get("douze_choix") or ""
+    return choix if choix in DOUZE_CHOIX else "ville"
+
+
+def _douze_de_la_ville(s) -> dict | None:
+    """Celui de l'édition, ou de la ville (déposé par l'hôte, sinon fourni)."""
     c, annee, ville = cle_pays(s["concours"] or ""), int(s["annee"] or 0), cle_ville(s["ville"] or "")
     grand = "eurovision" in c and not re.search("junior|asia|asie", c)
     disparu, sa_ville = _DOUZE_DISPARUS.get(("eurovision" if grand else "intervision" if "intervision" in c else "", annee), ("", ""))
@@ -7586,12 +7594,73 @@ def douze_de(s) -> dict | None:
             return depose
         siens = [i for i, f in _DOUZE_FORMES if ville in f]
         ici = next((i for i in siens if grand and i.startswith(f"{annee}-")), siens[0] if siens else None)
-        if not ici and (ici := _DOUZE_PAYS.get(s["pays_hote"] or PAYS_DES_VILLES.get(ville))):
-            return {"id": ici, "ville": s["ville"].strip(), "de": DOUZE[ici]["ville"]}
     else:
         ici = next((i for i in DOUZE if grand and i.startswith(f"{annee}-")), None) if not s["pays_hote"] or s["pays_hote"] == HOTES.get(annee) else None
-        ici = ici or _DOUZE_PAYS.get(code_hote(s))
     return {"id": ici, "ville": DOUZE[ici]["ville"]} if ici else None
+
+
+def _douze_du_pays(s) -> dict | None:
+    """Celui de la capitale du pays hôte. Une ville inconnue, sans pays choisi, n'en a pas : l'année ne suffit pas à le deviner."""
+    ville = cle_ville(s["ville"] or "")
+    connu = not ville or s["pays_hote"] or ville in PAYS_DES_VILLES
+    ici = _DOUZE_PAYS.get(code_hote(s)) if connu else None
+    return {"id": ici, "ville": DOUZE[ici]["ville"]} if ici else None
+
+
+def _douze_du_decor(s) -> dict | None:
+    """Celui du lieu dont parle l'habillage (le graphique, la 3D et la photo d'une édition ont le même) ; None : Cœurs et les habillages de l'hôte,
+    qui ont celui de l'appli."""
+    decor = dict(s).get("habillage") or ""
+    lieu = cle_ville((CLINS.get(decor) or {}).get("ville") or "")
+    ici = next((i for i in (decor, habillages.graphique_de(decor)) if i in DOUZE), None) or next((i for i, f in _DOUZE_FORMES if lieu and lieu in f), None)
+    return {"id": ici, "ville": DOUZE[ici]["ville"]} if ici else None
+
+
+_DOUZE_LIRE = {"ville": _douze_de_la_ville, "pays": _douze_du_pays, "decor": _douze_du_decor}
+
+
+def douze_de(s) -> dict | None:
+    """Le « 12 » de la soirée : celui que l'hôte a choisi (`douze_choix`), sinon le premier qui existe : la ville, le pays, le décor (1.82.1).
+    Une ville dont ce n'est pas le « 12 » garde son nom dessous (`de` : la ville du « 12 » prêté). Aucun : le « 12 » de l'appli (None)."""
+    choix, ville = _douze_choisi(s), (s["ville"] or "").strip()
+    sien = _douze_de_la_ville(s)
+    if choix == "decor":
+        d = _douze_du_decor(s)                    # Cœurs : celui de l'appli, voulu
+    else:
+        d = next((x for c in (choix, *DOUZE_CHOIX) if (x := _DOUZE_LIRE[c](s))), None)
+    if d and ville and (not sien or d["id"] != sien["id"]):
+        return {"id": d["id"], "ville": ville, "de": d["ville"]}
+    return d
+
+
+def _douze_options(s) -> dict:
+    """Ce que l'hôte peut choisir : { choix, options: [{ cle, id, ville }] } ; `id` vide : il n'y en a pas (pour le décor : celui de l'appli)."""
+    options = [{"cle": c, **(_DOUZE_LIRE[c](s) or {"id": "", "ville": ""})} for c in DOUZE_CHOIX]
+    return {"choix": _douze_choisi(s), "options": options, "montre": douze_de(s)}
+
+
+@app.get("/api/soirees/{soiree_id}/douze")
+def douze_choix_lire(soiree_id: int):
+    with lecture(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        return {**_douze_options(s), "modifiable": s["etat"] in MODIFIABLE}
+
+
+@app.put("/api/soirees/{soiree_id}/douze")
+def douze_choisir(soiree_id: int, corps: dict = Body(...)):
+    """Jusqu'au dévoilement ; l'écran le prend à sa lecture suivante, et l'ouverture déjà tournée est à refaire."""
+    choix = str(corps.get("choix") or "")
+    if choix not in DOUZE_CHOIX:
+        raise HTTPException(422, "Choix inconnu.")
+    with base(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+        if s["etat"] not in MODIFIABLE:
+            raise HTTPException(409, "Le dévoilement a commencé : le 12 ne change plus.")
+        if choix != "decor" and not _DOUZE_LIRE[choix](s):
+            raise HTTPException(422, "Cette soirée n'a pas ce 12.")
+        cx.execute("UPDATE soiree SET douze_choix=? WHERE id=?", (choix, soiree_id))
+        journal(cx, "douze_choisi", str(soiree_id), {"choix": choix})
+        return {**_douze_options(_soiree(cx, soiree_id)), "modifiable": True}
 
 
 def douze_a_l_ecran(s) -> dict | None:
@@ -8866,19 +8935,19 @@ def _decor_de(emission: str) -> dict:
     """La prochaine soirée de cette émission et son décor : { id, nom, soiree } ; sans soirée à venir, Cœurs."""
     with lecture(cfg().data) as cx:
         r = emission in EMISSIONS_A_PART and cx.execute(
-            "SELECT id, nom, habillage, etat, ville, pays_hote, concours, annee FROM soiree WHERE emission=? AND test=0 AND etat IN ('brouillon','ouverte') "
+            "SELECT id, nom, habillage, douze_choix, etat, ville, pays_hote, concours, annee FROM soiree WHERE emission=? AND test=0 AND etat IN ('brouillon','ouverte') "
             "ORDER BY date IS NULL, date, id DESC LIMIT 1", (emission,)).fetchone()
         ident = r["habillage"] or "" if r else ""
         d = habillages.trouver(cx, ident) if ident else None
     return {"id": ident if d else "", "nom": d["nom"] if d else habillages.COEURS["nom"], "soiree": {"id": r["id"], "nom": r["nom"], "ville": (r["ville"] or "").strip()} if r else None,
-            "douze": {"montre": douze_de(r), "manque": _douze_manque(r)} if r else None, "logo": _logo_officiel(r) if r else None}
+            "douze": {"montre": douze_de(r), "manque": _douze_manque(r), "choix": _douze_choisi(r)} if r else None, "logo": _logo_officiel(r) if r else None}
 
 
 def _villes_sans_12(vues: dict) -> list[dict]:
     """1.82 : les villes sans « 12 » des autres soirées à venir (émission unique, deuxième finale, soirée test), une ligne par ville."""
     deja = {d["douze"]["manque"]["cle"] for d in vues.values() if d["douze"] and d["douze"]["manque"]}
     with lecture(cfg().data) as cx:
-        rangs = cx.execute("SELECT id, nom, habillage, ville, pays_hote, concours, annee FROM soiree WHERE etat IN ('brouillon','ouverte') AND ville<>'' "
+        rangs = cx.execute("SELECT id, nom, habillage, douze_choix, ville, pays_hote, concours, annee FROM soiree WHERE etat IN ('brouillon','ouverte') AND ville<>'' "
                            "ORDER BY date IS NULL, date, id DESC").fetchall()
     sortie = []
     for r in rangs:

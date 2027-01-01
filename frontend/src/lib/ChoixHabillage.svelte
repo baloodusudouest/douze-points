@@ -2,6 +2,7 @@
   // 1.52 : l'habillage de la télé se choisit pour chaque soirée, au-dessus des images de l'évènement, jusqu'au dévoilement ; la télé le prend dans
   // la seconde. 1.82 : ici, le décor choisi ; il se change dans « Importer l'habillage » (lib/habillage/Importer.svelte), comme à la création.
   import ApercuHabillage from './ApercuHabillage.svelte'
+  import ChoixDouze from './ChoixDouze.svelte'
   import { Button } from './components/ui/button/index.js'
   let { soiree } = $props()
   const choisi = $derived(soiree.habillage?.id ?? '')
@@ -15,5 +16,6 @@
     <div class="w-48 max-w-full">{#key choisi}<ApercuHabillage habillage={actuel} />{/key}</div>
     <p class="min-w-0 flex-1 basis-40"><span class="block font-medium" data-habillage-actuel>{actuel.nom}</span><span class="block text-petit text-muted-foreground">{actuel.description}</span></p>
     <Button variant="outline" href={`#/habillage/importer?soiree=${soiree.id}`} data-changer-habillage>{choisi ? "Changer l'habillage" : "Importer l'habillage"}</Button>
+    <ChoixDouze soiree={soiree.id} version={`${choisi}-${soiree.ville}-${soiree.pays_hote}-${soiree.annee}`} />
   </div>
 </section>

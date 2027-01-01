@@ -98,3 +98,31 @@ def test_177_le_film_des_invites(serveur, navigateur, api, rituel, taille, tacti
         assert ecrits == []
     finally:
         e.contexte.close()
+
+
+def test_1821_un_extrait_ouvert_seul_ne_joue_que_le_sien(serveur, navigateur, api, rituel):  # noqa: F811
+    """1.82.1 (demande du propriétaire du 01/01/2027) : « Avant le dévoilement » s'ouvrait avec la musique d'attente par-dessus."""
+    e = Ecran(navigateur, PC)
+    e.contexte.add_init_script(ESPION)
+    p = e.page
+    try:
+        entrer(p, f"{serveur}/#/habillage?emission=demi1")
+        for _ in range(2):
+            p.locator("[data-lire=avant]").click()
+            p.locator("[data-montrer=attente] video").wait_for(timeout=20000)
+            p.locator("[data-montrer-rester]").click()
+            p.wait_for_timeout(5000)
+            assert p.evaluate("window.__LUS") == []          # la vidéo porte son propre son
+            p.get_by_role("button", name="Fermer").click()
+        # l'accueil quitté pendant qu'il se charge ne relance rien derrière l'écran suivant
+        p.locator("[data-lire=attente]").click()
+        p.locator("[data-montrer=accueil]").wait_for(timeout=20000)
+        p.frame_locator("[data-montrer] iframe").locator("body").wait_for()
+        p.locator("[data-montrer-ecran]").select_option(label=next(o for o in p.locator("[data-montrer-ecran] option").all_inner_texts() if o.endswith("Avant le dévoilement")))
+        p.locator("[data-montrer-rester]").click()
+        p.wait_for_timeout(600)
+        n = len(p.evaluate("window.__LUS"))
+        p.wait_for_timeout(5000)
+        assert len(p.evaluate("window.__LUS")) == n
+    finally:
+        e.contexte.close()

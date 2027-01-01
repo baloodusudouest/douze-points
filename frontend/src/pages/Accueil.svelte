@@ -179,7 +179,9 @@
   // 1.44.1 (demande du propriétaire du 24/12/2026) : la musique d'attente se tait en fondu quand un sachet arrive, et reprend en
   // douceur, là où elle en était, quand on revient sur cet écran (plusieurs sachets de suite : elle attend le dernier)
   let reprise = null                // où en était la musique (s) ; null : rien à reprendre
+  let parti = false                 // 1.82.1 : l'écran est fermé : une lecture encore en route ne relance pas la musique derrière le suivant
   function musiqueAttente(tous = false) {
+    if (parti) return
     // 1.46 : sur la télé, la musique tient tant qu'on est à l'accueil ; 1.58 : ensuite, celle du mode d'emploi (sons.consignes)
     if (phase ? phase !== 'accueil' : tous) { sons.arreter('attente'); reprise = null; return }
     if (courant || lancement || file.length || ouverture) { reprise = sons.arreter('attente', { fondu: 0.5 }) ?? reprise; return }
@@ -253,6 +255,7 @@
   async function surveiller() {
     try {
       const d = await api.get(`/api/soirees/${soiree.id}`)
+      if (parti) return
       if (chansons.length !== d.chansons.length) chansons = d.chansons
       const gens = d.participants.filter((g) => g.etat !== 'ecarte')
       attendus = gens.length
@@ -283,12 +286,13 @@
     if (enScene) preparer(E.decor.scene)
     // 1.41 : les valeurs sont dans `reglages` depuis la 1.33 ; lues au premier niveau, elles étaient ignorées
     try { reglages = { ...reglages, ...(await api.get('/api/reglages')).reglages }; sons.regler(reglages) } catch { /* défauts */ }
+    if (parti) return
     const genres = arrivee === 'alterne' ? GENRES : [genreDe(arrivee)].filter(Boolean)       // 1.61 : décors prêts avant la première arrivée
     if (genres.length) import('$lib/arrivees/moteur.js').then((m) => genres.forEach((g) => m.precharger(g).catch(() => {})))
     surveiller()
     minuterieEtat = setInterval(() => { if (!document.hidden) surveiller() }, 3000)
   })
-  onDestroy(() => { if (!tele) { adopter('', null); poserDouze(null) } clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); clearTimeout(minuteCibles); sons.arreter('attente') })
+  onDestroy(() => { parti = true; if (!tele) { adopter('', null); poserDouze(null) } clearInterval(minuterieEtat); clearTimeout(minuteMode); clearTimeout(minutePose); clearTimeout(minuteCibles); sons.arreter('attente') })
 
   const qr = adresse(`/api/soirees/${soiree.id}/qr.svg`)
   const image = (sorte) => (soiree.images[sorte] ? `/api/soirees/${soiree.id}/image/${sorte}?v=${soiree.images[sorte]}` : null)

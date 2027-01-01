@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.82.1 — 01/01/2027
+Le « 12 » au choix, et un seul son par extrait (demandes du propriétaire).
+- **Le « 12 » de la ville, du pays ou du décor**, pour chaque soirée et dans tous les décors : dans Habillage › Le déroulé, et sur la page de la soirée, jusqu'au dévoilement. Sans choix, c'est celui de la ville ; s'il manque, celui du pays ; sinon celui du décor. Avec le décor Lot-et-Garonne, une soirée à Burgas montre donc le « 12 » de Burgas, sur tous les écrans, sur les téléphones et dans l'ouverture.
+- Une vidéo d'ouverture déjà tournée avec un autre « 12 » est « à refaire ».
+- **Corrigé** : un extrait ouvert dans Le déroulé jouait aussi la musique d'attente. L'écran d'accueil, chargé derrière puis fermé, la relançait.
+
 ## 1.82.0 — 01/01/2027
 L'onglet « Habillage » (demande du propriétaire) : les sons, les vidéos et les décors quittent les Réglages.
 - **Le déroulé** : toute la soirée dans l'ordre, pour chaque émission et dans son décor. En orange, ce qui manque : pas de fichier à l'émission, calage à refaire, vidéo pas filmée dans ce décor. Chaque pavé dit ce qu'on voit et ce qu'on entend, et son bouton dépose, remplace ou cale. Les 27 moments sont en images ; on en touche une, il se joue sur cet appareil.
