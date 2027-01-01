@@ -5,6 +5,6 @@
   let { etat, titre, onplier } = $props()
 </script>
 
-<Button variant="ghost" size="icon" class="absolute top-3 right-3" aria-expanded={!etat.plie} aria-label="{etat.plie ? 'Déplier' : 'Replier'} « {titre} »" onclick={onplier} data-plier={titre}>
+<Button variant="ghost" size="icon" class="absolute top-1 right-1 border-transparent" aria-expanded={!etat.plie} aria-label="{etat.plie ? 'Déplier' : 'Replier'} « {titre} »" onclick={onplier} data-plier={titre}>
   <ChevronDown class="transition-transform {etat.plie ? '' : 'rotate-180'}" aria-hidden="true" />
 </Button>
