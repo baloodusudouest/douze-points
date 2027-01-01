@@ -25,7 +25,7 @@ export const MONDE = monde({
   chiffre: S.plat(), mises: ['droite', 'bas', 'gauche'], style: CAM.travelling(21),
   // des petits tas de cailloux dans la clairière, trois rangs en demi-cercle
   place: (r, n) => { const k = floor(r / 9), m = min(9, n - k * 9), c = (r % 9) - (m - 1) / 2; return [c * (2.75 + k * 0.35), 0.1, 5.5 - k * 4.6 - abs(c) * 0.12] },
-  tas: T.pyramide(0.46), unite: 0.5, etiq: [0, -0.15, 0.9], ancres: { 8: [0, 3.4, 0] }, cam: { 8: [[0, 0.36, 23, 0.06, 0, 0], [0, 0.33, 25.5, 0.04, 0, 0]] }, hTop: 38, pTop: 44, vide8: 1,
+  tas: T.pyramide(0.46), unite: 0.5, etiq: [0, -0.15, 0.9], ancres: { 8: [0, 3.4, 0] }, cam: { 8: [[0, 0.36, 25.5, 0.04, 0, 0], [0, 0.33, 25.5, 0.04, 0, 0]] }, hTop: 38, pTop: 44, vide8: 1,
   chemin: (p) => [-6 + p * 12 + sin(p * 11) * 0.9, 2 + p * 7.4, 5 - p * 9],
   base: [0, 5.6, 0], groupe: G.arc(9, 6.2, 1.3), autour: AU.anneau(0.55, 0.55, { r: 4.5, e: 1.5, v: 0.25 }), lien: LI.arc(0.45, 0.6),
   entree: (p) => ({ z: -(1 - p) * 12, a: p }),
