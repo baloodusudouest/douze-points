@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.80.0 — 01/01/2027
+Le « 12 » est toujours celui du pays qui organise (demande du propriétaire).
+- **32 « 12 » de plus**, avec leur « Pourquoi ce 12 ? » : les onze pays de l'Eurovision Asia, les pays passés par l'Intervision, et deux pays disparus qui ont organisé un concours. Il y en a 98.
+- **Une ville sans image prend le « 12 » de sa capitale** au lieu du « 12 » classique, et garde son nom dessous : Sotchi avec celui de Moscou, Sopot avec celui de Varsovie, Göteborg avec celui de Stockholm.
+- **La Tchécoslovaquie** pour l'Intervision 1968 (Karlovy Vary), **la Yougoslavie** pour l'Eurovision 1990 (Zagreb). Prague et Bratislava gardent le leur.
+- 28 pays de plus dans la liste des villes : le pays hôte se remplit tout seul pour Séoul, Riyad ou Brasilia.
+- Une ville inconnue, sans pays choisi, garde le « 12 » de l'appli.
+
 ## 1.79.2 — 01/01/2027
 
 - « Essayer sur cet appareil » : tu choisis le décor de la télé juste sous le bouton (thèmes, les tiens, chaque édition en graphique, 3D ou photo). L'appareil le retient ; aucune soirée ne change.

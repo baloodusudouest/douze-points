@@ -24,7 +24,7 @@ def poser(sid, **champs):
 
 @pytest.mark.parametrize("nom, habillage, annee, ville", [
     ("coeurs", "", 2026, ""), ("malmo", "2024-malmo", 2024, "Malmö"), ("monde", "2023-liverpool", 2031, "Reykjavik"),
-    ("photo", "2014-copenhague-photo", 2014, "Copenhague"), ("sans", "", 2031, "Nice"),
+    ("photo", "2014-copenhague-photo", 2014, "Copenhague"), ("sans", "", 2031, "Trifouilly"),
     ("pierre", "2014-copenhague", 2014, "Copenhague"), ("pierre-mots", "2014-copenhague", 2014, "Copenhague")])
 def test_le_generique(serveur, navigateur, api, lieux, nom, habillage, annee, ville):
     sid = soiree_finale(api)
@@ -55,7 +55,8 @@ def test_le_generique(serveur, navigateur, api, lieux, nom, habillage, annee, vi
         api.delete("/api/sons/hymne")
 
 
-@pytest.mark.parametrize("nom, annee, ville", [("bakou", 2012, "Bakou"), ("longue", 2031, "Andorre-la-Vieille"), ("courte", 2010, "Oslo")])
+@pytest.mark.parametrize("nom, annee, ville", [("bakou", 2012, "Bakou"), ("longue", 2031, "Andorre-la-Vieille"), ("courte", 2010, "Oslo"),
+                                               ("pretee", 1985, "Göteborg"), ("disparu", 1990, "Zagreb")])
 def test_a_la_tele_et_sur_les_telephones(serveur, navigateur, api, lieux, nom, annee, ville):
     sid = soiree_finale(api)
     poser(sid, annee=annee, ville=ville, logo="", apero="")

@@ -1,10 +1,10 @@
-// 1.62 (demande du propriétaire du 28/12/2026) : le « 12 » de la ville hôte. Le serveur dit lequel ({ id, ville } ou null, `douze_de` dans
+// 1.62 (demande du propriétaire du 28/12/2026) : le « 12 » de la ville hôte. Le serveur dit lequel ({ id, ville } ou null ; 1.80 : `ville` est celle de la soirée, même quand le « 12 » est prêté par la capitale ; `douze_de` dans
 // app/main.py) ; images : public/douze/<id>.webp (1100 × 663, fond transparent) et <id>-petit.webp. Sans ville connue : le « 12 » de l'appli.
 import { contourDe, E, enMonde } from './habillage.js'
 
 /** Celui de la soirée à l'écran, lu par Logo.svelte où qu'il soit. */
 export const douze = $state({ id: '', ville: '' })
-export function poserDouze(d) { if (douze.id !== (d?.id ?? '')) Object.assign(douze, { id: d?.id ?? '', ville: d?.ville ?? '' }) }
+export function poserDouze(d) { if (douze.id !== (d?.id ?? '') || douze.ville !== (d?.ville ?? '')) Object.assign(douze, { id: d?.id ?? '', ville: d?.ville ?? '' }) }
 export const srcDouze = (id, petit = false) => `/douze/${id}${petit ? '-petit' : ''}.webp`
 
 const RAPPORT = 663 / 1100

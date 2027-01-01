@@ -5226,7 +5226,7 @@ def invite_decor(jeton: str):
     caches = s["etat"] not in FINIES
     montres = [c for c in clins["clins"] if not (caches and c["quand"] in CLINS_DU_DEVOILEMENT)]
     return {"id": s["habillage"] or "", "nom": nom, **clins, "clins": montres, "suite": len(montres) < len(clins["clins"]),
-            "douze": {**douze, "pourquoi": DOUZE[douze["id"]]["pourquoi"]} if douze else None}
+            "douze": {**douze, "pourquoi": (f"Un 12 prêté par {douze['de']}. " if douze.get("de") else "") + DOUZE[douze["id"]]["pourquoi"]} if douze else None}
 
 
 def _ouverte(s) -> None:
@@ -7298,7 +7298,7 @@ def code_hote(s) -> str:
 
 
 # 1.62 (demande du propriétaire du 28/12/2026) : le « 12 » de la ville hôte, une matière par ville. app/douze.json : 18 éditions (« 2024-malmo »)
-# et 47 capitales ; images dans frontend/public/douze (<id>.webp, et <id>-petit.webp pour les cartes).
+# et les capitales (1.80 : aussi celles de l'Intervision et de l'Eurovision Asia, et deux pays disparus) ; images dans frontend/public/douze (<id>.webp, et <id>-petit.webp pour les cartes).
 DOUZE: dict[str, dict] = json.loads((Path(__file__).parent / "douze.json").read_text(encoding="utf-8"))
 
 
@@ -7315,18 +7315,27 @@ for _i, _f in _DOUZE_FORMES:
     _p = PAYS_DES_VILLES.get(next(iter(_f)))
     if _p and (_i[0].isdigit() is False or _p in {"AT", "AZ", "DK", "NO", "PT", "SE", "UA"} and DOUZE[_i]["ville"] not in ("Malmö",)):
         _DOUZE_PAYS.setdefault(_p, _i)
+# 1.80 (choix du propriétaire du 01/01/2027) : deux pays disparus, pour l'édition et la ville où ils recevaient (Prague et Bratislava gardent le leur)
+_DOUZE_DISPARUS = {("eurovision", 1990): ("yougoslavie", "Zagreb"), ("intervision", 1968): ("tchecoslovaquie", "Karlovy Vary")}
 
 
 def douze_de(s) -> dict | None:
-    """Le « 12 » de la soirée : celui de l'édition, sinon de la ville, sinon de la capitale du pays hôte. Une ville écrite dont on n'a pas
-    d'image garde le « 12 » de l'appli (None). 1.69 : un thème personnel qui a le sien le met à la place."""
+    """Le « 12 » de la soirée : celui de l'édition, sinon de la ville, sinon de la capitale du pays hôte. 1.80 (demande du propriétaire du
+    01/01/2027) : le « 12 » est toujours celui du pays qui organise. Une ville sans image prend celui de sa capitale et garde son nom dessous
+    (`de` : la ville du « 12 » prêté). Ni ville ni pays connus : le « 12 » de l'appli (None). 1.69 : un thème personnel qui a le sien le met
+    à la place."""
     if (theme := dict(s).get("habillage") or "") in habillages.THEMES and theme in DOUZE:
         return {"id": theme, "ville": DOUZE[theme]["ville"]}
     c, annee, ville = cle_pays(s["concours"] or ""), int(s["annee"] or 0), cle_ville(s["ville"] or "")
     grand = "eurovision" in c and not re.search("junior|asia|asie", c)
+    disparu, sa_ville = _DOUZE_DISPARUS.get(("eurovision" if grand else "intervision" if "intervision" in c else "", annee), ("", ""))
+    if disparu and ville in ("", cle_ville(sa_ville)):
+        return {"id": disparu, "ville": sa_ville}
     if ville:
         siens = [i for i, f in _DOUZE_FORMES if ville in f]
         ici = next((i for i in siens if grand and i.startswith(f"{annee}-")), siens[0] if siens else None)
+        if not ici and (ici := _DOUZE_PAYS.get(s["pays_hote"] or PAYS_DES_VILLES.get(ville))):
+            return {"id": ici, "ville": s["ville"].strip(), "de": DOUZE[ici]["ville"]}
     else:
         ici = next((i for i in DOUZE if grand and i.startswith(f"{annee}-")), None) if not s["pays_hote"] or s["pays_hote"] == HOTES.get(annee) else None
         ici = ici or _DOUZE_PAYS.get(code_hote(s))

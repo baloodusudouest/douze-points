@@ -259,6 +259,134 @@
   "ville": "Zagreb",
   "pourquoi": "Des cœurs en pain d'épice glacés de rouge, les licitars, que l'on offre à ceux qu'on aime."
  },
+ "bangkok": {
+  "ville": "Bangkok",
+  "pourquoi": "Des éclats de verre, de miroir et de porcelaine : la mosaïque qui fait briller les toits et les murs des palais thaïlandais."
+ },
+ "dacca": {
+  "ville": "Dacca",
+  "pourquoi": "La tôle peinte des cyclo-pousses : fleurs, paons et couleurs vives. À Dacca, chaque véhicule est un tableau qui roule."
+ },
+ "hanoi": {
+  "ville": "Hanoï",
+  "pourquoi": "De la laque, polie couche après couche, avec de la nacre et de la coquille d'œuf. Les peintres de Hanoï en ont fait un art."
+ },
+ "katmandou": {
+  "ville": "Katmandou",
+  "pourquoi": "Une fenêtre en bois sculpté et ajouré, comme celles des vieilles maisons de la vallée de Katmandou."
+ },
+ "kuala-lumpur": {
+  "ville": "Kuala Lumpur",
+  "pourquoi": "Un batik : de la cire chaude protège les dessins pendant que l'on teint le tissu. L'hibiscus est la fleur nationale."
+ },
+ "manille": {
+  "ville": "Manille",
+  "pourquoi": "Des coquilles de capiz, si fines que la lumière les traverse. On en faisait les carreaux des fenêtres, avant le verre."
+ },
+ "oulan-bator": {
+  "ville": "Oulan-Bator",
+  "pourquoi": "Une selle de cavalier : du cuir rouge et de l'argent ciselé. En Mongolie, on apprend à monter presque en même temps qu'à marcher."
+ },
+ "phnom-penh": {
+  "ville": "Phnom Penh",
+  "pourquoi": "Un krama, l'écharpe à petits carreaux que tout le monde porte au Cambodge : sur la tête, au cou, ou pour porter bébé."
+ },
+ "seoul": {
+  "ville": "Séoul",
+  "pourquoi": "Un bojagi : des chutes de tissu cousues ensemble pour emballer les cadeaux. Rien ne se perd, et la lumière passe à travers."
+ },
+ "thimphou": {
+  "ville": "Thimphou",
+  "pourquoi": "Les corniches de bois peint des maisons du Bhoutan : des fleurs, des nuages et des rangées de petits cubes."
+ },
+ "vientiane": {
+  "ville": "Vientiane",
+  "pourquoi": "Des fleurs de frangipanier, le dok champa : c'est la fleur nationale du Laos."
+ },
+ "pekin": {
+  "ville": "Pékin",
+  "pourquoi": "De la laque rouge sculptée : des dizaines de couches posées une à une, puis creusées au couteau."
+ },
+ "new-delhi": {
+  "ville": "New Delhi",
+  "pourquoi": "Du marbre blanc incrusté de pierres fines, comme les fleurs qui courent sur les murs du Taj Mahal."
+ },
+ "astana": {
+  "ville": "Astana",
+  "pourquoi": "Un bijou des steppes : de l'argent gravé et des cornalines rouges, comme en portent les femmes kazakhes les jours de fête."
+ },
+ "bichkek": {
+  "ville": "Bichkek",
+  "pourquoi": "Un shyrdak, le tapis de feutre des yourtes : deux couleurs découpées ensemble, puis emboîtées et cousues."
+ },
+ "tachkent": {
+  "ville": "Tachkent",
+  "pourquoi": "De l'ikat : les fils sont teints avant d'être tissés, et c'est ce qui donne au dessin ses bords flous."
+ },
+ "douchanbe": {
+  "ville": "Douchanbé",
+  "pourquoi": "Du lapis-lazuli, la pierre bleue des montagnes du Pamir. Broyée, elle donnait le plus beau bleu des peintres."
+ },
+ "achgabat": {
+  "ville": "Achgabat",
+  "pourquoi": "Du marbre blanc et de l'or : la ville détient le record du monde de la concentration d'immeubles en marbre blanc."
+ },
+ "riyad": {
+  "ville": "Riyad",
+  "pourquoi": "De la terre crue, des créneaux et des triangles découpés : les maisons anciennes de la région du Nejd, autour de Riyad."
+ },
+ "doha": {
+  "ville": "Doha",
+  "pourquoi": "Des perles fines. Avant le pétrole et le gaz, le Qatar vivait de la pêche aux perles."
+ },
+ "abou-dhabi": {
+  "ville": "Abou Dhabi",
+  "pourquoi": "Des feuilles de palmier teintes et tressées : on en fait des paniers, des nattes et des couvre-plats aux Émirats."
+ },
+ "le-caire": {
+  "ville": "Le Caire",
+  "pourquoi": "De la faïence égyptienne, turquoise et bleue : les Égyptiens la fabriquaient déjà il y a plus de 5 000 ans."
+ },
+ "addis-abeba": {
+  "ville": "Addis-Abeba",
+  "pourquoi": "Des grains de café et leurs cerises rouges : le caféier arabica vient des forêts d'Éthiopie."
+ },
+ "nairobi": {
+  "ville": "Nairobi",
+  "pourquoi": "Des rangs de petites perles de couleur, comme les colliers que font les femmes massaï."
+ },
+ "pretoria": {
+  "ville": "Pretoria",
+  "pourquoi": "Des fleurs de jacaranda. Chaque printemps, en octobre, des milliers d'arbres colorent les rues de Pretoria en violet."
+ },
+ "antananarivo": {
+  "ville": "Antananarivo",
+  "pourquoi": "Du raphia tressé et des gousses de vanille : les deux viennent de Madagascar."
+ },
+ "brasilia": {
+  "ville": "Brasilia",
+  "pourquoi": "Du béton blanc tout en courbes et du verre bleu : une capitale sortie de terre en moins de quatre ans, avec Oscar Niemeyer."
+ },
+ "bogota": {
+  "ville": "Bogota",
+  "pourquoi": "De l'or et des émeraudes : Bogota a un grand musée de l'or, et la Colombie des émeraudes parmi les plus belles du monde."
+ },
+ "caracas": {
+  "ville": "Caracas",
+  "pourquoi": "Des cabosses de cacao. Celui du Venezuela est l'un des plus recherchés par les chocolatiers."
+ },
+ "la-havane": {
+  "ville": "La Havane",
+  "pourquoi": "Des morceaux de belles américaines des années 1950 : à La Havane, elles roulent toujours."
+ },
+ "tchecoslovaquie": {
+  "ville": "Tchécoslovaquie",
+  "pourquoi": "Des boules de verre soufflé, peintes à la main : une spécialité de Bohême. En 1968, le pays organisait l'Intervision."
+ },
+ "yougoslavie": {
+  "ville": "Yougoslavie",
+  "pourquoi": "Six matières pour six républiques : en 1990, Zagreb recevait l'Eurovision au nom de la Yougoslavie."
+ },
  "lot-et-garonne": {
   "ville": "Lot-et-Garonne",
   "pourquoi": "Des courants côte à côte, comme les rivières du Lot-et-Garonne. Chacun part de son côté, et tous finissent dans la Garonne."
