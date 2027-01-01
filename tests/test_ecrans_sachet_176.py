@@ -129,6 +129,10 @@ def test_176_paves_repliables(serveur, navigateur, api, taille, tactile):  # noq
         assert n >= 12 and p.locator("[data-plier][aria-expanded='false']").count() == n
         # partout, seuls le titre et la description restent
         assert p.locator("[data-pave] input:visible, [data-pave] select:visible").count() == 0
+        restes = p.evaluate('''() => [...document.querySelectorAll('[data-pave]')].flatMap((s) => [...s.querySelectorAll('*')].filter((e) => e.checkVisibility()
+          && !e.closest('[data-garde], [data-plier]') && !('corps' in e.dataset)).map((e) => e.className))''')
+        assert restes == []
+        p.wait_for_timeout(300)
         e.verifier(f"176-paves-{taille['width']}")
         p.goto(serveur + "/#/reglages?emission=demi1")                                  # un lien vers l'émission ouvre son pavé
         p.reload()
