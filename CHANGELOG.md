@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.77.0 — 01/01/2027
+L'essai d'une émission, en entier, et le côté des invités (demande du propriétaire).
+- **« Essayer sur cet appareil »** : chaque moment va jusqu'au bout de sa musique ou de sa vidéo ; l'hymne et le dévoilement passent section par section, aux temps calés de l'émission, sans couper la musique. « Suivant », « Précédent » et la liste des écrans restent là. « Essayer cette émission » (à la télé) garde ses courts extraits.
+- **Le film des écrans des invités** à la suite : noter, commenter, les paroles, les infos, son classement (par passage, par note, rangé à la main), l'envoi, son jumeau de vote, les notes de chacun. C'est la vraie page du téléphone, menée par un doigt dessiné, avec des invités inventés.
+- **Corrigé** : l'essai jouait l'hymne du repli au lieu de celui de l'émission. La vraie soirée, elle, prenait le bon.
+
 ## 1.76.0 — 01/01/2027
 L'arrivée d'un invité suit la musique de chaque émission (demande du propriétaire).
 - **Calage du sachet** : Réglages › Habillage des émissions › Ouverture du sachet › « Caler ». Cinq moments à poser sur la musique : le sachet se déchire, la carte sort, le visage apparaît, le cœur s'envole, il se pose. L'animation ralentit ou accélère entre deux moments ; autour de chacun, elle garde son allure. Un calage par émission, sinon celui du repli, sinon les temps d'avant.

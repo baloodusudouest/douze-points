@@ -10,6 +10,7 @@ export const ETAPES = [
   { cle: 'paroles', nom: 'Paroles et traduction' },
   { cle: 'classement', nom: 'Mon classement' },
   { cle: 'envoye', nom: 'Classement envoyé' },
+  { cle: 'jumeaux', nom: 'Après le dévoilement' },
 ]
 const MOI = 10, OUVERTE = 9          // l'invitée de la démo ; la chanson ouverte à « Noter »
 const MOTS = { 1: 'La mise en scène !', 3: 'Quelle voix.', 5: 'Je danse déjà.', 7: 'Le refrain me reste en tête.', 12: 'Trop de fumée.', 18: 'Frissons au pont.' }
@@ -31,7 +32,7 @@ export function creerSoiree(donnees, etape = 'qui') {
     entrer(MOI)
     moi.carte = true
     for (const c of chansons.slice(0, combien)) moi.notes[c.id] = { valeur: 7 + ((c.id * 37) % 48) / 4, commentaire: MOTS[c.id] ?? '', plus: PLUS[c.id] ?? null }
-    if (etape === 'envoye') moi.etat = 'envoye'
+    if (etape === 'envoye' || etape === 'jumeaux') moi.etat = 'envoye'
   }
   const rang = Object.fromEntries(chansons.map((c) => [c.id, c.ordre]))
   const avant = (a, b) => moi.notes[b].valeur - moi.notes[a].valeur || !!moi.notes[b].plus - !!moi.notes[a].plus || rang[a] - rang[b]
@@ -43,15 +44,23 @@ export function creerSoiree(donnees, etape = 'qui') {
     return (main = range)
   }
   const copie = () => moi && structuredClone({ ...moi, classement: ordre(), classement_main: !!main })
-  const etat = () => ({ nom: soiree.nom, concours: soiree.concours, annee: soiree.annee, emission: soiree.emission, etat: 'ouverte', pas_note: 0.25, bareme: [12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
+  const etat = () => ({ nom: soiree.nom, concours: soiree.concours, annee: soiree.annee, emission: soiree.emission, etat: etape === 'jumeaux' ? 'devoilee' : 'ouverte', pas_note: 0.25, bareme: [12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
     images: soiree.images, douze: null, decor: false, chansons, chanson_en_cours: combien < chansons.length ? OUVERTE : null, moi: copie(),
     invites: soiree.participants.map((g, k) => ({ id: g.id, prenom: g.prenom, jury: g.jury, pris: g.id === moi?.id || (g.id !== MOI && k % 3 !== 1), envoye: g.id === moi?.id ? moi.etat === 'envoye' : etape === 'envoye' && k % 4 !== 1 })),
-    photos: { actives: false, soiree: 0, miennes: 0, plafond: 0 } })
+    photos: { actives: etape === 'jumeaux', soiree: 0, miennes: 0, plafond: 0 } })
+  // 1.77 : après le dévoilement : le jumeau de l'invitée, le podium, le classement
+  function resultats() {
+    const duo = donnees.jumeaux.duos.find((d) => d.invites.some((x) => x.id === MOI)) ?? { cle: 'demo', invites: [{ id: MOI, prenom: 'Zoé' }, { id: 1, prenom: 'Aglaé' }], reciproques: true, tranche: 'Frères ou sœurs', photos: 0, photo: null }
+    return structuredClone({ ...donnees.devoilement, vrais: [], comparaison: null, affinites: null, jumeaux: { miens: [duo], a_jumeau: true } })
+  }
   const refus = (statut, detail) => ({ statut, corps: { detail } }), ok = (corps) => ({ statut: 200, corps })
 
   function repondre(methode, suite, corps = {}) {
     if (suite.startsWith('paroles/')) return ok({ texte: TEXTE, francais: 'ia', langues: ['italien'], ecoute: {},
       infos: { auteurs: ['Auteur Inventé', 'Compositrice Inventée'] }, pays: { participations: 40, victoires: [1987], meilleur: 1, meilleur_annee: 1987 } })
+    if (etape === 'jumeaux' && methode === 'GET' && suite === 'resultats') return ok(resultats())
+    if (etape === 'jumeaux' && methode === 'GET' && suite === 'notes') return ok(donnees.devoilement.invites.map((g) => ({ id: g.id, prenom: g.prenom, jury: g.jury,
+      notes: g.points.map((p) => ({ chanson: p.chanson, note: p.note, points: p.points, commentaire: (p.chanson + g.id) % 3 ? '' : MOTS[[1, 3, 5, 7, 12, 18][(p.chanson + g.id) % 6]], plus: null })).sort((a, b) => b.note - a.note) })))
     if (CONNUS[suite] !== methode) return refus(404, 'Pas dans la démo.')
     if (suite === 'etat') return ok(etat())
     if (suite === 'prenom') { entrer(corps.participation_id); main = null; return ok({ jeton_telephone: JETON }) }

@@ -6499,8 +6499,9 @@ def habillages_liste(donnees: bool = False):
 
 
 # ---- 1.53 (demande du propriétaire du 26/12/2026) : « Voir animé » montre tous les écrans, avec une soirée inventée (app/visite.py)
-def _visite(emission: str = "finale") -> dict:
-    """La soirée inventée de la visite, calculée comme une vraie (mêmes points, même marche) ; rien n'est lu ni écrit en base."""
+def _visite(emission: str = "finale", entier: bool = False) -> dict:
+    """La soirée inventée de la visite, calculée comme une vraie (mêmes points, même marche) ; rien n'est lu ni écrit en base.
+    1.77 : `entier` : le dévoilement aux temps de la vraie musique de l'émission, et la durée de ses sons."""
     chansons = [{"id": k, "ordre": k, "pays": p, "code_pays": CODES_PAYS.get(cle_pays(p), ""), "artiste": f"Artiste {k}", "titre": f"Chanson {k}", "statut": statut,
                  "officiel_jury": None, "officiel_public": None, "officiel_rang": None, "officiel_qualifie": None, "hors_points": 0,
                  "lien_youtube": None, "lien_spotify": None, "lien_apple": None}
@@ -6515,10 +6516,10 @@ def _visite(emission: str = "finale") -> dict:
     d = {"mode": "jury", "pas": 0, "forcee": False, "images": images, "habillage": None, "douze": None, "chansons": chansons, "invites": invites, "etat": "devoilement",
          "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage), "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
     d["marche"] = _marche(d)
-    rep = visite.REPERES
+    rep = reperes_devoilement(emission) if entier else visite.REPERES
     d["revelation"] = {"compte_ms": int(COMPTE_REBOURS * 1000), "entree_ms": rep["remontee"] - rep["revelation"] - int(COMPTE_REBOURS * 1000),
                        "remontee_ms": rep["victoire"] - rep["remontee"]}
-    d["podium_ms"], d["auto"], d["emission"] = visite.PODIUM_MS, None, emission
+    d["podium_ms"], d["auto"], d["emission"] = (rep["fin"] - rep["podium"] if entier else visite.PODIUM_MS), None, emission
     d["film"] = None                                       # 1.70 : pas de vidéo dans la visite
     d["bords"] = {"debuts": _debuts(d["marche"], rep), "reperes": rep, "drapeaux": {c["id"]: lumieres.drapeau(code_de(c)) for c in chansons}}
     gens = [{"id": i["id"], "prenom": i["prenom"], "jury": i["jury"], "etat": "attendu", "arrive": False} for i in invites]
@@ -6537,15 +6538,17 @@ def _visite(emission: str = "finale") -> dict:
                           "generique": {"present": False, "version": 0, "nom": "generique"}, "son_carte": False, "tuiles": "", "ouverture_style": "hymne",
                           "hymne": {"present": True, "version": 0, "decalage_ms": 0, "reperes": None, "police": 0}, "film": None},
             # 1.75 : « Montrer l'application » (avec le son) : l'hymne, les vidéos et les repères de la vraie musique de cette émission
-            "son": {"hymne": _medias_ouverture(emission)["hymne"], "reperes": reperes_devoilement(emission),
+            "son": {"hymne": _medias_ouverture(emission)["hymne"], "hymne_nom": _nom_son("hymne", emission), "reperes": reperes_devoilement(emission),
+                    "durees": {n: _duree_fichier(f) for n in ("attente", "chant", "hymne") if (f := _son_de(n, emission))} if entier else {},
+                    "sachet": json.loads(_calage("ouverture_reperes", "ouverture", emission) or "null"),
                     "videos": {de: {"nom": nom, "version": _version_fichier(f)} for de in ("mode_emploi", "generique")
                                for nom in (_nom_video(de, emission),) if (f := _fichier_video(nom))}
                     | ({"avant": a} if (a := _avant_devoilement(emission)) else {})}}
 
 
 @app.get("/api/visite")
-def visite_lire(emission: str = "finale"):
-    return _visite(emission if emission in LIBELLES else "finale")
+def visite_lire(emission: str = "finale", entier: bool = False):
+    return _visite(emission if emission in LIBELLES else "finale", entier)
 
 
 @app.get("/api/visite/cartes")

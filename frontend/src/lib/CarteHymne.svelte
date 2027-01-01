@@ -66,9 +66,9 @@
   }
 
   // 1.53 : la visite (« Voir animé ») : aller droit à une partie, même demandée pendant le chargement
-  const PARTIES = { titre: () => d.titre - 1200, defile: () => d.drop, groupe: () => d.cartonsA.at(-1), invites: () => d.invites.titre, ensemble: () => d.invites.ensemble, douze: () => d.noir }
+  const PARTIES = { debut: () => 0, titre: () => d.titre - 1200, defile: () => d.drop, groupe: () => d.cartonsA.at(-1), invites: () => d.invites.titre, ensemble: () => d.invites.ensemble, douze: () => d.noir }
   let voulue = ''
-  export function allerA(partie) { voulue = partie; if (pret && !fini && PARTIES[partie]) jouerDepuis(PARTIES[partie]()) }
+  export function allerA(partie) { voulue = partie; if (!pret || fini || !PARTIES[partie]) return; const t = PARTIES[partie](); if (source && Math.abs(temps() - t) < 2500) return; jouerDepuis(t) }          // 1.77 : déjà là : la musique ne saute pas
 
   onMount(async () => {
     const tout = await chargerHymne(donnees, { moteur: preparer })

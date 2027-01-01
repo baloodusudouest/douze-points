@@ -5,6 +5,10 @@
 // inventée vient de GET /api/visite (app/visite.py) ; ici, seulement l'ordre des écrans, leurs temps et ce que chacun lit.
 // Le cadre et la régie se parlent par messages (même adresse seulement) : lib/VisiteHabillage.svelte.
 
+import { appliquerReperes, HYMNE } from './hymne.js'
+import { courbe } from './sachet.js'
+import { FILMS } from './filmInvite.js'
+
 /** Les écrans, dans l'ordre de la soirée. `s` : secondes ; `de` : où en est le dévoilement (ms de sa musique) ; `saut` : où entrer
  * quand on y va directement (les derniers pays du public sont montrés, les premiers n'ont souvent aucun point ; la remontée ne se joue que si on arrive pendant le compte à rebours). */
 export const SCENES = [
@@ -46,19 +50,41 @@ export function musiqueA(ms, courts, vrais) {
 
 /** 1.75 : le programme de « Montrer l'application » : les mêmes écrans, avec les vidéos déposées à leur place. `n` : l'écran de la visite ;
  * `video` : { nom, version }, jouée par la page elle-même. */
-export function programme(videos = {}) {
+export function programme(videos = {}, scenes = SCENES) {
   const sortie = []
-  SCENES.forEach(({ cle, nom }, n) => {
+  scenes.forEach(({ cle, nom }, n) => {
     if (cle === 'attente' && videos.avant) sortie.push({ cle, nom: 'Avant le dévoilement', video: videos.avant })
     else if (cle === 'mode-emploi' && videos.mode_emploi) sortie.push({ cle, nom: "Mode d'emploi en chanson", video: videos.mode_emploi })
     else sortie.push({ cle, nom, n })
-    if (cle === 'depart' && videos.generique) sortie.push({ cle: 'generique', nom: 'Le générique', video: videos.generique })
+    if (cle === (scenes === SCENES ? 'depart' : 'mode-emploi') && videos.generique) sortie.push({ cle: 'generique', nom: 'Le générique', video: videos.generique })
   })
   return sortie
 }
 
 /** 1.75 : « Essayer cette émission » : un court extrait de chaque moment qui a son fichier. `s` : le temps de l'extrait. */
 const EXTRAITS = { accueil: 7, arrivee: 13, 'mode-emploi': 8, generique: 8, 'hymne-titre': 7, 'hymne-defile': 7, attente: 9, stop: 8, vainqueur: 4.4, podium: 7 }
+/** 1.77 : « Essayer sur cet appareil » : chaque moment de l'émission jusqu'au bout de sa musique, ou de sa section pour l'hymne et le dévoilement.
+ * `son` : celui de GET /api/visite?entier=true. Les écrans sont ceux de SCENES, avec d'autres temps ; la même liste sert à la page et à son cadre. */
+export function scenesEntieres(son) {
+  const scene = (cle, plus) => ({ ...SCENES.find((x) => x.cle === cle), ...plus }), r = son.reperes, s = (a, b) => Math.max(1, (b - a) / 1000)
+  appliquerReperes(son.hymne?.reperes ?? null)
+  const h = HYMNE, d = son.hymne?.decalage_ms ?? 0, fin = Math.max(h.sting + 2000, (son.durees?.hymne ?? 0) * 1000)
+  // le groupe des grands pays est dans le défilé : la section va jusqu'au bout
+  const hymne = [['titre', 0, h.drop + d], ['defile', h.drop, h.finDefile], ['invites', h.invites.titre, h.invites.ensemble], ['ensemble', h.invites.ensemble, h.noir], ['douze', h.noir, fin - d]]
+  return [
+    scene('accueil', { s: son.durees?.attente || 12 }),
+    scene('arrivee', { s: courbe(son.sachet).fin / 1000 + 3 }),
+    scene('mode-emploi'),
+    ...(son.hymne?.present ? hymne.map(([cle, a, b]) => scene(`hymne-${cle}`, { s: s(a, b), ...(cle === 'titre' ? { vers: 'debut' } : {}) })) : []),
+    scene('attente', { s: son.durees?.chant || 13 }),
+    scene('stop', { s: s(0, r.jury) }), scene('jury', { de: r.jury, s: s(r.jury, r.public) }), scene('public', { de: r.public, s: s(r.public, r.revelation) }),
+    scene('compte', { de: r.revelation, s: 6 }), scene('remontee', { de: r.revelation + 6000, saut: r.revelation + 5300, s: s(r.revelation + 6000, r.victoire) }),
+    scene('vainqueur', { de: r.victoire, s: s(r.victoire, r.podium) }), scene('podium', { de: r.podium, s: s(r.podium, r.fin) }), scene('notre-pays', { de: r.fin }),
+    scene('jumeaux'),
+  ]
+}
+export const entier = (son) => [...programme(son.videos, scenesEntieres(son)), ...FILMS.map((f) => ({ cle: `invite-${f.cle}`, nom: f.nom, film: f }))]
+
 export const extraits = (videos) => programme(videos).filter((x) => EXTRAITS[x.cle]).map((x) => ({ ...x, s: EXTRAITS[x.cle] }))
 
 const PREMIERE_ARRIVEE = 800                 // ms : l'écran lit d'abord la salle d'avant, sinon l'arrivée passe pour « déjà là »
@@ -87,23 +113,23 @@ export function fauxQr() {
 /** La visite : `donnees` (GET /api/visite), `habillage` ({ id, donnees } ou null), `maintenant` (ms, remplacé dans les tests).
  * `cartes` : la promesse des vraies photos du tag ({ cartes }, GET /api/visite/cartes).
  * `lire(chemin)` rend ce que le serveur aurait répondu, ou undefined : cette adresse n'est pas de la visite. */
-export function creerVisite(donnees, habillage = null, maintenant = () => performance.now(), cartes = Promise.resolve({ cartes: {} })) {
+export function creerVisite(donnees, habillage = null, maintenant = () => performance.now(), cartes = Promise.resolve({ cartes: {} }), scenes = SCENES) {
   const { soiree, devoilement, jumeaux, ouverture } = donnees, racine = `/api/soirees/${soiree.id}`, debuts = devoilement.bords.debuts
   const porte = habillage?.donnees ? { ...habillage, pays: ouverture.pays.map((p) => p.code) } : null
   let tenu = false                             // 1.75 : « Rester sur cet écran » : il ne passe pas au suivant, `fini` dit qu'il est au bout
   let n = 0, depuis = maintenant(), avance = 0, attendu = false          // attendu : le temps part à la première lecture du dévoilement
   function etat() {
     let t = maintenant() - depuis
-    if (tenu && t >= SCENES[n].s * 1000) return { n, scene: SCENES[n], t: SCENES[n].s * 1000 - 1 + avance, fini: true }
-    while (n < SCENES.length - 1 && t >= SCENES[n].s * 1000) { t -= SCENES[n].s * 1000; depuis = maintenant() - t; n++; avance = 0 }
-    return { n, scene: SCENES[n], t: t + avance }
+    if (tenu && t >= scenes[n].s * 1000) return { n, scene: scenes[n], t: scenes[n].s * 1000 - 1 + avance, fini: true }
+    while (n < scenes.length - 1 && t >= scenes[n].s * 1000) { t -= scenes[n].s * 1000; depuis = maintenant() - t; n++; avance = 0 }
+    return { n, scene: scenes[n], t: t + avance }
   }
   function aller(k) {
-    n = Math.max(0, Math.min(SCENES.length - 1, k)); depuis = maintenant()
-    attendu = !!SCENES[n].saut; avance = attendu ? SCENES[n].saut - SCENES[n].de : 0
+    n = Math.max(0, Math.min(scenes.length - 1, k)); depuis = maintenant()
+    attendu = !!scenes[n].saut; avance = attendu ? scenes[n].saut - scenes[n].de : 0
   }
   const arrives = () => {
-    const { n: k, scene, t } = etat(), avant = SCENES[k - 1]?.arrives ?? 0
+    const { n: k, scene, t } = etat(), avant = scenes[k - 1]?.arrives ?? 0
     return scene.arrives > avant && t < PREMIERE_ARRIVEE ? avant : scene.arrives ?? 0
   }
   function tele() {

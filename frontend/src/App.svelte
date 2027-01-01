@@ -39,6 +39,7 @@
   // aperçu dans la télécommande : muet et en lecture seule dès le départ (Ultron, constats 1, 4 et 12).
   const ecranTele = location.hash.startsWith('#/tele')
   const visite = ecranTele && /[?&]visite=1/.test(location.hash)          // 1.53 : « Voir animé » (pages/Visite.svelte)
+  const filmInvite = ecranTele ? (location.hash.match(/[?&]film=(\w+)/)?.[1] ?? '') : ''          // 1.77 : lib/filmInvite.js
   const demoInvite = ecranTele ? (location.hash.match(/[?&]invite=(\w+)/)?.[1] ?? '') : ''          // 1.75 : pages/DemoInvite.svelte
   const apercu = visite || !!demoInvite || (ecranTele && /[?&]apercu=1/.test(location.hash))
   const sonore = visite && /[?&]son=1/.test(location.hash)                // 1.75 : « Montrer l'application » : la visite, avec le son
@@ -106,7 +107,7 @@
   {#if apercu}<p class="grid h-screen place-items-center bg-black text-muted-foreground">Connexion nécessaire.</p>
   {:else}<Connexion onconnecte={verifier} />{/if}
 {:else if connecte && demoInvite}
-  <DemoInvite etape={demoInvite} />
+  <DemoInvite etape={demoInvite} film={filmInvite} />
 {:else if connecte && visite}
   <Visite {sonore} />
 {:else if connecte && ecranTele}

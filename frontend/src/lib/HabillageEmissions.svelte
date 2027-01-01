@@ -250,7 +250,7 @@
   {/if}
 </section>
 
-{#if montre}<MontrerAppli court emission={montre} onferme={() => { montre = null; lire() }} />{/if}
+{#if montre}<MontrerAppli entier emission={montre} onferme={() => { montre = null; lire() }} />{/if}
 
 <style>
   .onglets { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; margin-top: 1rem; }

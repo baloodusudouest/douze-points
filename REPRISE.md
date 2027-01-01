@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 01/01/2027, version 1.76.0.
+À lire en premier. Mis à jour le 01/01/2027, version 1.77.0.
+
+> **1.77.0** : `GET /api/visite?entier=true` : dévoilement aux vrais repères, `son.durees`, `son.sachet`, `son.hymne_nom`. `visite.js` : `scenesEntieres(son)` (les mêmes `SCENES`, d'autres temps), la même liste dans la page (`entier`) et dans son cadre (`creerVisite(…, scenes)`). `CarteHymne.allerA` ne saute pas s'il y est déjà (2,5 s) : la musique de l'hymne part une fois. Film des invités : `lib/filmInvite.js` (`FILMS` : étape, phrase, gestes ; `jouerFilm`), joué dans `#/tele?invite=<étape>&film=<clé>`, étape « jumeaux » de `demoInvite.js` (après le dévoilement). Un bouton renommé dans `Invite.svelte` : changer son geste, sinon il est sauté.
 
 > **1.76.0** : `lib/sachet.js` (`courbe(reperes)` : temps de la musique → temps de l'animation, 13 s ; testé par node). `Sachet.svelte` règle `playbackRate` et `currentTime` de toutes ses animations à chaque repère (rien si les repères sont ceux de l'appli) ; `Arrivee` et `AccueilDessin` passent par `visuel()`. Les grands spectacles (Coffre, Coulée) ont leur propre son : pas de calage. Serveur : réglages `ouverture_reperes(_<é>)`, `_reperes_ouverture` (mêmes écarts que `sachet.js`, à changer ensemble), `reperes` dans `GET /api/sons`, relu à chaque arrivée (`sons.lireReperesSachet`) ; `CALAGES_CONNUS` par empreinte de fichier, posés par `_caler_connus` (démarrage, import). Page : `CalageHymne` avec `sorte="sachet"`, `#/reglages/calage-sachet_<é>`. `IMPORT_MAX` suit le nombre de vidéos. Pavés des Réglages : `lib/pave.svelte.js`, `{@attach}` sur la section (titre : premier h2, description : le paragraphe qui suit). **Jamais essayé sur la vraie télé.**
 

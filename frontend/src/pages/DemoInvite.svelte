@@ -5,10 +5,13 @@
   import { api, visiter } from '$lib/api.js'
   import { creerSoiree, JETON } from '$lib/demoInvite.js'
   import Invite from '../invite/Invite.svelte'
-  let { etape } = $props()
+  import { FILMS, jouerFilm } from '$lib/filmInvite.js'
+  // 1.77 : `film` : la page se joue toute seule, puis le dit à celle qui la montre
+  let { etape, film = '' } = $props()
   let depart = $state.raw(null), erreur = $state('')
   onMount(() => {
     const vrai = window.fetch
+    let la = true
     api.get('/api/visite').then((donnees) => {
       const s = creerSoiree(donnees, etape), racine = `/invite/${JETON}/api/`
       visiter({ lire: () => undefined, image: s.image })
@@ -22,8 +25,10 @@
         return vrai(adresse, o)
       }
       depart = s.depart
+      const f = FILMS.find((x) => x.cle === film)
+      if (f) jouerFilm(f, () => la).then(() => la && window.parent.postMessage({ filmFini: f.cle }, location.origin))
     }).catch((x) => (erreur = x.message))
-    return () => { window.fetch = vrai }
+    return () => { la = false; window.fetch = vrai }
   })
 </script>
 

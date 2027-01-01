@@ -3,7 +3,7 @@
   // Elle attend l'habillage que lui donne la régie, puis dit à chaque écran où elle en est. Muette et en lecture seule (App.svelte).
   import { onMount, untrack } from 'svelte'
   import { api, visiter } from '$lib/api.js'
-  import { creerVisite } from '$lib/visite.js'
+  import { creerVisite, scenesEntieres } from '$lib/visite.js'
   import * as sons from '$lib/sons.js'
   import Tele from './Tele.svelte'
   // 1.75 : `sonore` : « Montrer l'application » (lib/MontrerAppli.svelte) : le son, avec les fichiers de l'émission ; toujours en lecture seule
@@ -28,15 +28,16 @@
   let tours = 0
   function partir(n) { sons.arreterTout(); visite.aller(n); dit = -1; tour = ++tours; annoncer() }
   async function ouvrir(m) {
-    const donnees = await api.get('/api/visite' + (sonore ? `?emission=${m.emission ?? 'finale'}` : ''))
+    const donnees = await api.get('/api/visite' + (sonore ? `?emission=${m.emission ?? 'finale'}${m.entier ? '&entier=true' : ''}` : ''))
     if (sonore) {
       donnees.sonore = donnees.ouverture.sonore = true
       donnees.ouverture.hymne = donnees.son.hymne.present ? donnees.son.hymne : donnees.ouverture.hymne
+      if (donnees.son.hymne_nom) donnees.ouverture.hymne_nom = donnees.son.hymne_nom          // 1.77 : le fichier de l'émission (l'essai jouait celui du repli)
       try { sons.emprunter(window.parent.__DOUZE_POINTS_CONTEXTE) } catch { /* une autre page : pas de son */ }
       sons.regler((await api.get('/api/reglages')).reglages)
       await Promise.race([sons.pourEmission(m.emission ?? 'finale'), new Promise((ok) => setTimeout(ok, 4000))])
     }
-    visite = creerVisite(donnees, m.habillage, undefined, cartes)
+    visite = creerVisite(donnees, m.habillage, undefined, cartes, m.entier ? scenesEntieres(donnees.son) : undefined)
     if (voulu) visite.aller(voulu)
     visiter(visite); visite.tenir(tenu); tour = ++tours; annoncer()
   }

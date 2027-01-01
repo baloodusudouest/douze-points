@@ -10,7 +10,7 @@ const moi = (s) => s.repondre('GET', 'etat').corps.moi
 
 test('chaque étape s’ouvre avec ce qu’il faut', () => {
   const vus = ETAPES.map((x) => { const s = creerSoiree(donnees(), x.cle), m = moi(s); return m ? Object.keys(m.notes).length : null })
-  assert.deepEqual(vus, [null, 8, 8, 12, 12])
+  assert.deepEqual(vus, [null, 8, 8, 12, 12, 12])
   assert.equal(moi(creerSoiree(donnees(), 'envoye')).etat, 'envoye')
 })
 
