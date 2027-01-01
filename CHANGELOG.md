@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.79.1 — 01/01/2027
+Les invités dans l'ouverture (remarque du propriétaire) : leurs photos ne passent plus sur leur visage.
+- **Tous les décors en photo et en 3D** : le portrait d'un côté, les photos de l'autre, sur des rangs de même hauteur, entières, et sans qu'elles se touchent. Dans le train de Malmö, à Nyhavn, sous les toits de Paris et à l'atelier d'Athènes, elles passent en haut, au-dessus des têtes.
+- Les photos attendent que le portrait soit posé, et le suivant n'entre plus derrière les photos de celui qui part.
+- Le prénom n'est plus écrit deux fois sur les mondes en 3D ; là où plusieurs invités restent à l'écran, une ligne dit de qui sont les photos.
+- Kyiv en 3D : le fil et l'aiguille ne passent plus devant les visages.
+- Une vidéo d'ouverture déjà préparée avec l'un de ces décors se refait.
+
 ## 1.79.0 — 01/01/2027
 Dix-sept habillages tout en 3D de plus (demande du propriétaire) : plus aucune case « En cours » en 3D.
 - **Seize éditions et Paris** : la nuit des Kukeri (Burgas 2027), la cordée (Vienne 2026), l'horloger (Bâle 2025), l'école de magie (Liverpool 2023), le grand opéra (Turin 2022), le musée la nuit et les champs de tulipes (Rotterdam 2021 et 2020), la mosaïque retrouvée (Tel-Aviv 2019), le mur d'azulejos (Lisbonne 2018), la broderie vivante (Kyiv 2017), la nuit de Midsommar (Stockholm 2016), la symphonie mécanique (Vienne 2015), l'hôtel de glace (Malmö 2013), le tapis volant (Bakou 2012), les contes de la forêt (Düsseldorf 2011), la saga viking (Oslo 2010), la grande course à vélo (Paris).

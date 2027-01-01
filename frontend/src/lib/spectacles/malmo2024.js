@@ -46,6 +46,7 @@ export class Spectacle extends Train {
     for (let i = 0; i < NB / 2 - .5; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, 5, 16), M.or.clone()); b.material.transparent = true; b.position.set((i * 2 + 1.5) * W, 2, 2.2); b.renderOrder = 12; S.add(b); } const d = new THREE.DirectionalLight('#ffd9a0', 1.6); d.position.set(3, 5, 6); S.add(d);
     return { S, bl: .2, maj: (t, c) => { const p = cl(t / max(1, NI * 1.2)), x = mix(X(0) - .35, X(NB - 1) + .05, mix(p, pas(p, 0, 1), .3)) + (NB < 2 ? p * .3 : 0); c.fov = 26.6; c.position.set(x, yc + sin(t * 1.9) * .008, ZC); c.rotation.set(0, 0, sin(t * 1.3) * .002); c.updateProjectionMatrix(); } };
   }
+  cotePhotos(i) { return { zone: { x: 60, y: 96, l: 1800, h: 414 }, role: [960, 56, 'c', 58], avecNom: true } }
   t3() { }
   /** L'heure de cette scène quand l'invité `i` passe (u : 0 à 1). */
   heure3(i, u) { return (i + u) * 1.2; }

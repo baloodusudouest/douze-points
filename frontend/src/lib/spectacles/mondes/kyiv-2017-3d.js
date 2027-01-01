@@ -171,7 +171,7 @@ export const MONDE = monde({
       const x = Q ? Q[0] + 2.4 : sin(v * 0.7) * 11,
         y = Q ? Q[1] + 1.4 : 7 + cos(v * 0.5) * 4,
         z = 2.6 + abs(sin(v * 2)) * 1.4
-      ai.visible = filM.visible = mo !== 8
+      ai.visible = filM.visible = ![1, 4, 8].includes(mo) // jamais devant un visage
       ai.position.set(x, y, z)
       ai.rotation.set(0.9, 0, -0.7 + sin(v) * 0.3)
       if (ai.visible && abs(t - dern) > 0.03) {

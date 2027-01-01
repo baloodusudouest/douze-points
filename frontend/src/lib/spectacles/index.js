@@ -165,6 +165,8 @@ export async function creerSpectacle(nom, { largeur = 1280, samples = 4, sans = 
     taille: (l) => n.taille(l),
     charger: (D, A) => { n.charger(D, A) },
     heure3: (i, u) => n.heure3(i, u),
+    /** La place libre à côté de l'invité `i`, pour ses photos et son rôle (invite.js). */
+    cotePhotos: (i, n_) => n.cotePhotos?.(i, n_),
     /** Dessine un moment. `h` : l'heure de la page ou du film (s), pour le décor et le passage d'un moment à l'autre ; `ecrire(x)` : des textes en plus. */
     peindre(m, t, h, { passe = true, ecrire = null, propre = true } = {}) {
       if (m !== cle) { if (cle !== null && passe && h >= debut) { n.garder(); debut = h } else debut = -9; cle = m }

@@ -187,7 +187,7 @@ export class Regie {
     const x = this.x, f = (x0, x1, y0, y1, a) => { if (a <= 0) return; const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H) }
     const cote = (a) => { if (this.E.vue[0] > 0.1) f(0, 980, 0, 0, a); else if (this.E.vue[0] < -0.1) f(1920, 940, 0, 0, a); else if (this.E.vue[1] > 0.05) f(0, 0, 0, 300, a); else f(0, 0, 1080, 700, a + 0.1) }
     if (n === 0) f(0, 1000, 0, 0, 0.78 * pas(t, 3.4, 4.2) * (1 - pas(t, 10, 10.5)))
-    if (n === 2 || n === 3 || n === 7) cote(n === 3 ? 0.45 : 0.74)
+    if (n === 2 || n === 3 || n === 7) cote(n === 3 ? 0.66 : 0.74)
     if (n === 6) { f(0, 0, 0, 230, 0.6); const a = 0.8 * pas(t, 8.6, 9.2); if (this.W.top5?.[2] === 'g') f(0, 900, 0, 0, a); else f(1920, 1020, 0, 0, a) }
     if (n === 9) f(0, 900, 0, 0, 0.72)
     if (n === 10) f(0, 0, 1080, 640, 0.75)
@@ -242,11 +242,17 @@ export class Regie {
     E.forme = E.avant = this.derriere(this.W.autour(this), A[2] + 1.2); this.plan(1); E.q = 0.5 + 0.5 * sin(t * 0.3)
     if (!g.length) return
     const k = min(g.length - 1, max(0, floor(t / 1.2))), u = t / 1.2 - k, c = k % 2 ? -1 : 1, M = MISES[c > 0 ? 'gauche' : 'droite']
-    // un cran plus bas que le milieu : dans le film, les photos de l'invité passent en haut
-    E.ev = k; E.evq = u; E.vue = [M.vue[0] * 0.8, 0.13]; E.e = 0.55 + 0.25 * Math.exp(-max(0, u) * 2)
+    // le portrait d'un côté, en entier ; ses photos et son nom de l'autre (cotePhotos)
+    E.ev = k; E.evq = u; E.vue = [Math.sign(M.vue[0]) * 0.235, 0]; E.e = 0.55 + 0.25 * Math.exp(-max(0, u) * 2)
     const sort = k < g.length - 1 ? pas(u, 0.93, 1) : 0, l = this.entree(this.cadre(k, A[0], A[1] + 0.2, A[2] + 2, 2.7, 1 - sort), u / 0.3)
     l.y += 0.04 * sin(t * 2)
-    this.T(g[k].prenom, M.x, 690, 160, { al: M.al, p: (u - 0.06) / 0.25, q: sort, max: 760 })
+    this.T(g[k].prenom, M.x, 500, 160, { al: M.al, p: (u - 0.06) / 0.25, q: sort, max: 760 })
+  }
+
+  /** L'invité `i` a son portrait d'un côté ; de l'autre, son prénom, son rôle et ses `n` photos. */
+  cotePhotos(i, n) {
+    const g = i % 2 === 0, x = g ? 90 : 1830, al = g ? 'g' : 'd', y = n ? 120 : 470
+    return { zone: { x: g ? 50 : 1030, y: 262, l: 840, h: 788 }, nom: [x, y, al, 150, 700], role: [x + (g ? 6 : -6), y + 108, al, 58] }
   }
 
   // ═════ 5. Le 12

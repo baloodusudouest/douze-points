@@ -8,6 +8,7 @@
 //   - invités : le cœur de chacun (photo, prénom, rôle) et ses photos « carte postale » (Immich), puis la photo de l'apéro ;
 //   - le 12 en cœurs d'or sur l'accord final.
 // 1.28.3 : tout est en place sur le temps fort : les textes entrent en 120 ms au plus ; l'onde de cœurs part du même temps.
+import { dessinerInvite } from './spectacles/invite.js'
 import { MESURE, debutsInvites } from './hymne.js'
 import { NOMS } from './pays.js'
 import { allure, M, voituresDe } from './spectacles/donnees.js'
@@ -411,14 +412,10 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
     pose(d.finDefile, (t) => ({ m: M.fond, t: s(t, d.finDefile), ecrire: (x, tx) => { const a = s(t, v.titre); tx.T('Les invités', 960, 480, 210, { p: a / 0.3 }); tx.T(`${invites.length} à la maison ce soir`, 960, 650, 70, { p: (a - 0.2) / 0.3, c: GOLD }) } }))
     invites.forEach((inv, i) => {
       const a = debuts[i], b = debuts[i + 1] ?? v.finCartes, photos = (cartes.get(String(inv.id)) ?? []).slice(0, 4), pas = ((v.finCartes - v.cartes) / 48) * 0.5
-      pose(a, (t) => ({ m: M.invites, t: spectacle.heure3(i, Math.min(0.999, lin(t, a, b))), ecrire: spectacle.plat ? null : (x, tx) => {
-        // les photos « carte postale » en haut, au-dessus des têtes ; elles s'en vont avec l'invité
-        const fin = lin(t, b - 180, b)
-        photos.forEach((img, j) => {
-          const n = photos.length, [w, h] = tailleEntiere(img, 400, 330), u = lin(t, a + (j + 1) * pas - 60, a + (j + 1) * pas + 100)
-          postale(x, img, 960 + (j - (n - 1) / 2) * 450, 235 - (1 - doux(u)) * 160, w, h, [-0.05, 0.04, -0.03, 0.05][j] * (3 - 2 * u), u * (1 - fin))
-        })
-        tx.T(`${inv.prenom}, ${inv.jury ? 'au jury' : 'dans le public'}`, 1860, 1010, 62, { al: 'd', p: s(t, a) / 0.25, q: fin, c: inv.jury ? GOLD : '#ffffff', max: 900 })
+      pose(a, (t) => ({ m: M.invites, t: spectacle.heure3(i, Math.min(0.999, lin(t, a, b))), propre: !spectacle.cotePhotos?.(i, photos.length)?.nom, ecrire: spectacle.plat ? null : (x, tx) => {
+        // ses photos « carte postale », à la place que le décor laisse libre, une fois son portrait posé (1.79.1) ; elles s'en vont avec lui
+        const pret = a + Math.max(pas, (b - a) * 0.26) - 60
+        dessinerInvite(x, tx, spectacle, i, inv, photos, { a: s(t, a), fin: lin(t, b - 180, b), u: (j) => lin(t, pret + j * pas, pret + j * pas + 160) })
       } }))
     })
     // 1.69 : un décor à plat a sa scène pour « Tous ensemble » (les photos et les noms des invités aussi)
@@ -438,7 +435,7 @@ function creer({ donnees, d, drapeaux = new Map(), images = {}, spectacle = null
       let k = suite.length - 1
       while (k > 0 && t < suite[k].a) k--
       const q = suite[k].f(t)
-      spectacle.peindre(q.m, q.t, t / 1000, { ecrire: q.ecrire })
+      spectacle.peindre(q.m, q.t, t / 1000, { ecrire: q.ecrire, propre: q.propre ?? true })
     }
   }
 }

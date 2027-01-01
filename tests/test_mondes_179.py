@@ -34,3 +34,13 @@ def test_un_monde_donne_tout_a_la_regie():
 def test_plus_rien_en_cours_en_3d():
     vides = [(lieu["id"], mode["nom"]) for lieu in habillages.LIEUX for mode in lieu.get("volume", []) if not mode["habillage"]]
     assert vides == []
+
+
+def test_chaque_decor_dit_ou_mettre_les_photos_des_invites():
+    """1.79.1 : sans `cotePhotos`, les photos de l'hymne se posent sur le visage de l'invité."""
+    dossier = RACINE / "src/lib/spectacles"
+    index = (dossier / "index.js").read_text(encoding="utf-8")
+    seuls = re.findall(r"^  '[a-z0-9-]+': \{ module: \(\) => import\('\./([a-z0-9-]+)\.js'\)", index, re.M)
+    assert len(seuls) >= 6
+    for fichier in [*seuls, "ville", "mondes/regie"]:
+        assert "  cotePhotos(" in (dossier / f"{fichier}.js").read_text(encoding="utf-8"), fichier

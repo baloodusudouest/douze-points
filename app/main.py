@@ -7617,8 +7617,8 @@ def empreinte_film(d: dict) -> str:
         contenu["douze"] = d["douze"]["id"]
     if d.get("habillage"):          # 1.51 : rien de plus pour « Cœurs » : les films déjà tournés restent bons
         contenu["habillage"] = d["habillage"]
-        if d["habillage"] and habillages.a_scene(d["habillage"]):          # 1.59.1 : drapeaux nets, Big 5 et pays hôte à trois par voiture
-            contenu["volume"] = 2
+        if d["habillage"] and habillages.a_scene(d["habillage"]):          # 1.79.1 : les photos des invités à côté de leur portrait ; 1.59.1 : drapeaux nets
+            contenu["volume"] = 3
     return hashlib.sha256(json.dumps(contenu, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
 
 
