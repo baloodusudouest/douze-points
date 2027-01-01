@@ -190,6 +190,16 @@ class Ecran:
 
 
 
+def ouvrir_pave(page, *cles):
+    """1.82 : Habillage › Le déroulé : ouvre le détail d'un moment (un seul à la fois) : ses fichiers, son calage."""
+    for cle in cles:
+        bouton = page.locator(f"[data-ouvrir='{cle}']")
+        bouton.wait_for()
+        if bouton.get_attribute("aria-expanded") != "true":
+            bouton.click()
+        page.locator(f"[data-detail='{cle}']").wait_for()
+
+
 def supprimer_maintenu(page, bouton):
     """1.33 : un geste qui efface passe par BoutonMaintenu : appui maintenu 1,5 s à la souris, « Supprimer » puis « Valider »
     au toucher (selon ce que le navigateur annonce : souris précise ou non)."""
@@ -254,9 +264,9 @@ def test_une_soiree_entiere(serveur, navigateur):
     assert p.get_by_role("group", name="Manuel ou automatique").count() == 0 and p.get_by_text("Pas de la note").count() == 0
     assert p.locator("section input[type=number][aria-label$='en secondes']").count() == 0                  # 1.50 : plus aucun temps
     noms = p.locator("section[aria-label]").evaluate_all("(n) => n.map((x) => x.getAttribute('aria-label'))")
-    attendu = ["Habillage des émissions", "Sons sur la télé", "Ouverture de la soirée", "Dévoilement", "Un habillage", "Habillages de la télé", "Exporter ou importer la configuration"]
-    assert [x for x in noms if x in attendu] == attendu, noms                                        # 1.69.1 : le commun, puis l'habillage, puis la sauvegarde
-    assert p.locator("[data-element]").count() == 7 and "Calage" not in noms                          # 1.75 : un seul endroit par réglage
+    attendu = ["Dévoilement", "Exporter ou importer la configuration"]
+    assert [x for x in noms if x in attendu] == attendu, noms                                        # 1.69.1 : le commun, puis la sauvegarde
+    assert p.locator("[data-element]").count() == 0 and not {"Sons sur la télé", "Ouverture de la soirée", "Un habillage"} & set(noms)          # 1.82 : dans l'onglet Habillage
     poser_reperes_ecran(p, serveur)
     regie.verifier("pc-0-reglages")
     # Connexion : la tuile de carnet, ce qui y est lu, et « Vérifier »
@@ -272,7 +282,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     assert titre.input_value() == f"Concours de démonstration Villeneuve {__import__('datetime').date.today().year}, finale"
     titre.fill("Finale de démonstration")                        # l'hôte peut écrire le sien
     regie.verifier("pc-1-nouvelle-soiree")
-    p.get_by_role("button", name="Créer la soirée").click()
+    p.get_by_role("button", name="Créer, et choisir l'habillage plus tard").click()
     # 1.13 : le « ? » du collage propose un prompt pour obtenir la liste avec une IA (titre de la soirée dedans)
     p.get_by_role("button", name="Un prompt pour obtenir la liste des chansons").click()
     bulle = p.get_by_role("dialog", name="Prompt pour obtenir la liste")
@@ -439,7 +449,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     p.get_by_role("list", name="Soirées").get_by_role("button", name="Finale de démonstration").wait_for()
     p.get_by_role("button", name="Nouvelle soirée").click()
     p.get_by_label("Ville du concours").fill("Villeneuve")
-    p.get_by_role("button", name="Créer la soirée").click()
+    p.get_by_role("button", name="Créer, et choisir l'habillage plus tard").click()
     p.get_by_role("heading", name="Chansons").wait_for()            # créée, elle s'ouvre : c'est sa préparation
     p.get_by_role("button", name="Toutes les soirées").click()
     assert p.get_by_role("list", name="Soirées").get_by_role("button").count() == 2
@@ -887,8 +897,10 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
         p.get_by_role("button", name="Se connecter").click()
         p.get_by_role("heading", name="Nouvelle soirée").wait_for()
-        p.get_by_role("link", name="Réglages").click()
-        p.locator("[data-element='devoilement']").wait_for()
+        p.get_by_role("link", name="Habillage").click()
+        p.locator("[data-vue=sons]").click()
+        p.locator("[data-qui-joue-quoi] table").wait_for()
+        p.wait_for_function("!document.querySelector('input[type=range]').disabled")
 
         # 1.11.0 : les sons (Réglages › Dévoilement) : interrupteur, volume, écouter, remplacer, revenir
         interrupteur = p.get_by_role("switch", name="Sons sur la télé")
@@ -898,12 +910,14 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         interrupteur.click()
         p.get_by_role("switch", name="Sons sur la télé", checked=True).wait_for()
         enregistrer_bloc(p, "sons")
-        # 1.75 : les fichiers sont dans « Habillage des émissions »
+        # 1.75 : les fichiers sont dans Habillage › Le déroulé
+        p.locator("[data-vue=deroule]").click()
         p.locator("[data-onglet-emission='repli']").click()
         sachet = p.locator("[data-element='ouverture']")
+        ouvrir_pave(p, "ouverture")
         sachet.get_by_role("button", name="Écouter : Ouverture du sachet").click()
         assert "ouverture" in sons_demandes(p)
-        fichier = sachet.locator("input[type=file]")
+        fichier = sachet.locator("[data-deposer=ouverture]")
         fichier.set_input_files({"name": "pas-un-son.mp3", "mimeType": "audio/mpeg", "buffer": b"pas un son"})           # illisible : refusé avant l'envoi
         sachet.locator("[data-dit][role='alert']", has_text="ne se lit pas dans ce navigateur").wait_for()
         fichier.set_input_files({"name": "fanfare.wav", "mimeType": "audio/wav", "buffer": wav_de_demo()})
@@ -912,6 +926,7 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         assert httpx.get(f"{serveur}/api/sons").status_code == 401                # derrière la session
         ecran.verifier(f"{nom}-19-sons")
         # 1.16 : « Essayer l'arrivée » : le sachet s'ouvre sur l'appareil avec un invité inventé, puis s'efface
+        p.locator("[data-vue=decors]").click()
         p.get_by_role("button", name="Essayer l'arrivée").click()
         p.locator("[data-carte='Camille']").wait_for()
         assert "ouverture" in sons_demandes(p)
@@ -921,6 +936,8 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.wait_for_timeout(4000)                              # 1.19 : « Bienvenue … » (10,8 – 13 s)
         assert "Bienvenue Camille" in p.locator("[data-bienvenue]").inner_text()
         p.locator("[data-sachet]").wait_for(state="detached", timeout=4000)
+        p.locator("[data-vue=deroule]").click()
+        ouvrir_pave(p, "ouverture")
         sachet.get_by_role("button", name="Retirer : Ouverture du sachet").click()
         sachet.get_by_text("« fanfare.wav » ne joue plus.").wait_for()
         assert sachet.get_attribute("data-etat") == "appli"
@@ -967,7 +984,6 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         p.get_by_role("switch", name="Lumières du salon pendant le dévoilement", checked=True).wait_for()
         ecran.verifier(f"{nom}-20-webhook")
         p.get_by_role("link", name="Réglages").click()
-        p.locator("[data-element='devoilement']").wait_for()
 
         p.get_by_role("button", name="Voir les sauvegardes").click()
         p.get_by_text("Rien à changer : les réglages sont déjà ceux du 15 nov. 2026.").wait_for()
@@ -979,8 +995,9 @@ def test_reglages_webhook_et_restaurer(serveur, navigateur):
         ecran.verifier(f"{nom}-21-restaurer")
         p.get_by_role("button", name="Restaurer ces réglages").click()
         p.get_by_text("Réglages du 14 nov. 2026 restaurés : Volume des sons.").wait_for()
-        assert p.get_by_label("Volume des sons").input_value() == "25"
         ecran.verifier(f"{nom}-22-restaure")
+        p.goto(f"{serveur}/#/habillage/sons")
+        p.wait_for_function("document.querySelector('input[type=range]')?.value === '25'")
 
         # retour à l'état de départ
         p.get_by_label("Volume des sons").fill("70")

@@ -14,20 +14,21 @@ def test_trois_cases_par_edition(serveur, navigateur, api):
             entrer(p, serveur + f"/#/soiree/{sid}")
             bloc = p.locator("[data-choix-habillage]")
             bloc.locator("[data-changer-habillage]").click()
-            ligne = bloc.locator('[data-lieu="2024-malmo"]')
-            ligne.wait_for()
-            assert ligne.locator("[data-mode]").count() == 3
-            assert ligne.locator('[data-etat="en-cours"]').count() == 0        # 1.64 : ses trois modes sont faits
-            autre = bloc.locator('[data-lieu="2023-liverpool"]')
-            assert autre.locator('[data-mode="volume"] [data-habillage="2023-liverpool-3d"]').count() == 1        # 1.79 : la dernière case « En cours » est faite
-            assert bloc.locator('[data-mode="volume"][data-etat="en-cours"]').count() == 0
-            ligne.scroll_into_view_if_needed()
+            # 1.82 : « Importer l'habillage » : l'édition officielle et ses trois versions ; le reste par mode
+            o = p.locator('[data-officiel="2024-malmo"]')
+            o.wait_for()
+            assert o.locator("[data-version]").count() == 3 and o.locator("[data-version]:disabled").count() == 0
+            p.locator("[data-filtre=volume]").click()
+            assert p.locator('[data-habillage="2023-liverpool-3d"]').count() == 1
             p.wait_for_timeout(1500)
             e.verifier(f"163-modes-{nom}")
-            bloc.locator('[data-lieu="paris"]').scroll_into_view_if_needed()
+            p.locator("[data-filtre=photo]").click()
+            p.locator("[data-habillage*=paris]").first.scroll_into_view_if_needed()
             p.wait_for_timeout(1200)
             e.verifier(f"163-modes-{nom}-capitales")
-            ligne.locator('[data-habillage="2024-malmo-photo"]').click()
+            o.locator("[data-version=photo]").click()
+            o.locator("[data-prendre-officiel]").click()
+            p.locator('[data-ton-choix="2024-malmo-photo"] [data-importer-decor]').click()
             bloc.locator("[data-habillage-actuel]", has_text="train de nuit").wait_for()
             assert api.get(f"/api/soirees/{sid}").json()["habillage"]["id"] == "2024-malmo-photo"
             api.put(f"/api/soirees/{sid}/habillage", json={"habillage": ""})

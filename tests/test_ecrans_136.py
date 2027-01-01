@@ -18,12 +18,13 @@ def test_logo_du_role_au_dos_de_la_carte(serveur, navigateur, taille, nom):  # n
     p.get_by_role("button", name="Passer l'ouverture").click()
     p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
     p.get_by_role("button", name="Se connecter").click()
-    p.get_by_role("link", name="Réglages").click()
+    p.get_by_role("link", name="Réglages").wait_for()
+    p.goto(serveur + "/#/habillage/decors")                        # 1.82 : l'arrivée est dans Habillage
     essayer = p.get_by_role("button", name="Essayer l'arrivée")
     essayer.wait_for()
     p.set_viewport_size(taille)
     for modele in ("photo", "collection", "coeur", "metal"):       # 1.50 : la carte choisie, sans avoir à enregistrer
-        p.locator(f"[data-carte-arrivee='{modele}'] input").check()
+        p.locator("[data-carte-arrivee]").select_option(modele)
         for role, mot in (("public", "Public"), ("jury", "Jury")):       # un essai sur deux en jury
             essayer.click()
             logo = p.locator("[data-logo-role]")

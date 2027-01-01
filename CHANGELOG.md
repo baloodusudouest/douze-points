@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.82.0 — 01/01/2027
+L'onglet « Habillage » (demande du propriétaire) : les sons, les vidéos et les décors quittent les Réglages.
+- **Le déroulé** : toute la soirée dans l'ordre, pour chaque émission et dans son décor. En orange, ce qui manque : pas de fichier à l'émission, calage à refaire, vidéo pas filmée dans ce décor. Chaque pavé dit ce qu'on voit et ce qu'on entend, et son bouton dépose, remplace ou cale. Les 27 moments sont en images ; on en touche une, il se joue sur cet appareil.
+- **Les décors** : tous les habillages en images, graphiques, 3D et photo. Celui qu'on ouvre montre tous ses écrans, son arrivée d'invité, ses films du mode d'emploi et ses essais. « Ajouter avec une IA » est là.
+- **Sons communs** : le volume, « Qui joue quoi » dans les quatre émissions, les sons de l'appli, les réglages de l'hymne.
+- **Importer l'habillage** : à la création d'une soirée, ou plus tard. Pour la finale de l'Eurovision, le décor officiel de l'année est proposé, en graphique, 3D ou photo. Ce qu'une autre soirée a déjà pris est grisé, avec son nom, et reste possible.
+- **Le mode d'emploi dans le décor de la soirée** : un film par émission et par décor, à déposer. La vidéo en cœurs sert quand il n'y en a pas, et prend la suite en quelques secondes s'il ne se lit pas. Un film sans son est refusé.
+- **Le logo officiel de l'édition** s'affiche à côté de ce « 12 » quand il est importé ; sinon il se dépose dans Habillage, une image suffit. Une nouvelle soirée de cette édition le met toute seule sur ses écrans (il se retire ou se remplace comme avant). Il reste facultatif et ne compte pas dans les manques.
+- **Le « 12 » de la ville** s'affiche à côté du titre dès qu'on choisit la ville d'une soirée. S'il manque, celui de la capitale est prêté, et l'onglet Habillage le compte en orange : modèle à télécharger, texte pour ChatGPT, image à déposer. Le fond s'en va et la taille se règle toutes seules ; l'image reste sur le NAS et voyage avec l'export de configuration. Les villes des soirées qui ne sont ni demi-finale ni finale ont leur ligne sous le déroulé.
+- La télécommande compte les manques comme l'onglet.
+- **Corrigé** : l'écran de la télé ouvert par le PC ne pouvait pas enregistrer la vidéo de l'ouverture ni celle du dévoilement qu'il venait de filmer. Pendant une soirée, le film d'une autre soirée attend. Au Journal, une vidéo déposée porte son nom.
+- Un film fait pour un habillage collé le retrouve après un import de configuration. Un zip avec des films par décor ou des « 12 » déposés demande la 1.82.0.
+- Rien de ce qui est déposé ne bouge ; les anciens liens mènent au bon écran.
+
 ## 1.81.1 — 01/01/2027
 - **Les logos des éditions voyagent avec la configuration** (demande du propriétaire) : « Exporter la configuration » les met dans le zip, « Importer une configuration » les remet, sur une seule ligne dans la liste de ce qui changerait. Les logos absents du zip restent.
 - Un zip qui contient des logos demande la 1.81.1 là où on l'importe ; les anciens zips marchent toujours.

@@ -2,7 +2,7 @@
 import pytest
 
 from tests.test_chanson_171 import video
-from tests.test_ecrans import TELEPHONE, navigateur, serveur  # noqa: F401
+from tests.test_ecrans import ouvrir_pave, TELEPHONE, navigateur, serveur  # noqa: F401
 from tests.test_ecrans_ouverture_121 import TELE, api  # noqa: F401
 from tests.test_ecrans_video_170 import en_emission, fermer, page  # noqa: F401 — `fermer` : les pages, après chaque test
 
@@ -12,10 +12,11 @@ def test_chanson(serveur, navigateur, api, tmp_path, casse):  # noqa: F811
     sid = en_emission(api, "Chanson " + ("cassée" if casse else "entière"))
     # déposée par les Réglages, comme le propriétaire
     video(tmp_path / "mode emploi.webm", 6)
-    reg = page(serveur, navigateur, "/#/reglages", TELEPHONE)
+    reg = page(serveur, navigateur, "/#/habillage", TELEPHONE)
     reg.page.locator("[data-onglet-emission='repli']").click()
     ligne = reg.page.locator("[data-element='mode_emploi']")
-    ligne.locator("input[type=file]").set_input_files(str(tmp_path / "mode emploi.webm"))
+    ouvrir_pave(reg.page, "mode_emploi")
+    ligne.locator("[data-deposer=mode_emploi]").set_input_files(str(tmp_path / "mode emploi.webm"))
     ligne.get_by_text("« mode emploi.webm » est déposé.").wait_for(timeout=15000)
     reg.verifier("reglages-chanson" + ("-2" if casse else ""))
     tele = page(serveur, navigateur, "/#/tele", TELE, "try { delete window.VideoEncoder } catch (e) {}")

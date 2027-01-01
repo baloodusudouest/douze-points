@@ -23,11 +23,10 @@ A_FAIRE = os.environ.get("VISITES", "coeurs,2026").split(",")
 
 def ouvrir(e, serveur, nom):
     p = e.page
-    entrer(p, serveur + "/#/reglages")
-    bloc = p.locator("[data-habillages]")
-    bloc.scroll_into_view_if_needed()
-    bloc.locator("summary").click()
-    bloc.get_by_role("button", name=f"Voir « {nom} » animé").click()
+    entrer(p, serveur + "/#/habillage/decors")
+    bloc = p.locator("[data-par-habillage]")
+    p.locator("[data-decor]", has_text=nom).first.click()
+    p.locator("[data-voir-anime]").click()
     bloc.locator("[data-visite]").wait_for()
     return bloc, p.frame_locator("[data-visite] iframe")
 

@@ -5,7 +5,7 @@
   // invités), Dévoilement (étapes, sons), Ouverture, Configuration (exporter, importer), Restaurer, Journal, lignes d'état,
   // version et déconnexion. Les réglages d'un lien (webhook de Home Assistant, lumières du salon, envoi vers carnet) sont
   // sur la fiche du service, dans Connexion. Chaque réglage vaut dès qu'il est changé (le serveur le note au Journal).
-  import { onDestroy, onMount } from 'svelte'
+  import { onMount } from 'svelte'
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Interrupteur from '$lib/components/Interrupteur.svelte'
@@ -16,11 +16,8 @@
   import { PAR_EMISSION, nomEmission, separer } from '$lib/emissions.js'
   import { PAYS, drapeau } from '$lib/pays.js'
   import ProgrammePC from '$lib/ProgrammePC.svelte'
-  import ReglagesHabillage from '$lib/ReglagesHabillage.svelte'
-  import Habillages from '$lib/Habillages.svelte'
   import { pave, plierTout, toutPlie } from '$lib/pave.svelte.js'
   const plier = pave()          // une seule fonction : un pavé n'est jamais reposé quand la page change
-  import HabillageEmissions from '$lib/HabillageEmissions.svelte'
   let { session, deconnecter, onversion = () => {} } = $props()
   let journal = $state(null)          // le Journal se relit par journal.lire(), jamais en le recréant
   let concours = $state([])
@@ -36,35 +33,17 @@
   let charges = $state(false)      // le champ attend les réglages lus avant d'être modifiable
   // 1.33 : chaque bloc de réglages a son « Enregistrer » ; ce qu'on change reste un brouillon jusque-là. `prendre`
   // relit les réglages du serveur ; avec `bloc`, seules les cases de ce bloc sont remises (les brouillons des autres restent).
-  const BLOCS = { pays: ['notre_pays'],
-    sons: ['sons', 'volume_sons'],
-    ouverture: ['ouverture_style', 'hymne_decalage_ms', 'hymne_tag', 'signature', 'fond_carte', 'zooms_maisons'] }
   let messageBloc = $state({})        // « Enregistré. » ou l'erreur, par bloc
   let enregistrement = $state('')     // le bloc dont l'envoi est en cours
   function prendre(reponse, bloc = null) {
     const r = reponse.reglages ?? reponse      // PUT/GET /api/reglages : { reglages: {…} } ; restaurer : le dictionnaire seul
     const de = (b) => !bloc || bloc === b
     tousReglages = r
-    if (de('sons')) {
-      sonsActifs = r.sons ?? true
-      volumeSons = r.volume_sons ?? 70
-      sons.regler(r)
-    }
     if (de('pays')) notrePays = r.notre_pays ?? 'FR'
-    if (de('ouverture')) {
-      fondCarte = r.fond_carte ?? 'satellite'
-      zoomsMaisons = r.zooms_maisons ?? false
-      styleOuverture = r.ouverture_style ?? 'terre'
-      decalageHymne = r.hymne_decalage_ms ?? 0
-      tagHymne = r.hymne_tag ?? '12points'
-      signature = r.signature ?? ''
-    }
     charges = true
   }
   function brouillon(bloc) {
-    if (bloc === 'pays') return { notre_pays: notrePays }
-    if (bloc === 'sons') return { sons: sonsActifs, volume_sons: Number(volumeSons) }
-    return { ouverture_style: styleOuverture, hymne_decalage_ms: Math.round(+decalageHymne || 0), hymne_tag: tagHymne, signature, fond_carte: fondCarte, zooms_maisons: zoomsMaisons }
+    return { [bloc === 'pays' ? 'notre_pays' : bloc]: notrePays }
   }
   async function enregistrer(bloc) {
     enregistrement = bloc
@@ -77,17 +56,15 @@
     } finally { enregistrement = '' }
     journal?.lire()
   }
-  // 1.26 : le fond de carte de l'ouverture : satellite (photos IGN, Sentinel-2) ou dessin
-  let fondCarte = $state('satellite')
   // 1.30 (demande du propriétaire du 19/12/2026) : exporter la configuration dans un fichier, et l'importer ailleurs (le bac
   // à sable par exemple) : réglages, sons, police et vidéo du générique ; l'import montre d'abord ce qui changerait
   let importVu = $state(null)          // { jeton, version, exporte_le, differences, fichiers }
   let importProgression = $state(-1)
   let importMessage = $state('')
-  let importAttente = $state(false), imports = $state(0)          // imports : « Habillage des émissions » se relit après un import
+  let importAttente = $state(false)
   // 1.81.1 : les logos des éditions sur une seule ligne (ils sont une centaine)
   const logosVus = $derived((importVu?.fichiers ?? []).filter((f) => f.sorte === 'logos'))
-  const NOMS_SORTES = { sons: 'Son', polices: 'Police', videos: 'Vidéo' }
+  const NOMS_SORTES = { sons: 'Son', polices: 'Police', videos: 'Vidéo', douze: 'Le 12 de' }
   function envoyerImport(ev) {
     const fichier = ev.currentTarget.files?.[0]
     ev.currentTarget.value = ''
@@ -117,7 +94,7 @@
       importMessage = `Importé : ${r.reglages.length} réglage(s), ${r.fichiers.length} fichier(s).` + (r.erreurs.length ? ` Pas importé : ${r.erreurs.join(' ; ')}.` : '')
       importVu = null
       prendre(await api.get('/api/reglages'))
-      await Promise.all([lireSons(), lirePolice()]); imports++
+      await lireSons()
       await sons.chargerFichiers()
     } catch (x) { importMessage = x.message } finally { importAttente = false }
   }
@@ -128,123 +105,20 @@
     try { await api.del(`/api/configuration/import/${j}`) } catch { /* déjà oublié */ }
   }
   const NOMS_VIDEOS = { generique: 'générique', mode_emploi: "mode d'emploi en chanson", avant_devoilement: 'avant le dévoilement' }
-  function nomVideo(nom) { const [de, x] = separer(nom); return (NOMS_VIDEOS[de] ?? de) + (x ? ` · ${nomEmission(x)}` : '') }
+  function nomVideo(nom) { const [place, decor] = nom.split('--'), [de, x] = separer(place); return (NOMS_VIDEOS[de] ?? de) + (x ? ` · ${nomEmission(x)}` : '') + (decor ? ` · décor ${decor}` : '') }
   function tailleLisible(o) { return o >= 1048576 ? `${Math.round(o / 1048576)} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko` }
-  // 1.28 : l'ouverture jouée (La Terre la nuit ou l'hymne), le recalage de l'hymne, le tag Immich des cartes postales
-  let styleOuverture = $state('terre'), decalageHymne = $state(0), tagHymne = $state('12points'), signature = $state('')
-  // 1.30 (choix du propriétaire du 19/12/2026) : l'hymne est la seule ouverture ; « La Terre la nuit » revient en choix avec
-  // la variable DOUZE_POINTS_TERRE_EN_CHOIX=1 de la stack (explication dépliable en bas de la page)
-  let terreEnChoix = $derived(!!session?.terre_en_choix)      // GET /api/session (pas un réglage)
-  let hymneJoue = $derived(!terreEnChoix || styleOuverture === 'hymne')
-  // 1.75 : le repli, ou un fichier pour chacune des trois émissions
-  const joue = (de) => listeSons.some((x) => x.nom === de && x.fichier) || PAR_EMISSION.every((e) => listeSons.some((x) => x.nom === `${de}_${e.cle}` && x.fichier))
-  let hymnePresent = $derived(joue('hymne'))
-  // 1.27 : ouverture « Terre la nuit » : zooms un par un sur chaque maison (non par défaut)
-  let zoomsMaisons = $state(false)
   // 1.12 : notre pays, noté et classé mais sans points (vide : aucun)
   let notrePays = $state('FR')
-  // 1.11.0 : les sons sur la télé : oui / non, un volume, et chaque son remplaçable par un fichier
-  let sonsActifs = $state(true)
-  let volumeSons = $state(70)
-  let listeSons = $state([])
-  let sonsMessage = $state('')
-  // 1.34.2 : le message s'affiche sur la ligne du son concerné (avant : sous la liste, hors de l'écran) ; vide : sous la liste
-  let sonsMessageDe = $state(''), sonsErreur = $state(false)
-  let enCours = $state('')          // le son dont un fichier part
-  const sonsDeBase = $derived(listeSons.filter((s) => s.nom === 'carte'))          // 1.75 : les autres sont dans « Habillage des émissions »
   function libelle(nom) {
     const [de, e] = separer(nom)
     return (sons.LIBELLES[de] ?? de) + (e ? ` · ${nomEmission(e)}` : '')
   }
-  async function lireSons() { try { listeSons = await api.get('/api/sons') } catch (x) { sonsMessage = x.message } }
-  async function remplacer(nom, ev) {
-    const fichier = ev.currentTarget.files?.[0]
-    ev.currentTarget.value = ''
-    if (!fichier) return
-    sonsMessage = ''; sonsMessageDe = nom; sonsErreur = false
-    if (fichier.size > 5 * 1024 * 1024) { sonsMessage = 'Fichier trop lourd : 5 Mo au plus.'; sonsErreur = true; return }
-    enCours = nom
-    try {
-      const octets = await fichier.arrayBuffer()
-      try { await sons.decoder(octets) }          // avis du conseil : un fichier illisible ici est refusé avant l'envoi
-      catch { throw new Error(`« ${fichier.name} » ne se lit pas dans ce navigateur : rien n'est envoyé.`) }
-      const titre = fichier.name.replace(/\.[a-z0-9]{2,4}$/i, '').replaceAll('_', ' ')
-      const r = await fetch(`/api/sons/${nom}?${new URLSearchParams({ titre })}`, { method: 'PUT', credentials: 'same-origin', body: octets,
-        headers: { 'Content-Type': fichier.type || 'application/octet-stream' } })
-      if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || `Le serveur a répondu ${r.status}.`)
-      sons.oublier(nom)
-      await sons.chargerFichiers()
-      sonsMessage = `${libelle(nom)} : remplacé par « ${fichier.name} ».`
-      await lireSons()
-    } catch (x) { sonsMessage = x.message; sonsErreur = true } finally { enCours = '' }
-  }
-  // 1.41 (demande du propriétaire du 23/12/2026) : tous les fichiers déposés pour un son sont gardés ; on passe de l'un à
-  // l'autre, on écoute avant de choisir. Une seule écoute à la fois.
-  let ecoute = null, ecouteDe = $state('')
-  function arreterEcoute() { ecoute?.pause(); ecoute = null; ecouteDe = '' }
-  onDestroy(arreterEcoute)
-  function ecouterGarde(nom, g) {
-    const meme = ecouteDe === g.id
-    arreterEcoute()
-    if (meme) return
-    ecoute = new Audio(`/api/sons/${nom}/gardes/${g.id}`)
-    ecoute.volume = volumeSons / 100
-    ecouteDe = g.id
-    ecoute.onended = arreterEcoute
-    ecoute.play().catch(() => { sonsMessage = 'Ce fichier ne se lit pas dans ce navigateur.'; sonsMessageDe = nom; sonsErreur = true; arreterEcoute() })
-  }
-  // 1.75 : le fichier d'une émission s'écoute tel quel ; le repli passe par lib/sons.js, comme sur la télé
-  function ecouterFichier(s) {
-    if (!s.emission) { sons.ecouterSon(s.nom); return }
-    const meme = ecouteDe === s.nom
-    arreterEcoute()
-    if (meme) return
-    ecoute = new Audio(`/api/sons/${s.nom}?v=${s.version}`)
-    ecoute.volume = volumeSons / 100
-    ecouteDe = s.nom
-    ecoute.onended = arreterEcoute
-    ecoute.play().catch(() => { sonsMessage = 'Ce fichier ne se lit pas dans ce navigateur.'; sonsMessageDe = s.nom; sonsErreur = true; arreterEcoute() })
-  }
-  async function surGarde(nom, g, supprimer = false) {
-    sonsMessage = ''; sonsMessageDe = nom; sonsErreur = false; enCours = nom; arreterEcoute()
-    try {
-      const r = await fetch(`/api/sons/${nom}/gardes/${g.id}${supprimer ? '' : '/choisir'}`, { method: supprimer ? 'DELETE' : 'POST', credentials: 'same-origin' })
-      if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || `Le serveur a répondu ${r.status}.`)
-      if (!supprimer) { sons.oublier(nom); await sons.chargerFichiers() }
-      sonsMessage = supprimer ? `« ${g.titre} » supprimé.` : `${libelle(nom)} : c'est maintenant « ${g.titre} ».`
-      await lireSons()
-    } catch (x) { sonsMessage = x.message; sonsErreur = true } finally { enCours = '' }
-  }
-  async function revenir(nom) {
-    sonsMessage = ''; sonsMessageDe = nom; sonsErreur = false
-    try {
-      const r = await fetch(`/api/sons/${nom}`, { method: 'DELETE', credentials: 'same-origin' })
-      if (!r.ok) throw new Error(`Le serveur a répondu ${r.status}.`)
-      sons.oublier(nom)
-      await sons.chargerFichiers()
-      sonsMessage = `${libelle(nom)} : plus de fichier joué, il reste dans la liste.`
-      await lireSons()
-    } catch (x) { sonsMessage = x.message; sonsErreur = true }
-  }
-  // 1.28 : la police de l'hymne (Arsenica, payante : le fichier de l'hôte, gardé sur le NAS ; sinon Gloock)
-  let police = $state(null), policeMessage = $state('')
-  async function lirePolice() { try { police = (await api.get('/api/polices')).hymne } catch { police = null } }
-  async function deposerPolice(ev) {
-    const fichier = ev.currentTarget.files?.[0]
-    ev.currentTarget.value = ''
-    if (!fichier) return
-    policeMessage = ''
-    try {
-      const r = await fetch('/api/polices/hymne', { method: 'PUT', body: fichier, credentials: 'same-origin' })
-      const corps = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(corps.detail || `Le serveur a répondu ${r.status}.`)
-      policeMessage = 'Police déposée.'
-    } catch (x) { policeMessage = x.message }
-    lirePolice()
-  }
-  async function retirerPolice() { try { await api.del('/api/polices/hymne'); policeMessage = 'Police retirée : Gloock.' } catch (x) { policeMessage = x.message } lirePolice() }
-  let soirees = $state.raw([]), tousReglages = $state.raw({})          // 1.69.1 : pour « Un habillage » (lib/ReglagesHabillage.svelte)
-  const lireSoirees = () => api.get('/api/soirees').then((r) => (soirees = r)).catch(() => {})
+  // 1.82 : les sons et l'ouverture se règlent dans l'onglet Habillage ; ici, savoir seulement si le dévoilement a sa musique
+  let listeSons = $state([])
+  const musiqueLa = $derived(listeSons.some((x) => x.nom === 'devoilement' && x.fichier) || PAR_EMISSION.every((e) => listeSons.some((x) => x.nom === `devoilement_${e.cle}` && x.fichier)))
+  async function lireSons() { try { listeSons = await api.get('/api/sons') } catch { /* la phrase ne s'affiche pas */ } }
+  const terreEnChoix = $derived(!!session?.terre_en_choix)      // GET /api/session (pas un réglage)
+  let tousReglages = $state.raw({})
   // 1.74 : traduire aussi les paroles des éditions sans soirée
   let paroles = $state(null), parolesErreur = $state('')
   const lireParoles = () => api.get('/api/paroles').then((r) => (paroles = r)).catch(() => {})
@@ -269,7 +143,7 @@
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
     hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo', paroles_toutes: 'Traduire les paroles de toutes les éditions',
-    noms_habillages: 'Noms des habillages', titres_fichiers: 'Titres des fichiers', calages_a_refaire: 'Calages à refaire', calages_musiques: 'Calages par musique', ouverture_reperes: 'Repères du sachet' }
+    noms_habillages: 'Noms des habillages', titres_fichiers: 'Titres des fichiers', calages_a_refaire: 'Calages à refaire', calages_musiques: 'Calages par musique', ouverture_reperes: 'Repères du sachet', decors_videos: 'Décors des vidéos' }
   const nomReglage = (cle) => { const [de, e] = separer(cle); return NOMS[cle] ?? (NOMS[de] ? `${NOMS[de]} · ${nomEmission(e)}` : cle) }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
   // 1.76 : un réglage gardé en JSON se dit en mots (avant : « [object Object] », ou une ligne de chiffres qui sortait de l'écran)
@@ -279,7 +153,7 @@
     if (!d || typeof d !== 'object') return null
     const n = cle === 'calages_a_refaire' ? Object.values(d).filter(Boolean).length : Object.keys(d).length
     if (/_reperes(_|$)/.test(cle)) return `calé, ${n} repères`
-    return n ? `${n} ${{ calages_a_refaire: 'à refaire', titres_fichiers: n > 1 ? 'titres' : 'titre', calages_musiques: n > 1 ? 'musiques' : 'musique', noms_habillages: n > 1 ? 'noms' : 'nom' }[cle] ?? 'choix'}` : 'aucun'
+    return n ? `${n} ${{ calages_a_refaire: 'à refaire', titres_fichiers: n > 1 ? 'titres' : 'titre', calages_musiques: n > 1 ? 'musiques' : 'musique', decors_videos: n > 1 ? 'vidéos' : 'vidéo', noms_habillages: n > 1 ? 'noms' : 'nom' }[cle] ?? 'choix'}` : 'aucun'
   }
   const montrer = (cle, v) => (cle === 'pas_note' ? (PAS[v] ?? String(v)) : v === '' || v == null ? '(vide)' : enMots(cle, v) ?? String(v))
   let dates = $state([])
@@ -335,7 +209,7 @@
   const lectureSeule = $derived(etat ? etat.lecture_seule : false)
   // un réglage annulé depuis le Journal vaut aussitôt : l'écran se relit
   async function apresJournal() { await lire(); lireEtat() }
-  onMount(() => { sons.pourEmission(''); lireEtat(); lire().catch((e) => (erreur = e.message)); lireSons(); lirePolice(); lireSoirees() })
+  onMount(() => { lireEtat(); lire().catch((e) => (erreur = e.message)); lireSons() })
 
   async function ajouter(e) {
     e.preventDefault()
@@ -352,36 +226,6 @@
   }
 </script>
 
-{#snippet ligneSon(s)}
-        <li class="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
-          <span class="min-w-0 flex-1 basis-48"><span class="block text-secondaire font-medium">{libelle(s.nom)}</span>
-            <span class="block text-petit text-muted-foreground">{s.fichier ? `Fichier de l'hôte${s.nivele ? ', mis au niveau' : ''} (${Math.max(1, Math.round(s.taille / 1024))} Ko)` : 'Aucun son tant que tu ne déposes pas de fichier'}</span></span>
-          {#if s.fichier}<Button variant="outline" size="sm" onclick={() => ecouterFichier(s)} aria-label="Écouter : {libelle(s.nom)}">{ecouteDe === s.nom ? 'Arrêter' : 'Écouter'}</Button>{/if}
-          <label class="remplacer">
-            <input type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.ogg,.wav" class="sr-only"
-                   aria-label="Remplacer par un fichier : {libelle(s.nom)}" disabled={!!enCours} onchange={(ev) => remplacer(s.nom, ev)} />
-            <span>{enCours === s.nom ? 'Envoi…' : s.fichier ? 'Remplacer par un fichier' : 'Déposer un fichier'}</span>
-          </label>
-          {#if s.fichier}<Button variant="outline" size="sm" onclick={() => revenir(s.nom)} aria-label="Ne plus utiliser : {libelle(s.nom)}">Ne plus utiliser</Button>{/if}
-          {#if s.gardes?.length > (s.fichier ? 1 : 0)}
-            <!-- 1.41 : les fichiers gardés pour ce son ; celui qui joue est marqué -->
-            <ul class="grid basis-full gap-1 border-t pt-2" aria-label="Fichiers gardés : {libelle(s.nom)}" data-gardes={s.nom}>
-              {#each s.gardes as g (g.id)}
-                <li class="flex flex-wrap items-center gap-2 text-secondaire">
-                  <span class="min-w-0 flex-1 basis-40 truncate">{g.titre} {#if g.joue}<span class="rounded-full bg-primary/15 px-2 py-0.5 text-petit font-medium text-primary">Joué</span>{/if}</span>
-                  <Button variant="ghost" size="sm" onclick={() => ecouterGarde(s.nom, g)} aria-label="{ecouteDe === g.id ? 'Arrêter' : 'Écouter'} : {g.titre}">{ecouteDe === g.id ? 'Arrêter' : 'Écouter'}</Button>
-                  {#if !g.joue}
-                    <Button variant="outline" size="sm" disabled={!!enCours} onclick={() => surGarde(s.nom, g)} aria-label="Utiliser : {g.titre}">Utiliser</Button>
-                    <Button variant="ghost" size="sm" disabled={!!enCours} onclick={() => surGarde(s.nom, g, true)} aria-label="Supprimer : {g.titre}">Supprimer</Button>
-                  {/if}
-                </li>
-              {/each}
-            </ul>
-          {/if}
-          {#if sonsMessage && sonsMessageDe === s.nom}<p class="basis-full text-secondaire {sonsErreur ? 'text-destructive' : 'text-muted-foreground'}" role={sonsErreur ? 'alert' : 'status'} data-message-son={s.nom}>{sonsMessage}</p>{/if}
-        </li>
-{/snippet}
-
 {#snippet enregistrerBloc(bloc)}
   <div class="mt-4 flex flex-wrap items-center gap-3">
     <Button onclick={() => enregistrer(bloc)} disabled={!charges || enregistrement === bloc} attente={enregistrement === bloc} data-enregistrer-bloc={bloc}>Enregistrer</Button>
@@ -395,7 +239,7 @@
 </header>
 
 <h2 class="mb-1 text-intertitre font-semibold" data-partie="commun">Pour toutes les soirées</h2>
-<p class="mb-4 text-secondaire text-muted-foreground">Vaut quel que soit l'habillage. Plus bas : ce qui dépend de l'habillage, puis la sauvegarde.</p>
+<p class="mb-4 text-secondaire text-muted-foreground">Vaut quel que soit l'habillage. Les sons, les vidéos et les décors sont dans <a class="underline" href="#/habillage">Habillage</a>.</p>
 <section {@attach plier} class="rounded-2xl border bg-card p-5">
   <h2 class="text-intertitre font-semibold">Concours</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">La liste proposée quand tu crées une soirée. Retirer un concours ne touche pas aux soirées déjà faites.</p>
@@ -458,93 +302,6 @@
 
 <ProgrammePC />
 
-{#key imports}<HabillageEmissions volume={volumeSons} onchange={() => { lireSons(); journal?.lire() }} />{/key}
-
-<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Sons sur la télé">
-  <!-- 1.11.0 : les sons, joués par la télé seulement (les téléphones des invités restent muets) -->
-  <div role="group" aria-label="Sons">
-    <div class="flex flex-wrap items-center gap-3">
-      <h2 class="mr-auto text-intertitre font-semibold">Sons sur la télé</h2>
-      <Interrupteur coche={sonsActifs} label="Sons sur la télé" disabled={!charges} onchange={(v) => (sonsActifs = v)} />
-    </div>
-    <p class="mt-1 text-secondaire text-muted-foreground">Le volume vaut pour tous les sons. Les fichiers de chaque émission sont dans « Habillage des émissions », juste au-dessus. La télé a aussi son bouton haut-parleur pour couper d'un geste.</p>
-    <label class="mt-3 flex items-center gap-3 text-secondaire">
-      <span class="w-16 shrink-0">Volume</span>
-      <input type="range" min="0" max="100" step="5" class="min-w-0 flex-1" bind:value={volumeSons} disabled={!charges || !sonsActifs}
-             aria-label="Volume des sons" />
-      <span class="chiffre w-10 text-right">{volumeSons}</span>
-    </label>
-    {#if terreEnChoix}<ul class="mt-3 grid gap-2" aria-label="Les sons" id="liste-sons">{#each sonsDeBase as s (s.nom)}{@render ligneSon(s)}{/each}</ul>{/if}
-    {#if sonsMessage && !sonsMessageDe}<p class="mt-2 text-secondaire text-muted-foreground" role="status">{sonsMessage}</p>{/if}
-  </div>
-  {@render enregistrerBloc('sons')}
-</section>
-
-<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Ouverture de la soirée">
-  <h2 class="text-intertitre font-semibold">Ouverture « tout le monde est là »</h2>
-  {#if terreEnChoix}
-    <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'ouverture choisie ci-dessous, avant le mode d'emploi.</p>
-  {:else}
-    <p class="mt-1 text-secondaire text-muted-foreground">Quand le dernier invité arrive, la télé joue le générique, puis l'hymne : « Ce soir », le nom de la soirée, le drapeau du pays hôte, le logo, « En compétition ce soir », le défilé des pays (un par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Ensuite, le mode d'emploi.</p>
-    {#if !hymnePresent}
-      <p class="mt-2 rounded-xl border border-destructive/60 px-3 py-2 text-secondaire" role="alert" data-hymne-manquant>Hymne manquant : sans le son « Hymne d'ouverture », la télé passe directement au mode d'emploi (pas d'ouverture). Dépose-le dans Habillage des émissions.</p>
-    {/if}
-  {/if}
-  <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-style-ouverture>
-    <legend class="px-1 text-secondaire font-medium">{terreEnChoix ? 'Après le générique' : "L'hymne"}</legend>
-    {#if terreEnChoix}
-    <div class="flex flex-wrap gap-x-4 gap-y-1">
-      <label class="flex items-center gap-2 text-secondaire"><input type="radio" name="style-ouverture" value="terre" checked={styleOuverture === 'terre'}
-        onchange={() => (styleOuverture = 'terre')} /> La Terre la nuit</label>
-      <label class="flex items-center gap-2 text-secondaire"><input type="radio" name="style-ouverture" value="hymne" checked={styleOuverture === 'hymne'}
-        onchange={() => (styleOuverture = 'hymne')} /> L'hymne</label>
-    </div>
-    <p class="mt-1 text-petit text-muted-foreground">L'hymne : « Ce soir », le nom et le logo de la soirée, le défilé des drapeaux (un pays par mesure ; Big 5 et pays hôte regroupés s'il le faut, musique allongée ou raccourcie sinon), les invités avec leurs photos « carte postale », la photo de l'apéro, puis le 12. Sans fichier déposé : la Terre la nuit.</p>
-    {/if}
-    {#if hymneJoue}
-      <div class="mt-2 grid gap-2 sm:grid-cols-2">
-        <label class="grid gap-1 text-secondaire">Décalage des affichages (ms)
-          <input class="saisie" type="number" step="10" min="-5000" max="5000" bind:value={decalageHymne} data-decalage-hymne /></label>
-        <label class="grid gap-1 text-secondaire">Tag Immich des cartes postales
-          <input class="saisie" type="text" maxlength="60" bind:value={tagHymne} data-tag-hymne /></label>
-        <!-- 1.67 -->
-        <label class="grid gap-1 text-secondaire sm:col-span-2">Signature, en bas du « 12 »
-          <input class="saisie" type="text" maxlength="90" placeholder="Sur une idée de …, réalisation …" bind:value={signature} data-signature /></label>
-      </div>
-      <div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
-        <span class="min-w-0 flex-1 basis-48"><span class="block text-secondaire font-medium">Police des textes</span>
-          <span class="block text-petit text-muted-foreground" data-police-etat>{police?.fichier ? `Police de l'hôte (${police.format})` : 'Gloock (libre, dans l\'appli)'}</span></span>
-        <label class="remplacer">
-          <input type="file" accept=".woff2,.woff,.otf,.ttf,font/woff2,font/woff,font/otf,font/ttf" class="sr-only" aria-label="Déposer la police de l'hymne"
-                 onchange={deposerPolice} data-police-fichier />
-          <span>{police?.fichier ? 'Remplacer la police' : 'Déposer une police'}</span>
-        </label>
-        {#if police?.fichier}<BoutonMaintenu forme="bouton" nom="Retirer la police" onconfirme={retirerPolice} />{/if}
-      </div>
-      <p class="mt-1 text-petit text-muted-foreground">Arsenica (Zetafonts, l'Eurovision 2022) : la version d'essai (licence CC BY-NC, usage privé, crédit affiché à la fin de l'hymne) ou une licence achetée ; gardée sur le NAS, jamais dans l'appli. Fichier conseillé : ArsenicaTrial-Medium.ttf (lisible de loin) ; les chiffres restent en Gloock (barrés dans la version d'essai). woff2, woff, otf ou ttf, 5 Mo au plus.{#if policeMessage}{' '}{policeMessage}{/if}</p>
-      <p class="mt-1 text-petit text-muted-foreground">Positif : les affichages arrivent plus tard. Photos « carte postale » : celles du tag où Immich reconnaît l'invité (sa fiche carnet liée à Immich), tirées au hasard. Le film est à refaire après un changement.</p>
-    {/if}
-  </fieldset>
-  {#if terreEnChoix}
-  <fieldset class="mt-3 min-w-0 rounded-xl border px-3 py-2" data-fond-carte>
-    <legend class="px-1 text-secondaire font-medium">Fond de carte</legend>
-    <div class="flex flex-wrap gap-x-4 gap-y-1">
-      <label class="flex items-center gap-2 text-secondaire"><input type="radio" name="fond-carte" value="satellite" checked={fondCarte === 'satellite'}
-        onchange={() => (fondCarte = 'satellite')} /> Satellite</label>
-      <label class="flex items-center gap-2 text-secondaire"><input type="radio" name="fond-carte" value="dessin" checked={fondCarte === 'dessin'}
-        onchange={() => (fondCarte = 'dessin')} /> Dessin</label>
-    </div>
-    <p class="mt-1 text-petit text-muted-foreground">La Terre la nuit, puis la carte de la France en nuit. Satellite : photos aériennes de l'IGN (jusqu'aux toits), assombries. Dessin : le plan OpenStreetMap en sombre. Changer de fond : le film est à refaire.</p>
-    <label class="mt-2 flex items-center gap-2 text-secondaire" data-zooms-maisons>
-      <input type="checkbox" bind:checked={zoomsMaisons} />
-      Zooms un par un sur la maison de chaque invité
-    </label>
-    <p class="mt-1 text-petit text-muted-foreground">Avant la vue de toutes les maisons (3,5 s par lieu au plus, pris sur le temps des pays : l'ouverture dure toujours une minute). Le film est à refaire.</p>
-  </fieldset>
-  {/if}
-  {@render enregistrerBloc('ouverture')}
-</section>
-
 <section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Paroles">
   <h2 class="text-intertitre font-semibold">Paroles</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Les chansons d'une soirée en préparation sont traduites par le PC sans rien régler.</p>
@@ -566,16 +323,10 @@
       <span class="block text-petit text-muted-foreground">Le PC la prépare dès que tous les classements sont là ; la télécommande dit quand elle est prête. Pas prête, ou décochée : le dévoilement passe en direct.</span></span>
   </label>
   {#if videoErreur}<p class="mt-2 text-secondaire" role="alert">{videoErreur}</p>{/if}
-  {#if charges && listeSons.length && !joue('devoilement')}
-    <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Dévoilement » (Habillage des émissions, plus haut). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
+  {#if charges && listeSons.length && !musiqueLa}
+    <p class="mt-2 rounded-xl border px-3 py-2 text-secondaire" data-musique-manquante>Pas encore de musique : dépose le son « Dévoilement » (Habillage, Le déroulé). Sans elle, les temps sont les mêmes, avec les sons de l'appli.</p>
   {/if}
 </section>
-
-<h2 class="mt-8 text-intertitre font-semibold" data-partie="habillage">Selon l'habillage</h2>
-<ReglagesHabillage reglages={tousReglages} {charges} {soirees} {lireSoirees} hymneManque={!terreEnChoix && !hymnePresent} {terreEnChoix}
-  onenregistre={(r) => { tousReglages = r.reglages ?? r; journal?.lire() }} />
-
-<Habillages onchange={() => journal?.lire()} />
 
 <h2 class="mt-8 text-intertitre font-semibold" data-partie="sauvegarde">Sauvegarde et état</h2>
 <section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Exporter ou importer la configuration">
@@ -605,7 +356,7 @@
               <span class="text-muted-foreground">{la === logosVus.length ? `${la} remplacés` : la ? `${la} remplacés, ${logosVus.length - la} nouveaux` : 'nouveaux ici'} ({tailleLisible(logosVus.reduce((t, f) => t + f.taille, 0))})</span></li>
           {/if}
           {#each importVu.fichiers.filter((f) => f.sorte !== 'logos') as f (f.sorte + f.nom)}
-            <li class="min-w-0 wrap-anywhere"><span class="font-medium">{NOMS_SORTES[f.sorte]} : {f.sorte === 'sons' ? libelle(f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : nomVideo(f.nom)}</span>
+            <li class="min-w-0 wrap-anywhere"><span class="font-medium">{NOMS_SORTES[f.sorte]}{f.sorte === 'douze' ? ' ' : ' : '}{f.sorte === 'douze' ? f.nom : f.sorte === 'sons' ? libelle(f.nom) : f.sorte === 'polices' ? 'police de l\'hymne' : nomVideo(f.nom)}</span>
               <span class="text-muted-foreground">{f.etat === 'remplace' ? 'remplace celui d\'ici' : 'nouveau ici'} ({tailleLisible(f.taille)})</span></li>
           {/each}
         </ul>
@@ -682,7 +433,7 @@
     <ol class="ml-5 list-decimal grid gap-1">
       <li>Dans Portainer, pile <span class="font-mono text-foreground">homelab</span>, service <span class="font-mono text-foreground">douze-points</span> : ajouter la variable <span class="font-mono text-foreground">DOUZE_POINTS_TERRE_EN_CHOIX=1</span>.</li>
       <li>Mettre à jour la pile (le conteneur redémarre).</li>
-      <li>Revenir ici : la section « Ouverture » propose de nouveau « La Terre la nuit » ou « L'hymne », avec le fond de carte et les zooms sur les maisons.</li>
+      <li>Revenir ici : Habillage, Sons communs, propose de nouveau « La Terre la nuit » ou « L'hymne », avec le fond de carte et les zooms sur les maisons.</li>
     </ol>
     <p>Elle a besoin des lieux des invités dans carnet (et de « Ma fiche » pour chez nous) ; sans eux, les invités sont posés chez nous. Pour revenir à l'hymne seul : retirer la variable et mettre à jour la pile.</p>
   </div>

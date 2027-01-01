@@ -2,6 +2,7 @@
   // 1.46 : le gros bouton de l'étape (frise en cinq étapes, app/deroule.py). Le même sur le téléphone et sur le PC : la soirée est
   // tenue par le serveur, ici on lit et on envoie un geste avec la version vue (un double appui est refusé, pas rejoué).
   import { onMount, onDestroy } from 'svelte'
+  import { ditManques } from './habillage/moments.js'
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import Frise from '$lib/Frise.svelte'
@@ -148,8 +149,8 @@
       <ul class="prets">{#each prets as [nom, valeur, ok] (nom)}<li><span class="point" class:ok aria-hidden="true"></span>{nom} <span class="ml-auto text-muted-foreground">{valeur}</span></li>{/each}
         {#if d.maison}<li><span class="point ok" aria-hidden="true"></span><label for="appli-emission">Émission</label>
           <select id="appli-emission" class="saisie ml-auto" value={d.appli} onchange={choisirAppli}>{#each d.applis as a (a)}<option value={a}>{a}</option>{/each}</select></li>{/if}
-        {#if d.habillage_emission}{@const h = d.habillage_emission}<li><span class="point" class:ok={h.prets === h.total} aria-hidden="true"></span><a class="habillage" href="#/reglages?emission={h.cle}" data-habillage-emission={h.cle}>
-          <span>Habillage : {h.nom}</span><span class="ml-auto text-muted-foreground">{h.prets} sur {h.total} prêts</span><ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></a></li>{/if}</ul>
+        {#if d.habillage_emission}{@const h = d.habillage_emission}<li><span class="point" class:ok={!h.manques} aria-hidden="true"></span><a class="habillage" href="#/habillage?emission={h.cle}" data-habillage-emission={h.cle}>
+          <span>Habillage : {h.nom}</span><span class="ml-auto text-muted-foreground">{ditManques(h)}</span><ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /></a></li>{/if}</ul>
       <Button size="lg" class="w-full" disabled={occupe || !d.chansons || !d.attendus} onclick={() => geste('lancer')} data-geste="lancer">Lancer la soirée</Button>
       <PhotosManquantes {soiree} attendus={d.attendus} {onphotos} />
       <ToutEstPret {soiree} maison={d.maison} />

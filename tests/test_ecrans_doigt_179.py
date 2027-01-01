@@ -68,15 +68,15 @@ def test_179_le_decor_de_l_essai_se_choisit(serveur, navigateur, api, taille, ta
     e.contexte.add_init_script(ECOUTE)
     p = e.page
     try:
-        entrer(p, f"{serveur}/#/reglages?emission=demi2")
+        entrer(p, f"{serveur}/#/habillage?emission=demi2")
         bloc = p.locator("[data-decor-essai]")
         assert bloc.get_attribute("data-decor-essai") == "coeurs"
         p.locator("[data-changer-decor]").click()
         p.wait_for_timeout(600)
         e.verifier(f"179-decor-essai-{taille['width']}")
-        bloc.locator(f"[data-habillage='{voulu}']").click()
+        p.locator(f"[data-habillage='{voulu}']").click()
         p.locator(f"[data-decor-essai='{voulu}']").wait_for()
-        assert bloc.locator("[data-habillage]").count() == 0          # choisi : la grille se referme
+        assert p.locator("[data-habillage]").count() == 0          # choisi : la grille se referme
         p.reload()
         p.locator(f"[data-decor-essai='{voulu}']").wait_for()
         p.locator("[data-essayer-ici]").click()

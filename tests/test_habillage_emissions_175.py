@@ -77,9 +77,9 @@ def test_une_musique_change_son_calage_est_a_refaire(client):
     calage = lambda: onglet(client, "demi1")[1]["hymne"]["calage"]  # noqa: E731
     son(client, "hymne", b"r")
     client.put("/api/reglages", json={"hymne_reperes": {"titre": 4000}})
-    assert calage() == {"etat": "repli", "page": "#/reglages/calage"}
+    assert calage() == {"etat": "repli", "page": "#/habillage/calage"}
     son(client, "hymne_demi1", b"a")
-    assert calage() == {"etat": "herite", "page": "#/reglages/calage_demi1"}
+    assert calage() == {"etat": "herite", "page": "#/habillage/calage_demi1"}
     client.put("/api/reglages", json={"hymne_reperes_demi1": {"titre": 5000}})
     assert calage()["etat"] == "fait"
     son(client, "hymne_demi1", b"a")

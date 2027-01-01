@@ -107,7 +107,7 @@
   {:else if choisi === 'hymne' && t.hymne.length}
     <section class="mt-4 rounded-2xl border border-destructive/60 bg-card p-4" aria-label="Hymne manquant" data-hymne-manquant>
       <p class="text-courant" role="alert">Sans le son « Hymne d'ouverture », la soirée n'a pas d'ouverture : la télé passe directement au mode d'emploi.</p>
-      <Button class="mt-3" variant="outline" href="#/reglages">Déposer l'hymne dans Réglages</Button>
+      <Button class="mt-3" variant="outline" href="#/habillage">Déposer l'hymne dans Habillage</Button>
     </section>
   {:else if choisi === 'donnees' && t.donnees.length}
     <section class="mt-4 rounded-2xl border border-destructive/60 bg-card p-4" aria-label="Dossier de données">

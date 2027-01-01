@@ -13,7 +13,7 @@ import pytest
 
 from app import carnet, main
 from tests.conftest import connecter
-from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, SATELLITE_ESSAI, TELEPHONE, Ecran, navigateur, serveur, supprimer_maintenu, jouer_ici  # noqa: F401
+from tests.test_ecrans import ouvrir_pave, FAUX_AUDIO, MOT_DE_PASSE, SATELLITE_ESSAI, TELEPHONE, Ecran, navigateur, serveur, supprimer_maintenu, jouer_ici  # noqa: F401
 
 TELE = {"width": 1920, "height": 1080}
 PERSONNES = [
@@ -194,27 +194,31 @@ def test_reglages_video_et_essai(serveur, navigateur, api, lieux):
     tel.contexte.add_init_script(FAUX_AUDIO)
     tel.page.route("https://tiles.openfreemap.org/**", lambda r: r.abort())
     p = tel.page
-    p.goto(serveur + "/#/reglages")
+    p.goto(serveur + "/#/habillage")
     p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
     p.get_by_role("button", name="Se connecter").click()
     p.locator("[data-onglet-emission='repli']").click()
     repli = p.locator("[data-element='generique']")          # 1.75 : dans « Habillage des émissions »
+    ouvrir_pave(p, "generique")
     assert "Aucune vidéo" in repli.locator("[data-fichier]").inner_text()
-    repli.locator("input").set_input_files(
+    repli.locator("[data-deposer=generique]").set_input_files(
         {"name": "generique.mp4", "mimeType": "video/mp4", "buffer": b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 4000})
     repli.get_by_text("« generique.mp4 » est déposé.").wait_for(timeout=10000)
     assert "generique.mp4" in repli.locator("[data-fichier]").inner_text()
     p.locator("[data-onglet-emission='finale']").click()
+    ouvrir_pave(p, "generique")
     assert "Vient du repli" in repli.inner_text()
     tel.verifier("reglages-ouverture")
     # « Essayer l'ouverture » avec les invités inventés : le générique (illisible) passe à la carte, puis tout passer
+    p.goto(serveur + "/#/habillage/decors")
     p.locator("[data-essayer-ouverture]").click()
     p.locator("[data-ouverture]").first.wait_for(state="attached", timeout=8000)
     p.locator('[data-ouverture="carte"]').wait_for(state="attached", timeout=12000)
     tel.verifier("reglages-essai-carte")
     p.locator("[data-passer-tout]").click()
     p.get_by_text("posé(s) chez nous").wait_for(timeout=5000)
-    p.locator("[data-onglet-emission='repli']").click()
+    p.goto(serveur + "/#/habillage?emission=repli")
+    ouvrir_pave(p, "generique")
     supprimer_maintenu(p, repli.get_by_role("button", name="Retirer"))
     repli.get_by_text("est retiré.").wait_for()
     tel.verifier("reglages-essai-fini")

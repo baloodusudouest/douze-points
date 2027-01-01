@@ -38,7 +38,7 @@ def test_les_coeurs_sur_leurs_quatre_ecrans(serveur, navigateur, api):
     e = Ecran(navigateur, {"width": 844, "height": 390})
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage/decors")
         p.get_by_label("Soirée finie à rejouer").select_option(str(s.id))
         p.locator("[data-essayer-devoilement]").click()
         p.wait_for_function(SCENE, arg="stop", timeout=9000)

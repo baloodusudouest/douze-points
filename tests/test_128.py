@@ -89,7 +89,7 @@ def test_128_cartes_postales_et_vignettes(avec_carnet, monkeypatch):
     # pas de tag réglé : aucune photo, sans appeler Immich
     c.put("/api/reglages", json={"hymne_tag": ""})
     n = len(appels)
-    assert c.get(f"/api/soirees/{sid}/ouverture/cartes").json() == {"cartes": {}, "message": "Aucun tag réglé (Réglages › Ouverture)."}
+    assert c.get(f"/api/soirees/{sid}/ouverture/cartes").json() == {"cartes": {}, "message": "Aucun tag réglé (Habillage › Sons communs)."}
     assert len(appels) == n
     c.put("/api/reglages", json={"hymne_tag": "inconnu"})
     r = c.get(f"/api/soirees/{sid}/ouverture/cartes").json()

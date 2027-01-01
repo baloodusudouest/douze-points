@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from tests.test_ecrans import FAUX_AUDIO, MOT_DE_PASSE, PC, Ecran, navigateur, serveur, wav_de_demo  # noqa: F401
+from tests.test_ecrans import ouvrir_pave, FAUX_AUDIO, MOT_DE_PASSE, PC, Ecran, navigateur, serveur, wav_de_demo  # noqa: F401
 from tests.test_ecrans_hymne_128 import TELE, soiree_finale
 from tests.test_ecrans_ouverture_121 import api, lieux, ouvrir_accueil  # noqa: F401
 
@@ -22,10 +22,11 @@ def test_131_calage_depuis_les_reglages(serveur, navigateur, api, taille, nom):
     e = Ecran(navigateur, taille)
     p = e.page
     try:
-        p.goto(serveur + "/#/reglages")
+        p.goto(serveur + "/#/habillage")
         p.get_by_label("Mot de passe").fill(MOT_DE_PASSE)
         p.get_by_role("button", name="Se connecter").click()
         p.locator("[data-onglet-emission='repli']").click()          # 1.75 : depuis la ligne de l'hymne
+        ouvrir_pave(p, "hymne")
         lien = p.locator("[data-caler='hymne']")
         lien.scroll_into_view_if_needed()
         lien.click()

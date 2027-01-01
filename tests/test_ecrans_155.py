@@ -37,7 +37,7 @@ def test_la_ville_choisit_le_pays(serveur, navigateur, api, taille):
         expect(pays).to_have_value("BE", timeout=10000)                                    # choisi à la main, il reste
         ville.fill("malmo")
         expect(pays).to_have_value("SE", timeout=10000)
-        p.get_by_role("button", name="Créer la soirée", exact=True).click()
+        p.get_by_role("button", name="Créer, et choisir l'habillage plus tard").click()
         p.get_by_role("button", name="Modifier la soirée").click()
         bloc = p.locator("[data-modifier-soiree]")
         assert bloc.get_by_label("Pays hôte").input_value() == "SE"

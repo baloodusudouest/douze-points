@@ -1,6 +1,6 @@
 <script>
   import { Button } from '$lib/components/ui/button/index.js'
-  // 1.31 (demandes du propriétaire du 19/12/2026) : Réglages › « Calage de l'hymne » (#/reglages/calage). On écoute l'hymne
+  // 1.31 (demandes du propriétaire du 19/12/2026) : Réglages › « Calage de l'hymne » (#/habillage/calage). On écoute l'hymne
   // déposé, on tape le rythme (Espace ou le gros bouton : chaque tape pose un repère, 8 tapes donnent le tempo et la
   // grille des temps et des mesures), on fait glisser les écrans sur la frise (aimantés sur les tapes, les temps ou les
   // mesures), un aperçu montre l'écran en cours. « Enregistrer » garde les repères (réglage `hymne_reperes`) : l'hymne
@@ -8,8 +8,8 @@
   // fichier) ne bougent pas : seuls les écrans suivent le calage (lib/hymne.js, `appliquerReperes`).
   // Les tapes restent dans ce navigateur seulement (localStorage), jamais sur le serveur.
   // 1.41 (demande du propriétaire du 23/12/2026) : la même page cale le dévoilement (`sorte="devoilement"`,
-  // #/reglages/calage-devoilement, réglage `devoilement_reperes`) : ses écrans, son fichier, ses repères ; ni défilé ni coups.
-  // 1.76 (demande du propriétaire du 01/01/2027) : et l'arrivée d'un invité (`sorte="sachet"`, #/reglages/calage-sachet, réglage
+  // #/habillage/calage-devoilement, réglage `devoilement_reperes`) : ses écrans, son fichier, ses repères ; ni défilé ni coups.
+  // 1.76 (demande du propriétaire du 01/01/2027) : et l'arrivée d'un invité (`sorte="sachet"`, #/habillage/calage-sachet, réglage
   // `ouverture_reperes`, son « ouverture ») ; « Voir l'arrivée » la joue avec les repères à l'écran, même pas encore enregistrés.
   import { onMount, onDestroy, tick, untrack } from 'svelte'
   import { api } from '$lib/api.js'
@@ -18,7 +18,7 @@
   import { SACHET } from '$lib/sachet.js'
   import Sachet from '$lib/Sachet.svelte'
 
-  // 1.75 : `emission` (#/reglages/calage_demi1…) : le fichier et le calage de cette émission ; vide : ceux du repli
+  // 1.75 : `emission` (#/habillage/calage_demi1…) : le fichier et le calage de cette émission ; vide : ceux du repli
   let { sorte = 'hymne', emission = '' } = $props()
   const deHymne = untrack(() => sorte) === 'hymne'
   const SUITE = untrack(() => (emission ? '_' + emission : ''))
@@ -316,13 +316,13 @@
 
 <div bind:this={racine} class="calage" data-calage>
   <div class="mb-4 flex flex-wrap items-center gap-3">
-    <a href="#/reglages?emission={emission || 'repli'}" class="retour" data-retour-reglages>← Revenir aux réglages</a>
+    <a href="#/habillage?emission={emission || 'repli'}" class="retour" data-retour-reglages>← Revenir au déroulé</a>
     <h1 class="mr-auto text-grand font-light tracking-tight">{deHymne ? "Calage de l'hymne" : deSachet ? 'Calage du sachet' : 'Calage du dévoilement'}{emission ? ` · ${nomEmission(emission)}` : ''}</h1>
     <span class="text-secondaire text-muted-foreground" data-calage-etat>{calees ? 'Repères calés enregistrés' : SUITE ? 'Calage du repli' : 'Repères de l\'appli'}{enregistre ? '' : ' · modifiés, pas encore enregistrés'}</span>
   </div>
   <nav class="mb-4 flex flex-wrap gap-2" aria-label="Le fichier à caler" data-calage-emissions>
     {#each [{ cle: '', nom: 'Repli' }, ...PAR_EMISSION] as e (e.cle)}
-      <a class="retour" href="#/reglages/{PAGE}{e.cle ? '_' + e.cle : ''}" aria-current={e.cle === emission ? 'page' : undefined}>{e.nom}</a>
+      <a class="retour" href="#/habillage/{PAGE}{e.cle ? '_' + e.cle : ''}" aria-current={e.cle === emission ? 'page' : undefined}>{e.nom}</a>
     {/each}
   </nav>
   {#if sansHymne && emission}
@@ -397,7 +397,7 @@
     <Button variant="outline" class="plein" id="enregistrer" data-enregistrer-calage>Enregistrer les repères</Button>
     <Button variant="outline" id="appli">{SUITE ? 'Reprendre le calage du repli' : "Revenir aux repères de l'appli"}</Button>
     <Button variant="outline" id="copier">Copier les repères</Button>
-    <a href="#/reglages" class="retour">Revenir aux réglages</a>
+    <a href="#/habillage" class="retour">Revenir au déroulé</a>
   </div>
   {#if message}<p class="mt-2 text-secondaire text-muted-foreground" role="status" data-calage-message>{message}</p>{/if}
 </div>

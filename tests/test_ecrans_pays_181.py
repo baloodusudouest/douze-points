@@ -42,7 +42,11 @@ def test_edition_disparue_et_logo(serveur, navigateur, api, nom, taille):
         assert p.locator("[data-pays-hote]").get_attribute("data-pays-hote") == "YU"
         assert p.locator("[data-nouvelle-soiree] img.drapeau-image").evaluate("i => i.decode().then(() => i.src.startsWith('data:image/svg') || i.src.includes('yu'))")
         e.verifier(f"181-nouvelle-{nom}")
-        forme.locator("button[type=submit]").click()
+        forme.locator("[data-creer=plus-tard]").click()
+        p.get_by_alt_text("Logo de l'évènement").wait_for()           # 1.82 : il se pose tout seul ; retiré, le bouton le remet
+        ident = next(s["id"] for s in api.get("/api/soirees").json() if s["annee"] == 1990)
+        assert api.delete(f"/api/soirees/{ident}/image/logo").status_code == 200
+        p.reload()
         bouton = p.locator("[data-logo-edition]")
         bouton.wait_for()
         bouton.scroll_into_view_if_needed()

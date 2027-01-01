@@ -37,7 +37,7 @@
       </select></label>
     {#if typeof document !== 'undefined' && document.fullscreenEnabled}<Button variant="outline" size="sm" onclick={enGrand}>Plein écran</Button>{/if}
   </div>
-  <p class="text-petit text-muted-foreground">Les vrais écrans, sans le son, avec des invités et des votes inventés. Autour des prénoms, dans l'hymne : tes photos du tag des Réglages, au hasard. Tout s'enchaîne seul en quatre minutes.</p>
+  <p class="text-petit text-muted-foreground">Les vrais écrans, sans le son, avec des invités et des votes inventés. Autour des prénoms, dans l'hymne : les photos de ton tag Immich, au hasard. Tout s'enchaîne seul en quatre minutes.</p>
   {#if note}<p class="text-petit text-muted-foreground" role="status" data-visite-note>Photos dessinées à la place des tiennes : {note}</p>{/if}
 </div>
 

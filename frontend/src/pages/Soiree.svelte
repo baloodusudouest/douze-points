@@ -8,6 +8,7 @@
   import { api } from '$lib/api.js'
   import { EMISSIONS, titreEvenement, normaliser } from '$lib/pays.js'
   import VillePays from '$lib/VillePays.svelte'
+  import LogoVille from '$lib/LogoVille.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import Accueil from './Accueil.svelte'
   import Devoilement from './Devoilement.svelte'
@@ -161,10 +162,13 @@
   })
   onDestroy(() => clearInterval(minuterie))
 
-  const creer = (e) => { e.preventDefault(); essayer(async () => {
+  // 1.82 : « Importer l'habillage » : la soirée est créée, puis son décor se choisit (Habillage) ; plus tard : Cœurs en attendant
+  const creer = (e) => { e.preventDefault(); const importer = e.submitter?.value !== 'plus-tard'; essayer(async () => {
     choisie = (await api.post('/api/soirees', { ...nouvelle, nom: titre })).id      // créée, elle s'ouvre à l'écran
     titreEcrit = null; creation = false
     nouvelle.date = ''; nouvelle.heure = ''; auto.date = ''
+    try { sessionStorage.setItem(CLE, choisie) } catch { /* stockage fermé */ }
+    if (importer) { location.hash = `#/habillage/importer?soiree=${choisie}`; return }
     await lire()
   }) }
   let vraies = $derived((soirees || []).filter((x) => !x.test))
@@ -439,15 +443,18 @@
         <label class="champ">Heure<input type="time" bind:value={nouvelle.heure} /></label>
         {#if jourEdition}<p class="col-span-2 text-petit text-muted-foreground" role="status" data-date-edition>{jourEdition.passee ? `Cette émission a eu lieu le ${dateCourte(jourEdition.jour)}.` : `L'émission a lieu le ${dateCourte(jourEdition.jour)}.`}</p>{/if}
       </div>
-      <label class="champ lg:col-span-2">Titre de l'évènement
+      <label class="champ">Titre de l'évènement
         <input value={titre} oninput={(e) => (titreEcrit = e.currentTarget.value)} required maxlength="80" />
         <span class="text-petit text-muted-foreground">
           {#if titreEcrit === null}Fabriqué d'après le concours, la ville, l'année et l'émission. Tu peux l'écrire autrement.
           {:else}<Button variant="link" class="h-auto p-0 text-petit" onclick={() => (titreEcrit = null)}>Revenir au titre fabriqué</Button>{/if}
         </span>
       </label>
-      <div class="flex gap-2 lg:col-span-2">
-        <Button type="submit" size="lg">Créer la soirée</Button>
+      <LogoVille ville={nouvelle.ville} pays={nouvelle.pays_hote} concours={nouvelle.concours} annee={nouvelle.annee} />
+      <p class="text-secondaire text-muted-foreground lg:col-span-2">Les sons et les vidéos suivent l'émission tout seuls. Il reste à choisir le décor.</p>
+      <div class="flex flex-wrap gap-2 lg:col-span-2">
+        <Button type="submit" size="lg" value="importer" data-creer="importer">Importer l'habillage</Button>
+        <Button type="submit" variant="outline" size="lg" value="plus-tard" class="h-auto min-h-(--hauteur-bouton) py-2 whitespace-normal" data-creer="plus-tard">Créer, et choisir l'habillage plus tard</Button>
         {#if actives.length}<Button type="button" variant="outline" size="lg" onclick={() => (creation = false)}>Annuler</Button>{/if}
       </div>
     </form>
@@ -510,7 +517,7 @@
     </div>
 
     <AlerteDrapeaux chansons={s.chansons} onchange={lire} />
-    <ChoixHabillage soiree={s} onchange={lire} />
+    <ChoixHabillage soiree={s} />
     <Images soiree={s} onchange={lire} />
     <FilmOuverture soiree={s} />
 
@@ -602,7 +609,7 @@
     </section>
 
     <AlerteDrapeaux chansons={s.chansons} onchange={lire} />
-    <ChoixHabillage soiree={s} onchange={lire} />
+    <ChoixHabillage soiree={s} />
     <Images soiree={s} onchange={lire} />
     <FilmOuverture soiree={s} />
 

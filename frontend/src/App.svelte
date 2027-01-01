@@ -9,6 +9,7 @@
   import Mic from '@lucide/svelte/icons/mic-vocal'
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Network from '@lucide/svelte/icons/network'
+  import Clapperboard from '@lucide/svelte/icons/clapperboard'
   import ListTodo from '@lucide/svelte/icons/list-todo'
   import { api } from '$lib/api.js'
   import { NOM_APPLI, ICONE_APPLI, ECRAN_PRINCIPAL } from '$lib/config.js'
@@ -18,6 +19,7 @@
   import Connexion from './pages/Connexion.svelte'
   import Soiree from './pages/Soiree.svelte'
   import Reglages from './pages/Reglages.svelte'
+  import Habillage from './pages/Habillage.svelte'
   import EcranConnexion from './pages/EcranConnexion.svelte'
   import ATraiter from './pages/ATraiter.svelte'
   import { installer as installerSons, taire } from '$lib/sons.js'
@@ -27,10 +29,16 @@
   import DemoInvite from './pages/DemoInvite.svelte'
   import FilmAuto from '$lib/FilmAuto.svelte'
 
+  // 1.82 : « Habillage des émissions » et les calages ont quitté les Réglages : un ancien lien mène au bon écran
+  const ancien = (h) => h.replace(/^#\/reglages\/calage(?![a-z])/, '#/habillage/calage').replace(/^#\/reglages\?(?=.*emission=)/, '#/habillage?')
+  function rediriger() { const neuf = ancien(location.hash); if (neuf !== location.hash) history.replaceState(null, '', neuf) }
+  rediriger()
+
   // Menu : À traiter, puis le travail de l'appli, puis Connexion et Réglages
   const onglets = [
     { page: 'a-traiter', nom: 'À traiter', icone: ListTodo },
     { page: 'soirees', nom: 'Soirées', icone: Mic },
+    { page: 'habillage', nom: 'Habillage', icone: Clapperboard },          // 1.82 : sons, vidéos et décors
     { page: 'connexion', nom: 'Connexion', icone: Network },
     { page: 'reglages', nom: 'Réglages', icone: SlidersHorizontal },
   ]
@@ -48,7 +56,7 @@
   let connecte = $state(null) // null : on ne sait pas encore
   let session = $state({ version: '' })
   let page = $state(lirePage())
-  // 1.31 : « #/reglages/calage » : la page de calage de l'hymne, sous Réglages ; 1.41 : « …/calage-devoilement »
+  // 1.31 : « #/habillage/calage » : la page de calage de l'hymne (sous Réglages jusqu'à la 1.82) ; 1.41 : « …/calage-devoilement »
   let sous = $state(lireSous())
   function lireSous() { return location.hash.replace('#/', '').split('?')[0].split('/')[1] ?? '' }
   const calage = $derived(sous.match(/^calage(-devoilement|-sachet)?(?:_(demi1|demi2|finale))?$/))          // 1.75 : « …/calage_demi1 »
@@ -101,7 +109,7 @@
 <!-- 1.39 : la vidéo de l'ouverture se refait seule après la photo apéro (jamais dans l'aperçu de la télécommande) -->
 {#if connecte && !apercu}<FilmAuto tele={ecranTele} />{/if}
 
-<svelte:window onhashchange={() => { if (location.hash.startsWith('#/tele') !== ecranTele) location.reload(); else { page = lirePage(); sous = lireSous() } }} />
+<svelte:window onhashchange={() => { if (location.hash.startsWith('#/tele') !== ecranTele) location.reload(); else { rediriger(); page = lirePage(); sous = lireSous() } }} />
 
 {#if connecte === false}
   {#if apercu}<p class="grid h-screen place-items-center bg-black text-muted-foreground">Connexion nécessaire.</p>
@@ -124,8 +132,10 @@
         <div in:fly={{ y: 6, duration: 180 }}>
           {#if page === 'a-traiter'}
             <ATraiter onmaj={(n) => (aTraiter = n)} ondeconnecte={() => (connecte = false)} />
-          {:else if page === 'reglages' && calage}
+          {:else if page === 'habillage' && calage}
             <CalageHymne sorte={calage[1]?.slice(1) ?? 'hymne'} emission={calage[2] ?? ''} />
+          {:else if page === 'habillage'}
+            <Habillage {session} {sous} />
           {:else if page === 'reglages'}
             <Reglages {session} {deconnecter} onversion={ouvrirChangelog} />
           {:else if page === 'connexion'}

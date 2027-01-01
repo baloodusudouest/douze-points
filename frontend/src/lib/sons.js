@@ -22,7 +22,7 @@ export const LIBELLES = {
   carte: "Musique de la carte (ouverture « tout le monde est là » : faisceaux, zooms, chez nous)",
   chant: '« On veut les notes ! » (avant le dévoilement, en boucle jusqu\'à ton départ)',
   devoilement: 'Musique du dévoilement (de « Stop voting » au podium)',
-  hymne: "Hymne d'ouverture (Réglages › Ouverture › L'hymne : ce soir, défilé des drapeaux, invités, 12)",
+  hymne: "Hymne d'ouverture ( ce soir, défilé des drapeaux, invités, 12)",
 }
 // 1.21 : « carte » se lance et s'arrête comme une boucle (arrêt en fondu à la fin des zooms), mais le fichier de l'hôte
 // n'est pas répété ; sans fichier, rien (aucun son fabriqué : choix du propriétaire, « un son que je dépose »)
@@ -42,7 +42,7 @@ let ctx = null                  // le seul AudioContext, créé au premier geste
 let prete = null                // 1.75 : le contexte d'une autre page (emprunter)
 let general = null              // gain général : volume × muet × réglage
 let installe = false
-let actifs = true               // Réglages › « Sons sur la télé »
+let actifs = true               // Habillage › Sons communs
 let volume = 0.7
 let muet = lireMuet()
 let prochain = 0                // heure audio du prochain son permis (rafales espacées)
@@ -533,7 +533,7 @@ export function enchainer(noms) {
   for (const nom of noms) t += Math.max(0.1, lancer(nom, t)) - 0.15
 }
 
-/** Réglages › « Écouter » : joue le son même si les sons de la télé sont coupés (au volume réglé). */
+/** Habillage › « Écouter » : joue le son même si les sons de la télé sont coupés (au volume réglé). */
 export function ecouterSon(nom) {
   debloquer()
   trace(nom)

@@ -47,7 +47,7 @@ def test_le_tour_de_l_ecran_reste_libre(serveur, navigateur, api):
     e = Ecran(navigateur, {"width": 1920, "height": 1080})
     p = e.page
     try:
-        entrer(p, serveur + "/#/reglages")
+        entrer(p, serveur + "/#/habillage/decors")
         p.get_by_label("Soirée finie à rejouer").select_option(str(finie))
         p.locator("[data-essayer-devoilement]").click()
         p.locator(".pays-public").wait_for(timeout=20000)
