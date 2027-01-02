@@ -100,6 +100,21 @@ def test_poser_le_telephone_et_le_douze(tmp_path):
         assert abs(d["duree"] - 4) < 0.1 and d["son"] and (d["largeur"], d["hauteur"]) == (320, 180)
 
 
+def test_un_passage_refait_garde_ses_images(tmp_path):
+    """Chaque image est d'un gris à elle : ni retard ni avance, pour le film comme pour le téléphone."""
+    gris = [40 + (n * 7) % 30 * 5 for n in range(120)]
+    encoder(tmp_path / "f.mp4", [np.full((180, 320, 3), g, np.uint8) for g in gris])
+    A.etiqueter(tmp_path / "f.mp4", {"version": 1, "sorte": "film", "emission": "demi1", "decor": "", "images": 120, "fps": 30, "largeur": 320, "hauteur": 180,
+                                     "telephone": {"largeur": 50, "hauteur": 95, "rayon": 4, "fond": [0, 0, 0], "places": {str(n): [[1, 0, 0, 1, 20, 20]] for n in (35, 50, 65, 89)}}})
+    encoder(tmp_path / "t.mp4", [np.full((190, 100, 3), n, np.uint8) for n in range(120)], son=False)
+    A.etiqueter(tmp_path / "t.mp4", {"version": 1, "sorte": "telephone", "emission": "demi1", "affichage": "fusion", "images": 120, "fps": 30, "largeur": 100, "hauteur": 190})
+    A.assembler(tmp_path / "f.mp4", "f", tmp_path / "s.mp4", tmp_path / "p", (tmp_path / "t.mp4", "t"), None)
+    v = cv2.VideoCapture(str(tmp_path / "s.mp4"))
+    lues = [v.read()[1] for _ in range(120)]
+    assert [n for n in range(120) if abs(int(lues[n][90, 250, 1]) - gris[n]) > 2] == []
+    assert [n for n in (35, 50, 65, 89) if abs(int(lues[n][60, 45, 1]) - min(255, gris[n] + n)) > 3] == []
+
+
 def test_les_passages_intacts_sont_recopies(tmp_path):
     film(tmp_path / "f.mp4")
     telephone(tmp_path / "t.mp4")

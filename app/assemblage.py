@@ -112,9 +112,10 @@ def _piece(fichier: Path, nom: str) -> bytes | None:
 
 # ---------------------------------------------------------------- les images
 def _lire_images(fichier: Path, debut: int, nombre: int, fps: int, large: int, haut: int, gris: bool = False):
-    """Les images `debut` … d'une vidéo, en BGR (ou en gris), l'une après l'autre."""
+    """Les images `debut` … d'une vidéo, en BGR (ou en gris), l'une après l'autre. Chacune une seule fois : sans
+    `passthrough`, ffmpeg arrondit le repère et double la première, et tout le passage a une image de retard."""
     c, px = ("gray", 1) if gris else ("bgr24", 3)
-    p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0.0, (debut - 0.5) / fps):.5f}", "-i", str(fichier), "-frames:v", str(nombre),
+    p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0.0, (debut - 0.25) / fps):.5f}", "-i", str(fichier), "-frames:v", str(nombre), "-fps_mode", "passthrough",
                           "-an", *([] if gris else ["-vf", f"scale=in_color_matrix=bt709:in_range=tv:out_range=pc:{EXACT}"]), "-f", "rawvideo", "-pix_fmt", c, "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     try:
         taille = large * haut * px
