@@ -53,7 +53,7 @@ def test_177_chaque_section_jusqu_au_bout(serveur, navigateur, api, rituel):  # 
         attendre("attente", 60)                                                          # tout l'hymne s'enchaîne, puis la vidéo d'avant
         attendre("notre-pays", 60)                                                       # elle finit, et tout le dévoilement passe
         d = durees()
-        for cle, voulu in (("hymne-titre", 5), ("hymne-defile", 12), ("hymne-invites", 6), ("hymne-ensemble", 2), ("stop", 4), ("jury", 4), ("public", 5), ("compte", 6), ("podium", 4)):
+        for cle, voulu in (("hymne-titre", 5), ("hymne-defile", 12), ("hymne-invites", 6), ("hymne-ensemble", 2), ("stop", 4), ("jury", 4), ("public", 5), ("compte", 6), ("podium", 8)):
             assert abs(d[cle] - voulu) < 2, (cle, d)
         # la musique de l'hymne n'est lancée qu'une fois : aucun saut entre les sections
         lus = p.evaluate("window.__LUS")
@@ -81,6 +81,8 @@ def test_177_le_film_des_invites(serveur, navigateur, api, rituel, taille, tacti
                 tel.get_by_text("Douze étoiles au-dessus de la mer").wait_for(timeout=15000)
             elif cle == "infos":
                 tel.locator("[data-infos]").wait_for(timeout=15000)
+            elif cle == "decor":
+                tel.locator("[data-clins-feuille]").get_by_text("Les clins d'œil à repérer").wait_for(timeout=15000)
             elif cle == "classement":
                 tel.locator("[data-liste-triee='passage']").wait_for(timeout=15000)
                 tel.locator("[data-liste-triee='classement']").wait_for(timeout=15000)

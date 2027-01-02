@@ -25,7 +25,8 @@ def ouvrir(e, serveur, nom):
     p = e.page
     entrer(p, serveur + "/#/habillage/decors")
     bloc = p.locator("[data-par-habillage]")
-    p.locator("[data-decor]", has_text=nom).first.click()
+    annee, _, ville = nom.partition(" ")
+    p.locator("[data-decor]", has_text=f"{ville} {annee}" if annee.isdigit() else nom).first.click()
     p.locator("[data-voir-anime]").click()
     bloc.locator("[data-visite]").wait_for()
     return bloc, p.frame_locator("[data-visite] iframe")
