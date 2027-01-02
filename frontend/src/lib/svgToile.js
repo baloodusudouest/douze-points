@@ -1,4 +1,4 @@
-// 1.85 (demande du propriétaire du 02/01/2027) : les dessins SVG du direct (Remontee.svelte, Medaillon.svelte, Rinceau.svelte) repeints sur un canvas, à
+// 1.86 (demande du propriétaire du 02/01/2027) : les dessins SVG du direct (Remontee.svelte, Medaillon.svelte, Rinceau.svelte) repeints sur un canvas, à
 // l'heure voulue, pour la vidéo du dévoilement. Le composant reste la seule source du dessin : ici on lit ses balises (g, path, circle, rect, image,
 // clipPath, dégradés) et on rejoue ses animations CSS d'après l'heure. Une balise ou une animation neuve là-bas est à ajouter ici.
 /** Une courbe de CSS : cubic-bezier(a, b, c, d) à l'instant `x` (0 à 1). */

@@ -119,7 +119,7 @@ export function monde(toile, faire) {
     /** La couleur du moment : celle de l'écran (un invité, le jury, l'or qui monte), ou celle de l'édition. */
     teinte(ch, u, v, propre) { const s = ch.sujet; if (!s.couleur || !s.propre) return propre; const c = s.couleur(caseDe(u, v), ch.h), m = Math.max(90, ...c); return mele(propre, c.map((x) => (x * 245) / m), s.propre) },
   }
-  const m = faire(o), brute = m.matiere.bind(m); m.matiere = (image, h, x, y, l, b, ch) => { if (l >= 2 && b >= 2) brute(image && drapeauJuste(image, l, b), h, x, y, l, b, ch) }          // 1.67 : jamais étiré ; 1.85 : rien sous deux pixels (une marche qui sort à peine : des milliards de motifs infimes, l'écran se figeait)
+  const m = faire(o), brute = m.matiere.bind(m); m.matiere = (image, h, x, y, l, b, ch) => { if (l >= 2 && b >= 2) brute(image && drapeauJuste(image, l, b), h, x, y, l, b, ch) }          // 1.67 : jamais étiré ; 1.86 : rien sous deux pixels (une marche qui sort à peine : des milliards de motifs infimes, l'écran se figeait)
   const calme = (ch) => ({ ...ch, sujet: { type: 'calme' }, vif: false }), rect = (x, y, l, h) => { const p = new Path2D(); p.rect(x, y, l, h); return p }
   const trouver = (ch) => (m.droit ? libre(ch.trous.map((t) => ({ ...t, droit: true })), null, 1) : null)
   const scenes = {

@@ -1,4 +1,4 @@
-// 1.85 (demande du propriétaire du 02/01/2027) : « Cœurs » et les dix-huit décors dessinés ; avant, ces décors se jouaient seulement en direct.
+// 1.86 (demande du propriétaire du 02/01/2027) : « Cœurs » et les dix-huit décors dessinés ; avant, ces décors se jouaient seulement en direct.
 // 1.70 (demande du propriétaire du 30/12/2026) : tout le dévoilement dessiné sur un canvas, à l'heure voulue, pour en faire une
 // vidéo avant de le lancer (filmDevoilement.js). En direct, le même écran est fait de Fond.svelte (le décor), Devoilement.svelte (tableau, pays,
 // podium), StopVote.svelte et DernierVote.svelte : mêmes places, mêmes tailles, mêmes temps. Un changement là-bas est à refaire ici.

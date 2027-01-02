@@ -1,5 +1,5 @@
 // 1.70 (demande du propriétaire du 30/12/2026) : la vidéo du dévoilement, faite par le PC dès que tous les classements sont là, avant de lancer.
-// Le même dessin que l'écran, image par image : une mise en scène (lib/spectacles), ou « Cœurs » et les décors dessinés (devoilementCoeurs.js, 1.85). Muette : la musique et les
+// Le même dessin que l'écran, image par image : une mise en scène (lib/spectacles), ou « Cœurs » et les décors dessinés (devoilementCoeurs.js, 1.86). Muette : la musique et les
 // lampes suivent le serveur, comme en direct.
 import { deDevoilement } from './spectacles/donnees.js'
 import { creerSpectacle, images } from './spectacles/index.js'
@@ -28,7 +28,7 @@ export async function sceneDevoilement(lu) {
     await Promise.all([policesCoeurs(), lu.habillage ? police(lu.habillage.donnees) : null])
     const codes = [...new Set(d.chansons.map(code).filter(Boolean))], tuilePoint = sous(lu.habillage, tuilePoints)
     // dans une édition : les drapeaux nets, et ceux du décor aux dimensions de Fond.svelte
-    const edition = sous(lu.habillage, enMonde), [drapeaux, grands, tuile] = await Promise.all([chargerDrapeaux(codes, edition ? { largeur: 640, hauteur: 480 } : {}), edition ? chargerDrapeaux(codes, { largeur: 768, hauteur: 432 }) : new Map(), tuilePoint ? masqueDe(tuilePoint) : null])
+    const edition = sous(lu.habillage, enMonde), [drapeaux, grands, tuile] = await Promise.all([chargerDrapeaux(codes, edition ? { largeur: 640, hauteur: 480, garde: true } : {}), edition ? chargerDrapeaux(codes, { largeur: 768, hauteur: 432, garde: true }) : new Map(), tuilePoint ? masqueDe(tuilePoint) : null])
     const adresses = new Map(codes.map((c) => [urlDrapeau(c), drapeaux.get(c)]))
     return creerDevoilementCoeurs({ d, code, drapeaux, portraits, grands, adresses, tuile, habillage: lu.habillage })
   }

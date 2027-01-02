@@ -8564,7 +8564,7 @@ def _effacer_video(soiree_id: int) -> None:
 
 
 def _video_possible(s) -> bool:
-    """1.85 : tous les habillages se filment (avant : « Cœurs » et les décors en scène ; les éditions dessinées se jouaient en direct)."""
+    """1.86 : tous les habillages se filment (avant : « Cœurs » et les décors en scène ; les éditions dessinées se jouaient en direct)."""
     return bool(_reglage_auto("devoilement_video"))
 
 

@@ -342,7 +342,7 @@
   let enPause = $derived(!!auto?.actif && auto.pause)
   let avantDernier = $derived(pas === etapes.length - 1)
 
-  // 1.85 : le nom du vainqueur s'affiche toujours avant le podium. Sur un ordinateur lent, la remontée pouvait encore courir quand la musique
+  // 1.86 : le nom du vainqueur s'affiche toujours avant le podium. Sur un ordinateur lent, la remontée pouvait encore courir quand la musique
   // arrivait au podium : elle s'arrête, le vainqueur tient `VAINQUEUR_MS`, puis le podium vient.
   const VAINQUEUR_MS = 1800
   let gagnantA = 0, finirVote = $state(false), attentePodium = null

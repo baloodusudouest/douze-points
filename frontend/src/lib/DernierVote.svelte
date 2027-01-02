@@ -28,7 +28,7 @@
   // compact : téléphone en portrait ; rythme : la part de chaque étape (lib/dernier.js).
   // 1.41 : entreeMs (les pays en lice) et remonteeMs (la remontée jusqu'à la victoire) sont fixes, donnés par le serveur
   // d'après les repères de la musique du dévoilement ; onfini() est appelé à la victoire.
-  // 1.85 : chaque étape part à son heure, comptée depuis `debut` (Date.now() ; 0 : maintenant) : un ordinateur lent saute des images, il ne
+  // 1.86 : chaque étape part à son heure, comptée depuis `debut` (Date.now() ; 0 : maintenant) : un ordinateur lent saute des images, il ne
   // prend plus de retard sur la musique. `finir` : la victoire tout de suite (le podium arrive).
   // 1.11.0 : ondepasse() est appelé une fois par pays dépassé, au début de l'étape qui le dépasse (les sons de la télé
   // suivent ainsi l'animation, même accélérée : aucun minuteur à part).

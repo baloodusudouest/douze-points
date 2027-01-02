@@ -8,7 +8,7 @@
   //   le pissenlit (2016) : une graine par pays autour du cœur, sa tige grandit avec ses points, jusqu'au cercle du premier ;
   //   le cœur de lumière, en spirale (2011) ; les papillons (2013), les flammes (2012), les piles de perles (2010) ;
   //   colonne (2024) : une colonne par pays, du premier au dernier ; celle du dernier pays, plus large, grandit vers la ligne du premier.
-  // 1.85 : `film` (0 à 1) : la place déjà ouverte au dernier pays, donnée par la vidéo du dévoilement (filmRemontee.js), qui lit ce dessin-ci.
+  // 1.86 : `film` (0 à 1) : la place déjà ouverte au dernier pays, donnée par la vidéo du dévoilement (filmRemontee.js), qui lit ce dessin-ci.
   // `points` : le total affiché, avec ses décimales. Les places glissent : un pays dépassé recule d'un cran, sans saut.
   import { untrack } from 'svelte'
   import { cubicOut } from 'svelte/easing'

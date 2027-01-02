@@ -1,4 +1,4 @@
-// 1.85 : la remontée du dernier pays d'une édition, dessinée sur un canvas à l'heure voulue (devoilementCoeurs.js). Le dessin vient de
+// 1.86 : la remontée du dernier pays d'une édition, dessinée sur un canvas à l'heure voulue (devoilementCoeurs.js). Le dessin vient de
 // Remontee.svelte, monté hors de la page ; ici, ses textes (la couronne, les deux lignes du bas) et la colonne de 2024, qui sont en HTML : mêmes
 // places, mêmes tailles. Un changement de ces textes là-bas est à refaire ici.
 import Medaillon from './Medaillon.svelte'

@@ -1,4 +1,4 @@
-"""1.85 : le dévoilement des décors dessinés se filme aussi, par la page du PC et le vrai circuit (aperçu, tournage, dépôt) ; et en direct, le nom du
+"""1.86 : le dévoilement des décors dessinés se filme aussi, par la page du PC et le vrai circuit (aperçu, tournage, dépôt) ; et en direct, le nom du
 vainqueur s'affiche avant le podium même quand l'ordinateur traîne. Personnes inventées."""
 import time
 
@@ -49,6 +49,7 @@ def test_chaque_decor_se_filme(serveur, navigateur, api, edition):  # noqa: F811
         for k, x in enumerate(PRENOMS):
             s.noter(x, {i: ((i * (k + 3)) % 17) + 1 for i in range(1, 9)})
             assert s.envoyer(x).status_code == 200
+        duree_voulue = api.get(f"/api/soirees/{s.id}/devoilement/apercu").json()["bords"]["reperes"]["fin"] / 1000          # un podium court dure plus que la musique
         fin, video = time.monotonic() + 240, {}
         while time.monotonic() < fin:
             video = api.get(f"/api/soirees/{s.id}/deroule").json().get("video") or {}
@@ -57,7 +58,7 @@ def test_chaque_decor_se_filme(serveur, navigateur, api, edition):  # noqa: F811
             time.sleep(0.5)
         assert video.get("etat") == "prete", video
         duree, teintes = pc.page.evaluate(RELIRE, [f"/api/soirees/{s.id}/devoilement/film", [7, 23, 28.5]])
-        assert abs(duree - REPERES["fin"] / 1000) < 1
+        assert abs(duree - duree_voulue) < 1
         assert min(teintes) >= 5, f"stop, remontée, podium : {teintes} teintes"
     finally:
         pc.contexte.close()
@@ -65,7 +66,7 @@ def test_chaque_decor_se_filme(serveur, navigateur, api, edition):  # noqa: F811
 
 
 def test_le_vainqueur_s_affiche_meme_sur_un_ordinateur_lent(serveur, navigateur, api):  # noqa: F811
-    """Avant la 1.85 : chaque étape de la remontée attendait la fin de la précédente ; un ordinateur lent arrivait au podium sans avoir nommé le vainqueur."""
+    """Avant la 1.86 : chaque étape de la remontée attendait la fin de la précédente ; un ordinateur lent arrivait au podium sans avoir nommé le vainqueur."""
     s = soiree(api, "2018-lisbonne")
     for k, x in enumerate(PRENOMS):
         s.noter(x, {i: ((i * (k + 3)) % 17) + 1 for i in range(1, 9)})
