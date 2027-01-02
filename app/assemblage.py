@@ -34,7 +34,7 @@ PASSAGE_MAX_S = 3600
 CRF = 18                                    # la qualité ; un film peut dire la sienne (« crf »). `stitchable` : elle n'entre pas dans les en-têtes
 X264 = ["-c:v", "libx264", "-preset", "veryfast", "-x264-params", "stitchable=1", "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-bf", "0", "-g", str(GROUPE),
         "-keyint_min", str(GROUPE), "-sc_threshold", "0", "-flags", "+cgop", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-        "-color_range", "tv", "-chroma_sample_location", "center"]
+        "-color_range", "tv", "-bsf:v", "h264_metadata=chroma_sample_loc_type=1"]          # ffmpeg 7 ignore « -chroma_sample_location »
 # Les en-têtes des films livrés : ce que l'encodeur doit écrire ici aussi, sinon tout le film est à refaire au lieu de quelques passages
 ENTETES = "67640029acb403c0113f2e02d404040694000003000400000300f03c60ca807c68ef3cb0"
 EXACT = "flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp"        # sans lui, chaque passage assombrit l'image de deux ou trois valeurs
