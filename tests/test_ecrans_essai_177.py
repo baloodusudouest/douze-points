@@ -83,10 +83,10 @@ def test_177_le_film_des_invites(serveur, navigateur, api, rituel, taille, tacti
                 tel.locator("[data-infos]").wait_for(timeout=15000)
             elif cle == "classement":
                 tel.locator("[data-liste-triee='passage']").wait_for(timeout=15000)
-                tel.locator("[data-liste-triee='note']").wait_for(timeout=15000)
-                tel.get_by_text("Reclasser d'après mes notes").wait_for(timeout=20000)
+                tel.locator("[data-liste-triee='classement']").wait_for(timeout=15000)
+                tel.get_by_text("Suivre mes notes").wait_for(timeout=20000)
             elif cle == "envoyer":
-                tel.get_by_text("Classement envoyé").wait_for(timeout=15000)
+                tel.get_by_text("Vote envoyé, et brouillé").wait_for(timeout=15000)
             elif cle == "jumeaux":
                 tel.get_by_text("jumeau de vote").first.wait_for(timeout=15000)
                 tel.get_by_text("Le podium de la soirée").wait_for()

@@ -487,9 +487,9 @@ def test_une_soiree_entiere(serveur, navigateur):
         t.get_by_label("Un mot sur cette chanson").fill(f"Avis {valeur}")
         if valeur == 9.5:
             # 1.9 (6b) : la France (14) est juste au-dessus, sa place parmi les chansons déjà notées
-            t.get_by_role("dialog").locator("[data-mot]", has_text="« Avis 14 »").wait_for()      # 1.50 : le mot de la voisine, à la place du rang
+            t.get_by_role("dialog").locator("[data-mot]", has_text="Avis 14").wait_for()      # 1.50 : le mot de la voisine, à la place du rang
             assert t.get_by_role("dialog").get_by_text("de tes 2 chansons").count() == 0
-            assert t.get_by_role("dialog").get_by_text("Juste au-dessus").count() == 0      # pas de libellé : la carte
+            assert "France" in t.locator('[data-voisine="dessus"]').inner_text()      # 1.83
             invite.verifier("tel-4-notation")
         t.get_by_role("button", name="Suivante").click()
     t.get_by_role("heading", name="Ukraine").wait_for()
@@ -505,46 +505,39 @@ def test_une_soiree_entiere(serveur, navigateur):
     t.get_by_text("12 chansons pas encore notées").wait_for()
     t.get_by_role("button", name="Passer au classement").click()
     t.get_by_text("Italie").wait_for()
-    lignes = t.locator("ol li")
+    lignes = t.locator("li.rang")
     assert "Italie" in lignes.nth(0).text_content() and "France" in lignes.nth(1).text_content()
-    t.get_by_role("button", name="Descendre Italie").click()                   # contre ses notes : France devant
-    t.get_by_role("button", name="Reclasser d'après mes notes").wait_for()
+    t.get_by_role("button", name="Glisser Italie").press("ArrowDown")          # contre ses notes : France devant (1.83 : la poignée, au clavier)
+    t.get_by_role("button", name="Suivre mes notes").wait_for()
     assert "France" in lignes.nth(0).text_content()
     # 1.12 : la France (notre pays) est classée 1re mais ne prend aucun point : le 12 va à l'Italie, 2e
-    assert "Notre pays · 0 pt" in lignes.nth(0).text_content() and lignes.nth(0).locator("span.chiffre").first.text_content() == "0"
-    assert lignes.nth(1).locator("span.chiffre").first.text_content() == "12"
-    assert t.get_by_role("dialog").count() == 0                              # les flèches n'ouvrent pas la feuille
+    assert "Notre pays, 0 point" in lignes.nth(0).text_content() and lignes.nth(0).locator(".points").text_content() == "0"
+    assert lignes.nth(1).locator(".points").text_content() == "12"
     t.wait_for_timeout(1200)
     invite.verifier("tel-5-classement")
-    # 1.11.0 : sous chaque chanson, le début de son commentaire ; un toucher le montre en entier (feuille du bas)
-    ligne = t.get_by_role("button", name="Voir le commentaire sur France")
-    assert "« Avis 14 »" in ligne.text_content()
-    ligne.click()
-    feuille = t.get_by_role("dialog", name="Commentaire sur France")
-    feuille.get_by_text("« Avis 14 »").wait_for()
-    feuille.get_by_text("noté 14 sur 20").wait_for()
-    t.wait_for_timeout(400)                                                  # la feuille a fini de monter
+    # 1.11.0, 1.83 : un toucher montre le commentaire en entier, sous la ligne
+    lignes.nth(0).locator(".nu-rang-ligne").click()
+    t.locator("[data-deplie]").get_by_text("Avis 14").wait_for()
     invite.verifier("tel-5-commentaire")
-    feuille.get_by_role("button", name="Fermer").click()
-    feuille.wait_for(state="detached")
-    # puis le glisser par la poignée marche toujours (lignes de 72 px) : l'Italie remonte d'une ligne…
+    lignes.nth(0).locator(".nu-rang-ligne").click()
+    t.locator("[data-deplie]").wait_for(state="detached")
+    # puis le glisser par la poignée : l'Italie remonte d'une ligne…
     poignee = t.get_by_role("button", name="Glisser Italie").bounding_box()
     x, y = poignee["x"] + poignee["width"] / 2, poignee["y"] + poignee["height"] / 2
     t.mouse.move(x, y)
     t.mouse.down()
-    t.mouse.move(x, y - 40, steps=4)
-    t.mouse.move(x, y - 76, steps=4)
+    t.mouse.move(x, y - 30, steps=4)
+    t.mouse.move(x, y - 58, steps=4)
     t.mouse.up()
-    t.wait_for_timeout(300)
-    assert "Italie" in lignes.nth(0).text_content() and "France" in lignes.nth(1).text_content()
-    assert t.get_by_role("dialog").count() == 0                              # la poignée n'ouvre pas la feuille
-    t.get_by_role("button", name="Descendre Italie").click()                 # … et redescend : l'ordre d'avant
+    lignes.nth(0).filter(has_text="Italie").wait_for()
+    assert "France" in lignes.nth(1).text_content() and t.locator("[data-deplie]").count() == 0
+    t.get_by_role("button", name="Glisser Italie").press("ArrowDown")        # … et redescend : l'ordre d'avant
     lignes.nth(0).filter(has_text="France").wait_for()                       # une machine lente met plus de 0,3 s
     t.get_by_role("button", name="Envoyer mon classement").first.click()
-    t.get_by_text("elles ne recevront aucun point de toi").wait_for()
+    t.get_by_text("Il te manque 12 notes").wait_for()
     invite.verifier("tel-6-confirmer")
-    t.get_by_role("alertdialog").get_by_role("button", name="Envoyer mon classement").click()
-    t.get_by_text("Classement envoyé, tu n'as plus rien à faire.").wait_for()
+    t.get_by_role("alertdialog").get_by_role("button", name="Envoyer sans ces notes").click()
+    t.get_by_text("Vote envoyé, et brouillé").wait_for()
     t.get_by_role("button", name="Les invités").click()
     t.get_by_text("A envoyé").wait_for()
     invite.verifier("tel-7-invites")
@@ -1090,7 +1083,7 @@ def test_grille_papier_saisie_libelle_et_affinites(serveur, navigateur):
     notes_cases.nth(1).fill("12")
     notes_cases.nth(2).fill("18")
     onglet.get_by_role("button", name="Passer au classement").click()       # attend les enregistrements
-    onglet.get_by_text("Rangé d'après tes notes").wait_for(timeout=10000)
+    onglet.locator("li.rang").first.wait_for(timeout=10000)
     ecran_saisie.verifier("tel-32-saisie-classement")
     moi = next(g for g in api.get(f"{serveur}/api/soirees/{soiree}").json()["participants"] if g["id"] == premier["id"])
     assert moi["notees"] == 3

@@ -10,6 +10,16 @@ Les films du mode d'emploi se complètent tout seuls (demande du propriétaire).
 - **Déposer ou Remplacer** : un bouton orange dit toujours « Déposer ». « Remplacer » n'est qu'à côté du fichier, et demande avant d'effacer une vidéo.
 - L'export de la configuration laisse les films à compléter : trente films feraient plusieurs Go. Garde-les sur le PC.
 
+## 1.83.0 — 02/01/2027
+Un nouvel écran de note pour les invités (maquette « Fusion », choisie par le propriétaire parmi huit propositions). Comprend la 1.82.1, jamais publiée seule.
+- **Noter** : une bande graduée glisse sous une aiguille, avec le drapeau et le nom des pays proches ; dessous, toute l'échelle de 0 à 20. Les deux chansons voisines se lisent avec leur mot, et une phrase dit la place : « 3e de ta soirée, à égalité avec Suède et Ukraine. »
+- **Aucune note proposée d'avance** : un tiret, et « Suivante » attend une note. Plus de « Passer sans noter » ni de « Retirer ma note ».
+- **Petit plus** et **À télécharger** sont deux icônes ; le petit plus s'ouvre sur fond violet, sans quitter la note. « Juste avant » relit la chanson d'avant et la corrige, avec « Annuler ». Paroles et infos prennent la place des voisines : la note reste réglable.
+- **Mon classement** : ordre de ses notes ou ordre de passage ; les lignes se glissent par la poignée (flèches du clavier aussi), le mot prend toute la largeur. Une note corrigée ne déplace que sa chanson.
+- **Envoyer avec une note manquante** : l'appli prévient et nomme les chansons. Si l'invité confirme, elles sont « Non notée », en dernier, sans point, aussi dans l'exploration après le dévoilement.
+- Un classement envoyé se rouvre avant d'être modifié.
+- **Réglages › Écran de note des invités** : Fusion, Onglets (l'écran de la 1.72 à la 1.82) ou Historique (avant la 1.72). Le changement vaut tout de suite, jamais au milieu d'une note.
+
 ## 1.82.1 — 01/01/2027
 Le « 12 » au choix, et un seul son par extrait (demandes du propriétaire).
 - **Le « 12 » de la ville, du pays ou du décor**, pour chaque soirée et dans tous les décors : dans Habillage › Le déroulé, et sur la page de la soirée, jusqu'au dévoilement. Sans choix, c'est celui de la ville ; s'il manque, celui du pays ; sinon celui du décor. Avec le décor Lot-et-Garonne, une soirée à Burgas montre donc le « 12 » de Burgas, sur tous les écrans, sur les téléphones et dans l'ouverture.

@@ -2,11 +2,11 @@
 // (pages/DemoInvite.svelte, soirée inventée de demoInvite.js), menée par un doigt dessiné : elle note, écrit, lit, range et envoie pour de vrai.
 // Un film : l'étape où la page s'ouvre, ce qu'on lit à côté, et ses gestes. Un geste qui ne trouve pas son bouton passe : le film continue.
 export const FILMS = [
-  { cle: 'noter', etape: 'noter', nom: 'Invité : noter', dit: 'Chacun note sur 20, au curseur ou au quart de point.', gestes: [['pause', 900], ['curseur', 17], ['pause', 500], ['clic', '[aria-label="Un cran de plus"]'], ['clic', '[aria-label="Un cran de plus"]'], ['pause', 1400]] },
+  { cle: 'noter', etape: 'noter', nom: 'Invité : noter', dit: 'Chacun note sur 20, au quart de point, et voit où tombe la chanson.', gestes: [['pause', 900], ['curseur', 17], ['pause', 500], ['clic', '[aria-label="Un cran de plus"]'], ['clic', '[aria-label="Un cran de plus"]'], ['pause', 1400]] },
   { cle: 'commentaire', etape: 'noter', nom: 'Invité : commenter', dit: 'Un mot signé sur la chanson, lu au dévoilement.', gestes: [['curseur', 16.5], ['ecrire', 'textarea', 'Le refrain me reste en tête !'], ['pause', 900], ['clic', '[data-suite]'], ['pause', 1800]] },
   { cle: 'paroles', etape: 'paroles', nom: 'Invité : les paroles', dit: "Les paroles et leur traduction, sans quitter l'écran de note.", gestes: [['pause', 1800], ['defiler', '[data-corps]', 260], ['pause', 1800]] },
   { cle: 'infos', etape: 'paroles', nom: 'Invité : les infos', dit: "L'artiste, la chanson et le passé du pays au concours.", gestes: [['pause', 500], ['clic', '[data-volet="infos"]'], ['pause', 2000], ['defiler', '[data-corps]', 260], ['pause', 1600]] },
-  { cle: 'classement', etape: 'classement', nom: 'Invité : son classement', dit: 'Par passage, par note, ou son classement, à ranger comme il veut.', gestes: [['pause', 700], ['clic', '[data-tri="passage"]'], ['pause', 1900], ['clic', '[data-tri="note"]'], ['pause', 1900], ['clic', '[data-tri="classement"]'], ['pause', 1000], ['clic', 'ol .rang:nth-child(3) [aria-label^="Monter"]'], ['pause', 1000], ['clic', 'ol .rang:nth-child(2) [aria-label^="Monter"]'], ['pause', 1500]] },
+  { cle: 'classement', etape: 'classement', nom: 'Invité : son classement', dit: "Dans l'ordre de ses notes ou du passage, et chaque ligne se glisse où l'on veut.", gestes: [['pause', 700], ['clic', '[data-tri="passage"]'], ['pause', 1900], ['clic', '[data-tri="classement"]'], ['pause', 1000], ['tirer', 'ol .rang:nth-child(3) [data-poignee]', -2], ['pause', 1000], ['tirer', 'ol .rang:nth-child(2) [data-poignee]', 1], ['pause', 1500]] },
   { cle: 'envoyer', etape: 'classement', nom: 'Invité : envoyer', dit: 'Un dernier regard, et le classement part.', gestes: [['pause', 500], ['bouton', 'Envoyer mon classement'], ['pause', 1100], ['bouton', 'Envoyer mon classement', '[role="alertdialog"]'], ['pause', 2200]] },
   { cle: 'jumeaux', etape: 'jumeaux', nom: 'Invité : son jumeau de vote', dit: 'Après le dévoilement : son jumeau de vote, puis le podium et le classement.', gestes: [['pause', 3000], ['defiler', null, 420], ['pause', 1900], ['defiler', null, 1000], ['pause', 1800]] },
   { cle: 'explorer', etape: 'jumeaux', nom: 'Invité : explorer les notes', dit: 'Toutes les notes et tous les mots, pays par pays et invité par invité.', gestes: [['pause', 400], ['bouton', 'Les pays'], ['pause', 1500], ['clic', '[aria-label="Pays suivant"]'], ['pause', 1700], ['bouton', 'Les invités'], ['pause', 2400]] },
@@ -73,6 +73,19 @@ export async function jouerFilm({ gestes }, vivant) {
         mettre(bouton(v))
       })
       await attendre(150); doigt.classList.remove('appuie'); await attendre(220)
+    },
+    // une ligne du classement tenue par sa poignée, de `lignes` places (négatif : vers le haut)
+    tirer: async (sel, lignes) => {
+      const p = await trouver(() => document.querySelector(sel))
+      if (!p) return
+      p.scrollIntoView({ block: 'nearest' }); await pose(p)
+      await rejoindre(() => centre(p)); await attendre(120)
+      const a = centre(p), loin = lignes * p.closest('li').offsetHeight
+      const dire = (type, y) => p.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, button: type === 'pointermove' ? -1 : 0, clientX: a.x, clientY: y }))
+      doigt.classList.add('appuie'); dire('pointerdown', a.y); await attendre(220)
+      await animer(900, (u) => { const y = a.y + loin * doux(u); dire('pointermove', y); mettre({ x: a.x, y }) })
+      await attendre(200); dire('pointerup', a.y + loin)
+      doigt.classList.remove('appuie'); await attendre(260)
     },
     ecrire: async (sel, texte) => {
       const t = await trouver(() => document.querySelector(sel))

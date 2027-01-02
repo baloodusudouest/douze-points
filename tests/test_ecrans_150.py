@@ -54,13 +54,13 @@ def test_le_mot_des_voisines_puis_la_musique_d_attente(serveur, navigateur, api,
                 t.get_by_role("button", name="Pays 2").click()
                 note = t.get_by_label("Note sur 20")
                 note.fill("14")
-                assert "Quelle énergie" in fiche.locator(".voisine").first.inner_text()           # la voisine dont on a dit quelque chose
-                assert LONG[:20] in fiche.locator(".voisine").nth(1).inner_text()
+                assert "Quelle énergie" in fiche.locator('[data-voisine="dessus"]').inner_text()           # la voisine dont on a dit quelque chose
+                assert LONG[:20] in fiche.locator('[data-voisine="dessous"]').inner_text()
                 f.verifier("1540-voisines")
                 note.fill("15")
-                assert "Quelle énergie" in fiche.inner_text()                                     # la même note
+                assert "égalité" in fiche.locator('[data-voisine="dessous"]').inner_text()          # la même note (1.83 : l'ordre du classement)
                 note.fill("11")
-                assert "rien écrit" in fiche.locator(".voisine").nth(1).inner_text()
+                assert "pas écrit de mot" in fiche.locator('[data-voisine="dessous"]').inner_text()
                 assert fiche.evaluate("(n) => n.scrollHeight - n.clientHeight") <= 0
             f.contexte.close()
         for x in PRENOMS[1:]:

@@ -55,18 +55,14 @@ def test_la_soiree_d_un_invite(serveur, navigateur, api, taille):
         assert [lignes.nth(i).locator("img, svg").count() >= 1 for i in range(2)] and "Pays 2" in lignes.nth(1).inner_text() and "Pays 1" in lignes.nth(2).inner_text()
         t.wait_for_timeout(300)
         f.verifier(f"172-classement-{taille['width']}")
-        t.get_by_role("button", name="Voir le commentaire sur Pays 2").click()
-        assert "Voix, Chante dans sa langue" in t.get_by_role("dialog", name="Commentaire sur Pays 2").inner_text()
-        t.get_by_role("button", name="Fermer", exact=True).click()
-        # par passage : tout l'ordre du show, chansons pas notées comprises ; par note : la meilleure d'abord. Rien ne s'y range
+        lignes.nth(1).locator(".nu-rang-ligne").click()
+        assert "Petit plus : voix, langue" in t.locator("[data-deplie]").inner_text()
+        # par passage : tout l'ordre du show, chansons pas notées comprises. Rien ne s'y range
         t.locator('[data-tri="passage"]').click()
-        lignes = t.locator('[data-liste-triee="passage"] li')
-        assert lignes.count() == 12 and "Pays 1" in lignes.nth(0).inner_text() and "Pas encore notée" in lignes.nth(3).inner_text()
-        assert t.locator("li.rang").count() == 0
+        lignes = t.locator('[data-liste-triee="passage"] > li')
+        assert lignes.count() == 12 and "Pays 1" in lignes.nth(0).inner_text() and "À noter" in lignes.nth(3).inner_text()
+        assert t.locator("[data-poignee]").count() == 0
         f.verifier(f"172-passage-{taille['width']}")
-        t.locator('[data-tri="note"]').click()
-        lignes = t.locator('[data-liste-triee="note"] li')
-        assert [lignes.nth(i).inner_text().split("Pays ")[1][:1] for i in range(4)] == ["3", "2", "1", "5"]
         t.locator('[data-tri="classement"]').click()
         assert t.locator("li.rang").count() == 4 and s.etat(moi)["moi"]["classement_main"] is False
         # le dévoilement passé : la liste à emporter, et les photos des invités

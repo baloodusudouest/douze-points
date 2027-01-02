@@ -27,7 +27,7 @@ def test_deposer_des_films(serveur, navigateur, api, tmp_path, taille, tactile):
         p.locator("[data-deposer-films]").set_input_files([str(tmp_path / "Rituel.mp4"), str(tmp_path / "Ecran.mp4"), str(tmp_path / "zut.mp4")])
         p.wait_for_function("document.querySelectorAll('[data-film-envoye=fait]').length === 2", timeout=20000)
         assert etats() == ["fait", "fait", "refus"] and "dépose-le dans la case" in bloc.inner_text()
-        p.locator("[data-ecran-note=onglets]").get_by_text("Manque : Demi 2, Finale").wait_for()
+        p.locator("[data-ecran-note=fusion]").get_by_text("Manque : Demi 2, Finale").wait_for()
         bloc.scroll_into_view_if_needed()
         e.verifier(f"184-films-{taille['width']}")
         # le même encore : rien n'est écrasé sans le dire
@@ -56,5 +56,5 @@ def test_deposer_des_films(serveur, navigateur, api, tmp_path, taille, tactile):
         assert ligne.locator("[data-confirmer]").count() == 0
     finally:
         api.delete(f"/api/videos/{FILM}")
-        main._telephone("demi1", "onglets").unlink()
+        main._telephone("demi1", "fusion").unlink()
         e.page.context.close()

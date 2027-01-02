@@ -29,6 +29,7 @@
   let votes = $derived((gens || []).flatMap((g) => { const n = g.notes.find((x) => x.chanson === ici?.id); return n ? [{ ...n, id: g.id, prenom: g.prenom, jury: g.jury }] : [] })
     .sort((a, b) => b.note - a.note || b.points - a.points))
   let lui = $derived((gens || []).find((g) => g.id === invite) ?? null)
+  let sansNote = $derived(!lui ? [] : Object.values(parId).filter((c) => !lui.notes.some((n) => n.chanson === c.id)).sort((a, b) => a.ordre - b.ordre))          // 1.83
   const moyenne = (l) => Math.round(l.reduce((t, x) => t + x.note, 0) / l.length * 10) / 10
   const rangDit = (r) => (r === 1 ? '1er' : `${r}e`)
   const pointsDits = (n) => (n ? `${n} point${n > 1 ? 's' : ''}` : 'aucun point')
@@ -132,6 +133,10 @@
           <span class="min-w-0 flex-1"><span class="block truncate font-medium">{c.pays}</span>{@render mot(v)}</span>
           {@render valeurs(v)}
         </BoutonNu></li>{/if}
+      {/each}
+      {#each sansNote as c (c.id)}
+        <li class="flex min-h-15 items-center gap-3 border-b" data-non-notee><span class="shrink-0 text-grand leading-none"><Drapeau pays={c.pays} code={c.code_pays} seul /></span>
+          <span class="min-w-0 flex-1 truncate font-medium">{c.pays}</span><span class="text-secondaire text-muted-foreground">Non notée</span></li>
       {/each}
     </ul>
     <p class="mt-3 text-secondaire text-muted-foreground">Touche un pays pour voir ce que les autres en ont dit.</p>

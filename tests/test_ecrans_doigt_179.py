@@ -52,7 +52,7 @@ def test_179_le_doigt_ne_saute_pas(serveur, navigateur, api, rituel, cle):  # no
 
 NOMS = {"noter": "Invité : noter", "commentaire": "Invité : commenter", "paroles": "Invité : les paroles", "infos": "Invité : les infos", "classement": "Invité : son classement",
         "envoyer": "Invité : envoyer", "jumeaux": "Invité : son jumeau de vote", "explorer": "Invité : explorer les notes"}
-CLICS = {"noter": 2, "commentaire": 2, "paroles": 0, "infos": 1, "classement": 5, "envoyer": 2, "jumeaux": 0, "explorer": 3}
+CLICS = {"noter": 2, "commentaire": 2, "paroles": 0, "infos": 1, "classement": 2, "envoyer": 2, "jumeaux": 0, "explorer": 3}
 
 
 ECOUTE = "addEventListener('message', (e) => { const m = e.data?.visite; if (m && 'habillage' in m) window.top.__HABILLAGE = m.habillage?.id ?? '' })"
