@@ -1,6 +1,7 @@
 // 1.86 : la remontée du dernier pays d'une édition, dessinée sur un canvas à l'heure voulue (devoilementCoeurs.js). Le dessin vient de
 // Remontee.svelte, monté hors de la page ; ici, ses textes (la couronne, les deux lignes du bas) et la colonne de 2024, qui sont en HTML : mêmes
 // places, mêmes tailles. Un changement de ces textes là-bas est à refaire ici.
+import { depasse } from './dernier.js'
 import Medaillon from './Medaillon.svelte'
 import Remontee from './Remontee.svelte'
 import { monterHors } from './monterHors.svelte.js'
@@ -9,7 +10,6 @@ import { peindreSvg } from './svgToile.js'
 const W = 1920, H = 1080, vh = H / 100, vw = W / 100, SANS = '"Inter Variable", Inter, system-ui, sans-serif'
 const BAS = ['cadres', 'houle', 'pistes', 'eventail', 'spirale', 'diamant', 'pont', 'vol', 'brasier', 'bulles', 'battement']            // `.dessous` plus bas
 const SERRES = ['cadres', 'houle', 'pistes', 'eventail', 'onde', 'diamant', 'pont', 'vol', 'brasier', 'bulles', 'battement']              // `.feuillage` réduit
-const doux = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) }
 const DEGRADES = { froid: ['#5a1cc0', '#5a62e0', '#4cc5ec', '#8fd8a8', '#f7e61c', '#58a8e6', '#5a1cc0'], rose: ['#ff4be0', '#a05cf0', '#4cc5ec', '#58a8e6', '#8a4be8', '#d94be6', '#ff4be0'],
   chaud: ['#ff7b17', '#ff5a5a', '#ff4be0', '#ffa04a', '#f7e61c', '#ff9a3c', '#ff7b17'] }
 
@@ -67,7 +67,7 @@ export function creerFilmRemontee(o) {
   function colonnes({ t, entree, ouvert, points, manque }, { poser }) {
     poser((g) => {
       const haut = Math.max(10, tete === null ? 0 : totaux[tete], points), hp = (v) => ((H - 236) * v) / haut, L = 620 * ouvert, l = (W - L) / Math.max(1, n), chiffres = Math.min(50, l * 0.58), petit = Math.min(64, l * 0.78), prochain = entree ? null : prochainDe(points)
-      const passe = rangs.map((id) => doux((points - totaux[id] + 1.5) / 1.5)), devant = passe.reduce((s, x) => s + 1 - x, 0)
+      const passe = rangs.map((id) => depasse(points, totaux[id])), devant = passe.reduce((s, x) => s + 1 - x, 0)
       const bande = (x, y, lb, h, nom_, dec) => {                            // un dégradé de deux écrans de haut, qui descend en 9 s
         const d = ((((t + dec) / 9000) % 1) + 1) % 1, y0 = y + d * 2 * H, gr = g.createLinearGradient(0, y0 - 2 * H, 0, y0 + 2 * H), cs = DEGRADES[nom_]
         for (const k of [0, 1]) cs.forEach((c, i) => gr.addColorStop(Math.min(1, (k + i / (cs.length - 1)) / 2), c))

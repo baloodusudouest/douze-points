@@ -15,19 +15,19 @@
   import { prefersReducedMotion, Tween } from 'svelte/motion'
   import { urlDrapeau } from './drapeaux.js'
   import { codePays } from './pays.js'
+  import { depasse } from './dernier.js'
   import { E, nuance } from './habillage.js'
   import Medaillon from './Medaillon.svelte'
   let { genre, rangs, parId, totaux, dernier, tete, entree, pasEntree = 0, anime = true, points = 0, manque = 0, film = null } = $props()
 
   const W = 1920, H = 1080, LARGE = 620, LIGNE = 236
   const drapeau = (id) => urlDrapeau(codePays(parId[id].pays, parId[id].code_pays))
-  const doux = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) }
   const ouvre = new Tween(0, { easing: cubicOut })                     // la place du dernier pays s'ouvre quand il est appelé
   const ouvert = $derived(film ?? ouvre.current)
   $effect(() => { ouvre.set(entree ? 0 : 1, { duration: anime && !prefersReducedMotion.current ? 450 : 0 }) })
   const n = $derived(rangs.length)
   /** De 0 (devant le dernier pays) à 1 (dépassé). */
-  const passe = $derived(rangs.map((id) => doux((points - totaux[id] + 1.5) / 1.5)))
+  const passe = $derived(rangs.map((id) => depasse(points, totaux[id])))
   const devant = $derived(passe.reduce((s, x) => s + 1 - x, 0))
   const affiche = $derived(Math.round(points))
   const prochain = $derived(entree ? null : rangs.filter((id) => totaux[id] > affiche).at(-1) ?? null)

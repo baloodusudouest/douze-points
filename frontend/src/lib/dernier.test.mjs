@@ -1,7 +1,7 @@
 // Tests de lib/dernier.js : node --test frontend/src/lib/dernier.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { place, plan, pourGagner, premier, RYTHME } from './dernier.js'
+import { place, plan, pourGagner, premier, RYTHME, depasse } from './dernier.js'
 
 const AUTRES = [170, 160, 150, 140, 130, 120, 110, 100, 90, 80]      // le premier : 170
 
@@ -151,4 +151,11 @@ test('notesExemple : au pas de la soirée', () => {
   assert.deepEqual(notesExemple(1), [13, 14, 16, 18, 16])
   assert.deepEqual(notesExemple(0.5), [12.5, 14, 16.5, 17.5, 15.5])
   assert.deepEqual(notesExemple(0.25), [12.5, 14, 16.25, 17.5, 15.5])
+})
+
+test('la remontée : à égalité, l\'autre pays reste devant ; un point de plus et il est dépassé (1.86)', () => {
+  assert.equal(depasse(88, 89), 0)
+  assert.equal(depasse(89, 89), 0)          // « encore 1 point pour gagner »
+  assert.ok(depasse(89.5, 89) > 0.4 && depasse(89.5, 89) < 0.6)
+  assert.equal(depasse(90, 89), 1)
 })

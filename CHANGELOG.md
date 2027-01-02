@@ -5,6 +5,7 @@ Le dévoilement de tous les décors graphiques est filmé d'avance (demande du p
 - **Les dix-huit éditions dessinées, d'Oslo 2010 à Burgas 2027, et les décors collés** ont leur vidéo du dévoilement, comme « Cœurs ». Le PC la prépare dès que tous les classements sont là : rien à faire de plus. Avant, ces décors se jouaient seulement en direct.
 - **Le nom du vainqueur s'affiche toujours avant le podium**, même en direct sur un ordinateur lent. Avant, la remontée prenait du retard sur la musique, et le podium pouvait arriver sans que le vainqueur ait été nommé.
 - En direct, la remontée suit maintenant la musique : un ordinateur lent saute des images au lieu de traîner.
+- **Corrigé** : dans la remontée des décors graphiques, le dernier pays prenait la place d'un autre dès qu'il avait autant de points que lui. À « encore 1 point pour gagner », il était déjà dessiné premier. Il attend maintenant juste derrière, en direct comme en vidéo.
 - **Corrigé** : Vienne 2015, l'écran pouvait se figer à l'instant où une marche du podium sort.
 - **Corrigé** : Malmö 2024, la ligne jaune du premier passait au-dessus de sa colonne et barrait son total.
 - Sur la vidéo de « Cœurs », les noms du podium sont à la même hauteur qu'en direct.

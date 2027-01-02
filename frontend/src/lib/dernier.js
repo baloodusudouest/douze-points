@@ -10,6 +10,10 @@ export function place(total, autres) {
   return 1 + autres.filter((t) => t >= total).length
 }
 
+// De 0 (devant le dernier pays) à 1 (dépassé), d'après le total affiché, avec ses décimales. 1.86 (capture du propriétaire, 89 partout) : à
+// égalité, l'autre reste devant ; la place se prend entre ce total et le point d'après (avant : dès l'égalité, pendant « encore 1 point »).
+export function depasse(points, total) { const x = Math.min(1, Math.max(0, points - total)); return x * x * (3 - 2 * x) }
+
 // Les points qui manquent pour passer devant le premier (0 : déjà devant).
 export function pourGagner(total, tete) {
   return total > tete ? 0 : tete - total + 1
