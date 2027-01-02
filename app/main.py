@@ -6728,7 +6728,8 @@ def _visite(emission: str = "finale", entier: bool = False, habillage: str = "")
                     "durees": {n: _duree_fichier(f) for n in ("attente", "chant", "hymne") if (f := _son_de(n, emission))} if entier else {},
                     "sachet": json.loads(_calage("ouverture_reperes", "ouverture", emission) or "null"),
                     "videos": {de: {"nom": nom, "version": v[1]} for de in ("mode_emploi", "generique")
-                               for nom in (_mode_emploi_de(emission, habillage) if de == "mode_emploi" else _nom_video(de, emission),) if (v := _film_pret(nom))}
+                               for nom in (_mode_emploi_de(emission, habillage, (), _douze_prochain(emission)) if de == "mode_emploi" else _nom_video(de, emission),)
+                               if (v := _film_pret(nom, _douze_prochain(emission)))}          # 1.84.1 : avec le « 12 » de la prochaine soirée, comme elle
                     | ({"avant": a} if (a := _avant_devoilement(emission, habillage)) else {})}}
 
 
@@ -8821,7 +8822,7 @@ def video_lire(nom: str, telecharger: bool = False, v: str = ""):
     f = _fichier_video(nom)
     if f and not telecharger and _etiquette(f):          # 1.84 : la version demandée, sinon une version prête, sinon le film tel qu'il est arrivé
         assemble = _dossier_assembles() / f"{v}.mp4"
-        pret = (assemble,) if re.fullmatch(r"[0-9a-f]{20}", v) and assemble.is_file() else _film_pret(nom)
+        pret = (assemble,) if re.fullmatch(r"[0-9a-f]{20}", v) and assemble.is_file() else _film_pret(nom, _douze_prochain(nom))
         return FileResponse(pret[0] if pret else f, media_type="video/mp4", headers={"Cache-Control": "private, no-cache"})
     if f and telecharger:                       # 1.75 : l'icône de l'habillage des émissions rend le fichier déposé
         return FileResponse(f, media_type=TYPES_VIDEO[f.suffix[1:]], filename=f"{_lu_json('titres_fichiers').get(nom) or nom}{f.suffix}")
@@ -8835,7 +8836,7 @@ def video_lire(nom: str, telecharger: bool = False, v: str = ""):
 @app.get("/api/videos/{nom}/image")
 def video_image(nom: str):
     """1.82 : une image de la vidéo déposée, au tiers de sa durée : la vignette de l'onglet Habillage. Gardée en mémoire tant que le fichier ne change pas."""
-    f = (_film_pret(nom) or (_fichier_video(nom),))[0]          # 1.84 : avec son téléphone, dès qu'une version est prête
+    f = (_film_pret(nom, _douze_prochain(nom)) or (_fichier_video(nom),))[0]          # 1.84 : avec son téléphone, dès qu'une version est prête
     if not f:
         raise HTTPException(404, "Pas de vidéo déposée.")
     cle, gardees = _version_fichier(f), ETAT.setdefault("images_videos", {})
@@ -9011,7 +9012,7 @@ def _fichier_decrit(sorte: str, nom: str) -> dict:
         recuperer = f"{lien}/gardes/{g['id']}?telecharger=true" if g else lien
     o = f if sorte == "video" else _original_son(nom) or f
     return {"sorte": sorte, "nom": nom, "titre": f"{titre}{o.suffix}", "duree": round(_duree_fichier(f), 1), "taille": f.stat().st_size,
-            "adresse": f"{lien}?v={(sorte == 'video' and _film_pret(nom) or (f, f.stat().st_mtime_ns // 1_000_000))[1]}", "recuperer": recuperer,
+            "adresse": f"{lien}?v={(sorte == 'video' and _film_pret(nom, _douze_prochain(nom)) or (f, f.stat().st_mtime_ns // 1_000_000))[1]}", "recuperer": recuperer,
             "assemblage": _dire_assemblage(nom) if sorte == "video" else None}          # 1.84
 
 
@@ -9224,6 +9225,21 @@ def _version_assemblee(f, e: dict, douze: str | None, affichage: str) -> tuple[s
     return assemblage.empreinte("film", _version_fichier(f), tel and _version_fichier(tel), image and f"{douze}|{_version_fichier(image)}"), tel, image
 
 
+def _prochaine(nom: str):
+    """La prochaine soirée de l'émission de cette vidéo (`nom` : une vidéo, ou l'émission elle-même), ou None."""
+    m = re.fullmatch(r"(?:mode_emploi_)?(demi1|demi2|finale)(?:--.*)?", nom)
+    if not m:
+        return None
+    with lecture(cfg().data) as cx:
+        return cx.execute("SELECT * FROM soiree WHERE emission=? AND test=0 AND etat IN ('brouillon','ouverte') ORDER BY date IS NULL, date, id DESC LIMIT 1", (m[1],)).fetchone()
+
+
+def _douze_prochain(nom: str) -> str | None:
+    """1.84.1 : le « 12 » de la prochaine soirée, pour tout ce qui se regarde d'avance : « Essayer », « Voir », les vignettes. Sans lui,
+    l'aperçu montrait le « 12 » du film, ou les cœurs quand seule la version de la soirée était prête."""
+    return _id_douze(_prochaine(nom))
+
+
 def _film_pret(nom: str, douze: str | None = None):
     """(fichier, version) de la vidéo à jouer, ou None. Une vidéo ordinaire est toujours prête ; un film à assembler l'est quand une version
     existe : celle de la soirée, sinon celle du repli, d'abord avec l'écran de note réglé, sinon avec un autre."""
@@ -9346,7 +9362,10 @@ def _dire_assemblage(nom: str) -> dict | None:
         return None
     if e.get("sorte") != "film":
         return {"etat": "echec", "dit": "Ce film ne se lit pas : redépose-le."}
-    a, v = ETAT.get("assemblage") or {}, _version_assemblee(f, e, None, _affichage_note())
+    # 1.84.1 : la version que la prochaine soirée jouera, si ce film est dans son décor (ou en cœurs) ; sinon celle avec le « 12 » du film
+    s = _prochaine(nom)
+    sienne = s and ("--" not in nom or nom == _nom_film_decor(s["emission"], s["habillage"]))
+    a, v = ETAT.get("assemblage") or {}, _version_assemblee(f, e, _id_douze(s) if sienne else None, _affichage_note())
     if not v:
         return {"etat": "telephone", "dit": f"Il manque la vidéo de l'écran « {AFFICHAGES_NOTE[_affichage_note()]} »"}
     if (_dossier_assembles() / f"{v[0]}.mp4").is_file():

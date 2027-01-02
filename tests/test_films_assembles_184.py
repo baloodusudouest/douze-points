@@ -233,3 +233,28 @@ def test_avant_le_devoilement_a_une_place_par_decor(client, ordinaire):
     assert a["manque"] is None and a["fichier"]["nom"] == sien and main._fichier_video(coeurs), "la vidéo en cœurs reste"
     assert main._avant_devoilement("demi1", LG)["nom"] == sien and main._avant_devoilement("demi1", "")["nom"] == coeurs
     assert main._avant_devoilement("demi1", "2024-malmo")["nom"] == coeurs
+
+
+def test_l_apercu_montre_le_douze_de_la_soiree(client, films, monkeypatch, tmp_path):
+    """1.84.1 : « Essayer », « Voir » et la vignette jouent la même version que la soirée, même si celle du film n'est pas prête."""
+    (tmp_path / "malmo.webp").write_bytes(image_douze((0, 255, 0)))
+    monkeypatch.setattr(main, "_image_douze", lambda ident: tmp_path / "malmo.webp" if "malmo" in ident else None)
+    s = Soiree(client, n=3)
+    connecter(client)
+    emission(s, "demi1")
+    habiller(s, LG)
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET ville='Malmö', pays_hote='SE', annee=2024, date=? WHERE id=?", (main.date.today().isoformat(), s.id))
+    deposer(client, films["film"])
+    deposer(client, films["fusion"])
+    assert main._tour_assemblage() == FILM, "celle de la soirée d'abord"
+    assert main._film_pret(FILM) is None, "celle du film n'est pas encore faite"
+    voulue = main._chanson(s.id)["version"]
+    fichier = dans(client, "demi1", LG)[1]["mode_emploi"]["film"]["fichier"]
+    vue = client.get("/api/visite", params={"emission": "demi1", "entier": True, "habillage": LG}).json()["son"]["videos"]["mode_emploi"]
+    assert vue == {"nom": FILM, "version": voulue} and fichier["adresse"].endswith(f"?v={voulue}")
+    (tmp_path / "lu.mp4").write_bytes(client.get(f"/api/videos/{FILM}").content)
+    assert proche(point(tmp_path / "lu.mp4", 105, 200, 90), (0, 255, 0))
+    tout_assembler()
+    assert client.get("/api/visite", params={"emission": "demi1", "entier": True, "habillage": LG}).json()["son"]["videos"]["mode_emploi"]["version"] == voulue
+    assert dans(client, "demi1", LG)[1]["mode_emploi"]["film"]["fichier"]["assemblage"]["etat"] == "pret"

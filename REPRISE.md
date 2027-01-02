@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 02/01/2027, version 1.84.0.
+À lire en premier. Mis à jour le 02/01/2027, version 1.84.1.
+
+> **1.84.1** : tout ce qui se regarde d'avance passe par `_douze_prochain(nom)` (le « 12 » de la prochaine soirée de l'émission) avant `_film_pret`, comme `_chanson` pour la soirée. Un nouvel aperçu doit faire pareil.
 
 > **1.84.0, films à assembler** : `app/assemblage.py` (sans base ni soirée). Un film est un mp4 suivi d'une boîte `uuid` (`12points-films-1`) : un zip avec `film.json` (places du téléphone et du « 12 », image par image), `douze.webp` (celui du film), `masques.mp4` (ce qui passe devant). Groupes fermés de 30 images, sans image B : seuls les groupes touchés sont réencodés, les autres sont recopiés à l'octet, le son aussi. Cela tient aux en-têtes SPS et PPS (`ENTETES`, `X264`, `COULEURS`) : s'ils diffèrent, tout le film se refait (juste, mais quatre fois plus long) ; `scripts/essai_films_image.py` le contrôle dans l'image Docker.
 > Serveur (main.py, « 1.84 ») : `_film_pret(nom, douze)` rend la vidéo à jouer, `_a_assembler` ce qui devrait être prêt, `_tour_assemblage` une version par tour (`_boucle_assemblage`, toutes les 20 s). Fichiers : films `videos/<place>.mp4`, téléphones `videos/telephones/<émission>--<affichage>.mp4`, versions `videos/assembles/<empreinte>.mp4`, passages `videos/assembles/passages/`. `_mode_emploi_de` ne rend jamais un film sans version prête. `POST /api/films/annonce` (l'étiquette seule : où il ira, `deja`), `PUT /api/films`. Écran `lib/habillage/FilmsEmploi.svelte`.

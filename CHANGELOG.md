@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 1.84.1 — 02/01/2027
+- **Corrigé** : « Essayer sur cet appareil », « Voir » et les vignettes montraient le film du mode d'emploi avec son propre « 12 », ou la vidéo en cœurs, au lieu du « 12 » de la prochaine soirée. L'aperçu joue maintenant la même version que la soirée, et « Prêt » parle de celle-là. Les soirées, elles, prenaient déjà le bon.
+
 ## 1.84.0 — 02/01/2027
 Les films du mode d'emploi se complètent tout seuls (demande du propriétaire).
 - **Un seul fichier par film**, sans écran de téléphone et sans « 12 ». L'appli y pose d'avance l'écran de note et le « 12 » de la soirée. Changer de ville, d'écran ou de décor ne demande rien à redéposer.
