@@ -17,7 +17,7 @@
   import Donneurs from './Donneurs.svelte'
   import { remontee } from './decors.js'
   import Drapeau from '$lib/Drapeau.svelte'
-  import { onDestroy } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import { Tween, prefersReducedMotion } from 'svelte/motion'
   import { cubicOut } from 'svelte/easing'
   import { avance, caseDe, colonnes, dureeEntree, caler, place, placesAutres, plan, pourGagner, premier, RYTHME } from '$lib/dernier.js'
@@ -28,11 +28,13 @@
   // compact : téléphone en portrait ; rythme : la part de chaque étape (lib/dernier.js).
   // 1.41 : entreeMs (les pays en lice) et remonteeMs (la remontée jusqu'à la victoire) sont fixes, donnés par le serveur
   // d'après les repères de la musique du dévoilement ; onfini() est appelé à la victoire.
+  // 1.85 : chaque étape part à son heure, comptée depuis `debut` (Date.now() ; 0 : maintenant) : un ordinateur lent saute des images, il ne
+  // prend plus de retard sur la musique. `finir` : la victoire tout de suite (le podium arrive).
   // 1.11.0 : ondepasse() est appelé une fois par pays dépassé, au début de l'étape qui le dépasse (les sons de la télé
   // suivent ainsi l'animation, même accélérée : aucun minuteur à part).
   let { chansons, totaux, dernier, gain, ordre, gagnant = null, anime = true, compact = false, entreeMs = 0, remonteeMs = 0,
         onfini = () => {}, ondepasse = () => {},
-        rythme = RYTHME, coeurs = false, donneurs = [], soireeId = 0, jauge = $bindable(null) } = $props()
+        debut = 0, finir = false, rythme = RYTHME, coeurs = false, donneurs = [], soireeId = 0, jauge = $bindable(null) } = $props()
 
   const parId = $derived(Object.fromEntries(chansons.map((c) => [c.id, c])))
   const autres = $derived(chansons.filter((c) => c.id !== dernier).map((c) => totaux[c.id]))
@@ -59,15 +61,18 @@
   const vite = $derived((entreeMs || 3900) / 3900)       // l'entrée à plein temps : 2,5 s de drapeaux, puis 1,4 s d'attente
   const pasEntree = $derived(nb > 1 ? Math.round(dureeEntree(nb - 1, 120 * vite, 2500 * vite) / (nb - 1)) : 0)
 
-  function jouer(i) {
-    if (i >= le_plan.etapes.length) { phase = 'fin'; onfini(); return }
-    const e = le_plan.etapes[i]
+  let origine = 0
+  const quand = (ms, f) => { clearTimeout(minuteur); minuteur = setTimeout(f, Math.max(0, origine + ms - Date.now())) }      // `ms` : depuis le début des pays en lice
+  function victoire() { clearTimeout(minuteur); if (phase === 'fin') return; duree = 0; affiche = arrivee; phase = 'fin'; onfini() }
+  function jouer(i, a) {
+    if (i >= le_plan.etapes.length) { victoire(); return }
+    const e = le_plan.etapes[i], suite = a + e.duree + e.pause
     const avant = le_plan.deja ? 1 : place(affiche, autres)
-    duree = e.duree
+    duree = Math.max(0, Math.min(e.duree, origine + a + e.duree - Date.now()))
     affiche = e.total
     const apres = le_plan.deja ? 1 : place(affiche, autres)
     for (let k = apres; k < avant; k++) ondepasse()
-    minuteur = setTimeout(() => jouer(i + 1), e.duree + e.pause)
+    quand(suite, () => jouer(i + 1, suite))
   }
   $effect(() => {
     if (lance) return
@@ -77,17 +82,19 @@
       if (anime) onfini()
       return
     }
+    origine = debut && Math.abs(Date.now() - debut) < 60000 ? Math.min(debut, Date.now()) : Date.now()
     affiche = depart; duree = 0; phase = 'entree'
     const total = entreeMs || 3900
     const entree = Math.min(total - 200, dureeEntree(nb - 1, 120 * vite, 2500 * vite) + Math.round(500 * vite))
-    minuteur = setTimeout(() => {
+    quand(entree, () => {
       phase = 'montee'
       // le temps de voir le point de départ : la remontée commence pile à la fin de l'entrée ; sans point gagné, on
       // attend quand même la victoire (la musique, elle, ne change pas)
-      if (!le_plan.etapes.length) { minuteur = setTimeout(() => { phase = 'fin'; onfini() }, total - entree + remonteeMs); return }
-      minuteur = setTimeout(() => jouer(0), total - entree)
-    }, entree)
+      if (!le_plan.etapes.length) quand(total + remonteeMs, victoire)
+      else quand(total, () => jouer(0, total))
+    })
   })
+  $effect(() => { if (finir && lance) untrack(victoire) })
   onDestroy(() => clearTimeout(minuteur))
 
   const termine = $derived(phase === 'fin')

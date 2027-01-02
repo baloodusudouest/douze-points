@@ -8499,9 +8499,8 @@ def _effacer_video(soiree_id: int) -> None:
 
 
 def _video_possible(s) -> bool:
-    """« Cœurs » et les décors en scène ; les éditions dessinées se jouent en direct."""
-    h = habillages.resolu(s)
-    return bool(_reglage_auto("devoilement_video")) and (h is None or habillages.a_scene(h))
+    """1.85 : tous les habillages se filment (avant : « Cœurs » et les décors en scène ; les éditions dessinées se jouaient en direct)."""
+    return bool(_reglage_auto("devoilement_video"))
 
 
 def _empreinte_video(cx, soiree_id: int, d: dict) -> str:
@@ -8644,7 +8643,7 @@ def video_preparer(soiree_id: int):
     ETAT.setdefault("video_apercu", {}).pop(soiree_id, None)
     d = _video_apercu(soiree_id)
     if not d:
-        raise HTTPException(409, "Personne n'a encore noté, ou cet habillage se joue en direct.")
+        raise HTTPException(409, "Personne n'a encore noté, ou la vidéo du dévoilement est décochée dans les Réglages.")
     ETAT.setdefault("video_demandes", {})[soiree_id] = d["empreinte"]
     if _video_meta(soiree_id).get("empreinte") == d["empreinte"]:
         _effacer_video(soiree_id)              # « Refaire »

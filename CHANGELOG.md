@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.85.0 — 02/01/2027
+Le dévoilement de tous les décors graphiques est filmé d'avance (demande du propriétaire).
+- **Les dix-huit éditions dessinées, d'Oslo 2010 à Burgas 2027, et les décors collés** ont leur vidéo du dévoilement, comme « Cœurs ». Le PC la prépare dès que tous les classements sont là : rien à faire de plus. Avant, ces décors se jouaient seulement en direct.
+- **Le nom du vainqueur s'affiche toujours avant le podium**, même en direct sur un ordinateur lent. Avant, la remontée prenait du retard sur la musique, et le podium pouvait arriver sans que le vainqueur ait été nommé.
+- En direct, la remontée suit maintenant la musique : un ordinateur lent saute des images au lieu de traîner.
+- **Corrigé** : Malmö 2024, la ligne jaune du premier passait au-dessus de sa colonne et barrait son total.
+- Sur la vidéo de « Cœurs », les noms du podium sont à la même hauteur qu'en direct.
+
 ## 1.84.1 — 02/01/2027
 - **Corrigé** : « Essayer sur cet appareil », « Voir » et les vignettes montraient le film du mode d'emploi avec son propre « 12 », ou la vidéo en cœurs, au lieu du « 12 » de la prochaine soirée. L'aperçu joue maintenant la même version que la soirée, et « Prêt » parle de celle-là. Les soirées, elles, prenaient déjà le bon.
 

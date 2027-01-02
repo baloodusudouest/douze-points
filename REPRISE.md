@@ -1,6 +1,9 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 02/01/2027, version 1.84.1.
+À lire en premier. Mis à jour le 02/01/2027, version 1.85.0.
+
+> **1.85.0, tous les décors se filment** : `_video_possible` ne regarde plus que le réglage `devoilement_video` ; `habillages.a_scene` reste pour les lampes. `devoilementCoeurs.js` dessine « Cœurs » et les éditions : mêmes textes, mêmes temps ; `monde` (édition) ajoute le contour, la police, les textes gras, le décor de `Fond.svelte` (`decorMonde`). **Un changement de Devoilement, StopVote, DernierVote, Donneurs ou Fond est à refaire là.** Les remontées et les médaillons ne sont pas recopiés : `filmRemontee.js` monte `Remontee.svelte` et `Medaillon.svelte` hors de la page (`monterHors.svelte.js`) et `svgToile.js` repeint leur SVG sur le canvas, animations CSS rejouées d'après l'heure. Une balise, une classe animée ou un attribut SVG neuf dans ces composants est à ajouter dans `svgToile.js`. Restent recopiés : les textes de la couronne et la colonne de 2024 (HTML). `tabular-nums` n'existe pas sur un canvas : `celluleDe`.
+> En direct : `DernierVote.svelte` `quand` compte chaque étape depuis `debut` (fin du compte à rebours) ; `Devoilement.svelte` `attendreVainqueur` retient le podium 1,8 s si le vainqueur n'a pas encore été montré. Essais : `tests/test_ecrans_video_185.py`. **Jamais essayé sur la vraie installation.**
 
 > **1.84.1** : tout ce qui se regarde d'avance passe par `_douze_prochain(nom)` (le « 12 » de la prochaine soirée de l'émission) avant `_film_pret`, comme `_chanson` pour la soirée. Un nouvel aperçu doit faire pareil.
 

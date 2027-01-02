@@ -285,6 +285,7 @@
     // 1.11.0 : le gagnant : le tambour s'arrête, la fanfare puis les applaudissements (sur l'horloge audio). 1.41 : avec la
     // musique du dévoilement, rien : elle est déjà sur sa victoire. Le podium suit à son repère, au serveur.
     sons.arreter('tambour')
+    gagnantA = performance.now()
     if (!enMusique()) sons.enchainer(['fanfare', 'applaudissements'])
   }
   let finDemandee = false
@@ -339,8 +340,24 @@
   let enPause = $derived(!!auto?.actif && auto.pause)
   let avantDernier = $derived(pas === etapes.length - 1)
 
+  // 1.85 : le nom du vainqueur s'affiche toujours avant le podium. Sur un ordinateur lent, la remontée pouvait encore courir quand la musique
+  // arrivait au podium : elle s'arrête, le vainqueur tient `VAINQUEUR_MS`, puis le podium vient.
+  const VAINQUEUR_MS = 1800
+  let gagnantA = 0, finirVote = $state(false), attentePodium = null
+  function attendreVainqueur(n) {
+    if (n !== fin || pas !== etapes.length || !animerDernier || d?.etat !== 'devoilement') { clearTimeout(attentePodium); attentePodium = null; return false }
+    if (attentePodium) return true
+    const reste = gagnantA ? VAINQUEUR_MS - (performance.now() - gagnantA) : VAINQUEUR_MS
+    if (reste <= 0) return false
+    compte = false; finirVote = true
+    attentePodium = setTimeout(() => { animerDernier = false; attentePodium = null; aller(fin) }, reste)
+    return true
+  }
+  onDestroy(() => clearTimeout(attentePodium))
   function aller(n, ecoule = null) {
     n = Math.max(0, Math.min(fin, n))
+    if (attendreVainqueur(n)) return
+    gagnantA = 0; finirVote = false
     // 1.8 : les pays en lice se jouent dès qu'on entre dans le dernier pas depuis un pas plus tôt vu sur cet écran
     // (pas seulement le pas juste avant) ; au chargement ou en revenant du podium : la fin tout de suite.
     // 1.11.0 : chargée pendant le compte à rebours (d'après le serveur), la télé reprend le compte et joue la remontée.
@@ -348,10 +365,8 @@
     const dansLeCompte = d?.etat === 'devoilement' && ecoule !== null && ecoule < COMPTE_MS
     animerDernier = versDernier && ((charge && pas < n) || dansLeCompte)
     jouerPas = charge && n > pas
-    if (animerDernier && (ecoule === null || ecoule < COMPTE_MS)) {
-      compte = true
-      compteDebut = Date.now() - Math.max(0, ecoule ?? 0)
-    } else compte = false
+    if (animerDernier) compteDebut = Date.now() - Math.max(0, ecoule ?? 0)
+    compte = animerDernier && (ecoule === null || ecoule < COMPTE_MS)
     if (animerDernier && !enMusique()) sons.boucle('tambour')       // un seul roulement : du compte à rebours jusqu'à la fanfare
     else sons.arreter('tambour')
     if (jouerPas && n >= 1 && n <= etapes.length) sonsDuPas(etapes[n - 1], n, ecoule ?? 0)
@@ -450,7 +465,7 @@
         <div class:remontee={!grand} class:pleine={grand} class="pointer-events-none relative h-full px-[max(1rem,env(safe-area-inset-left))] pt-12 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <DernierVote chansons={d.chansons} totaux={totauxDernier} dernier={courant.chanson} gain={courant.total} coeurs={grand} {donneurs} soireeId={soiree} bind:jauge
                        ordre={d.classement.map((l) => l.chanson)} gagnant={d.classement[0]?.chanson} anime={animerDernier}
-                       entreeMs={d.revelation.entree_ms} remonteeMs={d.revelation.remontee_ms} onfini={finRevelation}
+                       debut={compteDebut ? compteDebut + COMPTE_MS : 0} finir={finirVote} entreeMs={d.revelation.entree_ms} remonteeMs={d.revelation.remontee_ms} onfini={finRevelation}
                        ondepasse={() => { if (!enMusique()) sons.jouer('depasse') }} />
         </div>
         {/if}
