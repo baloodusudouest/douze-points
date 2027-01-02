@@ -381,7 +381,7 @@ def test_une_soiree_entiere(serveur, navigateur):
 
     # démarrer : le 12 éteint et son bouton, les projecteurs, puis l'écran d'accueil sous la scène
     jouer_ici(p, "accueil")
-    p.get_by_role("button", name="Pas encore").wait_for()
+    p.get_by_role("button", name="Pas encore", exact=True).wait_for()
     assert p.locator("[data-douze]").count() == 0                                  # 1.62 : pas démarrée : le « 12 » classique
     regie.verifier("pc-4-eteint")
     assert httpx.get(lien.replace("/invite/", "/invite/") + "/api/etat").json()["etat"] == "brouillon"     # rien n'est ouvert avant le bouton
@@ -409,7 +409,7 @@ def test_une_soiree_entiere(serveur, navigateur):
     # rejouer le démarrage depuis l'écran d'accueil : le noir, le bouton, les projecteurs, puis le QR code
     jouer_ici(p, "accueil")
     p.get_by_role("button", name="Rejouer le démarrage").click()
-    p.get_by_role("button", name="Pas encore").wait_for()
+    p.get_by_role("button", name="Pas encore", exact=True).wait_for()
     p.get_by_role("button", name="Démarrer la soirée").click()
     p.get_by_alt_text("QR code du lien des invités").wait_for(timeout=6000)
     # 1.9 : le mode d'emploi (deux téléphones animés), au pas de note de la soirée ; un toucher le referme
