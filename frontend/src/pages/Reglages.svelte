@@ -129,6 +129,18 @@
     try { const r = await api.put('/api/reglages', { paroles_toutes: v }); tousReglages = r.reglages ?? r; journal?.lire(); lireParoles() }
     catch (x) { c.checked = !v; parolesErreur = x.message }
   }
+  // 1.83 : l'écran de note des invités ; enregistré au toucher, les téléphones suivent dès qu'ils reviennent à leur liste
+  const ECRANS_NOTE = [
+    { cle: 'fusion', nom: 'Fusion', dit: 'Le nouveau (1.83) : la bande qui glisse, les deux voisines, le pouce et le téléchargement en bas. Une note avant de passer à la suite.' },
+    { cle: 'onglets', nom: 'Onglets', dit: 'De la 1.72 à la 1.82 : « Petit plus » et « À télécharger » en haut à droite, onglets Ma note, Paroles et Infos.' },
+    { cle: 'historique', nom: 'Historique', dit: 'Avant la 1.72 : le curseur, les voisines et le mot. Ni pouce, ni téléchargement, ni paroles.' },
+  ]
+  let ecranErreur = $state('')
+  async function choisirEcran(cle) {
+    ecranErreur = ''
+    try { const r = await api.put('/api/reglages', { ecran_note: cle }); tousReglages = r.reglages ?? r; journal?.lire() }
+    catch (x) { ecranErreur = x.message }
+  }
   let videoErreur = $state('')
   async function basculerVideo(e) {
     const c = e.currentTarget, v = c.checked
@@ -142,7 +154,7 @@
     duree_revelation: 'Durée maximum de la révélation', duree_podium: 'Temps du podium', duree_selfie: 'Selfie en grand',
     duree_mode_emploi: 'Mode d\'emploi sur la télé', sons: 'Sons sur la télé', volume_sons: 'Volume des sons', lumieres_salon: 'Lumières du salon',
     notre_pays: 'Notre pays', fond_carte: 'Fond de carte de l\'ouverture', zooms_maisons: 'Zooms un par un de l\'ouverture', ouverture_style: 'Ouverture après le générique', signature: 'Signature sous le 12', hymne_decalage_ms: 'Décalage de l\'hymne', hymne_tag: 'Tag des cartes postales',
-    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo', paroles_toutes: 'Traduire les paroles de toutes les éditions',
+    hymne_reperes: 'Repères de l\'hymne', devoilement_reperes: 'Repères du dévoilement', carte_arrivee: 'Carte d\'arrivée', ecran_note: 'Écran de note des invités', arrivees: 'Arrivées par habillage', devoilement_video: 'Dévoilement en vidéo', paroles_toutes: 'Traduire les paroles de toutes les éditions',
     noms_habillages: 'Noms des habillages', titres_fichiers: 'Titres des fichiers', calages_a_refaire: 'Calages à refaire', calages_musiques: 'Calages par musique', ouverture_reperes: 'Repères du sachet', decors_videos: 'Décors des vidéos' }
   const nomReglage = (cle) => { const [de, e] = separer(cle); return NOMS[cle] ?? (NOMS[de] ? `${NOMS[de]} · ${nomEmission(e)}` : cle) }
   const PAS = { 1: 'au point', 0.5: 'au demi-point', 0.25: 'au quart de point' }
@@ -302,6 +314,21 @@
 
 <ProgrammePC />
 
+<section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Écran de note des invités">
+  <h2 class="text-intertitre font-semibold">Écran de note des invités</h2>
+  <p class="mt-1 text-secondaire text-muted-foreground">Ce que les invités ont sur leur téléphone pour noter et classer. Le changement vaut tout de suite, même pendant une soirée : aucune note n'est perdue, et personne ne change d'écran au milieu d'une note.</p>
+  <div class="mt-3 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Écran de note" data-ecrans-note>
+    {#each ECRANS_NOTE as x (x.cle)}
+      {@const pris = (tousReglages.ecran_note ?? 'fusion') === x.cle}
+      <label class={['flex cursor-pointer gap-3 rounded-xl border p-3 sm:flex-col', pris && 'border-primary']}>
+        <img src="/ecrans-note/{x.cle}.webp" alt="" width="234" height="506" loading="lazy" class="h-auto w-24 shrink-0 rounded-lg border sm:w-full sm:max-w-48 sm:self-center" />
+        <span><span class="flex min-h-11 items-center gap-2 font-medium"><input type="radio" class="size-5 shrink-0 accent-primary" name="ecran-note" value={x.cle} checked={pris} disabled={!charges} onchange={() => choisirEcran(x.cle)} />{x.nom}</span>
+          <span class="block text-petit text-muted-foreground">{x.dit}</span></span>
+      </label>
+    {/each}
+  </div>
+  {#if ecranErreur}<p class="mt-2 text-secondaire" role="alert">{ecranErreur}</p>{/if}
+</section>
 <section {@attach plier} class="mt-4 rounded-2xl border bg-card p-5" aria-label="Paroles">
   <h2 class="text-intertitre font-semibold">Paroles</h2>
   <p class="mt-1 text-secondaire text-muted-foreground">Les chansons d'une soirée en préparation sont traduites par le PC sans rien régler.</p>

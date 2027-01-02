@@ -51,8 +51,8 @@ def test_1_le_pays_note_juste_avant(serveur, navigateur, soiree, taille):
         fiche.locator("textarea").fill(LONG[:280])
         t.locator("[data-suite]").click()
         t.get_by_role("dialog", name="Noter Pays 2").wait_for()
-        bandeau = t.get_by_role("region", name="Tu viens de noter Pays 1")
-        assert "15" in bandeau.inner_text() and "panne de courant" in bandeau.inner_text()
+        bandeau = t.locator("[data-precedent]")
+        assert "Pays 1" in bandeau.inner_text() and "noté 15" in bandeau.get_attribute("aria-label")
         t.get_by_role("slider").fill("9")                                              # une voisine au-dessus et une en dessous : l'écran le plus plein
         t.wait_for_timeout(300)
         # tout tient sans défiler, et rien ne se chevauche
@@ -60,33 +60,24 @@ def test_1_le_pays_note_juste_avant(serveur, navigateur, soiree, taille):
         assert bas["y"] + bas["height"] <= taille[1], bas
         assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
         f.verifier(f"158-precedent-{taille[0]}")
-        # trop long : « Déplier », la carte par-dessus, et un toucher à côté rend la note telle quelle
-        bandeau.get_by_role("button", name="Déplier").click()
-        carte = t.get_by_role("dialog", name="Ton mot sur Pays 1")
+        # le mot entier dans une feuille ; un toucher à côté, ou Échap, rend la note telle quelle
+        bandeau.click()
+        carte = t.get_by_role("dialog", name="Ta note sur Pays 1")
         carte.wait_for()
         assert LONG[:280].strip() in carte.inner_text()
         t.wait_for_timeout(300)
         f.verifier(f"158-precedent-deplie-{taille[0]}")
-        t.mouse.click(taille[0] / 2, taille[1] - 20)
+        t.mouse.click(taille[0] / 2, 20)
         carte.wait_for(state="detached")
         assert t.get_by_role("dialog", name="Noter Pays 2").count() == 1 and t.get_by_role("slider").input_value() == "9"
-        bandeau.locator(".mot").click()                                             # toucher le mot l'ouvre aussi
+        bandeau.click()
         carte.wait_for()
         t.keyboard.press("Escape")
         carte.wait_for(state="detached")
-        # « Corriger » : la note en cours est gardée, puis on revient sur le pays d'avant
-        bandeau.get_by_role("button", name="Corriger la note de Pays 1").click()
-        t.get_by_role("dialog", name="Noter Pays 1").wait_for()
-        assert t.get_by_role("slider").input_value() == "15"
-        rappel = t.get_by_role("region", name="Tu viens de noter Pays 2")
-        assert "9" in rappel.inner_text() and "Tu n'as rien écrit" in rappel.inner_text()
-        assert rappel.get_by_role("button", name="Déplier").count() == 0
         # page rechargée : la dernière chanson notée avant celle qu'on ouvre
         t.reload()
         t.get_by_role("button", name="Pays 7 ").click()
-        court = t.get_by_role("region", name="Tu viens de noter Pays 6")
-        court.wait_for()
-        assert court.get_by_role("button", name="Déplier").count() == 0
+        t.locator("[data-precedent]", has_text="Pays 6").wait_for()
     finally:
         f.contexte.close()
 

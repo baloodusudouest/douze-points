@@ -37,19 +37,20 @@ def test_les_trois_onglets(serveur, navigateur, api, depot, taille):
     try:
         t.get_by_role("button", name="Norvège").first.click()
         d = t.get_by_role("dialog", name="Noter Norvège")
-        d.locator('[data-volet="paroles"]').wait_for()
+        d.locator('[data-lire]').wait_for()
         y = suite()["y"]
         assert y + suite()["height"] <= taille["height"]
         f.verifier(f"174-note-{taille['width']}")
         d.get_by_label("Un mot sur cette chanson").fill("Le refrain me reste.")
-        d.locator('[data-volet="paroles"]').click()
+        d.get_by_label('Un mot sur cette chanson').blur()
+        d.locator('[data-lire]').click()
         assert "Havet synger lavt" in d.inner_text() and "La mer chante bas" in d.inner_text() and suite()["y"] == y
         f.verifier(f"174-paroles-{taille['width']}")
-        d.locator('[data-langue="fr"]').click()
+        d.locator('[data-volet="fr"]').click()
         assert "Havet" not in d.inner_text() and "Phare, phare" in d.inner_text()
         # la note se donne depuis les paroles
         t.get_by_label("Un cran de plus").click()
-        assert t.locator("[data-note-bas]").inner_text() == "10,25"
+        assert t.locator("[data-note]").inner_text() == "10,25"
         d.locator('[data-volet="infos"]').click()
         x = d.inner_text()
         assert "Norvégien" in x and "Jon Modèle, Solveig Exemple" in x and "128 battements par minute, la mineur" in x
@@ -59,19 +60,20 @@ def test_les_trois_onglets(serveur, navigateur, api, depot, taille):
             t.locator("[data-suite]").click()
         n = s.etat(moi)["moi"]["notes"][str(s.chansons[1])]
         assert n["valeur"] == 10.25 and n["commentaire"] == "Le refrain me reste."
-        # la suivante repart de « Ma note » ; sans français, l'original et on le dit ; le choix de langue ne bloque rien
+        # la suivante repart de ses voisines ; sans français, l'original et on le dit ; le choix de langue ne bloque rien
         e = t.get_by_role("dialog", name="Noter Estonie")
-        e.locator('[data-volet="paroles"]').click()
+        e.locator('[data-lire]').click()
         assert "Pas encore de traduction" in e.inner_text() and "Havet" in e.inner_text()
-        # sans avoir touché la note, « Suivante » demande de confirmer, aussi depuis les paroles
+        # sans note, « Suivante » ne bouge pas, aussi depuis les paroles
         t.locator("[data-suite]").click()
-        assert "Tu n'as pas bougé la note" in e.inner_text()
-        e.get_by_role("button", name="Passer sans noter").click()
+        e.get_by_text("Note Estonie pour continuer").wait_for()
+        t.get_by_label("Un cran de plus").click()
+        t.locator("[data-suite]").click()
         # une chanson inconnue du dépôt : l'écran d'avant, sans onglet
         i = t.get_by_role("dialog", name="Noter Italie")
         i.wait_for()
         t.wait_for_timeout(400)
-        assert i.locator("[data-volet]").count() == 0
+        assert i.locator("[data-lire]").count() == 0
         f.verifier(f"174-sans-{taille['width']}")
     finally:
         f.contexte.close()

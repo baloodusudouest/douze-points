@@ -44,7 +44,7 @@ export function creerSoiree(donnees, etape = 'qui') {
     return (main = range)
   }
   const copie = () => moi && structuredClone({ ...moi, classement: ordre(), classement_main: !!main })
-  const etat = () => ({ nom: soiree.nom, concours: soiree.concours, annee: soiree.annee, emission: soiree.emission, etat: etape === 'jumeaux' ? 'devoilee' : 'ouverte', pas_note: 0.25, bareme: [12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
+  const etat = () => ({ nom: soiree.nom, concours: soiree.concours, annee: soiree.annee, emission: soiree.emission, etat: etape === 'jumeaux' ? 'devoilee' : 'ouverte', ecran_note: donnees.ecran_note ?? 'fusion', pas_note: 0.25, bareme: [12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
     images: soiree.images, douze: null, decor: false, chansons, chanson_en_cours: combien < chansons.length ? OUVERTE : null, moi: copie(),
     invites: soiree.participants.map((g, k) => ({ id: g.id, prenom: g.prenom, jury: g.jury, pris: g.id === moi?.id || (g.id !== MOI && k % 3 !== 1), envoye: g.id === moi?.id ? moi.etat === 'envoye' : etape === 'envoye' && k % 4 !== 1 })),
     photos: { actives: etape === 'jumeaux', soiree: 0, miennes: 0, plafond: 0 } })
@@ -70,7 +70,11 @@ export function creerSoiree(donnees, etape = 'qui') {
     if (suite === 'envie') { moi.envies = [...moi.envies.filter((x) => x !== corps.chanson_id), ...(corps.voulue ? [corps.chanson_id] : [])]; return ok({ envies: [...moi.envies] }) }
     if (suite === 'note') {
       if (corps.valeur === null || corps.valeur === undefined) delete moi.notes[corps.chanson_id]
-      else moi.notes[corps.chanson_id] = { valeur: corps.valeur, commentaire: String(corps.commentaire ?? '').trim().slice(0, 280), plus: corps.plus ?? null }
+      else {
+        const n = moi.notes[corps.chanson_id]
+        if (main && n && donnees.ecran_note === 'fusion' && (n.valeur !== corps.valeur || !!n.plus !== !!corps.plus)) main = main.filter((x) => x !== corps.chanson_id)          // 1.83 : renotée, elle seule change de place
+        moi.notes[corps.chanson_id] = { valeur: corps.valeur, commentaire: String(corps.commentaire ?? '').trim().slice(0, 280), plus: corps.plus ?? null }
+      }
     }
     if (suite === 'classement') main = corps.auto ? null : [...corps.ordre]
     moi.etat = 'en_cours'          // y toucher rouvre un classement envoyé

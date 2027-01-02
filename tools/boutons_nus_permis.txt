@@ -13,7 +13,12 @@ pages/Devoilement.svelte    # cérémonie plein écran : zone « Pas suivant » 
 pages/Accueil.svelte        # fond plein écran qui ferme le mode d'emploi
 invite/Clins.svelte         # téléphone de l'invité : l'icône « Pourquoi ce décor ? » et le fond qui ferme la feuille
 invite/Explorer.svelte      # téléphone de l'invité : onglets et lignes à toucher après le dévoilement
-invite/Plus.svelte          # téléphone de l'invité : petit plus, raisons et « À télécharger », grandes cibles
-invite/Paroles.svelte          # écran de l'invité : choix de la langue des paroles (pastilles)
 invite/Envies.svelte        # téléphone de l'invité : sa liste de chansons à la fin
-invite/Precedent.svelte     # téléphone de l'invité : le pays noté juste avant (Déplier, Corriger, fond qui referme)
+invite/Classement.svelte        # 1.83 : le classement d'un invité sur son téléphone
+invite/EcranNote.svelte        # 1.83 : l'écran de note d'un invité
+invite/Reglage.svelte        # 1.83 : la note et ses boutons − et +
+invite/Revoir.svelte        # 1.83 : relire et corriger une note, sur un téléphone d'invité
+invite/anciens/ClassementOnglets.svelte        # 1.83 : le classement d'avant, au choix
+invite/anciens/NoteOnglets.svelte        # 1.83 : les écrans de note d'avant, au choix
+invite/anciens/Plus.svelte        # 1.72 : petit plus et à télécharger, sur un téléphone d'invité
+invite/anciens/Precedent.svelte        # 1.58 : le pays noté juste avant, sur un téléphone d'invité

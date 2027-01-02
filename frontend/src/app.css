@@ -52,6 +52,7 @@
   --relancer: oklch(0.8 0.15 65);              /* famille Relancer : orange (réservé : alertes et relances) */
   --relancer-foreground: oklch(0.2 0.04 65);
   --chart-1: var(--app);
+  --ambre: #f2b65c;                       /* 1.83 : les notes et les drapeaux de la bande, sur l'écran de note des invités */
 }
 
 

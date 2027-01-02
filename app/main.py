@@ -154,6 +154,7 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # musique (REPERES_DEVOILEMENT). 1.50 : plus aucun temps réglable (MODE_EMPLOI_S)
                     # 1.50 : la carte d'un invité qui arrive (choix du propriétaire, 25/12/2026 : la photo, cœur découpé dedans)
                     "carte_arrivee": "photo",
+                    "ecran_note": "fusion",        # 1.83 : l'écran de note des invités : le nouveau, ou l'un des deux d'avant (demande du propriétaire, 02/01/2027)
                     "paroles_toutes": False,       # 1.74 : traduire aussi les éditions sans soirée, quand le PC est allumé et libre
                     "devoilement_video": True,     # 1.70 : le dévoilement filmé d'avance par le PC ; non : toujours en direct
                     "arrivees": "",                # 1.69.1 : l'arrivée choisie pour chaque habillage (JSON : identifiant → choix) ; « decor » : sa mise en scène
@@ -201,6 +202,7 @@ def _hymne_manquant(emission: str | None = None) -> bool:
         return False
     return not all(_son_de("hymne", e) for e in (EMISSIONS_A_PART if emission is None else (emission,)))
 FONDS_CARTE = ("satellite", "dessin")
+ECRANS_NOTE = ("fusion", "onglets", "historique")
 CARTES_ARRIVEE = ("photo", "collection", "coeur", "metal", "coffre", "coulee", "alterne")      # 1.61 : les trois dernières, en grand spectacle
 MODE_EMPLOI_S = 30.0         # 1.50 : le mode d'emploi sur la télé, figé à la valeur du propriétaire (réglable de la 1.9 à la 1.49)
 REGLAGES_VARIABLES = {"ha_webhook": "DOUZE_POINTS_HA_WEBHOOK"}
@@ -220,7 +222,7 @@ REGLAGES_NOMS = {
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
-    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions",
+    "devoilement_reperes": "Repères du dévoilement", "carte_arrivee": "Carte d'arrivée", "ecran_note": "Écran de note des invités", "arrivees": "Arrivées par habillage", "devoilement_video": "Dévoilement en vidéo", "paroles_toutes": "Traduire les paroles de toutes les éditions",
     "noms_habillages": "Noms des habillages des émissions", "titres_fichiers": "Noms des fichiers déposés", "calages_a_refaire": "Calages à refaire",
     "calages_musiques": "Calages des musiques gardées", "decors_videos": "Décors des vidéos d'avant le dévoilement", "ouverture_reperes": "Repères du sachet",
     **{f"{r}_{e}": f"{n}, {l}" for r, n in (("hymne_reperes", "Repères de l'hymne"), ("devoilement_reperes", "Repères du dévoilement"), ("ouverture_reperes", "Repères du sachet"))
@@ -1489,6 +1491,10 @@ def changer_reglages(cx, corps: dict, restauration: str = "", importe: bool = Fa
         if corps["carte_arrivee"] not in CARTES_ARRIVEE:
             raise HTTPException(400, "L'arrivée est « photo », « collection », « coeur », « metal », « coffre », « coulee » ou « alterne ».")
         propres["carte_arrivee"] = corps["carte_arrivee"]
+    if "ecran_note" in corps:                             # 1.83
+        if corps["ecran_note"] not in ECRANS_NOTE:
+            raise HTTPException(400, "L'écran de note est « fusion », « onglets » ou « historique ».")
+        propres["ecran_note"] = corps["ecran_note"]
     if "paroles_toutes" in corps:                         # 1.74
         if not isinstance(corps["paroles_toutes"], bool):
             raise HTTPException(422, "Oui ou non.")
@@ -5149,7 +5155,7 @@ def invite_etat(jeton: str, request: Request):
     with lecture(cfg().data) as cx:          # 1.8 : relu toutes les 3 s par chaque téléphone
         s = _porte(cx, jeton)
         etat = {"nom": s["nom"], "concours": s["concours"], "annee": s["annee"], "emission": s["emission"],
-                "etat": s["etat"], "pas_note": PAS_NOTE, "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s),
+                "etat": s["etat"], "ecran_note": _reglage_auto("ecran_note") or "fusion", "pas_note": PAS_NOTE, "bareme": [12, 10, 8, 7, 6, 5, 4, 3, 2, 1], "images": _images(s),
                 "douze": douze_a_l_ecran(s),                                                        # 1.62 : le « 12 » de la ville
                 "decor": (s["habillage"] or "") in CLINS or douze_de(s) is not None}      # 1.58 : l'icône « Pourquoi ce décor ? »
         if s["etat"] == "brouillon":
@@ -5463,13 +5469,18 @@ def invite_noter(jeton: str, request: Request, corps: dict = Body(...)):
                 raise HTTPException(422, message)
 
             commentaire = str(corps.get("commentaire") or "").strip()[:COMMENTAIRE_MAX]
+            force = lambda: tuple(cx.execute("SELECT valeur, plus IS NOT NULL FROM note WHERE participation_id=? AND chanson_id=?",      # noqa: E731
+                                             (p["id"], chanson["id"])).fetchone() or ())
+            avant = force()
             cx.execute("INSERT INTO note(participation_id, chanson_id, valeur, commentaire, modifie_le) VALUES(?,?,?,?,?) "
                        "ON CONFLICT(participation_id, chanson_id) DO UPDATE SET valeur=excluded.valeur, "
                        "commentaire=excluded.commentaire, modifie_le=excluded.modifie_le",
                        (p["id"], chanson["id"], int(unites), commentaire, maintenant()))
             if "plus" in corps:             # 1.72 ; absent (grille papier, ancien écran) : le petit plus ne change pas
                 cx.execute("UPDATE note SET plus=? WHERE participation_id=? AND chanson_id=?", (lire_plus(corps["plus"]), p["id"], chanson["id"]))
-            if p["classement_main"]:        # l'ordre fait à la main ne bouge pas : la nouvelle venue s'y range
+            if p["classement_main"]:        # l'ordre fait à la main ne bouge pas : seule la chanson notée, ou renotée (1.83), s'y range
+                if avant != force() and _reglage_auto("ecran_note") == "fusion":          # les écrans d'avant gardent leur règle
+                    cx.execute("DELETE FROM classement WHERE participation_id=? AND chanson_id=?", (p["id"], chanson["id"]))
                 _ecrire_ordre(cx, p["id"], _ordre(cx, p, chansons))
         _rouvrir(cx, p)
         return {"moi": _ma_copie(cx, s, cx.execute("SELECT * FROM participation WHERE id=?", (p["id"],)).fetchone(), chansons)}
@@ -6722,7 +6733,7 @@ def _visite(emission: str = "finale", entier: bool = False, habillage: str = "")
 
 @app.get("/api/visite")
 def visite_lire(emission: str = "finale", entier: bool = False, habillage: str = ""):
-    return _visite(emission if emission in LIBELLES else "finale", entier, habillage)
+    return {**_visite(emission if emission in LIBELLES else "finale", entier, habillage), "ecran_note": _reglage_auto("ecran_note") or "fusion"}
 
 
 @app.get("/api/visite/cartes")

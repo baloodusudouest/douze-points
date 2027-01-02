@@ -1,6 +1,8 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 01/01/2027, version 1.82.1.
+À lire en premier. Mis à jour le 02/01/2027, version 1.83.0.
+
+> **1.83.0, écran de note** : réglage `ecran_note` (`ECRANS_NOTE` : fusion, onglets, historique), rendu par `…/api/etat` ; `Invite.svelte` `ecran` ne change que liste ouverte. **Fusion** : `invite/EcranNote.svelte` (un par chanson, `{#key}`), `Bande.svelte` (le vrai champ est `.curseur`, invisible : clavier, lecteur d'écran, tests, films), `Reglage.svelte`, `Revoir.svelte` (relire, corriger), `Classement.svelte` ; `lib/rang.js` `devant` = `classement_par_notes`. **Avant** : `invite/anciens/NoteOnglets.svelte` et `ClassementOnglets.svelte` (`historique`), mêmes appels : tout changement de ces appels se fait aux deux endroits. `valeur` nulle = pas notée ; un mot sans note reste dans `brouillons` (mémoire de la page). Glisser du classement : rien ne bouge dans la page avant d'avoir lâché (Safari perdrait le doigt). Serveur : `invite_noter` ressort la chanson renotée d'un ordre fait à la main, avec la Fusion seulement (pareil dans `demoInvite.js`). Films : geste `tirer`. Images du choix : `public/ecrans-note/`, à refaire si un écran change. Essais : `tests/test_ecrans_note_183.py`. **Jamais essayé sur un vrai téléphone ni sur la vraie installation.**
 
 > **1.82.1** : `douze_de` (main.py) : le choix de l'hôte (`soiree.douze_choix` : ville, pays, decor ; NULL : ville), sinon le premier qui existe dans cet ordre (`_DOUZE_LIRE`). `GET|PUT /api/soirees/{id}/douze`, écran `lib/ChoixDouze.svelte` (Le déroulé, `ChoixHabillage`). Décor Cœurs ou collé : le « 12 » de l'appli. Un choix autre que la ville : rien ne « manque ».
 > Sons : un écran fermé pendant une lecture (`await`) ne doit rien relancer : `parti` dans `Accueil.svelte` et `Devoilement.svelte`. `MontrerAppli` ouvert sur une vidéo envoie `rien` : `Visite.svelte` se prépare sans écran et répond `prepare`.

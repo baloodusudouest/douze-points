@@ -33,7 +33,12 @@ def test_petit_plus_sur_le_telephone(soiree):
     assert noter(s, p, 3, 12, plus=["hacker"]).status_code == 422 and noter(s, p, 3, 12, plus="voix").status_code == 422
     # rangé à la main : un petit plus posé après coup ne déplace rien
     s.c.put(s.url("classement"), headers=s.tel[p], json={"ordre": [a, b, c]})
+    assert s.c.put("/api/reglages", json={"ecran_note": "onglets"}).status_code == 200
     assert noter(s, p, 3, 12, plus=["voix"]).json()["moi"]["classement"] == [a, b, c]
+    # 1.83 : avec le nouvel écran, la chanson renotée change de place, elle seule ; un mot corrigé ne déplace rien
+    assert s.c.put("/api/reglages", json={"ecran_note": "fusion"}).status_code == 200
+    assert noter(s, p, 3, 12, plus=["voix"], commentaire="Un mot").json()["moi"]["classement"] == [a, b, c]
+    assert noter(s, p, 3, 20, plus=["voix"]).json()["moi"]["classement"] == [c, a, b]
     assert "plus" not in str(s.etat(PRENOMS[1]).get("invites"))                      # rien des autres avant la fin
 
 
