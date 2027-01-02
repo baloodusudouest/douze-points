@@ -70,14 +70,14 @@ function photoEncadree(g, img, x, y, l, m, alpha) {
   g.restore()
 }
 /** Un cœur centré en (x, y), de `l` × `m` : le bord (crème, ou or pour le jury), puis la photo, ou l'initiale sur sa teinte. */
-export function coeurPhoto(g, img, prenom, jury, x, y, l, m = l, alpha = 1) {
+export function coeurPhoto(g, img, prenom, jury, x, y, l, m = l, alpha = 1, { famille = FAMILLE, cadre = ['#ffe9a8', OR, '#d99413'], contour = null } = {}) {
   if (alpha <= 0) return
   trace ??= new Path2D(COEUR_SVG)
   g.save()
   g.globalAlpha *= alpha
   g.translate(x - l / 2, y - m / 2); g.scale(l / 100, m / 100)
   const or = g.createLinearGradient(0, 0, 100, 100)
-  or.addColorStop(0, '#ffe9a8'); or.addColorStop(0.45, OR); or.addColorStop(1, '#d99413')
+  cadre.forEach((c, i) => or.addColorStop([0, 0.45, 1][i], c))
   g.fillStyle = jury ? or : CREME; g.fill(trace)
   g.translate(2.2, 2.2); g.scale(0.956, 0.956); g.clip(trace)
   if (img) { g.scale(100 / l, 100 / m); couvrir(g, img, 0, 0, l, m) }
@@ -85,7 +85,8 @@ export function coeurPhoto(g, img, prenom, jury, x, y, l, m = l, alpha = 1) {
     const [a, b] = teintes(prenom), gr = g.createLinearGradient(0, 0, 60, 100)
     gr.addColorStop(0, a); gr.addColorStop(1, b)
     g.fillStyle = gr; g.fillRect(0, 0, 100, 100)
-    g.font = `${POIDS} 42px "${FAMILLE}", Gloock, Georgia, serif`; g.fillStyle = CREME; g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.font = `${POIDS} 42px "${famille}", Gloock, Georgia, serif`; g.fillStyle = CREME; g.textAlign = 'center'; g.textBaseline = 'middle'
+    if (contour) { g.lineJoin = 'round'; g.lineWidth = 6.8; g.strokeStyle = contour; g.strokeText((prenom || '?').slice(0, 1).toUpperCase(), 50, 45) }
     g.fillText((prenom || '?').slice(0, 1).toUpperCase(), 50, 45)
   }
   g.restore()

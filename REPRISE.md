@@ -1,6 +1,9 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 02/01/2027, version 1.85.0.
+À lire en premier. Mis à jour le 02/01/2027, version 1.86.0.
+
+> **1.86.0, tous les décors se filment** : `_video_possible` ne regarde plus que le réglage `devoilement_video` ; `habillages.a_scene` reste pour les lampes. `devoilementCoeurs.js` dessine « Cœurs » et les éditions : mêmes textes, mêmes temps ; `monde` (édition) ajoute le contour, la police, les textes gras, le décor de `Fond.svelte` (`decorMonde`). **Un changement de Devoilement, StopVote, DernierVote, Donneurs ou Fond est à refaire là.** Les remontées et les médaillons ne sont pas recopiés : `filmRemontee.js` monte `Remontee.svelte` et `Medaillon.svelte` hors de la page (`monterHors.svelte.js`) et `svgToile.js` repeint leur SVG sur le canvas, animations CSS rejouées d'après l'heure. Une balise, une classe animée ou un attribut SVG neuf dans ces composants est à ajouter dans `svgToile.js`. Restent recopiés : les textes de la couronne et la colonne de 2024 (HTML). `tabular-nums` n'existe pas sur un canvas : `celluleDe`.
+> En direct : `DernierVote.svelte` `quand` compte chaque étape depuis `debut` (fin du compte à rebours) ; `Devoilement.svelte` `attendreVainqueur` retient le podium 1,8 s si le vainqueur n'a pas encore été montré. Essais : `tests/test_ecrans_video_185.py`. **Jamais essayé sur la vraie installation.**
 
 > **1.85.0** : `app/modes.json` : `concours` (absent : Eurovision ; `asia`, `junior`, `intervision`) ; `habillage` vide : prévu, montré « En cours ». Pour en faire un : son fichier dans `app/habillages/`, puis son identifiant ici. `moments.js` `nommer(h, lieux)` : [édition, nom], à utiliser partout.
 > Vidéo de l'invitation : `frontend/public/invitation/<écran de note>.mp4`, faites par `scripts/video_invites.py` ; **à refaire quand un écran des invités change** ou qu'un film s'ajoute à `filmInvite.js`. Le son s'ajoute à la demande (`invitation_video`).

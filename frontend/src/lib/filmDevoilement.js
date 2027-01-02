@@ -1,25 +1,36 @@
 // 1.70 (demande du propriétaire du 30/12/2026) : la vidéo du dévoilement, faite par le PC dès que tous les classements sont là, avant de lancer.
-// Le même dessin que l'écran, image par image : une mise en scène (lib/spectacles), ou « Cœurs » (devoilementCoeurs.js). Muette : la musique et les
-// lampes suivent le serveur, comme en direct. Les éditions dessinées restent en direct (habillages.filmable, au serveur).
+// Le même dessin que l'écran, image par image : une mise en scène (lib/spectacles), ou « Cœurs » et les décors dessinés (devoilementCoeurs.js, 1.85). Muette : la musique et les
+// lampes suivent le serveur, comme en direct.
 import { deDevoilement } from './spectacles/donnees.js'
 import { creerSpectacle, images } from './spectacles/index.js'
 import { momentDevoilement } from './spectacles/temps.js'
 import { chargerPortraits } from './dessinPhotos.js'
-import { chargerDrapeaux } from './drapeaux.js'
+import { chargerDrapeaux, urlDrapeau } from './drapeaux.js'
 import { planFond } from './fond.js'
-import { sous } from './habillage.js'
+import { enMonde, police, sous } from './habillage.js'
+import { tuilePoints } from './decors.js'
 import { codePays, normaliser } from './pays.js'
 import { creerDevoilementCoeurs, policesCoeurs } from './devoilementCoeurs.js'
 import { codecVideo, encoder, envoyerFilm, monter, reglageFilm } from './filmHymne.js'
+
+/** Une tuile SVG de 100 × 100 (decors.js), en canvas. */
+async function masqueDe(dedans) {
+  const im = new Image(), c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
+  im.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 100 100'>${dedans}</svg>`)}`
+  await im.decode(); c.getContext('2d').drawImage(im, 0, 0); return c
+}
 
 /** La scène du film : { duree (ms), dessiner(g, t, L, H), detruire() }. `lu` : GET …/devoilement/apercu. */
 export async function sceneDevoilement(lu) {
   const d = { ...lu, chansons: lu.chansons.filter((c) => !c.hors_points).map(normaliser) }, code = (c) => codePays(c.pays, c.code_pays), nom = lu.habillage?.donnees?.decor?.scene
   const portraits = await chargerPortraits(d.invites.map((v) => ({ id: v.id, portrait: v.portrait })), 8000)
   if (!nom) {
-    await policesCoeurs()
-    const drapeaux = await chargerDrapeaux([...new Set(d.chansons.map(code).filter(Boolean))])
-    return { ...creerDevoilementCoeurs({ d, code, drapeaux, portraits }), detruire() {} }
+    await Promise.all([policesCoeurs(), lu.habillage ? police(lu.habillage.donnees) : null])
+    const codes = [...new Set(d.chansons.map(code).filter(Boolean))], tuilePoint = sous(lu.habillage, tuilePoints)
+    // dans une édition : les drapeaux nets, et ceux du décor aux dimensions de Fond.svelte
+    const edition = sous(lu.habillage, enMonde), [drapeaux, grands, tuile] = await Promise.all([chargerDrapeaux(codes, edition ? { largeur: 640, hauteur: 480 } : {}), edition ? chargerDrapeaux(codes, { largeur: 768, hauteur: 432 }) : new Map(), tuilePoint ? masqueDe(tuilePoint) : null])
+    const adresses = new Map(codes.map((c) => [urlDrapeau(c), drapeaux.get(c)]))
+    return creerDevoilementCoeurs({ d, code, drapeaux, portraits, grands, adresses, tuile, habillage: lu.habillage })
   }
   const D = deDevoilement(d, code), plan = planFond(d), m = await creerSpectacle(nom, { largeur: 1920, samples: 4, ...(globalThis.__DOUZE_POINTS_SPECTACLE ?? {}) })
   try { m.charger(D, await images(D, { portraits })) } catch (e) { m.detruire(); throw e }

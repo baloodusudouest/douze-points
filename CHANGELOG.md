@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.86.0 — 02/01/2027
+Le dévoilement de tous les décors graphiques est filmé d'avance (demande du propriétaire).
+- **Les dix-huit éditions dessinées, d'Oslo 2010 à Burgas 2027, et les décors collés** ont leur vidéo du dévoilement, comme « Cœurs ». Le PC la prépare dès que tous les classements sont là : rien à faire de plus. Avant, ces décors se jouaient seulement en direct.
+- **Le nom du vainqueur s'affiche toujours avant le podium**, même en direct sur un ordinateur lent. Avant, la remontée prenait du retard sur la musique, et le podium pouvait arriver sans que le vainqueur ait été nommé.
+- En direct, la remontée suit maintenant la musique : un ordinateur lent saute des images au lieu de traîner.
+- **Corrigé** : Vienne 2015, l'écran pouvait se figer à l'instant où une marche du podium sort.
+- **Corrigé** : Malmö 2024, la ligne jaune du premier passait au-dessus de sa colonne et barrait son total.
+- Sur la vidéo de « Cœurs », les noms du podium sont à la même hauteur qu'en direct.
+
 ## 1.85.0 — 02/01/2027
 Comprend la 1.84.2, jamais publiée seule.
 - **Les décors** : l'édition d'abord (« Burgas 2027 »), le nom de l'habillage en petit dessous, partout ; les dix-huit versions graphiques ont maintenant le leur (« La houle »).

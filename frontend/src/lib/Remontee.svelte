@@ -8,6 +8,7 @@
   //   le pissenlit (2016) : une graine par pays autour du cœur, sa tige grandit avec ses points, jusqu'au cercle du premier ;
   //   le cœur de lumière, en spirale (2011) ; les papillons (2013), les flammes (2012), les piles de perles (2010) ;
   //   colonne (2024) : une colonne par pays, du premier au dernier ; celle du dernier pays, plus large, grandit vers la ligne du premier.
+  // 1.85 : `film` (0 à 1) : la place déjà ouverte au dernier pays, donnée par la vidéo du dévoilement (filmRemontee.js), qui lit ce dessin-ci.
   // `points` : le total affiché, avec ses décimales. Les places glissent : un pays dépassé recule d'un cran, sans saut.
   import { untrack } from 'svelte'
   import { cubicOut } from 'svelte/easing'
@@ -16,12 +17,13 @@
   import { codePays } from './pays.js'
   import { E, nuance } from './habillage.js'
   import Medaillon from './Medaillon.svelte'
-  let { genre, rangs, parId, totaux, dernier, tete, entree, pasEntree = 0, anime = true, points = 0, manque = 0 } = $props()
+  let { genre, rangs, parId, totaux, dernier, tete, entree, pasEntree = 0, anime = true, points = 0, manque = 0, film = null } = $props()
 
   const W = 1920, H = 1080, LARGE = 620, LIGNE = 236
   const drapeau = (id) => urlDrapeau(codePays(parId[id].pays, parId[id].code_pays))
   const doux = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) }
   const ouvre = new Tween(0, { easing: cubicOut })                     // la place du dernier pays s'ouvre quand il est appelé
+  const ouvert = $derived(film ?? ouvre.current)
   $effect(() => { ouvre.set(entree ? 0 : 1, { duration: anime && !prefersReducedMotion.current ? 450 : 0 }) })
   const n = $derived(rangs.length)
   /** De 0 (devant le dernier pays) à 1 (dépassé). */
@@ -65,14 +67,14 @@
     return [pts[a][0] + (pts[b][0] - pts[a][0]) * k, pts[a][1] + (pts[b][1] - pts[a][1]) * k]
   }
   const rayon = $derived(Math.min(38, (cumul[400] / Math.max(1, n)) * 0.4))
-  const place = (p) => sur(1 - p / Math.max(1, n - 1 + ouvre.current))
+  const place = (p) => sur(1 - p / Math.max(1, n - 1 + ouvert))
 
   const LAMES = [nuance('#ffffff'), nuance('#0b55c4'), nuance('#e01b3c'), nuance('#ffd800'), nuance('#0b2a8a'), nuance('#12a14b')]
   const ARC = ['#5c46e8', '#b04ce6', '#ff48b0', '#ff3452', '#ff8228', '#ffd436', '#78dc50', '#28c8e2'].map((c) => nuance(c))
   const forme = $derived({ pyramide: 'M0 -108L104 72H-104Z', cadres: 'M-92 -92H92V92H-92Z', diamant: 'M-48 -96H48L100 -30L0 104L-100 -30Z' }[genre] ?? 'M100 0A100 100 0 1 1 -100 0A100 100 0 1 1 100 0Z')
 
   // ---- un niveau par pays : sa place dans la rangée, et sa hauteur d'après ses points
-  const part = $derived(1020 / (n + 1.4 * ouvre.current)), gros = $derived(part * 1.4 * ouvre.current)
+  const part = $derived(1020 / (n + 1.4 * ouvert)), gros = $derived(part * 1.4 * ouvert)
   const X = (k) => 60 + k * part + passe[k] * gros + part / 2                 // les autres
   const moi = $derived(60 + devant * part + gros / 2)                        // le dernier pays
   const f1 = (x) => x.toFixed(1)
@@ -85,7 +87,7 @@
   const AILES = 'M4 0C14 -30 48 -74 84 -78C102 -80 104 -58 94 -38C84 -16 56 0 30 5C58 8 62 14 68 26C76 42 66 62 56 80C50 88 44 82 38 70C28 50 12 24 4 3Z'
 
   // ---- le pissenlit (2016) : la place autour du cœur (le premier en haut, puis dans le sens des aiguilles) et la longueur de la tige
-  const tourP = $derived(2 * PI / Math.max(1, n + 1.5 * ouvre.current))
+  const tourP = $derived(2 * PI / Math.max(1, n + 1.5 * ouvert))
   const angle = (p, g = 0) => -PI / 2 + (p + 0.5 + g) * tourP
   const tige = (v) => 172 + (290 * v) / haut
   const RP = $derived(Math.min(34, 172 * tourP * 0.62))
@@ -94,7 +96,7 @@
   // ---- les colonnes (2024)
   const haut = $derived(Math.max(10, tete === null ? 0 : totaux[tete], points))
   const h = (v) => ((H - LIGNE) * v) / haut
-  const large = $derived(LARGE * ouvre.current)
+  const large = $derived(LARGE * ouvert)
   const l = $derived((W - large) / Math.max(1, n))
   const chiffres = $derived(Math.min(50, l * 0.58)), petit = $derived(Math.min(64, l * 0.78))
   const PALETTES = ['froid', 'froid', 'froid', 'rose']
@@ -135,21 +137,21 @@
         {:else if genre === 'cadres'}<path d={trace} pathLength="1" stroke={nuance('#ff7a14')} stroke-width="40" stroke-linecap="butt" stroke-linejoin="miter" /><path d={trace} pathLength="1" stroke={nuance('#0a0a0a')} stroke-width="24" stroke-linecap="butt" stroke-linejoin="miter" />{/if}
       </g>
       {#if genre === 'eventail'}
-        {#each rangs as id, k (id)}{@const [x, y] = place(k + passe[k] * ouvre.current)}<path class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: 575px 980px" d="M575 980L{x} {y}" stroke={LAMES[k % 6]} stroke-width={Math.max(8, rayon * 0.8)} />{/each}
-        {#if !entree}{@const [x, y] = place(devant)}<path d="M575 980L{x} {y}" stroke="var(--e-or)" stroke-width={rayon * 1.5 * ouvre.current} />{/if}<circle cx="575" cy="980" r="46" fill="var(--e-nuit)" stroke={nuance('#fff')} stroke-width="8" />
+        {#each rangs as id, k (id)}{@const [x, y] = place(k + passe[k] * ouvert)}<path class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: 575px 980px" d="M575 980L{x} {y}" stroke={LAMES[k % 6]} stroke-width={Math.max(8, rayon * 0.8)} />{/each}
+        {#if !entree}{@const [x, y] = place(devant)}<path d="M575 980L{x} {y}" stroke="var(--e-or)" stroke-width={rayon * 1.5 * ouvert} />{/if}<circle cx="575" cy="980" r="46" fill="var(--e-nuit)" stroke={nuance('#fff')} stroke-width="8" />
       {/if}
-      {#each rangs as id, k (id)}{@const [x, y] = place(k + passe[k] * ouvre.current)}
+      {#each rangs as id, k (id)}{@const [x, y] = place(k + passe[k] * ouvert)}
         <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {y}px">{#if genre === 'collier'}<circle cx={x} cy={y} r={rayon * 1.2} fill={k % 2 ? nuance('#ff3a30') : nuance('#0a0616')} stroke={k % 2 ? nuance('#0a0616') : nuance('#ff3a30')} stroke-width={rayon * 0.28} stroke-dasharray="{rayon * 0.3} {rayon * 0.3}" />{/if}{@render rond(id, x, y, rayon, false)}</g>
       {/each}
-      {#if !entree}{@const [x, y] = place(devant)}<g opacity={ouvre.current}>{@render rond(dernier, x, y, Math.min(62, rayon * 1.65), true)}</g>{/if}
+      {#if !entree}{@const [x, y] = place(devant)}<g opacity={ouvert}>{@render rond(dernier, x, y, Math.min(62, rayon * 1.65), true)}</g>{/if}
     {:else if genre === 'pissenlit'}
       {@const LIM = tige(totaux[tete] ?? haut)}
       <circle cx="575" cy="540" r={LIM} fill="none" stroke="var(--e-or)" stroke-width="3" stroke-dasharray="3 13" stroke-linecap="round" />
-      {#each rangs as id, k (id)}{@const a = angle(k + passe[k] * 1.5 * ouvre.current)}{@const R = tige(totaux[id])}{@const x = 575 + cos(a) * R}{@const y = 540 + sin(a) * R}{@const c = [nuance('#14c8d8'), nuance('#c23af0'), nuance('#3a5cff'), nuance('#ff3fae')][k % 4]}
+      {#each rangs as id, k (id)}{@const a = angle(k + passe[k] * 1.5 * ouvert)}{@const R = tige(totaux[id])}{@const x = 575 + cos(a) * R}{@const y = 540 + sin(a) * R}{@const c = [nuance('#14c8d8'), nuance('#c23af0'), nuance('#3a5cff'), nuance('#ff3fae')][k % 4]}
         <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: 575px 540px"><path d="M{575 + cos(a) * 60} {540 + sin(a) * 60}L{x} {y}" stroke={id === prochain ? nuance('#ffffff') : c} stroke-width={id === prochain ? 5 : 3} /><path d={soies} transform="translate({x} {y}) scale({RP * 1.75})" vector-effect="non-scaling-stroke" stroke={id === prochain ? nuance('#ffffff') : c} stroke-width="1.8" stroke-linecap="round" />{@render rond(id, x, y, RP * 0.86, false)}</g>
       {/each}
       {#if !entree}{@const a = angle(devant, 0.25)}{@const R = tige(points)}{@const x = 575 + cos(a) * R}{@const y = 540 + sin(a) * R}{@const G = Math.max(44, RP * 1.7)}
-        <g opacity={ouvre.current}><path d="M{575 + cos(a) * 60} {540 + sin(a) * 60}L{x} {y}" stroke="var(--e-or)" stroke-width="8" stroke-linecap="round" /><path d={soies} transform="translate({x} {y}) scale({G * 1.7})" vector-effect="non-scaling-stroke" stroke="var(--e-or)" stroke-width="2.6" stroke-linecap="round" />{@render rond(dernier, x, y, G * 0.9, true)}</g>
+        <g opacity={ouvert}><path d="M{575 + cos(a) * 60} {540 + sin(a) * 60}L{x} {y}" stroke="var(--e-or)" stroke-width="8" stroke-linecap="round" /><path d={soies} transform="translate({x} {y}) scale({G * 1.7})" vector-effect="non-scaling-stroke" stroke="var(--e-or)" stroke-width="2.6" stroke-linecap="round" />{@render rond(dernier, x, y, G * 0.9, true)}</g>
       {/if}
       <circle cx="575" cy="540" r="60" fill={nuance('#1a1460')} stroke={nuance('#ffffff')} stroke-width="3" />
     {:else if genre === 'vol' || genre === 'brasier' || genre === 'bulles'}
@@ -169,7 +171,7 @@
       {/snippet}
       {#if genre === 'bulles'}<defs>{#each [[nuance('#ffffff'), nuance('#eceaf0'), nuance('#6e6a78')], [nuance('#ffc4e6'), nuance('#e82098'), nuance('#5e0a3c')], [nuance('#fff0c0'), nuance('#c9a040'), nuance('#54400e')], [nuance('#fff0c0'), 'var(--e-or)', nuance('#8a5c10')]] as c, i (i)}<radialGradient id="perle{i}" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color={c[0]} /><stop offset=".5" stop-color={c[1]} /><stop offset="1" stop-color={c[2]} /></radialGradient>{/each}</defs>{/if}
       {#each rangs as id, k (id)}{@const x = X(k)}<g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {BAS}px">{@render un(id, x, totaux[id], R, false)}</g>{/each}
-      {#if !entree}<g opacity={ouvre.current}>{@render un(dernier, moi, points, Math.max(R * 1.6, 50), true)}</g>{/if}
+      {#if !entree}<g opacity={ouvert}>{@render un(dernier, moi, points, Math.max(R * 1.6, 50), true)}</g>{/if}
     {:else if genre === 'meduses'}
       <!-- la surface : le premier y est déjà ; chacun nage à la hauteur de ses points -->
       {@const Y = (v) => 900 - (740 * v) / haut}{@const R = Math.min(46, part * 0.47)}
@@ -178,7 +180,7 @@
         <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {y}px"><path d={filets(x, y, R, k)} fill="none" stroke={id === prochain ? nuance('#ffffff') : [nuance('#5fc8ff'), nuance('#4fe0c8'), nuance('#a99bff')][k % 3]} stroke-width="2.6" stroke-linecap="round" /><clipPath id="d{k}"><path d={dome(x, y, R)} /></clipPath><image href={drapeau(id)} clip-path="url(#d{k})" x={x - R * 1.1} y={y - R * 1.35} width={R * 2.2} height={R * 1.65} preserveAspectRatio="none" /><path d={dome(x, y, R)} fill="none" stroke={nuance('#d8fbff')} stroke-width={id === prochain ? 5 : 2.5} /></g>
       {/each}
       {#if !entree}{@const y = Y(points)}{@const G = Math.max(R * 1.5, 44)}
-        <g opacity={ouvre.current}><circle cx={moi} cy={y - G * 0.5} r={G * 2.3} fill="url(#lueur-or)" /><path d={filets(moi, y, G, 1)} fill="none" stroke="var(--e-or)" stroke-width="4.5" stroke-linecap="round" /><clipPath id="moi"><path d={dome(moi, y, G)} /></clipPath><image href={drapeau(dernier)} clip-path="url(#moi)" x={moi - G * 1.1} y={y - G * 1.35} width={G * 2.2} height={G * 1.65} preserveAspectRatio="none" /><path d={dome(moi, y, G)} fill="none" stroke="var(--e-or)" stroke-width="6" /></g>{/if}
+        <g opacity={ouvert}><circle cx={moi} cy={y - G * 0.5} r={G * 2.3} fill="url(#lueur-or)" /><path d={filets(moi, y, G, 1)} fill="none" stroke="var(--e-or)" stroke-width="4.5" stroke-linecap="round" /><clipPath id="moi"><path d={dome(moi, y, G)} /></clipPath><image href={drapeau(dernier)} clip-path="url(#moi)" x={moi - G * 1.1} y={y - G * 1.35} width={G * 2.2} height={G * 1.65} preserveAspectRatio="none" /><path d={dome(moi, y, G)} fill="none" stroke="var(--e-or)" stroke-width="6" /></g>{/if}
     {:else if genre === 'onde'}
       <!-- une seule onde : la barre de chacun, de part et d'autre du milieu -->
       {@const Y = (v) => 14 + (400 * v) / haut}{@const m = 520}
@@ -186,7 +188,7 @@
       {#each rangs as id, k (id)}{@const x = X(k)}{@const v = Y(totaux[id])}
         <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: {x}px {m}px"><rect x={x - part * 0.34} y={m - v} width={part * 0.68} height={2 * v} fill={id === prochain ? nuance('#ffffff') : [nuance('#ff0a7d'), nuance('#1f55ff'), nuance('#8a4aff')][k % 3]} /><image href={drapeau(id)} x={x - part * 0.44} y={m - part * 0.33} width={part * 0.88} height={part * 0.66} /></g>
       {/each}
-      {#if !entree}{@const v = Y(points)}{#each { length: 5 } as _, q (q)}{@const e = v * (0.72 + 0.28 * Math.sin(((q + 0.5) / 5) * PI))}<rect x={moi - gros / 2 + (q * gros) / 5 + gros * 0.02} y={m - e} width={gros * 0.16} height={2 * e} fill="var(--e-or)" />{/each}<image href={drapeau(dernier)} opacity={ouvre.current} x={moi - 48} y={m - 36} width="96" height="72" />{/if}
+      {#if !entree}{@const v = Y(points)}{#each { length: 5 } as _, q (q)}{@const e = v * (0.72 + 0.28 * Math.sin(((q + 0.5) / 5) * PI))}<rect x={moi - gros / 2 + (q * gros) / 5 + gros * 0.02} y={m - e} width={gros * 0.16} height={2 * e} fill="var(--e-or)" />{/each}<image href={drapeau(dernier)} opacity={ouvert} x={moi - 48} y={m - 36} width="96" height="72" />{/if}
     {:else}
       <!-- des pistes : le ruban de chacun s'allonge vers la ligne d'arrivée -->
       {@const L = (v) => 60 + (860 * v) / haut}{@const e = 880 / 1020}{@const Y = (x) => 100 + (x - 60) * e}{@const b = part * e}
@@ -194,7 +196,7 @@
       {#each rangs as id, k (id)}{@const y = Y(X(k))}{@const x = L(totaux[id])}
         <g class:entre={anime} style="animation-delay: {retard(k)}ms; transform-origin: 60px {y}px">{#each [0, 1, 2] as q (q)}<path d="M40 {y + (q - 1) * b * 0.2}H{x}" stroke={[['#0b55c4', '#ffd800', '#0b55c4'], ['#12a14b', '#ffffff', '#e01b3c'], ['#ffffff', '#0b55c4', '#ffffff'], ['#e01b3c', '#ffffff', '#e01b3c']][k % 4][q]} stroke-width={b * 0.2 + 0.6} />{/each}<image href={drapeau(id)} x={x - b * 0.62} y={y - b * 0.46} width={b * 1.24} height={b * 0.93} />{#if id === prochain}<rect x={x - b * 0.62} y={y - b * 0.46} width={b * 1.24} height={b * 0.93} fill="none" stroke={nuance('#fff')} stroke-width="5" />{/if}</g>
       {/each}
-      {#if !entree}{@const y = Y(moi)}{@const x = L(points)}{@const g = gros * e}{#each [0, 1, 2] as q (q)}<path d="M40 {y + (q - 1) * g * 0.27}H{x}" stroke={['var(--e-or)', nuance('#ffffff'), 'var(--e-or)'][q]} stroke-width={g * 0.27 + 0.6} />{/each}<image href={drapeau(dernier)} opacity={ouvre.current} x={x - 60} y={y - 45} width="120" height="90" /><rect opacity={ouvre.current} x={x - 60} y={y - 45} width="120" height="90" fill="none" stroke="var(--e-or)" stroke-width="7" />{/if}
+      {#if !entree}{@const y = Y(moi)}{@const x = L(points)}{@const g = gros * e}{#each [0, 1, 2] as q (q)}<path d="M40 {y + (q - 1) * g * 0.27}H{x}" stroke={['var(--e-or)', nuance('#ffffff'), 'var(--e-or)'][q]} stroke-width={g * 0.27 + 0.6} />{/each}<image href={drapeau(dernier)} opacity={ouvert} x={x - 60} y={y - 45} width="120" height="90" /><rect opacity={ouvert} x={x - 60} y={y - 45} width="120" height="90" fill="none" stroke="var(--e-or)" stroke-width="7" />{/if}
     {/if}
   </svg>
   <div class="place" data-trou="voile"></div>
@@ -289,7 +291,7 @@
   .valeur { position: absolute; bottom: calc(100% + 0.6vh); left: 50%; transform: translateX(-50%); font-family: var(--e-police); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   .valeur.suivant { color: var(--e-or); }
   .col img { position: absolute; left: 50%; transform: translateX(-50%); aspect-ratio: 4 / 3; object-fit: cover; outline: 2px solid #0c0612; }
-  .ligne { z-index: 2; position: absolute; left: 0; right: 0; border-top: 0.55vh dashed var(--e-or); }
+  .ligne { z-index: 2; min-height: 0; border-radius: 0; position: absolute; left: 0; right: 0; border-top: 0.55vh dashed var(--e-or); }
   .grand { position: absolute; top: 0; bottom: 0; overflow: hidden; }
   .grand > div { position: absolute; inset: 0; }
   .dedans { position: absolute; left: 2.2vh; bottom: 1vh; width: 560px; white-space: nowrap; }
