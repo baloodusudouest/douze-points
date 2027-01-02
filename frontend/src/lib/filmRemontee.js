@@ -60,7 +60,7 @@ export function creerFilmRemontee(o) {
     morceaux(manque > 0 ? [['encore ', o.texte], [String(manque), o.or], [manque > 1 ? ' points pour gagner' : ' point pour gagner', o.texte]] : [['en tête !', o.or]], X, y + p * 0.52, p, { f: police })
     y += p * 1.04 + 1.2 * vh
     if (prochain !== null && prochain !== tete) ecrire(`à dépasser : ${nom(prochain)}, ${totaux[prochain]}`, X, y + q * 0.75, q, { f: SANS })
-    if (tete !== null) ecrire(`en tête : ${nom(tete)}, ${totaux[tete]}`, X, y + q * 2.25, q, { f: SANS, c: o.or })
+    if (tete !== null && manque > 0) ecrire(`en tête : ${nom(tete)}, ${totaux[tete]}`, X, y + q * 2.25, q, { f: SANS, c: o.or })
   }
 
   // ---- 2024 : une colonne par pays (en HTML dans Remontee.svelte)
@@ -83,7 +83,7 @@ export function creerFilmRemontee(o) {
         drapeau(id, x + l / 2 - petit / 2, y + hc - 1.3 * vh - petit * 0.75, petit, 2)
       })
       if (!entree && L > 0) {
-        const x = devant * l, hc = hp(points), c = nom(dernier), p = tient(c, 560, 220), nb = 35 * vh, ld = 17.6 * vh, hd = ld * 0.75, y0 = H - 1 * vh - nb * 0.92 - p * 1.04 - hd
+        const x = devant * l, hc = hp(points), c = nom(dernier), p = tient(c, 560, 220), nb = tient('8'.repeat(String(totaux[dernier]).length), 560, 35 * vh), ld = 17.6 * vh, hd = ld * 0.75, y0 = H - 1 * vh - nb * 0.92 - p * 1.04 - hd
         const dedans = (encre) => { drapeau(dernier, x + 2.2 * vh, y0, ld, 0.3 * vh); mot(c, x + 2.2 * vh, y0 + hd + p * 0.52, p, { c: encre }); const v = String(Math.round(points)), cel = o.cellule(police) * nb; if (cel) [...v].forEach((q, i) => mot(q, x + 2.2 * vh + (i + 0.5) * cel, H - 1 * vh - nb * 0.46, nb, { c: encre, al: 'center' })); else mot(v, x + 2.2 * vh, H - 1 * vh - nb * 0.46, nb, { c: encre }) }
         g.save(); g.beginPath(); g.rect(x, 0, L, H); g.clip()
         g.fillStyle = o.nuit; g.fillRect(x, 0, L, H); dedans(o.texte)
@@ -96,7 +96,7 @@ export function creerFilmRemontee(o) {
       const plaque = (m) => { const ls = m.map(([x, q = 1, min = 0]) => Math.max(min, large(x, px * q, police, q > 1 ? 700 : 600))), tout = ls.reduce((a, b) => a + b, 0) + (m.length - 1) * 0.28 * px + 4.8 * vw; let X = W - tout; g.fillStyle = o.or; g.fillRect(X, 0, tout, hb); X += 2.4 * vw; m.forEach(([x, q = 1], i) => { mot(x, q > 1 ? X + ls[i] / 2 : X, hb / 2, px * q, { poids: q > 1 ? 700 : 600, c: '#0c0612', al: q > 1 ? 'center' : 'left' }); X += ls[i] + 0.28 * px }) }
       if (entree) { mot('Les pays en lice', 3.2 * vw, hb / 2, 8 * vh); plaque([['Il reste un pays à appeler.']]) }
       else {
-        const q = 4.2 * vh, lignes = [...(tete !== null ? [[`En tête : ${nom(tete)}, ${totaux[tete]}`, o.or]] : []), ...(prochain !== null && prochain !== tete ? [[`À dépasser : ${nom(prochain)}, ${totaux[prochain]}`, o.texte]] : [])]
+        const q = 4.2 * vh, lignes = [...(tete !== null && manque > 0 ? [[`En tête : ${nom(tete)}, ${totaux[tete]}`, o.or]] : []), ...(prochain !== null && prochain !== tete ? [[`À dépasser : ${nom(prochain)}, ${totaux[prochain]}`, o.texte]] : [])]
         lignes.forEach(([m, c], i) => mot(m, 3.2 * vw, hb / 2 + (i - (lignes.length - 1) / 2) * q * 1.25, q, { poids: 600, c }))
         plaque(manque > 0 ? [['encore'], [String(manque), 1.35, 1.2 * 1.35 * px], ['pour gagner']] : [['en tête !']])
       }

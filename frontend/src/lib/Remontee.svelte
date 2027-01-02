@@ -99,6 +99,8 @@
   const large = $derived(LARGE * ouvert)
   const l = $derived((W - large) / Math.max(1, n))
   const chiffres = $derived(Math.min(50, l * 0.58)), petit = $derived(Math.min(64, l * 0.78))
+  /** Trois chiffres tiennent aussi dans la colonne (1.86 : 107 était coupé). */
+  const grandNombre = $derived(tient('8'.repeat(String(totaux[dernier]).length), 560, 378))
   const PALETTES = ['froid', 'froid', 'froid', 'rose']
 </script>
 
@@ -212,7 +214,7 @@
     {#if entree}<p class="suite">Il reste un pays à appeler.</p>
     {:else}
       <p class="suite titre-tele" style="font-size: {tient(`encore ${manque} points pour gagner`, 740, 58) / 10.8}vh">{#if manque > 0}encore <span class="or-tele manque">{manque}</span> {manque > 1 ? 'points' : 'point'} pour gagner{:else}<span class="or-tele">en tête !</span>{/if}</p>
-      <p class="reperes"><span>{#if prochain !== null && prochain !== tete}à dépasser : {nom(prochain)}, {totaux[prochain]}{:else}&nbsp;{/if}</span>{#if tete !== null}<span class="or-tele">en tête : {nom(tete)}, {totaux[tete]}</span>{/if}</p>
+      <p class="reperes"><span>{#if prochain !== null && prochain !== tete}à dépasser : {nom(prochain)}, {totaux[prochain]}{:else}&nbsp;{/if}</span>{#if tete !== null && manque > 0}<span class="or-tele">en tête : {nom(tete)}, {totaux[tete]}</span>{/if}</p>
     {/if}
   </div>
 </div>
@@ -231,7 +233,7 @@
       {@const c = nom(dernier)}
       <div class="grand" style="left: {((devant * l) / W) * 100}%; width: {(large / W) * 100}%">
         <!-- le nom et le nombre, clairs au-dessus de la colonne, sombres sur elle -->
-        {#snippet dedans()}<div class="dedans"><img src={drapeau(dernier)} alt="" /><p class="titre-tele" style="font-size: {tient(c, 560, 220) / 10.8}vh">{c}</p><p class="titre-tele nombre">{affiche}</p></div>{/snippet}
+        {#snippet dedans()}<div class="dedans"><img src={drapeau(dernier)} alt="" /><p class="titre-tele" style="font-size: {tient(c, 560, 220) / 10.8}vh">{c}</p><p class="titre-tele nombre" style="font-size: {grandNombre / 10.8}vh">{affiche}</p></div>{/snippet}
         <div class="dehors" aria-hidden="true">{@render dedans()}</div>
         <div class="pleine" style="clip-path: inset({100 - (h(points) / H) * 100}% 0 0 0)">
           {#each { length: 10 } as _, k (k)}<span class="lame" style="left: {k * 10}%"><i class="chaud" style="animation-delay: {-k * 0.6}s"></i></span>{/each}
@@ -243,7 +245,7 @@
   <div class="bandeau">
     {#if entree}<p class="titre-tele tetiere">Les pays en lice</p><p class="plaque">Il reste un pays à appeler.</p>
     {:else}
-      <p class="tetiere petite">{#if tete !== null}<span class="or-tele">En tête : {nom(tete)}, {totaux[tete]}</span>{/if}{#if prochain !== null && prochain !== tete}<span>À dépasser : {nom(prochain)}, {totaux[prochain]}</span>{/if}</p>
+      <p class="tetiere petite">{#if tete !== null && manque > 0}<span class="or-tele">En tête : {nom(tete)}, {totaux[tete]}</span>{/if}{#if prochain !== null && prochain !== tete}<span>À dépasser : {nom(prochain)}, {totaux[prochain]}</span>{/if}</p>
       <p class="plaque">{#if manque > 0}encore <b class="manque">{manque}</b> pour gagner{:else}en tête !{/if}</p>
     {/if}
   </div>
@@ -296,7 +298,7 @@
   .grand > div { position: absolute; inset: 0; }
   .dedans { position: absolute; left: 2.2vh; bottom: 1vh; width: 560px; white-space: nowrap; }
   .dedans img { width: 17.6vh; aspect-ratio: 4 / 3; object-fit: cover; outline: 0.3vh solid #0c0612; }
-  .dedans .nombre { font-size: 35vh; line-height: 0.92; }
+  .dedans .nombre { line-height: 0.92; }
   .dehors { background: var(--e-nuit); }
   .pleine { --e-texte: #0c0612; }
   .bandeau { position: absolute; left: 0; right: 0; top: 0; display: flex; height: 13.4vh; align-items: stretch; justify-content: space-between; }
