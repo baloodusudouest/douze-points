@@ -111,7 +111,7 @@
     <div class="zone">
       <div class="identite">
         <span class="drap"><Drapeau pays={chanson.pays} code={chanson.code_pays} seul /></span>
-        <div class="min-w-0 flex-1"><h2 class="truncate">{chanson.pays}</h2><p class="truncate">{chanson.artiste}{chanson.titre ? ', ' + chanson.titre : ''}</p></div>
+        <div class="min-w-0 flex-1"><h2 class="truncate" class:long={chanson.pays.length > 13}>{chanson.pays}</h2><p class="truncate">{chanson.artiste}{chanson.titre ? ', ' + chanson.titre : ''}</p></div>
         <span class="passage tabular-nums">{rang + 1} sur {chansons.length}</span>
       </div>
       {#if aLire && (zone === 'paroles' || zone === 'infos')}
@@ -157,14 +157,14 @@
 {#if revoir}{#key revoir}<Revoir ids={revoir.ids} {chansons} {notes} {cran} {permis} onenregistrer={async (c, n) => { const ok = await onecrire(c, n, true); if (ok) dire('Correction enregistrée'); return ok }} onfermer={() => (revoir = null)} />{/key}{/if}
 
 <style>
-  .ecran { position: fixed; inset: 0; z-index: 20; display: grid; background: var(--background); }
+  .ecran { position: fixed; inset: 0; z-index: 20; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--background); }          /* un titre très long ne l'élargit pas */
   .cadre { display: flex; width: 100%; max-width: 32rem; min-height: 0; max-height: 54rem; flex-direction: column; gap: 8px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
   .haut { display: flex; height: 44px; flex: none; align-items: center; gap: 10px; }
   span.avant { flex: none; font-size: 13px; color: var(--muted-foreground); }
   .zone { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 10px; }
   .identite { display: flex; height: 54px; flex: none; align-items: center; gap: 12px; }
   .identite .drap { flex: none; font-size: 41px; line-height: 0; }
-  .identite h2 { font-size: 27px; line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; }
+  .identite h2 { font-size: 27px; line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; } .identite h2.long { font-size: 21px; }
   .identite p { margin-top: 2px; font-size: 14px; color: var(--muted-foreground); }
   .passage { flex: none; align-self: flex-start; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
   .voisines { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 8px; }
