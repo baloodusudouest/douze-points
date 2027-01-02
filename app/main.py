@@ -46,7 +46,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, auth, bruitages, carnet, catalogue, deroule, douze_ville, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, logos, lumieres, maison, montage, paroles, pc, resultat, visite
+from . import __version__, assemblage, auth, bruitages, carnet, catalogue, deroule, douze_ville, ecran, habillages, ia_adresses, ia_panne, immich, invitation, liens, logos, lumieres, maison, montage, paroles, pc, resultat, visite
 from . import journal as historique
 from . import sons as niveau
 from .auth import COMMUN, DUREE, Sessions, en_https
@@ -155,6 +155,9 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     # 1.50 : la carte d'un invité qui arrive (choix du propriétaire, 25/12/2026 : la photo, cœur découpé dedans)
                     "carte_arrivee": "photo",
                     "paroles_toutes": False,       # 1.74 : traduire aussi les éditions sans soirée, quand le PC est allumé et libre
+                    # 1.84 (choix du propriétaire, 02/01/2027) : l'écran de note des invités, le temps des essais avant mai 2027 ; les films du mode
+                    # d'emploi montrent le même (AFFICHAGES_NOTE)
+                    "affichage_note": "actuel",
                     "devoilement_video": True,     # 1.70 : le dévoilement filmé d'avance par le PC ; non : toujours en direct
                     "arrivees": "",                # 1.69.1 : l'arrivée choisie pour chaque habillage (JSON : identifiant → choix) ; « decor » : sa mise en scène
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
@@ -216,7 +219,7 @@ REGLAGES_NOMS = {
     "pas_note": "Pas de la note", "ha_webhook": "Adresse du webhook de Home Assistant", "devoilement_auto": "Dévoilement automatique",
     "duree_depart": "Temps du départ", "duree_jury": "Temps du jury", "duree_public": "Temps par pays du public",
     "duree_revelation": "Durée maximum de la révélation", "duree_podium": "Temps du podium", "duree_selfie": "Selfie en grand",
-    "duree_mode_emploi": "Mode d'emploi sur la télé", "sons": "Sons sur la télé", "volume_sons": "Volume des sons",
+    "affichage_note": "Écran de note des invités", "duree_mode_emploi": "Mode d'emploi sur la télé", "sons": "Sons sur la télé", "volume_sons": "Volume des sons",
     "lumieres_salon": "Lumières du salon", "notre_pays": "Notre pays", "fond_carte": "Fond de carte de l'ouverture",
     "zooms_maisons": "Zooms un par un de l'ouverture", "ouverture_style": "Ouverture après le générique",
     "hymne_decalage_ms": "Décalage de l'hymne", "hymne_tag": "Tag des cartes postales", "signature": "Signature sous le 12", "hymne_reperes": "Repères de l'hymne",
@@ -279,7 +282,7 @@ async def cycle(app: FastAPI):
     _videos_oubliees()                                 # 1.72 : celles des soirées clôturées avant
     maison.TACHES.declarer(TACHE_IMMICH, PERIODE_IMMICH)
     photos = asyncio.create_task(_boucle_immich())
-    taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(_boucle_tests()), asyncio.create_task(_boucle_paroles()), asyncio.create_task(surveiller_donnees())]
+    taches = [copie, envois, photos, asyncio.create_task(_boucle_rappels()), asyncio.create_task(_boucle_tests()), asyncio.create_task(_boucle_paroles()), asyncio.create_task(_boucle_assemblage()), asyncio.create_task(surveiller_donnees())]
     j = ETAT["journal"]
     if j is not None:
         taches.append(asyncio.create_task(j.planifier_purge()))
@@ -1472,6 +1475,10 @@ def changer_reglages(cx, corps: dict, restauration: str = "", importe: bool = Fa
         if not isinstance(corps["sons"], bool):
             raise HTTPException(400, "Les sons sont oui ou non (vrai ou faux).")
         propres["sons"] = corps["sons"]
+    if "affichage_note" in corps:                         # 1.84
+        if corps["affichage_note"] not in AFFICHAGES_NOTE:
+            raise HTTPException(400, "Écran de note inconnu.")
+        propres["affichage_note"] = corps["affichage_note"]
     if "volume_sons" in corps:
         v = corps["volume_sons"]
         if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v) or not 0 <= v <= 100:
@@ -2390,8 +2397,9 @@ def _fichiers_config() -> list[tuple[str, Path]]:
             sortie.append((f"sons/{nom}{f.suffix}", f))
     if (f := _fichier_police()):
         sortie.append((f"polices/hymne{f.suffix}", f))
-    for nom in (*VIDEOS, *_films_decors()):
-        if (f := _fichier_video(nom)):
+    for nom in (*VIDEOS, *_films_decors(), *_films_decors("avant_devoilement")):
+        # 1.84 : un film à assembler ne part pas dans l'export : trente films feraient plusieurs Go, et il se redépose tel quel
+        if (f := _fichier_video(nom)) and not _etiquette(f):
             sortie.append((f"videos/{nom}{f.suffix}", f))
     sortie += [(f"logos/{f.name}", f) for f in logos.tous(cfg().data).values()]
     sortie += [(f"douze/{k}.{x}", cfg().data / "douze" / f"{k}.{x}") for k in douze_ville.tous(cfg().data) for x in ("json", "webp")
@@ -6715,9 +6723,9 @@ def _visite(emission: str = "finale", entier: bool = False, habillage: str = "")
             "son": {"hymne": _medias_ouverture(emission)["hymne"], "hymne_nom": _nom_son("hymne", emission), "reperes": reperes_devoilement(emission),
                     "durees": {n: _duree_fichier(f) for n in ("attente", "chant", "hymne") if (f := _son_de(n, emission))} if entier else {},
                     "sachet": json.loads(_calage("ouverture_reperes", "ouverture", emission) or "null"),
-                    "videos": {de: {"nom": nom, "version": _version_fichier(f)} for de in ("mode_emploi", "generique")
-                               for nom in (_mode_emploi_de(emission, habillage) if de == "mode_emploi" else _nom_video(de, emission),) if (f := _fichier_video(nom))}
-                    | ({"avant": a} if (a := _avant_devoilement(emission)) else {})}}
+                    "videos": {de: {"nom": nom, "version": v[1]} for de in ("mode_emploi", "generique")
+                               for nom in (_mode_emploi_de(emission, habillage) if de == "mode_emploi" else _nom_video(de, emission),) if (v := _film_pret(nom))}
+                    | ({"avant": a} if (a := _avant_devoilement(emission, habillage)) else {})}}
 
 
 @app.get("/api/visite")
@@ -6998,11 +7006,13 @@ CHANSON_AVANT_S = 10.0     # « Regardez la télé » : le temps de s'installer 
 
 def _chanson(soiree_id: int, sauf: tuple | list = ()) -> dict | None:
     with lecture(cfg().data) as cx:
-        r = cx.execute("SELECT emission, habillage FROM soiree WHERE id=?", (soiree_id,)).fetchone()
-    nom = _mode_emploi_de(r["emission"] if r else "", r["habillage"] if r else None, sauf)          # 1.82 : le film du décor d'abord
-    f = _fichier_video(nom)
-    if not f:
+        r = cx.execute("SELECT * FROM soiree WHERE id=?", (soiree_id,)).fetchone()
+    douze = _id_douze(r)
+    nom = _mode_emploi_de(r["emission"] if r else "", r["habillage"] if r else None, sauf, douze)          # 1.82 : le film du décor d'abord
+    pret = _film_pret(nom, douze)                         # 1.84 : avec le téléphone et le « 12 » de la soirée
+    if not pret:
         return None
+    f, adresse = pret
     version = _version_fichier(f)
     gardes = ETAT.setdefault("chanson", {})
     garde = gardes.get(nom)
@@ -7012,7 +7022,7 @@ def _chanson(soiree_id: int, sauf: tuple | list = ()) -> dict | None:
         except (montage.MontageErreur, ValueError) as e:
             logging.getLogger("douze-points").warning("Mode d'emploi en chanson : durée non lue : %s", e)
             duree = 0.0
-        garde = gardes[nom] = {"nom": nom, "cle": version, "duree": duree, "version": f.stat().st_mtime_ns // 1_000_000, "lue": time.monotonic()}
+        garde = gardes[nom] = {"nom": nom, "cle": version, "duree": duree, "version": adresse, "lue": time.monotonic()}
     return garde if garde["duree"] > 1 else None
 
 
@@ -7192,7 +7202,7 @@ def _deroule_public(soiree_id: int) -> dict:
             "precedente": None if d["fermee"] else deroule.PRECEDENTE.get(d["phase"]), "fermee": d["fermee"],
             "allers": deroule.allers(d["phase"], d["etat"], d["fermee"], bool(d["chansons"] and d["gens"]), any(g["notees"] for g in d["gens"]),
                                      [g["prenom"] for g in manquants]),
-            "avant": _avant_devoilement(d["emission"]) if d["phase"] in ("emission", "preparation_devoilement") else None,           # 1.75
+            "avant": _avant_devoilement(d["emission"], d["habillage"]) if d["phase"] in ("emission", "preparation_devoilement") else None,           # 1.75
             "habillage_emission": _resume_habillage(d["emission"], d["habillage"], d["douze_manque"]) if d["phase"] == "programmation" else None,
             "test": d["test"], "sans_telephone": sum(1 for g in d["gens"] if not g["pris"] and not g["papier"] and not g["arrive"]),
             "a_voter": sum(1 for g in manquants if not g["pris"] and not g["papier"]),
@@ -7357,31 +7367,38 @@ VIDEOS = (*GENERIQUES, *MODES_EMPLOI, *AVANT_DEVOILEMENT)
 # 1.82 (choix du propriétaire du 01/01/2027) : le mode d'emploi en chanson dans le décor de la soirée, un film tout fait par émission et par
 # décor : « mode_emploi_demi1--lot-et-garonne ». La version en cœurs garde sa place et sert de secours.
 FILM_DECOR = re.compile(r"mode_emploi_(demi1|demi2|finale)--([a-z0-9][a-z0-9-]{0,79})")
+# 1.84 : « Avant le dévoilement » a aussi une place par décor : y déposer une vidéo n'écrase plus celle en cœurs
+AVANT_DECOR = re.compile(r"avant_devoilement_(demi1|demi2|finale)--([a-z0-9][a-z0-9-]{0,79})")
+# 1.84 : les trois écrans de note que les films savent montrer. Le réglage « affichage_note » dit lequel (celui des téléphones, et donc des films)
+AFFICHAGES_NOTE = {"actuel": "Actuel", "fusion": "Fusion", "soiree": "Soirée du 30 décembre"}
 
 
 def _est_video(nom: str) -> bool:
     if nom in VIDEOS:
         return True
-    m = FILM_DECOR.fullmatch(nom)
+    m = FILM_DECOR.fullmatch(nom) or AVANT_DECOR.fullmatch(nom)
     return bool(m and (m[2] in habillages.FOURNIS or m[2].startswith("perso-")))
 
 
-def _films_decors() -> list[str]:
-    """Les films déposés pour un décor, dans l'ordre des noms."""
+def _films_decors(de: str = "mode_emploi") -> list[str]:
+    """Les films déposés pour un décor, dans l'ordre des noms ; `de` : « mode_emploi » ou « avant_devoilement »."""
     d = _dossier_videos()
-    return sorted({f.stem for f in d.glob("mode_emploi_*--*") if f.suffix[1:] in TYPES_VIDEO and _est_video(f.stem)}) if d.is_dir() else []
+    return sorted({f.stem for f in d.glob(f"{de}_*--*") if f.suffix[1:] in TYPES_VIDEO and _est_video(f.stem)}) if d.is_dir() else []
 
 
-def _nom_film_decor(emission: str, habillage: str | None) -> str | None:
+def _nom_film_decor(emission: str, habillage: str | None, de: str = "mode_emploi") -> str | None:
     """La place du film de cette émission dans ce décor ; un décor en 3D ou en photo prend celui de la même édition, en graphique."""
     h = habillages.graphique_de(habillage or "")
-    return f"mode_emploi_{emission}--{h}" if h and emission in EMISSIONS_A_PART else None
+    return f"{de}_{emission}--{h}" if h and emission in EMISSIONS_A_PART else None
 
 
-def _mode_emploi_de(emission: str, habillage: str | None, sauf: tuple | list = ()) -> str:
-    """Le mode d'emploi à jouer : le film du décor, sinon la vidéo de l'émission, sinon celle du repli."""
-    film = _nom_film_decor(emission, habillage)
-    return film if film and film not in sauf and _fichier_video(film) else _nom_video("mode_emploi", emission)
+def _mode_emploi_de(emission: str, habillage: str | None, sauf: tuple | list = (), douze: str | None = None) -> str:
+    """Le mode d'emploi à jouer : le film du décor, sinon la vidéo de l'émission, sinon celle du repli. 1.84 : un film à assembler ne compte
+    que lorsqu'une de ses versions est prête (`_film_pret`) : un téléphone vide ne passe jamais à la télé."""
+    for nom in (_nom_film_decor(emission, habillage), f"mode_emploi_{emission}"):
+        if nom and nom not in sauf and _est_video(nom) and _film_pret(nom, douze):
+            return nom
+    return "mode_emploi"
 
 
 def _nom_video(de: str, emission: str | None) -> str:
@@ -7390,8 +7407,11 @@ def _nom_video(de: str, emission: str | None) -> str:
     return nom if nom in VIDEOS and _fichier_video(nom) else de
 
 
-def _avant_devoilement(emission: str | None) -> dict | None:
+def _avant_devoilement(emission: str | None, habillage: str | None = None) -> dict | None:
     """La vidéo à jouer avant le dévoilement, ou None : un son (celui de l'émission passe devant la vidéo de repli), ou le chant de l'appli."""
+    decor = _nom_film_decor(emission or "", habillage, "avant_devoilement")          # 1.84 : celle du décor d'abord
+    if decor and (f := _fichier_video(decor)):
+        return {"nom": decor, "version": _version_fichier(f)}
     for nom, son in ((f"avant_devoilement_{emission}", f"chant_{emission}"), ("avant_devoilement", "")):
         if nom in VIDEOS and (f := _fichier_video(nom)):
             return {"nom": nom, "version": _version_fichier(f)}
@@ -8727,7 +8747,7 @@ def _fichier_video(nom: str):
 @app.get("/api/videos")
 def videos_lire():
     sortie = []
-    for nom in (*VIDEOS, *_films_decors()):
+    for nom in (*VIDEOS, *_films_decors(), *_films_decors("avant_devoilement")):
         f = _fichier_video(nom)
         sortie.append({"nom": nom, "fichier": bool(f), "taille": f.stat().st_size if f else 0,
                        "format": f.suffix[1:] if f else "", "version": int(f.stat().st_mtime) if f else 0})
@@ -8739,7 +8759,7 @@ async def video_deposer(nom: str, request: Request, titre: str = ""):
     """Dépose la vidéo (corps brut, en flux) : mp4 ou webm, 400 Mo au plus. Rien n'est remplacé si l'envoi échoue."""
     if not _est_video(nom):
         raise HTTPException(404, "Vidéo inconnue.")
-    film = bool(FILM_DECOR.fullmatch(nom))
+    film = bool(FILM_DECOR.fullmatch(nom) or AVANT_DECOR.fullmatch(nom))
     annonce = request.headers.get("content-length")
     if annonce and annonce.isdigit() and int(annonce) > VIDEO_MAX:
         raise HTTPException(413, "Vidéo trop lourde : 400 Mo au plus.")
@@ -8773,7 +8793,8 @@ async def video_deposer(nom: str, request: Request, titre: str = ""):
                     raise montage.MontageErreur("durée inconnue")
             except montage.MontageErreur as e:
                 raise HTTPException(415, "Cette vidéo ne se lit pas : dépose un mp4 ou un webm complet.") from e
-            if film and not decrit.get("son"):          # 1.82 : une chanson muette : panne invisible le soir même
+            _verifier_place(nom, temporaire)               # 1.84 : un film sait où il va
+            if film and nom.startswith("mode_emploi") and not decrit.get("son"):          # 1.82 : une chanson muette : panne invisible le soir même
                 raise HTTPException(415, "Ce film n'a pas de son : rien n'est déposé.")
         for autre in TYPES_VIDEO:                # une seule vidéo par nom
             (dossier / f"{nom}.{autre}").unlink(missing_ok=True)
@@ -8787,12 +8808,17 @@ async def video_deposer(nom: str, request: Request, titre: str = ""):
         _poser_json("decors_videos", {k: v for k, v in decors.items() if k != nom})
     if nom in GENERIQUES:
         _preparer_generique(nom)               # 1.58
+    _assembler_bientot()                       # 1.84
     return {"nom": nom, "fichier": True, "taille": taille, "format": ext}
 
 
 @app.get("/api/videos/{nom}")
-def video_lire(nom: str, telecharger: bool = False):
+def video_lire(nom: str, telecharger: bool = False, v: str = ""):
     f = _fichier_video(nom)
+    if f and not telecharger and _etiquette(f):          # 1.84 : la version demandée, sinon une version prête, sinon le film tel qu'il est arrivé
+        assemble = _dossier_assembles() / f"{v}.mp4"
+        pret = (assemble,) if re.fullmatch(r"[0-9a-f]{20}", v) and assemble.is_file() else _film_pret(nom)
+        return FileResponse(pret[0] if pret else f, media_type="video/mp4", headers={"Cache-Control": "private, no-cache"})
     if f and telecharger:                       # 1.75 : l'icône de l'habillage des émissions rend le fichier déposé
         return FileResponse(f, media_type=TYPES_VIDEO[f.suffix[1:]], filename=f"{_lu_json('titres_fichiers').get(nom) or nom}{f.suffix}")
     if not f and nom == "generique":           # 1.72 : pas de repli : n'importe lequel suffit pour amorcer le lecteur de la télé (lib/generique.js)
@@ -8805,7 +8831,7 @@ def video_lire(nom: str, telecharger: bool = False):
 @app.get("/api/videos/{nom}/image")
 def video_image(nom: str):
     """1.82 : une image de la vidéo déposée, au tiers de sa durée : la vignette de l'onglet Habillage. Gardée en mémoire tant que le fichier ne change pas."""
-    f = _fichier_video(nom)
+    f = (_film_pret(nom) or (_fichier_video(nom),))[0]          # 1.84 : avec son téléphone, dès qu'une version est prête
     if not f:
         raise HTTPException(404, "Pas de vidéo déposée.")
     cle, gardees = _version_fichier(f), ETAT.setdefault("images_videos", {})
@@ -8906,6 +8932,8 @@ def _manque(e: dict, cle: str, habillage: str) -> dict | None:
         return None
     suite, film = _suite(cle), e["cle"] == "mode_emploi" and _nom_film_decor(cle, habillage)
     if film and _fichier_video(film):
+        return _manque_assemblage(film)
+    if e["cle"] == "avant" and (place := _nom_film_decor(cle, habillage, "avant_devoilement")) and _fichier_video(place):
         return None
     propres = _propres(e, suite)
     if not propres:
@@ -8915,7 +8943,7 @@ def _manque(e: dict, cle: str, habillage: str) -> dict | None:
     if e["cle"] == "avant" and habillage and propres[0][0] == "video":
         d = _decor_video(propres[0][1])
         if d != TOUT_DECOR and (not d or habillages.graphique_de(d) != habillages.graphique_de(habillage)):
-            return {"cause": "coeurs", "dit": "En cœurs, pas dans ce décor" if not d else "Faite pour un autre décor", "geste": "Remplacer"}
+            return {"cause": "coeurs", "dit": "En cœurs, pas dans ce décor" if not d else "Faite pour un autre décor", "geste": "Déposer"}          # 1.84 : un seul mot : rien n'est écrasé
     if "calage" in e:
         c = _calage_etat(propres[0][1], propres[0][1])
         if c and c["etat"] in ("a_refaire", "herite"):
@@ -8979,15 +9007,19 @@ def _fichier_decrit(sorte: str, nom: str) -> dict:
         recuperer = f"{lien}/gardes/{g['id']}?telecharger=true" if g else lien
     o = f if sorte == "video" else _original_son(nom) or f
     return {"sorte": sorte, "nom": nom, "titre": f"{titre}{o.suffix}", "duree": round(_duree_fichier(f), 1), "taille": f.stat().st_size,
-            "adresse": f"{lien}?v={f.stat().st_mtime_ns // 1_000_000}", "recuperer": recuperer}
+            "adresse": f"{lien}?v={(sorte == 'video' and _film_pret(nom) or (f, f.stat().st_mtime_ns // 1_000_000))[1]}", "recuperer": recuperer,
+            "assemblage": _dire_assemblage(nom) if sorte == "video" else None}          # 1.84
 
 
 def _element(e: dict, cle: str, habillage: str = "") -> dict:
     suite = _suite(cle)
     propres = _propres(e, suite)
+    place_decor = _nom_film_decor(cle, habillage, "avant_devoilement") if e["cle"] == "avant" else None          # 1.84
+    if place_decor and _fichier_video(place_decor):
+        propres = [("video", place_decor), *propres]
     joue = propres or (_propres(e, "") if suite else [])
     etat = "propre" if propres else "repli" if joue else "appli" if "appli" in e else "vide"
-    sortie = {"cle": e["cle"], "titre": e["titre"], "genre": e["genre"], "places": {s: f"{e[s]}{suite}" for s in ("video", "son") if s in e}, "etat": etat,
+    sortie = {"cle": e["cle"], "titre": e["titre"], "genre": e["genre"], "places": {s: place_decor if s == "video" and place_decor else f"{e[s]}{suite}" for s in ("video", "son") if s in e}, "etat": etat,
               "fichier": _fichier_decrit(*joue[0]) if joue else None, "dit": "" if joue else e.get("appli") or e["vide"],
               # ce que chaque icône récupère : le fichier déposé ici, sinon celui du repli s'il est joué
               "fichiers": {s: _fichier_decrit(s, n) for s, n in (joue if propres else joue[:1])},
@@ -8997,7 +9029,7 @@ def _element(e: dict, cle: str, habillage: str = "") -> dict:
         place = _nom_film_decor(cle, habillage)
         sortie["film"] = place and {"place": place, "fichier": _fichier_decrit("video", place) if _fichier_video(place) else None}
         sortie["films"] = [{**_fichier_decrit("video", n), "habillage": n.partition("--")[2]} for n in _films_decors() if n.startswith(f"mode_emploi_{cle}--")]
-    if e["cle"] == "avant" and propres and propres[0][0] == "video":
+    if e["cle"] == "avant" and propres and propres[0][0] == "video" and propres[0][1] != place_decor:
         sortie["decor"] = _decor_video(propres[0][1])
     if "calage" in e:
         c = _calage_etat(f"{e['son']}{suite}", joue[0][1] if joue else "")
@@ -9025,7 +9057,7 @@ def emissions_lire(habillage: str | None = None):
     for nom in SONS:                             # un fichier d'avant la 1.41 rejoint la liste des fichiers gardés
         _garder_le_joue(nom)
     with ThreadPoolExecutor(max_workers=4) as fils:          # les durées, lues d'avance (une fois par fichier)
-        list(fils.map(_duree_fichier, [f for f in (*map(_fichier_son, SONS), *map(_fichier_video, (*VIDEOS, *_films_decors()))) if f]))
+        list(fils.map(_duree_fichier, [f for f in (*map(_fichier_son, SONS), *map(_fichier_video, (*VIDEOS, *_films_decors(), *_films_decors("avant_devoilement")))) if f]))
     with lecture(cfg().data) as cx:
         vu = habillages.trouver(cx, habillage) if habillage else None
     if habillage and vu is None:
@@ -9036,7 +9068,7 @@ def emissions_lire(habillage: str | None = None):
     refus, essai = _essai_refuse(), _tele().get("essai")
     return {"emissions": [{**_resume_habillage(cle, decors[cle]["id"], (decors[cle]["douze"] or {}).get("manque")), "emission": titre, "decor": decors[cle], "elements": [_element(e, cle, decors[cle]["id"]) for e in ELEMENTS]}
                           for cle, (titre, _) in HABILLAGES_EMISSIONS.items()],
-            "villes": _villes_sans_12(decors),
+            "villes": _villes_sans_12(decors), "telephones": _telephones_etat(),
             "essai": {"possible": not refus, "raison": refus,
                       "en_cours": essai["emission"] if essai and horloge_tele() - essai["depuis"] < ESSAI_EMISSION_S else ""}}
 
@@ -9125,6 +9157,283 @@ def douze_retirer(cle: str):
         with base(cfg().data) as cx:
             journal(cx, "douze_retire", cle, {"ville": la["ville"]})
     return {"ok": True}
+
+
+# ================================================================ 1.84 : les films du mode d'emploi, assemblés d'avance (app/assemblage.py)
+# Demande du propriétaire (02/01/2027) : un film arrive sans écran de téléphone et sans « 12 ». L'appli y pose l'écran de note réglé et le
+# « 12 » de la soirée, avant la soirée, comme pour le générique : la télé lit une vidéo ordinaire. Changer de ville, d'écran ou de décor ne
+# demande rien à redéposer. Pas prêt, ou pas de « 12 » : la version avec celui du film, préparée dès le dépôt, prend la place.
+ASSEMBLES_GARDES = 12                          # versions d'une ville gardées en plus de celles des soirées à venir et du repli
+PASSAGES_JOURS = 60
+ASSEMBLAGE_PAUSE_S = 20.0
+ASSEMBLAGE_REESSAI_S = 3600.0
+NOMS_TELEPHONE = re.compile(r"(demi1|demi2|finale)--([a-z0-9_]{1,30})")
+
+
+def _dossier_assembles():
+    return _dossier_videos() / "assembles"
+
+
+def _etiquette(f) -> dict | None:
+    """L'étiquette d'une vidéo déposée, relue seulement si le fichier change ; illisible : None, et la vidéo ne compte pas comme un film."""
+    gardees, cle = ETAT.setdefault("etiquettes", {}), _version_fichier(f)
+    if gardees.get(str(f), ("",))[0] != cle:
+        try:
+            gardees[str(f)] = (cle, assemblage.etiquette(f))
+        except montage.MontageErreur as e:
+            logging.getLogger("douze-points").warning("Étiquette de %s : %s", f.name, e)
+            gardees[str(f)] = (cle, {"sorte": "illisible"})
+    return gardees[str(f)][1]
+
+
+def _id_douze(s) -> str | None:
+    """L'identifiant du « 12 » de la soirée (celui que montrent ses écrans), ou None : celui du film."""
+    d = douze_de(s) if s else None
+    return d["id"] if d else None
+
+
+def _image_douze(ident: str):
+    """L'image d'un « 12 » : livrée avec l'appli, ou déposée par l'hôte (`v-<clé>-<version>`)."""
+    if (m := re.fullmatch(r"v-(.+)-[0-9a-f]+", ident)):
+        f = cfg().data / "douze" / f"{m[1]}.webp"
+    else:
+        f = cfg().static / "douze" / f"{ident}.webp" if ident in DOUZE else None
+    return f if f and f.is_file() else None
+
+
+def _telephone(emission: str, affichage: str):
+    f = _dossier_videos() / "telephones" / f"{emission}--{affichage}.mp4"
+    return f if f.is_file() else None
+
+
+def _affichage_note() -> str:
+    a = _reglage_auto("affichage_note")
+    return a if a in AFFICHAGES_NOTE else "actuel"
+
+
+def _version_assemblee(f, e: dict, douze: str | None, affichage: str) -> tuple[str, Path | None, Path | None] | None:
+    """(empreinte, téléphone, image du « 12 ») d'une version du film ; None : il manque la vidéo du téléphone."""
+    tel = _telephone(e["emission"], affichage) if (e.get("telephone") or {}).get("places") else None
+    if (e.get("telephone") or {}).get("places") and not tel:
+        return None
+    image = _image_douze(douze) if douze else None
+    return assemblage.empreinte("film", _version_fichier(f), tel and _version_fichier(tel), image and f"{douze}|{_version_fichier(image)}"), tel, image
+
+
+def _film_pret(nom: str, douze: str | None = None):
+    """(fichier, version) de la vidéo à jouer, ou None. Une vidéo ordinaire est toujours prête ; un film à assembler l'est quand une version
+    existe : celle de la soirée, sinon celle du repli, d'abord avec l'écran de note réglé, sinon avec un autre."""
+    f = _fichier_video(nom)
+    if not f:
+        return None
+    e = _etiquette(f)
+    if not e:
+        return f, f.stat().st_mtime_ns // 1_000_000
+    if e.get("sorte") != "film":
+        return None
+    ecran = _affichage_note()
+    for a in (ecran, *(x for x in AFFICHAGES_NOTE if x != ecran)):
+        for d in dict.fromkeys((douze, None)):
+            v = _version_assemblee(f, e, d, a)
+            if v and (g := _dossier_assembles() / f"{v[0]}.mp4").is_file():
+                return g, v[0]
+    return None
+
+
+def _verifier_place(nom: str, fichier) -> None:
+    """Un film dit de quelle émission et de quel décor il est : le déposer ailleurs est une erreur de case."""
+    try:
+        e = assemblage.etiquette(fichier)
+    except montage.MontageErreur as x:
+        raise HTTPException(415, str(x)) from x
+    if not e:
+        return
+    if e["sorte"] == "telephone":
+        raise HTTPException(415, "C'est une vidéo de l'écran du téléphone : dépose-la avec « Déposer des films ».")
+    if (juste := _place_du_film(e)) != nom:
+        raise HTTPException(415, f"Ce film va ailleurs : {_dire_video(juste)}.")
+
+
+def _place_du_film(e: dict) -> str:
+    emission, decor = str(e.get("emission") or ""), str(e.get("decor") or "")
+    nom = f"mode_emploi_{emission}" + (f"--{decor}" if decor else "")
+    if emission not in EMISSIONS_A_PART or not _est_video(nom):
+        raise HTTPException(415, "Ce film est fait pour un décor que l'appli ne connaît pas.")
+    return nom
+
+
+@app.post("/api/films/annonce")
+async def film_annoncer(request: Request):
+    """Avant d'envoyer un film : où il ira, et s'il en remplace un. Le navigateur n'envoie que l'étiquette (la fin du fichier)."""
+    octets = b""
+    async for morceau in request.stream():
+        octets += morceau
+        if len(octets) > assemblage.ETIQUETTE_MAX:
+            raise HTTPException(413, "Étiquette trop lourde.")
+    try:
+        e = await asyncio.to_thread(assemblage.lire, octets.removeprefix(assemblage.SIGNE))
+    except montage.MontageErreur as x:
+        raise HTTPException(415, str(x)) from x
+    return _rangement(e)
+
+
+def _rangement(e: dict) -> dict:
+    """{ nom, sorte, dit, deja } : la place d'un film ou d'une vidéo de téléphone, d'après son étiquette."""
+    if e["sorte"] == "telephone":
+        nom = f"{e.get('emission')}--{e.get('affichage')}"
+        if not NOMS_TELEPHONE.fullmatch(nom) or e["affichage"] not in AFFICHAGES_NOTE:
+            raise HTTPException(415, "Cet écran de téléphone n'existe pas dans l'appli.")
+        dit, deja = f"écran « {AFFICHAGES_NOTE[e['affichage']]} », {LIBELLES[e['emission']]}", _telephone(e["emission"], e["affichage"])
+    else:
+        nom = _place_du_film(e)
+        dit, deja = _dire_video(nom), _fichier_video(nom)
+    return {"nom": nom, "sorte": e["sorte"], "dit": dit[0].upper() + dit[1:], "deja": bool(deja)}
+
+
+@app.put("/api/films")
+async def film_ranger(request: Request, titre: str = ""):
+    """Un film du mode d'emploi ou une vidéo de l'écran du téléphone : l'étiquette du fichier dit où il va. Une vidéo ordinaire est refusée."""
+    dossier = _dossier_videos()
+    (dossier / "telephones").mkdir(parents=True, exist_ok=True)
+    temporaire, taille = dossier / f".envoi-film-{secrets.token_hex(6)}", 0
+    try:
+        with open(temporaire, "wb") as sortie:
+            async for morceau in request.stream():
+                taille += len(morceau)
+                if taille > VIDEO_MAX:
+                    raise HTTPException(413, "Vidéo trop lourde : 400 Mo au plus.")
+                sortie.write(morceau)
+        try:
+            e = await asyncio.to_thread(assemblage.etiquette, temporaire)
+            if not e:
+                raise HTTPException(415, "Ce fichier ne dit pas où il va : dépose-le dans la case de son émission.")
+            d = await asyncio.to_thread(montage.decrire, temporaire)
+        except montage.MontageErreur as x:
+            raise HTTPException(415, f"Ce film ne se lit pas : {x}") from x
+        if d["codec"] != "h264" or d["duree"] <= 1 or (e["sorte"] == "film" and not d["son"]):
+            raise HTTPException(415, "Ce film est incomplet : rien n'est déposé.")
+        place = _rangement(e)
+        nom = place["nom"]
+        if e["sorte"] == "telephone":
+            temporaire.replace(dossier / "telephones" / f"{nom}.mp4")
+        else:
+            (dossier / f"{nom}.webm").unlink(missing_ok=True)
+            temporaire.replace(dossier / f"{nom}.mp4")
+            _titrer(nom, titre)
+    finally:
+        temporaire.unlink(missing_ok=True)
+    with base(cfg().data) as cx:
+        journal(cx, "video_deposee", nom, {"format": "mp4", "taille": taille})
+    _assembler_bientot()
+    return {**place, "taille": taille}
+
+
+def _telephones_etat() -> dict:
+    """Les vidéos de l'écran du téléphone : lesquelles sont là, et l'écran réglé."""
+    return {"affichage": _affichage_note(), "ecrans": [{"cle": a, "nom": n, "la": [e for e in EMISSIONS_A_PART if _telephone(e, a)]} for a, n in AFFICHAGES_NOTE.items()],
+            "en_cours": (ETAT.get("assemblage") or {}).get("en_cours") or ""}
+
+
+def _dire_assemblage(nom: str) -> dict | None:
+    """Où en est un film à assembler : { etat: pret | en_cours | attente | telephone | echec, dit }."""
+    f = _fichier_video(nom)
+    e = _etiquette(f) if f else None
+    if not e:
+        return None
+    if e.get("sorte") != "film":
+        return {"etat": "echec", "dit": "Ce film ne se lit pas : redépose-le."}
+    a, v = ETAT.get("assemblage") or {}, _version_assemblee(f, e, None, _affichage_note())
+    if not v:
+        return {"etat": "telephone", "dit": f"Il manque la vidéo de l'écran « {AFFICHAGES_NOTE[_affichage_note()]} »"}
+    if (_dossier_assembles() / f"{v[0]}.mp4").is_file():
+        return {"etat": "pret", "dit": "Prêt"}
+    if v[0] in a.get("echecs", {}):
+        return {"etat": "echec", "dit": "La préparation a échoué : nouvel essai dans l'heure."}
+    return {"etat": "en_cours", "dit": "En préparation"} if a.get("en_cours") == nom else {"etat": "attente", "dit": "Préparation en attente"}
+
+
+def _manque_assemblage(nom: str) -> dict | None:
+    a = _dire_assemblage(nom)
+    return {"cause": "assemblage", "dit": a["dit"], "geste": "Déposer" if a["etat"] == "telephone" else ""} if a and a["etat"] in ("telephone", "echec") else None
+
+
+def _a_assembler() -> list[dict]:
+    """Ce qui devrait être prêt, du plus pressé au moins pressé : les soirées à venir, puis le repli de chaque film."""
+    sortie, vus, ecran = [], set(), _affichage_note()
+    with lecture(cfg().data) as cx:
+        soirees = cx.execute("SELECT * FROM soiree WHERE cloturee_le IS NULL AND etat IN ('brouillon','ouverte') AND (date IS NULL OR date='' OR date>=?) "
+                             "ORDER BY etat='ouverte' DESC, coalesce(nullif(date,''),'9999'), id DESC LIMIT 12", ((date.today() - timedelta(days=1)).isoformat(),)).fetchall()
+        demandes = [(n, _id_douze(s), s["etat"] == "ouverte") for s in soirees for n in (_nom_film_decor(s["emission"], s["habillage"]), f"mode_emploi_{s['emission']}") if n]
+    demandes += [(n, None, False) for n in (*MODES_EMPLOI, *_films_decors())]
+    for nom, douze, presse in demandes:
+        f = _fichier_video(nom) if _est_video(nom) else None
+        e = _etiquette(f) if f else None
+        if not e or e.get("sorte") != "film" or not (v := _version_assemblee(f, e, douze, ecran)) or v[0] in vus:
+            continue
+        vus.add(v[0])
+        sortie.append({"nom": nom, "film": f, "cle": v[0], "telephone": v[1], "douze": douze if v[2] else None, "image": v[2], "presse": presse})
+    return sortie
+
+
+def _tour_assemblage() -> str:
+    """Prépare une version, la plus pressée. Rend son film, ou « » : tout est prêt."""
+    a = ETAT.setdefault("assemblage", {"en_cours": "", "echecs": {}})
+    voulus, dossier = _a_assembler(), _dossier_assembles()
+    with lecture(cfg().data) as cx:
+        occupe = cx.execute("SELECT 1 FROM soiree WHERE etat IN ('ouverte','devoilement') AND cloturee_le IS NULL AND test=0 LIMIT 1").fetchone()
+    for x in voulus:
+        if occupe and not x["presse"]:          # pendant une soirée, le NAS ne travaille que pour elle
+            continue
+        sortie = dossier / f"{x['cle']}.mp4"
+        if sortie.is_file() or time.monotonic() - a["echecs"].get(x["cle"], -1e9) < ASSEMBLAGE_REESSAI_S:
+            continue
+        a["en_cours"] = x["nom"]
+        try:
+            with MONTAGE_VERROU:
+                bilan = assemblage.assembler(x["film"], _version_fichier(x["film"]), sortie, dossier / "passages", x["telephone"] and (x["telephone"], _version_fichier(x["telephone"])),
+                                             x["image"] and (x["image"].read_bytes(), f"{x['douze']}|{_version_fichier(x['image'])}"), lambda: "cfg" not in ETAT)
+            a["echecs"].pop(x["cle"], None)
+            logging.getLogger("douze-points").info("Film assemblé : %s (%s passages refaits, %s repris)", x["nom"], bilan["refaits"], bilan["gardes"])
+        except (montage.MontageErreur, OSError, KeyError, TypeError, ValueError) as e:
+            if "cfg" not in ETAT:
+                return ""
+            a["echecs"][x["cle"]] = time.monotonic()
+            logging.getLogger("douze-points").warning("Film non assemblé (%s) : %s", x["nom"], e)
+        finally:
+            a["en_cours"] = ""
+        return x["nom"]
+    _ranger_assembles({x["cle"] for x in voulus})
+    return ""
+
+
+def _ranger_assembles(voulus: set[str]) -> None:
+    """Le ménage : jamais un film déposé, jamais une version dont une soirée à venir ou le repli a besoin."""
+    dossier = _dossier_assembles()
+    if not dossier.is_dir():
+        return
+    autres = sorted((f for f in dossier.glob("*.mp4") if f.stem not in voulus), key=lambda f: -f.stat().st_mtime)
+    for f in autres[ASSEMBLES_GARDES:]:
+        f.unlink(missing_ok=True)
+    limite = time.time() - PASSAGES_JOURS * 86400
+    for f in (dossier / "passages").glob("*.h264"):
+        if f.stat().st_mtime < limite:
+            f.unlink(missing_ok=True)
+
+
+def _assembler_bientot() -> None:
+    ETAT["assemblage_vite"] = True
+
+
+async def _boucle_assemblage() -> None:
+    while True:
+        fait = ""
+        try:
+            fait = await asyncio.to_thread(_tour_assemblage)
+        except Exception as e:  # noqa: BLE001 — la boucle ne s'arrête jamais : un tour raté se refait
+            logging.getLogger("douze-points").warning("Assemblage des films : %s", type(e).__name__)
+        fin = time.monotonic() + (0.5 if fait else ASSEMBLAGE_PAUSE_S)
+        while time.monotonic() < fin and not ETAT.pop("assemblage_vite", False):
+            await asyncio.sleep(0.5)
 
 
 @app.get("/douze/v-{nom}.webp")

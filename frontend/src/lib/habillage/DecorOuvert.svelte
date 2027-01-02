@@ -135,7 +135,7 @@
         {#each films as f (f.cle)}
           <li class="flex flex-wrap items-center gap-2" data-film={f.cle} data-etat={f.film.fichier ? 'la' : 'manque'}>
             <span class="min-w-0 flex-1 basis-32 text-secondaire">{f.nom}<span class="block text-petit break-words {f.film.fichier ? 'text-muted-foreground' : 'text-relancer'}">{f.film.fichier ? decrit(f.film.fichier) : 'Pas de film : les cœurs passent'}</span></span>
-            <BoutonFichier nom={f.film.fichier ? 'Remplacer' : 'Déposer'} aide={`${f.film.fichier ? 'Remplacer' : 'Déposer'} le film : ${f.nom}`} accept={FILMS} part={envoi?.cle === f.cle ? envoi.part : null} occupe={!!envoi} onfichier={(x) => deposerFilm(f, x)} data-deposer-film={f.film.place} />
+            <BoutonFichier nom={f.film.fichier ? 'Remplacer' : 'Déposer'} aide={`${f.film.fichier ? 'Remplacer' : 'Déposer'} le film : ${f.nom}`} remplace={f.film.fichier?.titre ?? ''} accept={FILMS} part={envoi?.cle === f.cle ? envoi.part : null} occupe={!!envoi} onfichier={(x) => deposerFilm(f, x)} data-deposer-film={f.film.place} />
           </li>
         {/each}
       </ul>

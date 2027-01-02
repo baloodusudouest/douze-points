@@ -19,12 +19,14 @@
   import { CARTES } from '../arrivees/cartes.js'
   import { srcDouze } from '../douze.svelte.js'
   import BoutonFichier from './BoutonFichier.svelte'
+  import FilmsEmploi from './FilmsEmploi.svelte'
   import ChoixDouze from '../ChoixDouze.svelte'
   import DouzeVille from './DouzeVille.svelte'
   import Vignette from './Vignette.svelte'
   import { PAVES, carte, ditManques, image, imageTelephone } from './moments.js'
-  import { FILMS, SONS, decrit, deposer, duree } from './deposer.js'
+  import { FILMS, SONS, annoncer, decrit, deposer, duree, ranger } from './deposer.js'
 
+  const VUS = ['film', 'coeurs', 'assemblage']          // ce qui manque à l'image (les autres : au son)
   const ETATS = { propre: "Propre à l'émission", repli: 'Vient du repli', appli: "Son de l'appli", vide: 'Rien de déposé' }
   const CALAGES = { fait: ['Calage fait', 'Revoir le calage'], a_refaire: ['Calage à refaire : la musique a changé', 'Refaire le calage'],
     herite: ['Calage hérité du repli, pas encore réglé pour cette musique', 'Caler'], repli: ['Calage du repli, avec sa musique', 'Voir le calage du repli'],
@@ -33,7 +35,7 @@
   const garde = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut } catch { return defaut } }
   const garder = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)) } catch { /* stockage fermé : le temps de la visite */ } }
 
-  let villes = $state.raw([]), villeOuverte = $state('')
+  let villes = $state.raw([]), telephones = $state.raw(null), villeOuverte = $state('')
   let base = $state([]), autres = $state.raw({}), essai = $state(null), erreur = $state(''), racine = $state(null), reglages = $state.raw({})
   let sur = $state(demande() ?? garde('douze-points:deroule-emission', 'demi1'))
   let dit = $state({}), envoi = $state(null), vue = $state(''), ecouteDe = $state(''), montre = $state(null), essaiDit = $state(''), ouvert = $state('')
@@ -67,7 +69,7 @@
     try {
       const r = await api.get('/api/emissions')
       const voulus = [...new Set(Object.values(vus))], lus = await Promise.all(voulus.map((id) => api.get(`/api/emissions?habillage=${encodeURIComponent(id)}`).then((x) => [id, x.emissions]).catch(() => null)))
-      autres = Object.fromEntries(lus.filter(Boolean)); base = r.emissions; villes = r.villes; essai = r.essai; erreur = ''
+      autres = Object.fromEntries(lus.filter(Boolean)); base = r.emissions; villes = r.villes; telephones = r.telephones; essai = r.essai; erreur = ''
     } catch (x) { erreur = x.message }
   }
 
@@ -104,8 +106,14 @@
       await changeFichier(nom)
       const sous = sorte === 'son' && l.places.video && element(l.cle)?.fichier?.sorte === 'video'
       dire(l.cle, `« ${fichier.name} » est déposé.${sous ? ' La vidéo passe devant : ce son sert si tu la retires.' : ''}`)
-      if (l.cle === 'avant' && sorte === 'video' && decor.id) { ouvert = 'avant'; dire('avant', `« ${fichier.name} » est déposé. Dis dans quel décor elle est filmée.`) }
+      if (l.cle === 'avant' && sorte === 'video' && decor.id && !nom.includes('--')) { ouvert = 'avant'; dire('avant', `« ${fichier.name} » est déposé. Dis dans quel décor elle est filmée.`) }
     } catch (x) { dire(l.cle, x.message, true) } finally { envoi = null }
+  }
+  /** 1.84 : la vidéo de l'écran du téléphone qui manque à un film : son étiquette la range. */
+  async function envoyerEcran(l, fichier, cible) {
+    if (envoi) return
+    envoi = { cible, part: 0 }
+    try { const r = await annoncer(fichier); await ranger(fichier, (part) => { envoi = { cible, part } }); await lire(); dire(l.cle, `${r.dit} : déposé.`) } catch (x) { dire(l.cle, x.message, true) } finally { envoi = null }
   }
   async function retirer(l, f = l.fichier) {
     taire(); vue = ''
@@ -166,7 +174,7 @@
   function vu(p, l) {
     if (p.cle === 'mode_emploi') return l.film?.fichier ? ['Filmé dans ce décor', decor.nom] : l.fichier ? ['La vidéo en cœurs', l.fichier.titre] : ["Le mode d'emploi dessiné", decor.nom]
     if (p.cle === 'generique') return l.fichier ? ['Ta vidéo', l.fichier.titre] : ['Rien', "L'hymne commence tout de suite"]
-    if (p.cle === 'avant' && l.fichier?.sorte === 'video') return [l.decor === 'tous' ? 'Va avec tous les décors' : l.decor ? habillages.find((h) => h.id === l.decor)?.nom ?? 'Un autre décor' : 'En cœurs', l.fichier.titre]
+    if (p.cle === 'avant' && l.fichier?.sorte === 'video') return [l.fichier.nom?.includes('--') ? 'Filmé dans ce décor' : l.decor === 'tous' ? 'Va avec tous les décors' : l.decor ? habillages.find((h) => h.id === l.decor)?.nom ?? 'Un autre décor' : 'En cœurs', l.fichier.titre]
     if (p.cle === 'ouverture') return [arrivee, decor.nom]
     return p.telephone ? ["L'écran de chaque invité", 'Le même dans tous les décors'] : ['Le décor de la soirée', decor.nom]
   }
@@ -183,7 +191,7 @@
     api.get('/api/reglages').then((r) => (reglages = r.reglages ?? r)).catch(() => {})
     await lire()
     // la télé s'allume, une soirée s'ouvre : le bouton d'essai suit
-    minuterie = setInterval(async () => { if (!document.hidden && !montre) try { essai = (await api.get('/api/emissions')).essai } catch { /* au prochain tour */ } }, 5000)
+    minuterie = setInterval(async () => { if (!document.hidden && !montre) try { { const r = await api.get('/api/emissions'), bouge = JSON.stringify(r.telephones) !== JSON.stringify(telephones); essai = r.essai; if (bouge) await lire() } } catch { /* au prochain tour */ } }, 5000)
   })
   onDestroy(() => { clearInterval(minuterie); taire() })
 </script>
@@ -258,15 +266,15 @@
           <div class="image" class:tel={p.telephone}><Vignette src={vignette(p, p.scenes[p.cle === 'hymne' ? 1 : p.cle === 'devoilement' ? 6 : 0])} habillage={p.telephone ? null : decor} haute={p.telephone} /></div>
           <div class="nom"><h2 class="font-semibold">{p.nom}</h2><p class="text-petit text-muted-foreground">{p.quand}</p></div>
           <div class="fait"><Tv class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><p class="min-w-0"><span class="sr-only">À l'écran : </span><span class="block text-secondaire break-words">{voir[0]}</span>
-            <span class="block text-petit break-words {m && ['film', 'coeurs'].includes(m.cause) ? 'alerte' : 'text-muted-foreground'}">{m && ['film', 'coeurs'].includes(m.cause) ? m.dit : voir[1]}</span></p></div>
+            <span class="block text-petit break-words {m && VUS.includes(m.cause) ? 'alerte' : 'text-muted-foreground'}">{m && VUS.includes(m.cause) ? m.dit : voir[1]}</span></p></div>
           <div class="fait"><Music class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><p class="min-w-0"><span class="sr-only">Le son : </span><span class="block text-secondaire break-words">{son[0]}</span>
             <span class="block text-petit break-words {m && ['fichier', 'calage'].includes(m.cause) ? 'alerte' : 'text-muted-foreground'}" data-dit-manque>{m && ['fichier', 'calage'].includes(m.cause) ? m.dit : son[1]}</span></p></div>
           <div class="gestes">
             {#if p.scenes.length > 1}<Button variant="ghost" size="icon" class="w-auto gap-1 px-2" aria-expanded={!plie} aria-label={`${p.scenes.length} moments : ${p.nom}`} onclick={() => plier(plie ? plies.filter((c) => c !== p.cle) : [...plies, p.cle])} data-deplier={p.cle}>{p.scenes.length}<ChevronDown class="size-4 transition-transform {plie ? '' : 'rotate-180'}" aria-hidden="true" /></Button>{/if}
             <Button variant="outline" size="icon" disabled={!jouable(p)} aria-label={`Lire : ${p.nom}`} onclick={() => ici(p.scenes[0][0])} data-lire={p.cle}><Play class="size-4" aria-hidden="true" /></Button>
             {#if m?.cause === 'calage'}<Button class="bouton-manque" href={l.calage.page} data-caler-vite={p.cle}>Caler</Button>
-            {:else if m?.geste}<BoutonFichier plein nom={m.geste} aide={`${m.geste} : ${p.nom}`} accept={m.cause === 'film' || m.cause === 'coeurs' ? FILMS : [l.places.video && FILMS, l.places.son && SONS].filter(Boolean).join(',')}
-              part={envoi?.cible === `vite-${p.cle}` ? envoi.part : null} occupe={!!envoi} onfichier={(f) => envoyer(l, m.cause === 'film' ? { video: l.film.place } : l.places, f, `vite-${p.cle}`)} data-deposer-vite={p.cle} />{/if}
+            {:else if m?.geste}<BoutonFichier plein nom={m.geste} aide={`${m.geste} : ${p.nom}`} accept={VUS.includes(m.cause) ? FILMS : [l.places.video && FILMS, l.places.son && SONS].filter(Boolean).join(',')}
+              part={envoi?.cible === `vite-${p.cle}` ? envoi.part : null} occupe={!!envoi} onfichier={(f) => m.cause === 'assemblage' ? envoyerEcran(l, f, `vite-${p.cle}`) : envoyer(l, m.cause === 'film' ? { video: l.film.place } : l.places, f, `vite-${p.cle}`)} data-deposer-vite={p.cle} />{/if}
             {#if l}<Button variant="outline" aria-expanded={ouvert === p.cle} aria-label={`${ouvert === p.cle ? 'Fermer' : 'Ouvrir'} : ${p.nom}`} onclick={() => { taire(); vue = ''; ouvert = ouvert === p.cle ? '' : p.cle }} data-ouvrir={p.cle}>{ouvert === p.cle ? 'Fermer' : 'Ouvrir'}</Button>{/if}
           </div>
 
@@ -281,6 +289,7 @@
 
           {#if l && ouvert === p.cle}
             {@const film = l.fichier?.sorte === 'video'}
+            {@const sien = l.etat === 'propre' && !(film && l.fichier.nom !== l.places.video)}
             <div class="detail" data-detail={p.cle}>
               <div class="icones">
                 {#each ['video', 'son'].filter((s) => s in l.places) as s (s)}
@@ -299,7 +308,7 @@
               <div class="gestes">
                 {#if film}<Button variant="outline" aria-expanded={vue === l.cle} aria-label={`${vue === l.cle ? 'Fermer' : 'Voir'} : ${l.titre}`} onclick={() => { taire(); vue = vue === l.cle ? '' : l.cle }}>{vue === l.cle ? 'Fermer' : 'Voir'}</Button>
                 {:else if l.fichier || l.etat === 'appli'}<Button variant="outline" aria-label={`${ecouteDe === l.cle ? 'Arrêter' : 'Écouter'} : ${l.titre}`} onclick={() => ecouter(l, l.fichier?.adresse, l.cle)}>{ecouteDe === l.cle ? 'Arrêter' : 'Écouter'}</Button>{/if}
-                <BoutonFichier nom={l.etat === 'propre' ? 'Remplacer' : 'Déposer'} aide={`${l.etat === 'propre' ? 'Remplacer' : 'Déposer'} : ${l.titre}`} accept={[l.places.video && FILMS, l.places.son && SONS].filter(Boolean).join(',')}
+                <BoutonFichier nom={sien ? 'Remplacer' : l.places.video?.includes('--') ? 'Déposer pour ce décor' : 'Déposer'} aide={`${sien ? 'Remplacer' : 'Déposer'} : ${l.titre}`} remplace={sien && film ? l.fichier.titre : ''} accept={[l.places.video && FILMS, l.places.son && SONS].filter(Boolean).join(',')}
                   part={envoi?.cible === l.cle ? envoi.part : null} occupe={!!envoi} onfichier={(f) => envoyer(l, l.places, f, l.cle)} data-deposer={l.cle} />
                 {#if l.etat === 'propre'}
                   {#if film}<BoutonMaintenu forme="bouton" nom="Retirer" onconfirme={() => retirer(l)} />
@@ -316,7 +325,7 @@
                 <!-- svelte-ignore a11y_media_has_caption : l'hôte la fabrique -->
                 <video class="w-full rounded-xl bg-black" src={l.fichier.adresse} controls autoplay playsinline></video>
               {/if}
-              {#if p.cle === 'avant' && film && l.etat === 'propre' && !repli}
+              {#if p.cle === 'avant' && film && 'decor' in l && !repli}
                 <label class="grid basis-full gap-1 text-secondaire">Le décor de cette vidéo
                   <select class="saisie w-full max-w-md" value={l.decor} onchange={(ev) => direDecor(l, ev)} data-decor-video>
                     <option value="">Cœurs</option><option value="tous">Aucun : elle va avec tous les décors</option>
@@ -333,10 +342,10 @@
                   {#each l.films as f (f.nom)}
                     {@const nom = habillages.find((h) => h.id === f.habillage)?.nom ?? f.habillage}
                     <div class="film" data-film-decor={f.habillage}>
-                      <span class="min-w-0 flex-1 basis-40 text-secondaire break-words">{nom}<span class="block text-petit text-muted-foreground">{decrit(f)}</span></span>
+                      <span class="min-w-0 flex-1 basis-40 text-secondaire break-words">{nom}<span class="block text-petit text-muted-foreground">{decrit(f)}</span>{#if f.assemblage}<span class="block text-petit {['telephone', 'echec'].includes(f.assemblage.etat) ? 'alerte' : 'text-muted-foreground'}" data-assemblage={f.assemblage.etat}>{f.assemblage.dit}</span>{/if}</span>
                       <Button variant="outline" aria-label={`${vue === f.nom ? 'Fermer' : 'Voir'} : ${nom}`} onclick={() => { taire(); vue = vue === f.nom ? '' : f.nom }}>{vue === f.nom ? 'Fermer' : 'Voir'}</Button>
                       <a class="caler" href={f.recuperer} download={f.titre} aria-label={`Récupérer : ${nom}`}>Récupérer</a>
-                      <BoutonFichier nom="Remplacer" aide={`Remplacer : ${nom}`} accept={FILMS} part={envoi?.cible === f.nom ? envoi.part : null} occupe={!!envoi} onfichier={(x) => envoyer(l, { video: f.nom }, x, f.nom)} />
+                      <BoutonFichier nom="Remplacer" remplace={f.titre} aide={`Remplacer : ${nom}`} accept={FILMS} part={envoi?.cible === f.nom ? envoi.part : null} occupe={!!envoi} onfichier={(x) => envoyer(l, { video: f.nom }, x, f.nom)} />
                       <BoutonMaintenu forme="bouton" nom="Retirer" onconfirme={() => retirer(l, f)} />
                       {#if vue === f.nom}
                         <!-- svelte-ignore a11y_media_has_caption : l'hôte la fabrique -->
@@ -384,6 +393,8 @@
         </ul>
       </section>
     {/if}
+
+    {#if telephones}<FilmsEmploi {telephones} onchange={lire} />{/if}
 
     <label class="mt-6 grid max-w-sm gap-1 text-secondaire">Nom de cet habillage
       {#key sur}<input class="saisie w-full" value={e.nom} maxlength="40" onchange={renommer} data-nom-habillage />{/key}</label>
