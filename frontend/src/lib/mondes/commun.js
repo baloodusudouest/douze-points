@@ -119,7 +119,7 @@ export function monde(toile, faire) {
     /** La couleur du moment : celle de l'écran (un invité, le jury, l'or qui monte), ou celle de l'édition. */
     teinte(ch, u, v, propre) { const s = ch.sujet; if (!s.couleur || !s.propre) return propre; const c = s.couleur(caseDe(u, v), ch.h), m = Math.max(90, ...c); return mele(propre, c.map((x) => (x * 245) / m), s.propre) },
   }
-  const m = faire(o), brute = m.matiere.bind(m); m.matiere = (image, h, x, y, l, b, ch) => brute(image && drapeauJuste(image, l, b), h, x, y, l, b, ch)          // 1.67 : jamais étiré
+  const m = faire(o), brute = m.matiere.bind(m); m.matiere = (image, h, x, y, l, b, ch) => { if (l >= 2 && b >= 2) brute(image && drapeauJuste(image, l, b), h, x, y, l, b, ch) }          // 1.67 : jamais étiré ; 1.85 : rien sous deux pixels (une marche qui sort à peine : des milliards de motifs infimes, l'écran se figeait)
   const calme = (ch) => ({ ...ch, sujet: { type: 'calme' }, vif: false }), rect = (x, y, l, h) => { const p = new Path2D(); p.rect(x, y, l, h); return p }
   const trouver = (ch) => (m.droit ? libre(ch.trous.map((t) => ({ ...t, droit: true })), null, 1) : null)
   const scenes = {
@@ -138,7 +138,7 @@ export function monde(toile, faire) {
       if (C.vif) o.nuit(C.vif.nuit); else { o.nuit(); m.fond(calme(ch), k, { force: 0.8, vite: 0, bas: 0.5 }) }
       for (const i of [2, 1, 0]) {
         const { x, haut, dans } = MARCHES[i], p = sort((ch.sujet.k - dans) / 0.6)
-        if (p <= 0) continue
+        if (p * (1 - haut) * H < 2) continue
         const l = MARCHE_L * W * 0.96, Y = H - (1 - haut) * H * p, forme = m.marche?.(x * W, Y, l) ?? rect(x * W - l / 2, Y, l, H - Y + 1)
         g.save(); g.clip(forme); g.fillStyle = rgb(C.nuit); g.fillRect(x * W - l, Y, l * 2, H - Y); const large = m.marche ? 1.16 * l : l; m.matiere(ch.sujet.images[i], ch.h, x * W - large / 2, Y, large, H - Y); g.restore()
         m.sommet?.(x * W, Y, l, H - Y, i, ch, forme); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
