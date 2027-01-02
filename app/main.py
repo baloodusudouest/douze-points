@@ -157,7 +157,7 @@ REGLAGES_DEFAUTS = {"ha_webhook": "",
                     "paroles_toutes": False,       # 1.74 : traduire aussi les éditions sans soirée, quand le PC est allumé et libre
                     # 1.84 (choix du propriétaire, 02/01/2027) : l'écran de note des invités, le temps des essais avant mai 2027 ; les films du mode
                     # d'emploi montrent le même (AFFICHAGES_NOTE)
-                    "affichage_note": "actuel",
+                    "affichage_note": "onglets",
                     "devoilement_video": True,     # 1.70 : le dévoilement filmé d'avance par le PC ; non : toujours en direct
                     "arrivees": "",                # 1.69.1 : l'arrivée choisie pour chaque habillage (JSON : identifiant → choix) ; « decor » : sa mise en scène
                     # 1.11 : les sons sur la télé (choix du propriétaire, 20/11/2026), oui par défaut, volume de 0 à 100
@@ -7370,7 +7370,7 @@ FILM_DECOR = re.compile(r"mode_emploi_(demi1|demi2|finale)--([a-z0-9][a-z0-9-]{0
 # 1.84 : « Avant le dévoilement » a aussi une place par décor : y déposer une vidéo n'écrase plus celle en cœurs
 AVANT_DECOR = re.compile(r"avant_devoilement_(demi1|demi2|finale)--([a-z0-9][a-z0-9-]{0,79})")
 # 1.84 : les trois écrans de note que les films savent montrer. Le réglage « affichage_note » dit lequel (celui des téléphones, et donc des films)
-AFFICHAGES_NOTE = {"actuel": "Actuel", "fusion": "Fusion", "soiree": "Soirée du 30 décembre"}
+AFFICHAGES_NOTE = {"fusion": "Fusion", "onglets": "Onglets", "historique": "Historique"}
 
 
 def _est_video(nom: str) -> bool:
@@ -9208,7 +9208,7 @@ def _telephone(emission: str, affichage: str):
 
 def _affichage_note() -> str:
     a = _reglage_auto("affichage_note")
-    return a if a in AFFICHAGES_NOTE else "actuel"
+    return a if a in AFFICHAGES_NOTE else "onglets"
 
 
 def _version_assemblee(f, e: dict, douze: str | None, affichage: str) -> tuple[str, Path | None, Path | None] | None:

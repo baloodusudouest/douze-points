@@ -3,7 +3,7 @@
 ## 1.84.0 — 02/01/2027
 Les films du mode d'emploi se complètent tout seuls (demande du propriétaire).
 - **Un seul fichier par film**, sans écran de téléphone et sans « 12 ». L'appli y pose d'avance l'écran de note et le « 12 » de la soirée. Changer de ville, d'écran ou de décor ne demande rien à redéposer.
-- **Le choix entre trois écrans de note** vaut aussi pour les films : Actuel, Fusion, Soirée du 30 décembre. Chaque écran se dépose une fois par émission.
+- **Le choix entre trois écrans de note** vaut aussi pour les films : Fusion, Onglets, Historique. Chaque écran se dépose une fois par émission.
 - **Déposer des films** (Habillage › Le déroulé) : tous d'un coup, chacun trouve sa place d'après ce qu'il dit de lui. Un film déposé dans la mauvaise case est refusé, avec la bonne.
 - Un film pas encore prêt laisse la vidéo en cœurs passer. Sans « 12 » de la ville ni du pays, celui du film sert. Pendant une soirée, le NAS ne prépare que les films de cette soirée.
 - **Avant le dévoilement** a une place par décor : la vidéo d'un décor n'écrase plus celle en cœurs.

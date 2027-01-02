@@ -43,7 +43,7 @@ def film(sortie, emission="demi1", decor=LG, tel=True):
     return sortie.read_bytes()
 
 
-def telephone(sortie, emission="demi1", affichage="actuel", bgr=(0, 0, 255)):
+def telephone(sortie, emission="demi1", affichage="onglets", bgr=(0, 0, 255)):
     encoder(sortie, [np.full((190, 100, 3), bgr, np.uint8)] * 120, son=False)
     A.etiqueter(sortie, {"version": 1, "sorte": "telephone", "emission": emission, "affichage": affichage, "images": 120, "fps": 30, "largeur": 100, "hauteur": 190})
     return sortie.read_bytes()
@@ -128,18 +128,18 @@ def test_une_etiquette_abimee(tmp_path):
 @pytest.fixture
 def films(client, tmp_path):
     connecter(client)
-    return {"film": film(tmp_path / "f.mp4"), "actuel": telephone(tmp_path / "a.mp4"), "fusion": telephone(tmp_path / "b.mp4", affichage="fusion", bgr=(0, 255, 255))}
+    return {"film": film(tmp_path / "f.mp4"), "onglets": telephone(tmp_path / "a.mp4"), "fusion": telephone(tmp_path / "b.mp4", affichage="fusion", bgr=(0, 255, 255))}
 
 
 def test_le_fichier_dit_ou_il_va(client, films, tmp_path):
     r = deposer(client, films["film"])
     assert r.status_code == 200 and r.json()["nom"] == FILM and "Lot-et-Garonne" in r.json()["dit"]
     assert deposer(client, films["fusion"]).json()["dit"].startswith("Écran « Fusion »")
-    assert client.get("/api/emissions").json()["telephones"]["ecrans"][1]["la"] == ["demi1"]
+    assert client.get("/api/emissions").json()["telephones"]["ecrans"][0]["la"] == ["demi1"]
     encoder(tmp_path / "v.mp4", [np.zeros((180, 320, 3), np.uint8)] * 60)
     assert deposer(client, (tmp_path / "v.mp4").read_bytes()).status_code == 415
     assert "Lot-et-Garonne" in client.put("/api/videos/mode_emploi_finale", content=films["film"]).json()["detail"]
-    assert client.put("/api/videos/mode_emploi_demi1", content=films["actuel"]).status_code == 415
+    assert client.put("/api/videos/mode_emploi_demi1", content=films["onglets"]).status_code == 415
     assert client.put(f"/api/videos/{FILM}", content=films["film"]).status_code == 200, "la case du film marche aussi"
     assert deposer(client, film(tmp_path / "x.mp4", decor="inconnu")).status_code == 415
 
@@ -154,8 +154,8 @@ def test_rien_de_vide_a_la_tele(client, films, ordinaire):
     deposer(client, films["film"])
     etat = lambda: dans(client, "demi1", LG)[1]["mode_emploi"]  # noqa: E731
     assert main._chanson(s.id)["nom"] == "mode_emploi_demi1" and tout_assembler() == 0
-    assert etat()["manque"]["cause"] == "assemblage" and "Actuel" in etat()["manque"]["dit"]
-    deposer(client, films["actuel"])
+    assert etat()["manque"]["cause"] == "assemblage" and "Onglets" in etat()["manque"]["dit"]
+    deposer(client, films["onglets"])
     assert etat()["film"]["fichier"]["assemblage"]["etat"] == "attente" and etat()["manque"] is None
     assert tout_assembler() >= 1 and tout_assembler() == 0
     c = main._chanson(s.id)
@@ -179,7 +179,7 @@ def test_le_douze_de_la_ville(client, films, monkeypatch, tmp_path):
     emission(s, "demi1")
     habiller(s, LG)
     deposer(client, films["film"])
-    deposer(client, films["actuel"])
+    deposer(client, films["onglets"])
     tout_assembler()
     avant = main._chanson(s.id)["version"]
     with main.base(main.cfg().data) as cx:
@@ -190,7 +190,7 @@ def test_le_douze_de_la_ville(client, films, monkeypatch, tmp_path):
 
 def test_une_preparation_ratee_ne_bloque_rien(client, films, monkeypatch):
     deposer(client, films["film"])
-    deposer(client, films["actuel"])
+    deposer(client, films["onglets"])
     monkeypatch.setattr(A, "_passage", lambda *a, **k: (_ for _ in ()).throw(main.montage.MontageErreur("raté")))
     assert main._tour_assemblage() == FILM and main._tour_assemblage() == "", "pas de nouvel essai tout de suite"
     assert main._dire_assemblage(FILM)["etat"] == "echec" and main._film_pret(FILM) is None
@@ -198,7 +198,7 @@ def test_une_preparation_ratee_ne_bloque_rien(client, films, monkeypatch):
 
 def test_le_menage_garde_l_utile(client, films):
     deposer(client, films["film"])
-    deposer(client, films["actuel"])
+    deposer(client, films["onglets"])
     tout_assembler()
     bon = main._film_pret(FILM)[0]
     for i in range(main.ASSEMBLES_GARDES + 5):
