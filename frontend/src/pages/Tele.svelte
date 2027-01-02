@@ -92,7 +92,9 @@
   $effect(() => { if ((!apercu && allume) || visite) sons.consignes(repris || !['accueil', 'emission'].includes(etat?.ecran) ? null : etat?.deroule?.phase === 'mode_emploi' && etat.deroule.chanson && etat.deroule.reste_ms < etat.deroule.chanson.duree_ms + 1200 ? null : etat?.deroule?.phase) })
 
   // 1.75 : la visite montre les jumeaux à part : la musique d'attente du dévoilement y continue (muette dans « Voir animé »)
-  $effect(() => { if (!visite || etat?.ecran !== 'jumeaux') return; sons.boucle('attente', { montee: 1.5 }); return () => sons.arreter('attente') })
+  // 1.84.2 : `auxJumeaux`, pas `etat` : il change à chaque lecture, et la musique repartait de zéro toutes les secondes
+  const auxJumeaux = $derived(!!visite && etat?.ecran === 'jumeaux')
+  $effect(() => { if (!auxJumeaux) return; sons.boucle('attente', { montee: 1.5 }); return () => sons.arreter('attente') })
 
   // 1.71 : la chanson du mode d'emploi, lue d'avance pendant les arrivées
   $effect(() => { const c = etat?.deroule?.chanson; if (!apercu && allume && !repris && c) chansonDAvance(c.nom, c.version) })

@@ -13,6 +13,9 @@
   import { ID, secours } from './habillage.js'
   let { dessin = () => ({}), cle = '', leger = false, nom = 'trame', vite = false } = $props()
   let toile = $state(null)
+  // 1.84.2 : l'heure du décor ne passe jamais sous zéro. Le dévoilement la recule du temps déjà joué ; juste après l'ouverture de la page, elle devenait
+  // négative, le dessin de Burgas échouait et toute la télé repassait en cœurs.
+  const AVANCE = 3600
   let change = 0, avant = null, cleVue
 
   // 1.58 (demande du propriétaire du 28/12/2026) : le décor ne s'efface que derrière ce qui est écrit. Dans un `data-trou`, chaque ligne de
@@ -84,7 +87,7 @@
       if (ms - mesure > 120) { mesure = ms; trous = lireTrous(toile.parentElement, toile.getBoundingClientRect()) }
       const s = performance.now() / 1000
       if (cleVue !== cle) { avant = dernier && s - dernier.le < 1.5 ? dernier.ch : null; change = s; cleVue = cle }
-      const age = s - change, h = calme ? 0 : s, o = dessin(h, age)
+      const age = s - change, h = calme ? 0 : s + AVANCE, o = dessin(h, age)
       toile.dataset.scene = o.scene ?? ''
       if (o.peint) o.peint(ch, trous)
       else champTrame(ch, o.h ?? h, { ...o, trous: [...(o.trous ?? []), ...trous], ondes: calme ? [] : o.ondes })
@@ -96,8 +99,11 @@
       // 1.51 : un décor trop lent sur cet ordinateur (plus de 60 ms par image pendant deux secondes) : retour aux cœurs
       if (ID) { lents = performance.now() - avantDessin > 60 ? lents + 1 : 0; if (lents > 30) secours('trop lent') }
     }
+    // 1.84.2 : la carte graphique a redémarré : ce que le décor avait peint d'avance est perdu, il le refait
+    const refaire = () => { peindre = creerPeintre(toile) }, ici = toile
+    ici.addEventListener('contextrestored', refaire)
     boucle = requestAnimationFrame(tour)
-    return () => { cancelAnimationFrame(boucle); if (dernier) dernier = { ...dernier, ch: copier(dernier.ch) } }
+    return () => { ici.removeEventListener('contextrestored', refaire); cancelAnimationFrame(boucle); if (dernier) dernier = { ...dernier, ch: copier(dernier.ch) } }
   })
 </script>
 

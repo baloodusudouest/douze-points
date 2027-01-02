@@ -45,7 +45,7 @@ export function creerSoiree(donnees, etape = 'qui') {
   }
   const copie = () => moi && structuredClone({ ...moi, classement: ordre(), classement_main: !!main })
   const etat = () => ({ nom: soiree.nom, concours: soiree.concours, annee: soiree.annee, emission: soiree.emission, etat: etape === 'jumeaux' ? 'devoilee' : 'ouverte', ecran_note: donnees.ecran_note ?? 'fusion', pas_note: 0.25, bareme: [12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
-    images: soiree.images, douze: soiree.douze, decor: false, chansons, chanson_en_cours: combien < chansons.length ? OUVERTE : null, moi: copie(),
+    images: soiree.images, douze: soiree.douze, decor: !!donnees.decor, chansons, chanson_en_cours: combien < chansons.length ? OUVERTE : null, moi: copie(),
     invites: soiree.participants.map((g, k) => ({ id: g.id, prenom: g.prenom, jury: g.jury, pris: g.id === moi?.id || (g.id !== MOI && k % 3 !== 1), envoye: g.id === moi?.id ? moi.etat === 'envoye' : etape === 'envoye' && k % 4 !== 1 })),
     photos: { actives: etape === 'jumeaux', soiree: 0, miennes: 0, plafond: 0 } })
   // 1.77 : après le dévoilement : le jumeau de l'invitée, le podium, le classement
@@ -58,6 +58,7 @@ export function creerSoiree(donnees, etape = 'qui') {
   function repondre(methode, suite, corps = {}) {
     if (suite.startsWith('paroles/')) return ok({ texte: TEXTE, francais: 'ia', langues: ['italien'], ecoute: {},
       infos: { auteurs: ['Auteur Inventé', 'Compositrice Inventée'] }, pays: { participations: 40, victoires: [1987], meilleur: 1, meilleur_annee: 1987 } })
+    if (methode === 'GET' && suite === 'decor' && donnees.decor) return ok(structuredClone(donnees.decor))          // 1.84.2
     if (etape === 'jumeaux' && methode === 'GET' && suite === 'resultats') return ok(resultats())
     if (etape === 'jumeaux' && methode === 'GET' && suite === 'notes') return ok(donnees.devoilement.invites.map((g) => ({ id: g.id, prenom: g.prenom, jury: g.jury,
       notes: g.points.map((p) => ({ chanson: p.chanson, note: p.note, points: p.points, commentaire: (p.chanson + g.id) % 3 ? '' : MOTS[[1, 3, 5, 7, 12, 18][(p.chanson + g.id) % 6]], plus: null })).sort((a, b) => b.note - a.note) })))

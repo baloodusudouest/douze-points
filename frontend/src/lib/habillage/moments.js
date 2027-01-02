@@ -29,7 +29,7 @@ export function ditManques({ cle, manques, films }) {
 }
 
 /** L'édition officielle d'une soirée : le lieu de son année, pour le concours Eurovision seulement (Asia, Junior… ont d'autres villes). */
-export const officielDe = (lieux, { concours, annee } = {}) => (concours === 'Eurovision' ? lieux.find((l) => l.annee === Number(annee)) ?? null : null)
+export const officielDe = (lieux, { concours, annee } = {}) => (concours === 'Eurovision' ? lieux.find((l) => !l.concours && l.annee === Number(annee)) ?? null : null)
 
 /** Les soirées qui ont déjà pris cet habillage, sans `sauf` (la soirée qu'on habille). Cœurs n'est jamais pris : c'est le repli de toutes. */
 export const pris = (h, sauf = 0) => (h.id ? (h.soirees ?? []).filter((s) => s.id !== sauf) : [])
@@ -38,6 +38,12 @@ export const ranger = (tous, sauf = 0) => [...tous.filter((h) => !pris(h, sauf).
 
 /** L'image d'une carte de décor : celle de sa fiche (3D, photo) ; vide : son aperçu dessiné. */
 export const carte = (h, lieux) => { const v = h && situer(h, lieux).vue; return v?.image ? `/modes/${v.image}.webp` : '' }
+
+/** 1.85 (demande du propriétaire du 02/01/2027) : les familles de concours, au-dessus des modes. Une édition sans `concours` est de l'Eurovision. */
+export const CONCOURS = [['', 'ESC'], ['asia', 'ESC Asia'], ['junior', 'ESC Junior'], ['intervision', 'Intervision']]
+/** L'édition d'abord, le nom de l'habillage en petit : ['Burgas 2027', 'La houle']. Sans édition : ['Cœurs', '']. */
+export const lieuDit = (l) => [l?.ville, l?.annee].filter(Boolean).join(' ')
+export function nommer(h, lieux) { const { lieu, vue } = situer(h, lieux); return lieu ? [lieuDit(lieu), vue.nom] : [h.nom, ''] }
 
 /** Le mode d'un habillage (« graphique », « volume », « photo », « perso ») et son lieu. */
 export function situer(h, lieux) {

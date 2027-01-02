@@ -1,8 +1,11 @@
 # Reprise — Douze points
 
-À lire en premier. Mis à jour le 02/01/2027, version 1.84.2.
+À lire en premier. Mis à jour le 02/01/2027, version 1.85.0.
 
-> **1.84.2** : la soirée inventée (`_visite`) porte le « 12 » de la prochaine soirée quand `GET /api/visite` reçoit `emission` (et `habillage`, pour le choix « décor ») ; sans `emission`, celui du décor. `visite.js` `tele()` le rend comme `/api/tele`.
+> **1.85.0** : `app/modes.json` : `concours` (absent : Eurovision ; `asia`, `junior`, `intervision`) ; `habillage` vide : prévu, montré « En cours ». Pour en faire un : son fichier dans `app/habillages/`, puis son identifiant ici. `moments.js` `nommer(h, lieux)` : [édition, nom], à utiliser partout.
+> **1.84.2** (comprise dans la 1.85.0) : la soirée inventée (`_visite`) porte le « 12 » de la prochaine soirée quand `GET /api/visite` reçoit `emission` (et `habillage`, pour le choix « décor ») ; sans `emission`, celui du décor. `visite.js` `tele()` le rend comme `/api/tele`.
+> Podium : `reperes_devoilement` allonge `fin` (`PODIUM_DE_PLUS`, jusqu'à `PODIUM_BIEN`), `_reperes_cales` garde le calage de l'hôte, `_fin_musique` dit où la musique d'attente reprend ; `tempsPodium` (`spectacles/temps.js`) accélère les arrivées des décors. Dans un `$effect` de `Tele.svelte`, ne jamais lire `etat` pour lancer un son : il change à chaque seconde.
+> Drapeaux des décors : toujours `willReadFrequently` (mémoire de l'ordinateur), jamais de canvas refabriqué à chaque image ; `Trame` refait son peintre au `contextrestored`.
 
 > **1.84.1** : tout ce qui se regarde d'avance passe par `_douze_prochain(nom)` (le « 12 » de la prochaine soirée de l'émission) avant `_film_pret`, comme `_chanson` pour la soirée. Un nouvel aperçu doit faire pareil.
 

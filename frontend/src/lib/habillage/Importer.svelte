@@ -5,7 +5,7 @@
   import { Button } from '../components/ui/button/index.js'
   import VisiteHabillage from '../VisiteHabillage.svelte'
   import Vignette from './Vignette.svelte'
-  import { carte, officielDe, pris, ranger, situer } from './moments.js'
+  import { carte, lieuDit, nommer, officielDe, pris, ranger, situer } from './moments.js'
   const EMISSIONS = [['demi1', '1re demi-finale'], ['demi2', '2e demi-finale'], ['finale', 'Finale']], MODES = [['graphique', 'Graphique'], ['volume', '3D'], ['photo', 'Photo']]
   const OUVERTS = ['brouillon', 'ouverte']          // après le début du dévoilement, le décor ne change plus
   let id = $state(Number(location.hash.match(/[?&]soiree=(\d+)/)?.[1]) || 0)
@@ -34,7 +34,7 @@
   const par = (x) => tous.find((h) => h.id === x) ?? null
   const choisi = $derived(par(choix)), dejaPris = $derived(choisi ? pris(choisi, id) : [])
   const places = $derived(ranger(tous, id).map((h) => ({ h, ...situer(h, lieux), pris: pris(h, id) })))
-  const nomDe = (p) => p.vue?.nom || p.h.nom, lieuDe = (l) => [l.ville, l.annee].filter(Boolean).join(' ')
+  const nomDe = (p) => (p.lieu ? lieuDit(p.lieu) : p.h.nom), lieuDe = lieuDit
   // les trois soirées de la même édition ; celle qui n'existe pas encore se voit, sans se toucher
   const edition = $derived(soiree ? EMISSIONS.map(([cle, sorte]) => ({ cle, sorte, soiree: cle === soiree.emission ? soiree : soirees.find((x) => x.emission === cle && x.annee === soiree.annee && x.concours === soiree.concours && !x.test) ?? null })) : [])
   const fige = $derived(soiree && !OUVERTS.includes(soiree.etat))
@@ -60,7 +60,7 @@
         {#each edition as e (e.cle)}{@const d = e.soiree && (e.soiree.id === id ? choisi : par(e.soiree.habillage?.id ?? ''))}
           <li><Button variant="ghost" class="h-auto w-full justify-start gap-3 rounded-xl border p-2.5 text-left font-normal whitespace-normal {e.soiree?.id === id ? 'border-primary! bg-primary/22!' : 'border-border! bg-card!'} text-foreground!" aria-pressed={e.soiree?.id === id} disabled={!e.soiree} onclick={() => passer(e.soiree)} data-emission={e.cle}>
             <span class="w-24 shrink-0"><Vignette src={carte(d, lieux)} habillage={d} /></span>
-            <span class="min-w-0"><span class="block text-petit text-muted-foreground">{e.sorte}</span><span class="block font-semibold">{noms[e.cle]}</span><span class="block text-petit text-muted-foreground">{d?.nom ?? 'Pas encore créée'}</span></span>
+            <span class="min-w-0"><span class="block text-petit text-muted-foreground">{e.sorte}</span><span class="block font-semibold">{noms[e.cle]}</span><span class="block text-petit text-muted-foreground">{d ? nommer(d, lieux).filter(Boolean).join(', ') : 'Pas encore créée'}</span></span>
           </Button></li>
         {/each}
       </ul>
@@ -88,7 +88,7 @@
           {#each places.filter((p) => p.mode === filtre) as p (p.h.id)}{@const on = p.h.id === choix}
             <li><Button variant="ghost" class="h-auto w-full flex-col items-stretch justify-start gap-2 rounded-xl border-2 p-2 text-left font-normal whitespace-normal {on ? 'border-primary! bg-primary/22!' : 'border-transparent!'} text-foreground!" aria-pressed={on} onclick={() => { choix = p.h.id; anime = false }} data-habillage={p.h.id || 'coeurs'} data-pris={p.pris.length ? 'oui' : 'non'}>
               <span class:gris={p.pris.length && !on}><Vignette src={carte(p.h, lieux)} habillage={p.h} /></span>
-              <span class="text-secondaire font-medium">{nomDe(p)}<span class="block text-petit font-normal text-muted-foreground">{on ? 'Choisi' : p.pris.length ? `Déjà pris : ${p.pris[0].nom}${p.pris.length > 1 ? `, et ${p.pris.length - 1} autre${p.pris.length > 2 ? 's' : ''}` : ''}` : p.vue?.nom ? lieuDe(p.lieu) : p.h.id ? (p.h.groupe === 'themes' ? 'Thème personnel' : p.h.groupe === 'perso' ? 'Le tien' : 'Libre') : 'Le principal'}</span></span>
+              <span class="text-secondaire font-medium">{nomDe(p)}<span class="block text-petit font-normal text-muted-foreground">{on ? 'Choisi' : p.pris.length ? `Déjà pris : ${p.pris[0].nom}${p.pris.length > 1 ? `, et ${p.pris.length - 1} autre${p.pris.length > 2 ? 's' : ''}` : ''}` : p.vue?.nom ? p.vue.nom : p.h.id ? (p.h.groupe === 'themes' ? 'Thème personnel' : p.h.groupe === 'perso' ? 'Le tien' : 'Libre') : 'Le principal'}</span></span>
             </Button></li>
           {/each}
         </ul>
@@ -98,6 +98,7 @@
         {#if anime && choisi}<div class="basis-full"><VisiteHabillage habillage={choisi} /></div>{/if}
         <div class="w-28 shrink-0"><Vignette src={carte(choisi, lieux)} habillage={choisi} /></div>
         <p class="min-w-0 flex-1 basis-40"><span class="block font-semibold">{choisi ? nomDe({ h: choisi, ...situer(choisi, lieux) }) : ''}</span>
+          {#if choisi && nommer(choisi, lieux)[1]}<span class="block text-petit text-muted-foreground">{nommer(choisi, lieux)[1]}</span>{/if}
           <span class="block text-petit text-muted-foreground">{noms[soiree.emission] ? `Sons et vidéos : ${noms[soiree.emission]}` : `Sons et vidéos : ${noms.repli ?? 'le repli'}`}</span>
           {#if dejaPris.length}<span class="block text-petit text-relancer" data-deja-pris>Déjà pris : {dejaPris.map((x) => x.nom).join(', ')}. Tu peux le reprendre.</span>{/if}</p>
         <div class="flex flex-wrap gap-2"><Button variant="outline" aria-expanded={anime} onclick={() => (anime = !anime)}>{anime ? 'Arrêter' : 'Voir animé'}</Button>

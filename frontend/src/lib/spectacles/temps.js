@@ -17,7 +17,13 @@ export function momentDevoilement(s, { rep, pays }, D) {
   if (s < rep.remontee) return { m: M.remontee, t: s - rep.remontee, ecrire: enLice(D, s - rep.revelation - 6, rep.remontee - s) }
   if (s < rep.victoire) return { m: M.remontee, t: part(s, rep.remontee, rep.victoire, 14.65) }
   if (s < rep.podium) return { m: M.vainqueur, t: part(s, rep.victoire, rep.podium, 5) }
-  return { m: M.podium, t: s - rep.podium }
+  return { m: M.podium, t: tempsPodium(s - rep.podium, rep.fin - rep.podium) }
+}
+/** 1.84.2 : le podium des décors montre le vainqueur entre 4 et 6,2 s. Une musique plus courte que celle de l'appli accélère les arrivées :
+ * il est là avant la moitié de l'écran, `duree` ; ensuite, l'allure normale. */
+export function tempsPodium(u, duree) {
+  const k = Math.max(1, 6.2 / (0.47 * Math.max(4, duree || 13.35)))
+  return u < 7 / k ? u * k : 7 + u - 7 / k
 }
 /** « Encore en lice » : ceux qui ont déjà plus de points que le dernier pays, du plus proche au premier. */
 const enLice = (D, a, reste) => (x, tx) => {

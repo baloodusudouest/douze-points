@@ -23,12 +23,12 @@
   // 1.51 : les éditions montrent le vrai drapeau, net ; « Cœurs » n'en lit que les couleurs, case par case
   const images = new Map(), fin = untrack(() => (enMonde() ? 8 : 1))
   function imageDe(id) {
-    if (!images.has(id)) { const x = tissuDe(id), c = Object.assign(document.createElement('canvas'), { width: x.L, height: x.H }), g = c.getContext('2d'), im = g.createImageData(x.L, x.H); for (let i = 0; i < x.L * x.H; i++) { for (let k = 0; k < 3; k++) im.data[i * 4 + k] = x.p[i * 3 + k]; im.data[i * 4 + 3] = 255 } g.putImageData(im, 0, 0); images.set(id, c) }
+    if (!images.has(id)) { const x = tissuDe(id), c = Object.assign(document.createElement('canvas'), { width: x.L, height: x.H }), g = c.getContext('2d', { willReadFrequently: true }), im = g.createImageData(x.L, x.H); for (let i = 0; i < x.L * x.H; i++) { for (let k = 0; k < 3; k++) im.data[i * 4 + k] = x.p[i * 3 + k]; im.data[i * 4 + 3] = 255 } g.putImageData(im, 0, 0); images.set(id, c) }
     return images.get(id)
   }
   const sujetDe = (nom, e) => (['rose', 'bleu', 'rouge'].includes(nom) ? { type: 'calme', couleur: couleurDe(nom), propre: nom === 'bleu' ? 0 : 0.7 }
     : { type: 'drapeau', image: imageDe(nom), force: e.force, teinte: e.teinte, dose: e.dose })
-  chargerDrapeaux([...new Set([...codes.values()].filter(Boolean))], { largeur: L * fin, hauteur: H * fin }).then((lus) => {
+  chargerDrapeaux([...new Set([...codes.values()].filter(Boolean))], { largeur: L * fin, hauteur: H * fin, garde: true }).then((lus) => {
     for (const [id, code] of codes) {
       const c = lus.get(code)
       if (c && fin > 1) images.set(id, c)

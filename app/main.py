@@ -1453,8 +1453,23 @@ def _calage(reglage: str, son: str, emission: str) -> str:
     return str(propre or _reglage_auto(reglage) or "")
 
 
+PODIUM_DE_PLUS, PODIUM_BIEN = 4000, 11000          # 1.84.2 : ms gardées après la musique, et la durée à partir de laquelle rien ne s'ajoute
+
+
 def reperes_devoilement(emission: str = "") -> dict:
-    """Les repères joués : ceux de l'hôte, sinon ceux de l'appli. Un réglage illisible ne casse jamais le dévoilement."""
+    """Les repères joués. 1.84.2 (choix du propriétaire, 02/01/2027) : un podium court dure quatre secondes de plus que la musique, le temps
+    de voir le vainqueur ; la musique d'attente revient pendant ce temps (`_fin_musique`)."""
+    r = _reperes_cales(emission)
+    return {**r, "fin": max(r["fin"], min(r["fin"] + PODIUM_DE_PLUS, r["podium"] + PODIUM_BIEN))}
+
+
+def _fin_musique(emission: str = "") -> int:
+    """Où l'hôte a calé la fin de la musique du dévoilement."""
+    return _reperes_cales(emission)["fin"]
+
+
+def _reperes_cales(emission: str = "") -> dict:
+    """Ceux de l'hôte, sinon ceux de l'appli. Un réglage illisible ne casse jamais le dévoilement."""
     try:
         return {**REPERES_DEVOILEMENT, **json.loads(_calage("devoilement_reperes", "devoilement", emission) or "{}")}
     except (TypeError, ValueError):
@@ -3691,6 +3706,7 @@ def _devoilement(cx, s) -> dict:
     d["emission"] = s["emission"]                        # 1.75 : la télé choisit la musique de l'émission
     d["revelation"] = _temps_revelation(s["emission"])
     rep = reperes_devoilement(s["emission"])
+    d["musique_fin"] = _fin_musique(s["emission"])       # 1.84.2
     d["podium_ms"] = rep["fin"] - rep["podium"]          # « Et notre pays ? » arrive après ce temps
     # 1.43 : de quoi animer le fond de l'écran sur la musique (lib/fond.js)
     d["bords"] = {"debuts": _debuts(d["marche"], rep), "reperes": rep,
@@ -5393,11 +5409,18 @@ def invite_paroles(jeton: str, chanson_id: int, request: Request):
 def invite_decor(jeton: str):
     with lecture(cfg().data) as cx:
         s = _porte(cx, jeton)
+    if not (d := _explication(s)):
+        raise HTTPException(404, "Pas d'explication pour ce décor.")
+    return d
+
+
+def _explication(s) -> dict | None:
+    """« Pourquoi ce décor ? », pour le téléphone des invités (1.84.2 : et pour son film), ou None."""
     clins, douze = CLINS.get(s["habillage"] or ""), douze_de(s)
     if not clins and douze:                    # un habillage collé : l'appli ne sait expliquer que le « 12 » (1.62)
         clins = {"ville": "", "annee": None, "hote": "", "lien": "", "clins": []}
     if not clins:
-        raise HTTPException(404, "Pas d'explication pour ce décor.")
+        return None
     nom = (habillages.resolu(s) or {}).get("donnees", {}).get("nom") or "Cœurs"
     # 1.59.1 (demande du propriétaire du 28/12/2026) : rien sur les effets du dévoilement tant qu'il n'est pas fini
     caches = s["etat"] not in FINIES
@@ -6707,6 +6730,7 @@ def _visite(emission: str = "finale", entier: bool = False, habillage: str = "",
     d["revelation"] = {"compte_ms": int(COMPTE_REBOURS * 1000), "entree_ms": rep["remontee"] - rep["revelation"] - int(COMPTE_REBOURS * 1000),
                        "remontee_ms": rep["victoire"] - rep["remontee"]}
     d["podium_ms"], d["auto"], d["emission"] = (rep["fin"] - rep["podium"] if entier else visite.PODIUM_MS), None, emission
+    d["musique_fin"] = _fin_musique(emission) if entier else None
     d["film"] = None                                       # 1.70 : pas de vidéo dans la visite
     d["bords"] = {"debuts": _debuts(d["marche"], rep), "reperes": rep, "drapeaux": {c["id"]: lumieres.drapeau(code_de(c)) for c in chansons}}
     gens = [{"id": i["id"], "prenom": i["prenom"], "jury": i["jury"], "etat": "attendu", "arrive": False} for i in invites]
@@ -6739,8 +6763,9 @@ def visite_lire(emission: str = "", entier: bool = False, habillage: str = ""):
     """Avec `emission` (« Essayer », « Montrer l'application ») : le « 12 » de sa prochaine soirée, comme elle le montrera dans cet habillage.
     Sans elle (« Voir animé », Les décors) : celui de chaque décor."""
     s = _prochaine(emission)
-    douze = douze_de({**dict(s), "habillage": habillage}) if s else None
-    return {**_visite(emission if emission in LIBELLES else "finale", entier, habillage, douze), "ecran_note": _reglage_auto("ecran_note") or "fusion"}
+    s = {"concours": "Eurovision", "annee": 0, "ville": "", "pays_hote": "", "etat": "ouverte", "douze_choix": None, **(dict(s) if s else {}), "habillage": habillage, "habillage_fige": None}
+    douze = douze_de(s) if s["annee"] else None
+    return {**_visite(emission if emission in LIBELLES else "finale", entier, habillage, douze), "decor": _explication(s), "ecran_note": _reglage_auto("ecran_note") or "fusion"}
 
 
 @app.get("/api/visite/cartes")

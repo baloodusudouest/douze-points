@@ -173,6 +173,8 @@
     const ms = lu.auto.son_ms ?? lu.auto.musique_ms          // `son_ms` (1.75) : la visite, plus courte que la musique
     if (ms === null || ms === undefined) return
     if (!(attenteRevenue && lu.pas >= fin)) sons.suivreMusique(ms)      // la musique d'attente a pris la suite : on ne relance rien
+    // 1.84.2 : le podium dure un peu plus que la musique : celle d'attente prend la suite sans attendre l'écran suivant
+    if (lu.pas >= fin && d.musique_fin && d.musique_fin < d.bords.reperes.fin && ms >= Math.max(d.musique_fin, sons.dureeMusique() * 1000 - 300)) revenirAttente()
     if (lu.pas < fin && attenteRevenue) { attenteRevenue = false; sons.arreter('attente') }
   }
   // 1.59.1 (demande du propriétaire du 28/12/2026) : le triomphe reste tant que le podium est à l'écran ; la musique d'attente ne revient

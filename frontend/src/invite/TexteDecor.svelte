@@ -17,7 +17,7 @@
   </div>
 {/if}
 {#if d.lien}
-<h3 class="mt-5 font-semibold">{d.ville ? "D'où vient l'idée" : 'Pourquoi des cœurs'}</h3>
+<h3 class="mt-5 font-semibold">{d.ville || d.id ? "D'où vient l'idée" : 'Pourquoi des cœurs'}</h3>
 <p class="text-justify hyphens-auto mt-1">{d.lien}</p>
 {/if}
 {#if d.clins.length}

@@ -18,8 +18,9 @@ export function urlDrapeau(code) {
 export const LARGEUR_DRAPEAU = 320
 export const HAUTEUR_DRAPEAU = 240
 
-/** Les drapeaux, prêts à dessiner (film) : code → canvas 4:3 ; un drapeau qui ne charge pas est omis. */
-export async function chargerDrapeaux(codes, { largeur = LARGEUR_DRAPEAU, hauteur = HAUTEUR_DRAPEAU } = {}) {
+/** Les drapeaux, prêts à dessiner (film) : code → canvas 4:3 ; un drapeau qui ne charge pas est omis.
+ * `garde` (1.84.2) : dans la mémoire de l'ordinateur, pas celle de la carte graphique : un redémarrage de la carte ne les noircit pas. */
+export async function chargerDrapeaux(codes, { largeur = LARGEUR_DRAPEAU, hauteur = HAUTEUR_DRAPEAU, garde = false } = {}) {
   const sortie = new Map()
   await Promise.all(codes.map(async (code) => {
     const src = urlDrapeau(code)
@@ -34,7 +35,7 @@ export async function chargerDrapeaux(codes, { largeur = LARGEUR_DRAPEAU, hauteu
       await img.decode()
       const c = document.createElement('canvas')
       c.width = largeur; c.height = hauteur                  // 1.28 : l'hymne les veut en grand (960 × 720)
-      c.getContext('2d').drawImage(img, 0, 0, largeur, hauteur)
+      c.getContext('2d', { willReadFrequently: garde }).drawImage(img, 0, 0, largeur, hauteur)
       sortie.set(code, c)
     } catch { /* drapeau omis */ } finally { if (lien) URL.revokeObjectURL(lien) }
   }))

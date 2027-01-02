@@ -1,7 +1,18 @@
 # Journal des versions
 
-## 1.84.2 — 02/01/2027
+## 1.85.0 — 02/01/2027
+Comprend la 1.84.2, jamais publiée seule.
+- **Les décors** : l'édition d'abord (« Burgas 2027 »), le nom de l'habillage en petit dessous, partout ; les dix-huit versions graphiques ont maintenant le leur (« La houle »).
+- **Quatre familles** au-dessus de Graphiques, 3D et Photo : ESC, ESC Asia, ESC Junior, Intervision.
+- **Prévus, pas encore faits** : onze habillages (Bangkok 2026 et dix éditions de l'Intervision) se voient avec leur image, leur titre et « En cours » en filigrane. Ils ne se choisissent pas encore.
+- **Le déroulé** : un seul bouton par pavé, « Ouvrir », pour ses moments et ses fichiers. Le petit bouton avec un nombre est parti.
 - **Corrigé** : « Essayer sur cet appareil », « Essayer à la télé » et « Montrer l'application » montraient le « 12 » du décor à la fin de l'hymne et sur les autres écrans. Ils montrent maintenant partout celui de la prochaine soirée de l'émission (ville, pays ou décor, selon ton choix), aussi sur les téléphones des invités. « Voir animé », dans Les décors, garde le « 12 » de chaque décor. Les vraies soirées n'étaient pas touchées.
+- **Corrigé** : au podium, le vainqueur manquait quand la musique du dévoilement se termine vite, en vraie soirée aussi. Les trois pays arrivent maintenant à temps, et un podium court reste quatre secondes de plus, avec la musique d'attente qui revient doucement (choix du propriétaire). Une vidéo de dévoilement déjà préparée est à refaire.
+- **Corrigé** : dans les essais, la musique des jumeaux de vote repartait de zéro toutes les secondes.
+- **Corrigé** : au podium des décors d'édition, les marches pouvaient devenir noires, sans drapeau, quand la carte graphique du PC redémarrait (la fenêtre du navigateur disparaît un instant). Les drapeaux ne dépendent plus d'elle, et l'appli ne les refabrique plus à chaque image pendant que les marches montent.
+- **Corrigé** : juste après l'ouverture de la page, le décor de Burgas échouait pendant le dévoilement et toute la télé repassait en cœurs.
+- **Invité : les clins d'œil** : un film de plus dans les écrans des invités (Habillage › Le déroulé, « Essayer sur cet appareil ») : l'épingle en haut de la liste ouvre l'explication du décor, du « 12 » de la soirée et des clins d'œil à repérer.
+- L'explication du décor Lot-et-Garonne titrait « Pourquoi des cœurs » : c'est « D'où vient l'idée ».
 
 ## 1.84.1 — 02/01/2027
 - **Corrigé** : « Essayer sur cet appareil », « Voir » et les vignettes montraient le film du mode d'emploi avec son propre « 12 », ou la vidéo en cœurs, au lieu du « 12 » de la prochaine soirée. L'aperçu joue maintenant la même version que la soirée, et « Prêt » parle de celle-là. Les soirées, elles, prenaient déjà le bon.

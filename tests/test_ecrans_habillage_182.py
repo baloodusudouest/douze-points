@@ -75,11 +75,11 @@ def test_le_deroule(serveur, navigateur, api, garni, tmp_path, taille, tactile):
         p.wait_for_function("!document.querySelector(\"[data-manque]:not([data-manque=''])\")")
         assert "Tout est prêt" in onglet.inner_text()
         e.verifier(f"182-deroule-pret-{taille['width']}")
-        # replier : l'appareil s'en souvient
-        p.locator("[data-deplier=hymne]").click()
+        # 1.85 : « Ouvrir » montre les moments et les fichiers ensemble ; l'appareil s'en souvient
+        p.locator("[data-ouvrir=hymne]").click()
         p.reload()
-        p.locator("[data-deplier=hymne][aria-expanded=false]").wait_for()
-        assert p.locator("[data-moment=hymne-titre]").count() == 0 and p.locator("[data-moment=podium]").count() == 1
+        p.locator("[data-ouvrir=hymne][aria-expanded=true]").wait_for()
+        assert p.locator("[data-moment=hymne-titre]").count() == 1 and p.locator("[data-detail=hymne]").count() == 1 and p.locator("[data-moment=podium]").count() == 0
         # le repli n'a jamais de manque
         p.locator("[data-onglet-emission=repli]").click()
         assert orange() == [] and "Sert de secours" in p.locator("[data-onglet-emission=repli]").inner_text()
@@ -87,15 +87,16 @@ def test_le_deroule(serveur, navigateur, api, garni, tmp_path, taille, tactile):
         e.contexte.close()
 
 
-def test_les_27_moments_s_ouvrent_au_bon_endroit(serveur, navigateur, api, garni):  # noqa: F811
+def test_les_28_moments_s_ouvrent_au_bon_endroit(serveur, navigateur, api, garni):  # noqa: F811
     e = Ecran(navigateur, PC)
     p = e.page
     try:
         entrer(p, f"{serveur}/#/habillage?emission=demi1")
+        p.locator("[data-ouvrir-tout]").click()
         p.locator("[data-moment=podium]").wait_for()
         dans = [x.get_attribute("data-moment") for x in p.locator("[data-moment]").all()]
         seuls = ["attente", "ouverture", "mode_emploi", "generique", "avant", "jumeaux"]
-        assert len(dans) + len(seuls) == 27 == len(set(dans)) + len(seuls)
+        assert len(dans) + len(seuls) == 28 == len(set(dans)) + len(seuls)
         assert api.get("/moments/telephones/noter.webp").status_code == 200
         voulus = [(f"[data-lire={k}]", m) for k, m in zip(seuls, ("accueil", "arrivee", "mode-emploi", "generique", "attente", "jumeaux"))]
         voulus += [(f"[data-moment={m}]", m) for m in ("hymne-defile", "hymne-douze", "public", "podium", "invite-paroles")]

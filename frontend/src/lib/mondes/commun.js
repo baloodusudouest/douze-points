@@ -65,7 +65,7 @@ const floues = new WeakMap()
 export function encadrer(g, { image, alpha = 1, z = 1 }, trace, cx, cy, l, h, nuit) {
   if (!image || alpha <= 0) return
   const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height, plein = Math.max(l / iw, h / ih), q = Math.min(plein, Math.min(l / iw, h / ih) * 1.42) * z
-  let c = floues.get(image); if (!c) { c = Object.assign(document.createElement('canvas'), { width: 24, height: 16 }); c.getContext('2d').drawImage(image, 0, 0, 24, 16); floues.set(image, c) }
+  let c = floues.get(image); if (!c) { c = Object.assign(document.createElement('canvas'), { width: 24, height: 16 }); c.getContext('2d', { willReadFrequently: true }).drawImage(image, 0, 0, 24, 16); floues.set(image, c) }
   g.save(); g.clip(trace); g.globalAlpha *= alpha; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
   if (q < plein * 0.99) { const [a, b] = [iw * plein * 1.15, ih * plein * 1.15]; g.drawImage(c, cx - a / 2, cy - b / 2, a, b); g.fillStyle = rgb(nuit, 0.45); g.fillRect(cx - a / 2, cy - b / 2, a, b) }
   g.drawImage(image, cx - (iw * q) / 2, cy - (ih * q) / 2, iw * q, ih * q); g.restore()
@@ -140,7 +140,8 @@ export function monde(toile, faire) {
         const { x, haut, dans } = MARCHES[i], p = sort((ch.sujet.k - dans) / 0.6)
         if (p <= 0) continue
         const l = MARCHE_L * W * 0.96, Y = H - (1 - haut) * H * p, forme = m.marche?.(x * W, Y, l) ?? rect(x * W - l / 2, Y, l, H - Y + 1)
-        g.save(); g.clip(forme); g.fillStyle = rgb(C.nuit); g.fillRect(x * W - l, Y, l * 2, H - Y); const large = m.marche ? 1.16 * l : l; m.matiere(ch.sujet.images[i], ch.h, x * W - large / 2, Y, large, H - Y); g.restore()
+        g.save(); g.clip(forme); g.fillStyle = rgb(C.nuit); g.fillRect(x * W - l, Y, l * 2, H - Y); const large = m.marche ? 1.16 * l : l
+        m.matiere(ch.sujet.images[i], ch.h, x * W - large / 2, Y, large, Math.round((1 - haut) * H)); g.restore()          // 1.84.2 : à sa hauteur finale ; elle monte, rien n'est refabriqué en route
         m.sommet?.(x * W, Y, l, H - Y, i, ch, forme); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
       }
       if (ch.sort) o.ombrer(trouver(ch) ?? k, 0.94, C.vif ? C.vif.nuit : m.ombre)

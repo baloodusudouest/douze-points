@@ -21,12 +21,12 @@
   import BoutonFichier from './BoutonFichier.svelte'
   import Vignette from './Vignette.svelte'
   import { FILMS, decrit, deposer } from './deposer.js'
-  import { carte, situer } from './moments.js'
+  import { carte, nommer, situer } from './moments.js'
   // `h` : l'habillage ouvert ; `reglages` : ceux du serveur ; `soirees` : toutes (GET /api/soirees) ; `hymneManque` : pas de fichier d'hymne
   let { h, lieux = [], reglages = {}, charges = false, soirees = [], lireSoirees = () => {}, hymneManque = false, terreEnChoix = false, onenregistre = () => {}, onsupprimer = () => {} } = $props()
 
   const id = $derived(h.id)
-  const place = $derived(situer(h, lieux)), titre = $derived(place.vue?.nom || h.nom), lieu = $derived(place.lieu && place.vue?.nom ? [place.lieu.ville, place.lieu.annee].filter(Boolean).join(' ') : '')
+  const place = $derived(situer(h, lieux)), [titre, sous] = $derived(nommer(h, lieux))
   const aVenir = $derived(soirees.filter((x) => ['brouillon', 'ouverte'].includes(x.etat)))
   const finies = $derived(soirees.filter((x) => ['devoilee', 'archivee'].includes(x.etat)))
   const scene = $derived(!!h.donnees?.decor?.scene)
@@ -100,7 +100,7 @@
   {:else}<Vignette src={carte(h, lieux)} habillage={h} />{/if}
   <div>
     <h2 class="text-intertitre font-semibold">{titre}</h2>
-    {#if lieu}<p class="text-secondaire text-muted-foreground">{lieu}</p>{/if}
+    {#if sous}<p class="text-secondaire text-muted-foreground">{sous}</p>{/if}
     <p class="mt-1 text-secondaire text-muted-foreground">{place.vue?.resume || h.description}</p>
     {#if h.ia}<p class="text-petit text-muted-foreground" data-ia>Fait par {h.ia}.</p>{/if}
     {#if h.essai}<p class="text-petit text-muted-foreground">À l'essai.</p>{/if}

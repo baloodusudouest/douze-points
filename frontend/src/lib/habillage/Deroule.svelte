@@ -4,7 +4,6 @@
   // Le serveur dit d'où vient chaque élément et ce qui manque (GET /api/emissions) ; rien n'est recalculé ici.
   import { onDestroy, onMount, tick } from 'svelte'
   import ArrowDown from '@lucide/svelte/icons/arrow-down'
-  import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import Music from '@lucide/svelte/icons/music'
   import Play from '@lucide/svelte/icons/play'
   import Tv from '@lucide/svelte/icons/tv'
@@ -23,7 +22,7 @@
   import ChoixDouze from '../ChoixDouze.svelte'
   import DouzeVille from './DouzeVille.svelte'
   import Vignette from './Vignette.svelte'
-  import { PAVES, carte, ditManques, image, imageTelephone } from './moments.js'
+  import { PAVES, carte, nommer, ditManques, image, imageTelephone } from './moments.js'
   import { FILMS, SONS, annoncer, decrit, deposer, duree, ranger } from './deposer.js'
 
   const VUS = ['film', 'coeurs', 'assemblage']          // ce qui manque à l'image (les autres : au son)
@@ -38,12 +37,12 @@
   let villes = $state.raw([]), telephones = $state.raw(null), villeOuverte = $state('')
   let base = $state([]), autres = $state.raw({}), essai = $state(null), erreur = $state(''), racine = $state(null), reglages = $state.raw({})
   let sur = $state(demande() ?? garde('douze-points:deroule-emission', 'demi1'))
-  let dit = $state({}), envoi = $state(null), vue = $state(''), ecouteDe = $state(''), montre = $state(null), essaiDit = $state(''), ouvert = $state('')
-  // les pavés à plusieurs moments sont dépliés au départ ; ce qu'on replie reste replié sur cet appareil
-  const PLIABLES = PAVES.filter((p) => p.scenes.length > 1).map((p) => p.cle), CLE_PLIS = 'douze-points:deroule-plies'
-  let plies = $state(garde(CLE_PLIS, []))
-  const toutPlie = $derived(PLIABLES.every((c) => plies.includes(c)))
-  const plier = (v) => { plies = v; garder(CLE_PLIS, v) }
+  let dit = $state({}), envoi = $state(null), vue = $state(''), ecouteDe = $state(''), montre = $state(null), essaiDit = $state('')
+  // 1.85 (demande du propriétaire du 02/01/2027) : un seul bouton par pavé, « Ouvrir » : ses moments et ses fichiers ensemble. L'appareil s'en souvient.
+  const CLE_OUVERTS = 'douze-points:deroule-ouverts', TOUS = PAVES.map((p) => p.cle)
+  let ouverts = $state(garde(CLE_OUVERTS, []))
+  const toutOuvert = $derived(TOUS.every((c) => ouverts.includes(c))), ouvrir = (v) => { ouverts = v; garder(CLE_OUVERTS, v) }
+  const basculer = (c) => { taire(); vue = ''; ouvrir(ouverts.includes(c) ? ouverts.filter((x) => x !== c) : [...ouverts, c]) }
 
   // ---- le décor dans lequel on regarde : celui de la prochaine soirée de l'émission, sinon Cœurs ; un autre, pour voir (aucune soirée ne change).
   // Sans soirée, l'appareil retient ce choix ; avec une soirée, il ne dure que la visite : on revient toujours au vrai décor.
@@ -52,6 +51,7 @@
   const soireeDe = (cle) => base.find((x) => x.cle === cle)?.decor.soiree ?? null
   const vuDans = (o) => (vus[o.cle] !== undefined && autres[vus[o.cle]] ? autres[vus[o.cle]].find((x) => x.cle === o.cle) ?? o : o)
   const toutes = $derived(base.map(vuDans)), e = $derived(toutes.find((x) => x.cle === sur)), soiree = $derived(soireeDe(sur))
+  const ditDecor = $derived(nommer(decor, lieux).filter(Boolean).join(', '))
   const decor = $derived(habillages.find((h) => h.id === e?.decor.id) ?? { id: e?.decor.id ?? '', nom: e?.decor.nom ?? 'Cœurs' })
   const repli = $derived(sur === 'repli'), change = $derived(!!soiree && vus[sur] !== undefined)
   const element = (cle) => e?.elements.find((x) => x.cle === cle)
@@ -86,7 +86,7 @@
   // ---- l'émission : « #/habillage?emission=demi1 » l'ouvre (la soirée, les pages de calage)
   function demande() { return location.hash.match(/^#\/habillage\?(?:.*&)?emission=(demi1|demi2|finale|repli)/)?.[1] ?? null }
   function suivre() { const d = demande(); if (d) aller(d) }
-  function aller(cle) { if (cle !== sur) { taire(); vue = ''; dit = {}; essaiDit = ''; ouvert = ''; choisir = false } sur = cle; garder('douze-points:deroule-emission', cle) }
+  function aller(cle) { if (cle !== sur) { taire(); vue = ''; dit = {}; essaiDit = ''; choisir = false } sur = cle; garder('douze-points:deroule-emission', cle) }
 
   async function renommer(ev) {
     const c = ev.currentTarget
@@ -106,7 +106,7 @@
       await changeFichier(nom)
       const sous = sorte === 'son' && l.places.video && element(l.cle)?.fichier?.sorte === 'video'
       dire(l.cle, `« ${fichier.name} » est déposé.${sous ? ' La vidéo passe devant : ce son sert si tu la retires.' : ''}`)
-      if (l.cle === 'avant' && sorte === 'video' && decor.id && !nom.includes('--')) { ouvert = 'avant'; dire('avant', `« ${fichier.name} » est déposé. Dis dans quel décor elle est filmée.`) }
+      if (l.cle === 'avant' && sorte === 'video' && decor.id && !nom.includes('--')) { if (!ouverts.includes('avant')) ouvrir([...ouverts, 'avant']); dire('avant', `« ${fichier.name} » est déposé. Dis dans quel décor elle est filmée.`) }
     } catch (x) { dire(l.cle, x.message, true) } finally { envoi = null }
   }
   /** 1.84 : la vidéo de l'écran du téléphone qui manque à un film : son étiquette la range. */
@@ -172,11 +172,11 @@
     return f ? `/api/videos/${f.nom}/image?${f.adresse.split('?')[1]}` : ''
   }
   function vu(p, l) {
-    if (p.cle === 'mode_emploi') return l.film?.fichier ? ['Filmé dans ce décor', decor.nom] : l.fichier ? ['La vidéo en cœurs', l.fichier.titre] : ["Le mode d'emploi dessiné", decor.nom]
+    if (p.cle === 'mode_emploi') return l.film?.fichier ? ['Filmé dans ce décor', ditDecor] : l.fichier ? ['La vidéo en cœurs', l.fichier.titre] : ["Le mode d'emploi dessiné", ditDecor]
     if (p.cle === 'generique') return l.fichier ? ['Ta vidéo', l.fichier.titre] : ['Rien', "L'hymne commence tout de suite"]
     if (p.cle === 'avant' && l.fichier?.sorte === 'video') return [l.fichier.nom?.includes('--') ? 'Filmé dans ce décor' : l.decor === 'tous' ? 'Va avec tous les décors' : l.decor ? habillages.find((h) => h.id === l.decor)?.nom ?? 'Un autre décor' : 'En cœurs', l.fichier.titre]
-    if (p.cle === 'ouverture') return [arrivee, decor.nom]
-    return p.telephone ? ["L'écran de chaque invité", 'Le même dans tous les décors'] : ['Le décor de la soirée', decor.nom]
+    if (p.cle === 'ouverture') return [arrivee, ditDecor]
+    return p.telephone ? ["L'écran de chaque invité", 'Le même dans tous les décors'] : ['Le décor de la soirée', ditDecor]
   }
   function entendu(p, l) {
     if (!l) return ['Sans son', '']
@@ -213,7 +213,8 @@
       </div>
       <div class="decor" data-decor-essai={decor.id || 'coeurs'}>
         <div class="w-34 shrink-0"><Vignette src={carte(decor, lieux)} habillage={decor} /></div>
-        <p class="min-w-0 flex-1 basis-24"><span class="block text-petit text-muted-foreground">Vu dans le décor</span><span class="block font-semibold">{decor.nom}</span>
+        <p class="min-w-0 flex-1 basis-24"><span class="block text-petit text-muted-foreground">Vu dans le décor</span><span class="block font-semibold">{nommer(decor, lieux)[0]}</span>
+          {#if nommer(decor, lieux)[1]}<span class="block text-petit">{nommer(decor, lieux)[1]}</span>{/if}
           <span class="block text-petit text-muted-foreground">{change ? 'Pour voir : la soirée ne change pas' : soiree ? soiree.nom : repli ? '' : 'Aucune soirée prévue'}</span></p>
         <div class="choisir">
           {#if soiree}<Button variant="outline" href={`#/habillage/importer?soiree=${soiree.id}`} data-decor-soiree>Changer</Button>{/if}
@@ -231,7 +232,7 @@
       {:else}<Button disabled={!essai?.possible} aria-describedby={essai?.possible ? undefined : 'essai-raison'} onclick={essayer} data-essayer-emission>Essayer à la télé</Button>{/if}
       <Button variant="outline" onclick={() => ici()} data-essayer-ici>Essayer sur cet appareil</Button>
       <p class="min-w-0 flex-1 basis-40 text-secondaire text-muted-foreground" data-prets={e.prets}>{repli ? "Ce qui sert quand une émission n'a pas son fichier." : 'En orange : ce qui manque.'}</p>
-      <Button variant="link" class="px-0" onclick={() => plier(toutPlie ? [] : [...PLIABLES])} data-plier-tout>{toutPlie ? 'Tout déplier' : 'Tout replier'}</Button>
+      <Button variant="link" class="px-0" onclick={() => { taire(); vue = ''; ouvrir(toutOuvert ? [] : [...TOUS]) }} data-ouvrir-tout>{toutOuvert ? 'Tout fermer' : 'Tout ouvrir'}</Button>
       {#if essai && !essai.possible}<p id="essai-raison" class="basis-full text-secondaire text-muted-foreground" data-essai-raison>Essai à la télé impossible. {essai.raison}</p>
       {:else if essaiDit}<p class="basis-full text-secondaire text-muted-foreground" role="status">{essaiDit}</p>{/if}
     </div>
@@ -252,8 +253,8 @@
           <div class="nom"><h2 class="font-semibold">Le 12 de la soirée</h2><p class="text-petit text-muted-foreground">Sur tous les écrans, dès le lancement</p></div>
           <p class="min-w-0 flex-[2_1_17rem]"><span class="block text-secondaire">{soiree.ville}</span>
             <span class="block text-petit {d.manque ? 'alerte' : 'text-muted-foreground'}">{d.manque ? (d.manque.de ? `Manque : ${d.manque.de} prête le sien` : 'Manque : celui de l\'appli sert') : { ville: 'En place', pays: `12 du pays : ${d.montre?.de ?? d.montre?.ville ?? ''}`, decor: `12 du décor : ${d.montre ? d.montre.de ?? d.montre.ville : "celui de l'appli"}` }[d.choix]}</span></p>
-          <div class="gestes"><Button variant={d.manque ? 'default' : 'outline'} class={d.manque ? 'bouton-manque' : ''} aria-expanded={ouvert === 'douze'} onclick={() => { taire(); vue = ''; ouvert = ouvert === 'douze' ? '' : 'douze' }} data-ouvrir="douze">{ouvert === 'douze' ? 'Fermer' : d.manque ? 'Le faire' : 'Ouvrir'}</Button></div>
-          {#if ouvert === 'douze'}<ChoixDouze soiree={soiree.id} version={`${d.montre?.id}-${d.choix}`} onchange={lire} />{#if d.choix === 'ville'}<DouzeVille douze={d} ville={soiree.ville} onchange={lire} />{/if}{/if}
+          <div class="gestes"><Button variant={d.manque ? 'default' : 'outline'} class={d.manque ? 'bouton-manque' : ''} aria-expanded={ouverts.includes('douze')} onclick={() => basculer('douze')} data-ouvrir="douze">{ouverts.includes('douze') ? 'Fermer' : d.manque ? 'Le faire' : 'Ouvrir'}</Button></div>
+          {#if ouverts.includes('douze')}<ChoixDouze soiree={soiree.id} version={`${d.montre?.id}-${d.choix}`} onchange={lire} />{#if d.choix === 'ville'}<DouzeVille douze={d} ville={soiree.ville} onchange={lire} />{/if}{/if}
         </li>
       {/if}
       {#each PAVES as p (p.cle)}
@@ -261,7 +262,7 @@
         {@const m = l?.manque}
         {@const voir = vu(p, l ?? {})}
         {@const son = entendu(p, l)}
-        {@const plie = plies.includes(p.cle)}
+        {@const ouvert = ouverts.includes(p.cle)}
         <li class="pave" class:manque={m} data-element={p.cle} data-etat={l?.etat ?? 'appli'} data-manque={m?.cause ?? ''}>
           <div class="image" class:tel={p.telephone}><Vignette src={vignette(p, p.scenes[p.cle === 'hymne' ? 1 : p.cle === 'devoilement' ? 6 : 0])} habillage={p.telephone ? null : decor} haute={p.telephone} /></div>
           <div class="nom"><h2 class="font-semibold">{p.nom}</h2><p class="text-petit text-muted-foreground">{p.quand}</p></div>
@@ -270,15 +271,14 @@
           <div class="fait"><Music class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><p class="min-w-0"><span class="sr-only">Le son : </span><span class="block text-secondaire break-words">{son[0]}</span>
             <span class="block text-petit break-words {m && ['fichier', 'calage'].includes(m.cause) ? 'alerte' : 'text-muted-foreground'}" data-dit-manque>{m && ['fichier', 'calage'].includes(m.cause) ? m.dit : son[1]}</span></p></div>
           <div class="gestes">
-            {#if p.scenes.length > 1}<Button variant="ghost" size="icon" class="w-auto gap-1 px-2" aria-expanded={!plie} aria-label={`${p.scenes.length} moments : ${p.nom}`} onclick={() => plier(plie ? plies.filter((c) => c !== p.cle) : [...plies, p.cle])} data-deplier={p.cle}>{p.scenes.length}<ChevronDown class="size-4 transition-transform {plie ? '' : 'rotate-180'}" aria-hidden="true" /></Button>{/if}
             <Button variant="outline" size="icon" disabled={!jouable(p)} aria-label={`Lire : ${p.nom}`} onclick={() => ici(p.scenes[0][0])} data-lire={p.cle}><Play class="size-4" aria-hidden="true" /></Button>
             {#if m?.cause === 'calage'}<Button class="bouton-manque" href={l.calage.page} data-caler-vite={p.cle}>Caler</Button>
             {:else if m?.geste}<BoutonFichier plein nom={m.geste} aide={`${m.geste} : ${p.nom}`} accept={VUS.includes(m.cause) ? FILMS : [l.places.video && FILMS, l.places.son && SONS].filter(Boolean).join(',')}
               part={envoi?.cible === `vite-${p.cle}` ? envoi.part : null} occupe={!!envoi} onfichier={(f) => m.cause === 'assemblage' ? envoyerEcran(l, f, `vite-${p.cle}`) : envoyer(l, m.cause === 'film' ? { video: l.film.place } : l.places, f, `vite-${p.cle}`)} data-deposer-vite={p.cle} />{/if}
-            {#if l}<Button variant="outline" aria-expanded={ouvert === p.cle} aria-label={`${ouvert === p.cle ? 'Fermer' : 'Ouvrir'} : ${p.nom}`} onclick={() => { taire(); vue = ''; ouvert = ouvert === p.cle ? '' : p.cle }} data-ouvrir={p.cle}>{ouvert === p.cle ? 'Fermer' : 'Ouvrir'}</Button>{/if}
+            {#if l || p.scenes.length > 1}<Button variant="outline" aria-expanded={ouvert} aria-label={`${ouvert ? 'Fermer' : 'Ouvrir'} : ${p.nom}`} onclick={() => basculer(p.cle)} data-ouvrir={p.cle}>{ouvert ? 'Fermer' : 'Ouvrir'}</Button>{/if}
           </div>
 
-          {#if p.scenes.length > 1 && !plie}
+          {#if p.scenes.length > 1 && ouvert}
             <ul class="scenes" class:tels={p.telephone} aria-label={`Les moments : ${p.nom}`}>
               {#each p.scenes as s (s[0])}
                 <li><Button variant="ghost" class="h-auto w-full flex-col items-stretch gap-1.5 justify-start rounded-lg border-transparent! p-1 text-left font-normal whitespace-normal" disabled={!jouable(p)} aria-label={`Lire : ${s[2]}`} onclick={() => ici(s[0])} data-moment={s[0]}>
@@ -287,7 +287,7 @@
             </ul>
           {/if}
 
-          {#if l && ouvert === p.cle}
+          {#if l && ouvert}
             {@const film = l.fichier?.sorte === 'video'}
             {@const sien = l.etat === 'propre' && !(film && l.fichier.nom !== l.places.video)}
             <div class="detail" data-detail={p.cle}>

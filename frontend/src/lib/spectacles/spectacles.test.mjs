@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { deDevoilement, allure, deOuverture, M, motDe, voituresDe } from './donnees.js'
-import { momentDevoilement } from './temps.js'
+import { momentDevoilement, tempsPodium } from './temps.js'
 
 const chansons = [1, 2, 3, 4].map((id) => ({ id, pays: `Pays ${id}`, code: 'xx', artiste: '', titre: '' }))
 const invites = [{ id: 7, prenom: 'A', points: [{ chanson: 1, points: 12 }, { chanson: 2, points: 10 }] }, { id: 8, prenom: 'B', points: [{ chanson: 3, points: 12 }, { chanson: 2, points: 10 }, { chanson: 1, points: 8 }] }]
@@ -35,4 +35,13 @@ test('les Big 5 et le pays hôte montent ensemble : une ou deux voitures, chacun
   }
   let avant = -1
   for (let u = 0; u <= 1; u += 0.01) { const e = allure(u, 2); assert.ok(e > avant && e <= 1.0001); avant = e }
+})
+
+test('le vainqueur est au podium avant la moitié, quelle que soit la musique', () => {
+  for (const duree of [9.6, 10.7, 11, 13.35, 20]) {
+    const quand = (v) => { let u = 0; while (tempsPodium(u, duree) < v) u += 0.01; return u }
+    assert.ok(quand(6.2) <= Math.max(6.21, duree / 2) && quand(6.2) < duree - 4, `${duree} : ${quand(6.2)}`)
+    for (let u = 0; u < duree; u += 0.1) assert.ok(tempsPodium(u + 0.1, duree) > tempsPodium(u, duree))
+  }
+  assert.equal(tempsPodium(5, 13.35), 5)
 })

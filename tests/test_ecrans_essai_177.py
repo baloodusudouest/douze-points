@@ -10,7 +10,7 @@ from tests.test_ecrans_montrer_175 import ESPION
 HYMNE = {"cesoir": 300, "titre": 1000, "impact": 2000, "montee": 3000, "competition": 4000, "drop": 5000, "finDefile": 17000, "cartes": 18000, "finCartes": 22000, "ensemble": 23000,
          "noir": 25000, "accord": 26000, "sting": 27000}
 DEVOILEMENT = {"jury": 4000, "public": 8000, "revelation": 13000, "remontee": 20000, "victoire": 24000, "podium": 26000, "fin": 30000}
-FILMS = ["noter", "commentaire", "paroles", "infos", "classement", "envoyer", "jumeaux", "explorer"]
+FILMS = ["noter", "commentaire", "paroles", "infos", "decor", "classement", "envoyer", "jumeaux", "explorer"]
 
 
 @pytest.fixture()
