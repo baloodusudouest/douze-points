@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 1.84.2 — 02/01/2027
+- **Corrigé** : « Essayer sur cet appareil », « Essayer à la télé » et « Montrer l'application » montraient le « 12 » du décor à la fin de l'hymne et sur les autres écrans. Ils montrent maintenant partout celui de la prochaine soirée de l'émission (ville, pays ou décor, selon ton choix), aussi sur les téléphones des invités. « Voir animé », dans Les décors, garde le « 12 » de chaque décor. Les vraies soirées n'étaient pas touchées.
+
 ## 1.84.1 — 02/01/2027
 - **Corrigé** : « Essayer sur cet appareil », « Voir » et les vignettes montraient le film du mode d'emploi avec son propre « 12 », ou la vidéo en cœurs, au lieu du « 12 » de la prochaine soirée. L'aperçu joue maintenant la même version que la soirée, et « Prêt » parle de celle-là. Les soirées, elles, prenaient déjà le bon.
 

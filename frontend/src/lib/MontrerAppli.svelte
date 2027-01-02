@@ -38,6 +38,8 @@
   let cadreTel = $state(null)
   let cadre = $state(null), boite = $state(null), large = $state(0), haut = $state(0)
   let fois = 0, pret = false, garde, cache, extrait, lance = false, verrou = null
+  // 1.84.2 : le téléphone montre le même « 12 » que la télé
+  const soiree = $derived(`&emission=${emission}${habillage?.id ? `&habillage=${encodeURIComponent(habillage.id)}` : ''}`)
   const echelle = $derived(Math.min(large / L, haut / H) || 0)
   const ici = $derived(liste[k])
   const echelleTel = $derived(Math.min((haut * 0.94) / TEL.h, (large * 0.46) / TEL.l) || 0)
@@ -126,7 +128,7 @@
       <div class="film" data-film={ici.film.cle}>
         <p class="dit">{ici.film.dit}</p>
         <div class="appareil" style="width: {TEL.l * echelleTel}px; height: {TEL.h * echelleTel}px">
-          {#key essai}<iframe bind:this={cadreTel} src="/#/tele?invite={ici.film.etape}&film={ici.film.cle}" title={ici.nom} tabindex="-1" style="width: {TEL.l}px; height: {TEL.h}px; top: 0; left: 0; transform-origin: 0 0; transform: scale({echelleTel})"></iframe>{/key}
+          {#key essai}<iframe bind:this={cadreTel} src="/#/tele?invite={ici.film.etape}&film={ici.film.cle}{soiree}" title={ici.nom} tabindex="-1" style="width: {TEL.l}px; height: {TEL.h}px; top: 0; left: 0; transform-origin: 0 0; transform: scale({echelleTel})"></iframe>{/key}
         </div>
       </div>
     {/if}
@@ -134,7 +136,7 @@
     {#if sonBloque && ici?.video}<div class="erreur"><Button onclick={(e) => { e.stopPropagation(); activerSon() }}>Toucher pour le son</Button></div>{/if}
   </div>
   {#if tel}
-    {#key essai}<iframe class="telephone" src="/#/tele?invite={ETAPES[j].cle}" title="Le téléphone d'un invité, avec une soirée inventée" data-demo-invite={ETAPES[j].cle}></iframe>{/key}
+    {#key essai}<iframe class="telephone" src="/#/tele?invite={ETAPES[j].cle}{soiree}" title="Le téléphone d'un invité, avec une soirée inventée" data-demo-invite={ETAPES[j].cle}></iframe>{/key}
     <footer>
       <div class="trois">
         <Button variant="outline" disabled={j === 0} onclick={() => etape(j - 1)} data-invite-avant>Précédent</Button>

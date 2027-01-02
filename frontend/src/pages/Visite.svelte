@@ -28,7 +28,7 @@
   let tours = 0
   function partir(n) { sons.arreterTout(); visite.aller(n); dit = -1; tour = ++tours; annoncer() }
   async function ouvrir(m) {
-    const donnees = await api.get('/api/visite' + (sonore ? `?emission=${m.emission ?? 'finale'}${m.entier ? '&entier=true' : ''}` : ''))
+    const donnees = await api.get('/api/visite' + (sonore ? `?emission=${m.emission ?? 'finale'}${m.entier ? '&entier=true' : ''}${m.habillage?.id ? `&habillage=${encodeURIComponent(m.habillage.id)}` : ''}` : ''))
     if (sonore) {
       donnees.sonore = donnees.ouverture.sonore = true
       donnees.ouverture.hymne = donnees.son.hymne.present ? donnees.son.hymne : donnees.ouverture.hymne

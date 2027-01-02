@@ -45,7 +45,7 @@ export function creerSoiree(donnees, etape = 'qui') {
   }
   const copie = () => moi && structuredClone({ ...moi, classement: ordre(), classement_main: !!main })
   const etat = () => ({ nom: soiree.nom, concours: soiree.concours, annee: soiree.annee, emission: soiree.emission, etat: etape === 'jumeaux' ? 'devoilee' : 'ouverte', ecran_note: donnees.ecran_note ?? 'fusion', pas_note: 0.25, bareme: [12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
-    images: soiree.images, douze: null, decor: false, chansons, chanson_en_cours: combien < chansons.length ? OUVERTE : null, moi: copie(),
+    images: soiree.images, douze: soiree.douze, decor: false, chansons, chanson_en_cours: combien < chansons.length ? OUVERTE : null, moi: copie(),
     invites: soiree.participants.map((g, k) => ({ id: g.id, prenom: g.prenom, jury: g.jury, pris: g.id === moi?.id || (g.id !== MOI && k % 3 !== 1), envoye: g.id === moi?.id ? moi.etat === 'envoye' : etape === 'envoye' && k % 4 !== 1 })),
     photos: { actives: etape === 'jumeaux', soiree: 0, miennes: 0, plafond: 0 } })
   // 1.77 : après le dévoilement : le jumeau de l'invitée, le podium, le classement

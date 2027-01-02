@@ -134,7 +134,7 @@ export function creerVisite(donnees, habillage = null, maintenant = () => perfor
   }
   function tele() {
     const { scene, t } = etat(), reste = Math.max(0, scene.s * 1000 - t)
-    return { soiree_id: soiree.id, ecran: scene.ecran, version: 1, ecoule_ms: t, connecte: true, habillage: porte, debout: scene.debout ?? 0,
+    return { soiree_id: soiree.id, ecran: scene.ecran, version: 1, ecoule_ms: t, connecte: true, habillage: porte, douze: soiree.douze, debout: scene.debout ?? 0,
       controle: scene.ecran === 'controle' ? { etape: 'image' } : null,
       ouverture: { version: 1, etape: scene.vers ? 'carte' : 'fini', saut: 0, geste: '', vers: scene.vers ?? '' },
       deroule: { phase: scene.phase ?? 'devoilement', reste_ms: reste, appli: 'Plex' } }

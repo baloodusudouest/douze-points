@@ -6685,9 +6685,10 @@ def habillages_liste(donnees: bool = False):
 
 
 # ---- 1.53 (demande du propriétaire du 26/12/2026) : « Voir animé » montre tous les écrans, avec une soirée inventée (app/visite.py)
-def _visite(emission: str = "finale", entier: bool = False, habillage: str = "") -> dict:
+def _visite(emission: str = "finale", entier: bool = False, habillage: str = "", douze: dict | None = None) -> dict:
     """La soirée inventée de la visite, calculée comme une vraie (mêmes points, même marche) ; rien n'est lu ni écrit en base.
-    1.77 : `entier` : le dévoilement aux temps de la vraie musique de l'émission, et la durée de ses sons."""
+    1.77 : `entier` : le dévoilement aux temps de la vraie musique de l'émission, et la durée de ses sons.
+    1.84.2 : `douze` : le « 12 » de tous ses écrans, et du film du mode d'emploi ; None : celui de chaque décor."""
     chansons = [{"id": k, "ordre": k, "pays": p, "code_pays": CODES_PAYS.get(cle_pays(p), ""), "artiste": f"Artiste {k}", "titre": f"Chanson {k}", "statut": statut,
                  "officiel_jury": None, "officiel_public": None, "officiel_rang": None, "officiel_qualifie": None, "hors_points": 0,
                  "lien_youtube": None, "lien_spotify": None, "lien_apple": None}
@@ -6699,7 +6700,7 @@ def _visite(emission: str = "finale", entier: bool = False, habillage: str = "")
                 "points": [{"chanson": c, "points": pts, "note": notes[i][c] / ECHELLE, "commentaire": ""} for c, pts in sorted(points[i].items(), key=lambda x: x[1])]}
                for i, (p, j) in enumerate(visite.INVITES, 1)]
     images = {**{sorte: None for sorte in IMAGES}, "logo_plaque": ""}
-    d = {"mode": "jury", "pas": 0, "forcee": False, "images": images, "habillage": None, "douze": None, "chansons": chansons, "invites": invites, "etat": "devoilement",
+    d = {"mode": "jury", "pas": 0, "forcee": False, "images": images, "habillage": None, "douze": douze, "chansons": chansons, "invites": invites, "etat": "devoilement",
          "classement": classement_groupe([c["id"] for c in chansons if c["id"] not in hors], points, notes, passage), "notre_pays": _notre_pays_bilan(chansons, hors, notes)}
     d["marche"] = _marche(d)
     rep = reperes_devoilement(emission) if entier else visite.REPERES
@@ -6714,10 +6715,10 @@ def _visite(emission: str = "finale", entier: bool = False, habillage: str = "")
                "tranche": x["tranche"], "photos": 0, "photo": None} for x in duos(jumeaux(notes))]
     chez_moi, pays = {"lat": 46.0, "lon": 2.0, "precision": "ville"}, _pays_de_la_soiree(chansons)
     return {"soiree": {"id": visite.SOIREE, "nom": "Finale de démonstration", "concours": "Eurovision", "annee": 2027, "emission": emission, "ville": "", "pays_hote": "AT", "etat": "ouverte",
-                       "images": images, "habillage": None, "douze": None, "test": True, "lien": "visite", "chansons": chansons, "participants": gens},
+                       "images": images, "habillage": None, "douze": douze, "test": True, "lien": "visite", "chansons": chansons, "participants": gens},
             "devoilement": d,
             "jumeaux": {"duos": paires, "sans_jumeau": [], "photos": {"actives": False, "possibles": True, "total": 0, "dans_immich": 0, "erreur": ""}, "album": {}},
-            "ouverture": {**_medias_ouverture(), "soiree_id": visite.SOIREE, "nom": "Finale de démonstration", "essai": True, "notre_pays": notre_pays() or "FR", "pays": pays, "hote": None,
+            "ouverture": {**_medias_ouverture(), "soiree_id": visite.SOIREE, "nom": "Finale de démonstration", "essai": True, "douze": douze, "notre_pays": notre_pays() or "FR", "pays": pays, "hote": None,
                           "logo": "", "apero": "", "logo_plaque": "", "titre_lignes": ["Finale", "de démonstration"],
                           "invites": [{**g, "lieu": None, "portrait": ""} for g in gens], "groupes": [], "sans_lieu": [], "chez_moi": chez_moi,
                           # la visite montre l'hymne, sans son ni vidéo : c'est lui qui porte l'habillage
@@ -6728,14 +6729,18 @@ def _visite(emission: str = "finale", entier: bool = False, habillage: str = "")
                     "durees": {n: _duree_fichier(f) for n in ("attente", "chant", "hymne") if (f := _son_de(n, emission))} if entier else {},
                     "sachet": json.loads(_calage("ouverture_reperes", "ouverture", emission) or "null"),
                     "videos": {de: {"nom": nom, "version": v[1]} for de in ("mode_emploi", "generique")
-                               for nom in (_mode_emploi_de(emission, habillage, (), _douze_prochain(emission)) if de == "mode_emploi" else _nom_video(de, emission),)
-                               if (v := _film_pret(nom, _douze_prochain(emission)))}          # 1.84.1 : avec le « 12 » de la prochaine soirée, comme elle
+                               for nom in (_mode_emploi_de(emission, habillage, (), douze and douze["id"]) if de == "mode_emploi" else _nom_video(de, emission),)
+                               if (v := _film_pret(nom, douze and douze["id"]))}          # 1.84.1
                     | ({"avant": a} if (a := _avant_devoilement(emission, habillage)) else {})}}
 
 
 @app.get("/api/visite")
-def visite_lire(emission: str = "finale", entier: bool = False, habillage: str = ""):
-    return {**_visite(emission if emission in LIBELLES else "finale", entier, habillage), "ecran_note": _reglage_auto("ecran_note") or "fusion"}
+def visite_lire(emission: str = "", entier: bool = False, habillage: str = ""):
+    """Avec `emission` (« Essayer », « Montrer l'application ») : le « 12 » de sa prochaine soirée, comme elle le montrera dans cet habillage.
+    Sans elle (« Voir animé », Les décors) : celui de chaque décor."""
+    s = _prochaine(emission)
+    douze = douze_de({**dict(s), "habillage": habillage}) if s else None
+    return {**_visite(emission if emission in LIBELLES else "finale", entier, habillage, douze), "ecran_note": _reglage_auto("ecran_note") or "fusion"}
 
 
 @app.get("/api/visite/cartes")

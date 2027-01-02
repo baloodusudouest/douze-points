@@ -12,7 +12,8 @@
   onMount(() => {
     const vrai = window.fetch
     let la = true
-    api.get('/api/visite').then((donnees) => {
+    const q = new URLSearchParams(location.hash.split('?')[1] ?? ''), garde = new URLSearchParams([...q].filter(([c]) => c === 'emission' || c === 'habillage'))          // 1.84.2
+    api.get(`/api/visite${garde.size ? `?${garde}` : ''}`).then((donnees) => {
       const s = creerSoiree(donnees, etape), racine = `/invite/${JETON}/api/`
       visiter({ lire: () => undefined, image: s.image })
       try { localStorage.removeItem('douze-points:' + JETON); sessionStorage.removeItem('douze-points:' + JETON + ':saisie') } catch { /* stockage fermé */ }
