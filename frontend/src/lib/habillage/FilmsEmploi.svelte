@@ -5,7 +5,7 @@
   import BoutonFichier from './BoutonFichier.svelte'
   import { annoncer, ranger } from './deposer.js'
   let { telephones, onchange = () => {} } = $props()
-  const EMISSIONS = [['demi1', 'Demi 1'], ['demi2', 'Demi 2'], ['finale', 'Finale']]
+  const EMISSIONS = [['demi1', 'Demi 1'], ['demi2', 'Demi 2'], ['finale', 'Finale'], ['repli', 'Repli']]
   let liste = $state([]), occupe = $state(false)
   const deja = $derived(liste.filter((x) => x.etat === 'demande'))
 
@@ -67,7 +67,7 @@
         {@const choisi = t.cle === telephones.affichage}
         <li class="flex flex-wrap items-baseline gap-x-3 text-secondaire" data-ecran-note={t.cle}>
           <span class="min-w-0 flex-1 basis-40 {choisi ? 'font-semibold' : ''}">{t.nom}{choisi ? ', celui des téléphones' : ''}</span>
-          <span class={choisi && t.la.length < 3 ? 'text-relancer' : 'text-muted-foreground'}>{t.la.length === 3 ? 'Les trois émissions' : t.la.length ? `Manque : ${EMISSIONS.filter(([c]) => !t.la.includes(c)).map(([, n]) => n).join(', ')}` : 'Pas encore déposé'}</span>
+          <span class={choisi && t.la.length < telephones.voulues.length ? 'text-relancer' : 'text-muted-foreground'}>{t.la.length === telephones.voulues.length ? (telephones.voulues.length > 3 ? 'Les trois émissions et le repli' : 'Les trois émissions') : t.la.length ? `Manque : ${EMISSIONS.filter(([c]) => telephones.voulues.includes(c) && !t.la.includes(c)).map(([, n]) => n).join(', ')}` : 'Pas encore déposé'}</span>
         </li>
       {/each}
     </ul>

@@ -258,3 +258,27 @@ def test_l_apercu_montre_le_douze_de_la_soiree(client, films, monkeypatch, tmp_p
     tout_assembler()
     assert client.get("/api/visite", params={"emission": "demi1", "entier": True, "habillage": LG}).json()["son"]["videos"]["mode_emploi"]["version"] == voulue
     assert dans(client, "demi1", LG)[1]["mode_emploi"]["film"]["fichier"]["assemblage"]["etat"] == "pret"
+
+
+def test_le_repli_se_complete_aussi(client, monkeypatch, tmp_path):
+    """1.85 : une émission sans vidéo prend celle du repli, avec l'écran réglé et le « 12 » de sa soirée ; rien ne passe avant d'être prêt."""
+    connecter(client)
+    (tmp_path / "burgas.webp").write_bytes(image_douze((0, 255, 0)))
+    monkeypatch.setattr(main, "_image_douze", lambda ident: tmp_path / "burgas.webp" if "burgas" in ident else None)
+    r = deposer(client, film(tmp_path / "f.mp4", "repli", ""))
+    assert r.status_code == 200 and r.json()["nom"] == "mode_emploi", r.text
+    assert client.get("/api/emissions").json()["telephones"]["voulues"] == ["demi1", "demi2", "finale", "repli"]
+    s = Soiree(client, n=1, ouvrir=False)
+    emission(s, "finale")
+    with main.base(main.cfg().data) as cx:
+        cx.execute("UPDATE soiree SET annee=2027, concours='Eurovision', ville='Burgas', pays_hote='BG' WHERE id=?", (s.id,))
+    assert main._chanson(s.id) is None, "sans téléphone : le mode d'emploi dessiné"
+    r = deposer(client, telephone(tmp_path / "t.mp4", "repli"))
+    assert r.status_code == 200 and r.json()["dit"].endswith("repli"), r.text
+    assert [x["nom"] for x in main._a_assembler()][0] == "mode_emploi" and main._a_assembler()[0]["douze"] == "2027-burgas"
+    assert tout_assembler() == 2, "celle de Burgas, et celle du « 12 » du film"
+    assert main._chanson(s.id)["nom"] == "mode_emploi"
+    f, _ = main._film_pret("mode_emploi", "2027-burgas")
+    assert proche(point(f, 45, 45, 60), (0, 0, 255)) and proche(point(f, 105, 200, 90), (0, 255, 0))
+    refus = deposer(client, film(tmp_path / "g.mp4", "repli", LG))
+    assert refus.status_code == 415, "le repli n'a pas de décor"

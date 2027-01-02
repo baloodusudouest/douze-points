@@ -3002,6 +3002,41 @@ async def invitation_composer(soiree_id: int, corps: dict = Body(default={})):
             "jury": contexte["jury"], "public": contexte["public"], "date": contexte["date"]}
 
 
+INVITATION_SON = "volume=0.55,afade=t=in:d=0.6"          # la musique d'attente, sous les écrans
+
+
+@app.get("/api/soirees/{soiree_id}/invitation/video")
+def invitation_video(soiree_id: int):
+    """1.85 (demande du propriétaire du 02/01/2027) : les écrans des invités en une vidéo verticale, à joindre à l'invitation. Elle est livrée avec
+    l'appli, une par écran de note (scripts/video_invites.py, tout y est inventé) ; la musique d'attente de l'émission s'y ajoute ici, sans réencoder l'image."""
+    with lecture(cfg().data) as cx:
+        s = _soiree(cx, soiree_id)
+    video = cfg().static / "invitation" / f"{_affichage_note()}.mp4"
+    if not video.is_file():
+        raise HTTPException(404, "Cette vidéo n'est pas dans l'appli.")
+    son, nom = _son_de("attente", s["emission"]), "12 points - sur ton telephone.mp4"
+    if not son:
+        return FileResponse(video, media_type="video/mp4", filename=nom)
+    dossier = cfg().data / "invitation"
+    dossier.mkdir(parents=True, exist_ok=True)
+    sortie = dossier / f"{assemblage.empreinte('invitation', _version_fichier(video), _version_fichier(son), INVITATION_SON)}.mp4"
+    if not sortie.is_file():
+        temporaire = dossier / f".{secrets.token_hex(6)}.mp4"
+        try:
+            d = montage.decrire(video)["duree"]
+            montage._lancer(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(video), "-stream_loop", "-1", "-i", str(son), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-ac", "2",
+                             "-ar", "48000", "-af", f"{INVITATION_SON},afade=t=out:st={max(0.0, d - 2.5):.2f}:d=2.5", "-t", f"{d:.3f}", "-movflags", "+faststart", str(temporaire)], 180)
+            temporaire.replace(sortie)
+        except (montage.MontageErreur, OSError, ValueError) as e:          # un son illisible : la vidéo part sans musique
+            logging.getLogger("douze-points").warning("Vidéo de l'invitation sans musique : %s", e)
+            return FileResponse(video, media_type="video/mp4", filename=nom)
+        finally:
+            temporaire.unlink(missing_ok=True)
+        for vieux in sorted((f for f in dossier.glob("*.mp4") if f != sortie), key=lambda f: -f.stat().st_mtime)[5:]:
+            vieux.unlink(missing_ok=True)
+    return FileResponse(sortie, media_type="video/mp4", filename=nom)
+
+
 def cle_pays(nom: str) -> str:
     """Un nom de pays sans accents ni majuscules (même règle que l'interface, frontend/src/lib/pays.js)."""
     import unicodedata
@@ -9202,7 +9237,7 @@ ASSEMBLES_GARDES = 12                          # versions d'une ville gardées e
 PASSAGES_JOURS = 60
 ASSEMBLAGE_PAUSE_S = 20.0
 ASSEMBLAGE_REESSAI_S = 3600.0
-NOMS_TELEPHONE = re.compile(r"(demi1|demi2|finale)--([a-z0-9_]{1,30})")
+NOMS_TELEPHONE = re.compile(r"(demi1|demi2|finale|repli)--([a-z0-9_]{1,30})")
 
 
 def _dossier_assembles():
@@ -9306,6 +9341,8 @@ def _verifier_place(nom: str, fichier) -> None:
 
 def _place_du_film(e: dict) -> str:
     emission, decor = str(e.get("emission") or ""), str(e.get("decor") or "")
+    if emission == "repli" and not decor:          # 1.85 : la vidéo de secours, en cœurs, pour une émission sans la sienne
+        return "mode_emploi"
     nom = f"mode_emploi_{emission}" + (f"--{decor}" if decor else "")
     if emission not in EMISSIONS_A_PART or not _est_video(nom):
         raise HTTPException(415, "Ce film est fait pour un décor que l'appli ne connaît pas.")
@@ -9333,7 +9370,7 @@ def _rangement(e: dict) -> dict:
         nom = f"{e.get('emission')}--{e.get('affichage')}"
         if not NOMS_TELEPHONE.fullmatch(nom) or e["affichage"] not in AFFICHAGES_NOTE:
             raise HTTPException(415, "Cet écran de téléphone n'existe pas dans l'appli.")
-        dit, deja = f"écran « {AFFICHAGES_NOTE[e['affichage']]} », {LIBELLES[e['emission']]}", _telephone(e["emission"], e["affichage"])
+        dit, deja = f"écran « {AFFICHAGES_NOTE[e['affichage']]} », {LIBELLES.get(e['emission'], 'repli')}", _telephone(e["emission"], e["affichage"])
     else:
         nom = _place_du_film(e)
         dit, deja = _dire_video(nom), _fichier_video(nom)
@@ -9380,7 +9417,9 @@ async def film_ranger(request: Request, titre: str = ""):
 
 def _telephones_etat() -> dict:
     """Les vidéos de l'écran du téléphone : lesquelles sont là, et l'écran réglé."""
-    return {"affichage": _affichage_note(), "ecrans": [{"cle": a, "nom": n, "la": [e for e in EMISSIONS_A_PART if _telephone(e, a)]} for a, n in AFFICHAGES_NOTE.items()],
+    f = _fichier_video("mode_emploi")
+    voulues = [*EMISSIONS_A_PART, *(["repli"] if f and (_etiquette(f) or {}).get("sorte") == "film" else [])]          # 1.85
+    return {"affichage": _affichage_note(), "voulues": voulues, "ecrans": [{"cle": a, "nom": n, "la": [e for e in voulues if _telephone(e, a)]} for a, n in AFFICHAGES_NOTE.items()],
             "en_cours": (ETAT.get("assemblage") or {}).get("en_cours") or ""}
 
 
@@ -9416,7 +9455,10 @@ def _a_assembler() -> list[dict]:
     with lecture(cfg().data) as cx:
         soirees = cx.execute("SELECT * FROM soiree WHERE cloturee_le IS NULL AND etat IN ('brouillon','ouverte') AND (date IS NULL OR date='' OR date>=?) "
                              "ORDER BY etat='ouverte' DESC, coalesce(nullif(date,''),'9999'), id DESC LIMIT 12", ((date.today() - timedelta(days=1)).isoformat(),)).fetchall()
-        demandes = [(n, _id_douze(s), s["etat"] == "ouverte") for s in soirees for n in (_nom_film_decor(s["emission"], s["habillage"]), f"mode_emploi_{s['emission']}") if n]
+        demandes = []
+        for s in soirees:          # 1.85 : sans film à elle, une émission prend celui du repli, avec le « 12 » de sa soirée
+            siens = [n for n in (_nom_film_decor(s["emission"], s["habillage"]), f"mode_emploi_{s['emission']}") if n and _est_video(n) and _fichier_video(n)]
+            demandes += [(n, _id_douze(s), s["etat"] == "ouverte") for n in siens or ["mode_emploi"]]
     demandes += [(n, None, False) for n in (*MODES_EMPLOI, *_films_decors())]
     for nom, douze, presse in demandes:
         f = _fichier_video(nom) if _est_video(nom) else None

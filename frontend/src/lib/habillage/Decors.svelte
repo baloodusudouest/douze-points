@@ -45,7 +45,8 @@
 {#if ia}<div class="mt-4"><AjouterIA {tous} ongarde={async (neuf) => { await lire(); mode = 'perso'; id = neuf }} /></div>{/if}
 
 <div class="deux mt-4">
-  <aside bind:this={panneau} class="scroll-mt-4" aria-label="Le décor ouvert">
+  <!-- une famille où rien n'est encore fait : rien à ouvrir -->
+  <aside bind:this={panneau} class="scroll-mt-4" class:max-lg:hidden={!places.length} aria-label="Le décor ouvert">
     {#if h}<DecorOuvert {h} {lieux} {reglages} {charges} {soirees} {lireSoirees} hymneManque={!session.terre_en_choix && !present('hymne')} terreEnChoix={!!session.terre_en_choix}
       onenregistre={(r) => (reglages = r.reglages ?? r)} onsupprimer={supprimer} />{/if}
   </aside>

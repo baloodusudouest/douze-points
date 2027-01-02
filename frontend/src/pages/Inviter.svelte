@@ -4,7 +4,7 @@
   // sinon dix messages tout prêts par ton (le serveur décide : POST /api/soirees/<id>/invitation). À droite, le billet
   // nominatif d'un invité attendu, une image à envoyer à part (lib/billet.js). Côte à côte sur PC, une colonne sur
   // iPhone. Rien n'est écrit dans la base ; le seul jeton du texte est le lien des invités.
-  import { onMount, untrack } from 'svelte'
+  import { onDestroy, onMount, untrack } from 'svelte'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
   import { api } from '$lib/api.js'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -129,7 +129,27 @@
     navigator.share({ files: [f], text: texte }).catch((e) => { if (e.name !== 'AbortError') erreur = "L'image n'a pas pu être partagée." })
   }
 
+  // 1.85 (demande du propriétaire du 02/01/2027) : les écrans des invités en une vidéo, à envoyer avec l'invitation. Comme le billet, le fichier est
+  // lu d'avance : Safari n'ouvre le partage que dans le geste.
+  let video = $state.raw(null), videoUrl = $state(''), videoDit = $state('')
+  async function lireVideo() {
+    videoDit = ''
+    try {
+      const r = await fetch(`/api/soirees/${soiree.id}/invitation/video`, { credentials: 'same-origin' })
+      if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || `Le serveur a répondu ${r.status}.`)
+      video = new File([await r.blob()], '12 points - sur ton telephone.mp4', { type: 'video/mp4' })
+      videoUrl = URL.createObjectURL(video)
+    } catch (e) { videoDit = e.message || "La vidéo n'a pas pu être lue." }
+  }
+  onDestroy(() => { if (videoUrl) URL.revokeObjectURL(videoUrl) })
+  function partagerVideo() {
+    if (!navigator.canShare?.({ files: [video] })) { videoDit = "Le partage n'est pas possible ici : utilise « Télécharger la vidéo »."; return }
+    try { navigator.clipboard?.writeText(texte)?.catch(() => {}) } catch { /* presse-papiers fermé */ }
+    navigator.share({ files: [video], text: texte }).catch((e) => { if (e.name !== 'AbortError') videoDit = "La vidéo n'a pas pu être partagée." })
+  }
+
   onMount(async () => {
+    lireVideo()
     peutPartager = typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] })
     composer()
     const [logo, qr] = await Promise.all([urlImage('logo') ? chargerImage(urlImage('logo')) : null,
@@ -217,6 +237,26 @@
     <div class="mt-4 flex flex-wrap gap-2">
       <Button onclick={telecharger} disabled={!billetPret} data-telecharger-image>Télécharger l'image</Button>
       {#if peutPartager}<Button variant="outline" onclick={partager} disabled={!billetPret} data-partager-image>Partager</Button>{/if}
+    </div>
+  </section>
+
+  <section class="min-w-0 rounded-2xl border bg-card p-5 lg:col-span-2" aria-labelledby="titre-video" data-video-invitation={video ? 'prete' : ''}>
+    <div class="flex flex-wrap items-start gap-6">
+      <div class="w-44 shrink-0">
+        {#if videoUrl}<!-- svelte-ignore a11y_media_has_caption : tout est écrit à l'image -->
+          <video class="aspect-9/16 w-full rounded-2xl border bg-black" src={`${videoUrl}#t=0.5`} controls playsinline preload="metadata"></video>
+        {:else if videoDit}<div class="aspect-9/16 w-full rounded-2xl border"></div>
+        {:else}<Attente forme="liste" nombre={4} libelle="Préparation de la vidéo…" />{/if}
+      </div>
+      <div class="min-w-0 flex-1 basis-60">
+        <h2 class="text-intertitre font-semibold" id="titre-video">La vidéo</h2>
+        <p class="mt-1 text-secondaire text-muted-foreground">Ce que chacun fera sur son téléphone, en une minute et demie, avec ta musique d'attente. Invités et votes inventés. Envoie-la en même temps que l'invitation.</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <Button href={videoUrl || undefined} download="12 points - sur ton telephone.mp4" disabled={!video} data-telecharger-video>Télécharger la vidéo</Button>
+          {#if peutPartager}<Button variant="outline" onclick={partagerVideo} disabled={!video} data-partager-video>Partager la vidéo et le message</Button>{/if}
+        </div>
+        {#if videoDit}<p class="mt-3 text-secondaire" role="status">{videoDit}</p>{/if}
+      </div>
     </div>
   </section>
 </div>
