@@ -9,7 +9,9 @@ from tests.test_ecrans import FAUX_AUDIO, PC, Ecran, navigateur, serveur  # noqa
 from tests.test_ecrans_141 import COURTS, TELE, api, entrer, wav_long  # noqa: F401
 from tests.test_ecrans_habillages_151 import EDITIONS, porte
 
-PETIT = "window.__DOUZE_POINTS_TOURNAGE = { largeur: 480, hauteur: 270, fps: 2, debit: 400000 }"
+PETIT = "window.__DOUZE_POINTS_TOURNAGE = { largeur: 480, hauteur: 270, fps: 5, debit: 400000 }"
+# à 26,8 s, la première marche du podium a une hauteur infime (un arrondi) : Vienne 2015 s'y figeait
+REPERES = {**COURTS, "podium": 26400}
 DESSINES = [e for e in EDITIONS if not e.endswith("-photo")]
 # la vidéo déposée, relue : sa durée, et combien de teintes à trois moments (une image vide ou unie n'en a qu'une ou deux)
 RELIRE = """async ([url, instants]) => {
@@ -25,9 +27,9 @@ RELIRE = """async ([url, instants]) => {
   return [v.duration, sortie] }"""
 
 
-def soiree(api, edition, ouvrir=True):  # noqa: F811
+def soiree(api, edition):  # noqa: F811
     assert api.put("/api/sons/devoilement", content=wav_long(28)).status_code == 200
-    assert api.put("/api/reglages", json={"devoilement_reperes": COURTS}).status_code == 200
+    assert api.put("/api/reglages", json={"devoilement_reperes": REPERES}).status_code == 200
     s = Soiree(api, n=8)
     assert api.put(f"/api/soirees/{s.id}/habillage", json={"habillage": porte(api, edition)}).status_code == 200
     for i in api.get("/api/invites").json():
@@ -55,7 +57,7 @@ def test_chaque_decor_se_filme(serveur, navigateur, api, edition):  # noqa: F811
             time.sleep(0.5)
         assert video.get("etat") == "prete", video
         duree, teintes = pc.page.evaluate(RELIRE, [f"/api/soirees/{s.id}/devoilement/film", [7, 23, 28.5]])
-        assert abs(duree - COURTS["fin"] / 1000) < 1
+        assert abs(duree - REPERES["fin"] / 1000) < 1
         assert min(teintes) >= 5, f"stop, remontée, podium : {teintes} teintes"
     finally:
         pc.contexte.close()
